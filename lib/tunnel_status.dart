@@ -607,13 +607,18 @@ List<double> _probeTimes(String raw) {
   final times = <double>[];
   // The first probe opened the connection, whatever it reads as, so it is dropped before anything is judged.
   for (var i = 1; i < probes.length; i++) {
-    final first = double.tryParse(probes[i][1]);
-    if (first == null) continue;
-    final setup = probes[i].length == 3 ? double.tryParse(probes[i][2]) ?? 0 : 0;
-    final t = (first - setup) * 1000 - (matched ? server[i] : 0);
-    if (t > 0) times.add(t.toDouble());
+    final t = _probeMs(probes[i], matched ? server[i] : 0);
+    if (t != null && t > 0) times.add(t);
   }
   return times;
+}
+
+/// One probe's time in milliseconds, less the setup time it reports and [server]'s own, or null when it did not read as a number.
+double? _probeMs(List<String> probe, double server) {
+  final first = double.tryParse(probe[1]);
+  if (first == null) return null;
+  final setup = probe.length == 3 ? double.tryParse(probe[2]) ?? 0 : 0;
+  return ((first - setup) * 1000 - server).toDouble();
 }
 
 double _median(List<double> values) {

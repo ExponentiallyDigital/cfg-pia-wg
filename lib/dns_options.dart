@@ -419,6 +419,12 @@ class DnsEdit {
       return out;
     }
     out['wan${unit}_dnsenable_x'] = '0';
+    _addServerValues(unit, out);
+    return out;
+  }
+
+  /// The servers and the encryption settings, for a router on its own servers (not the ISP's).
+  void _addServerValues(int unit, Map<String, String> out) {
     final s = servers;
     if (keepList == null) {
       out['wan${unit}_dns1_x'] = s.isNotEmpty ? s[0] : '';
@@ -430,7 +436,6 @@ class DnsEdit {
       out[_kDotList] =
           keepList ?? formatDotList([for (final a in s) DotServer(a, port.trim(), hostname.trim(), spki.trim())]);
     }
-    return out;
   }
 
   /// The keys of [toValues] the router does not already have the same value for, and has at all.

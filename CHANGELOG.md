@@ -10,6 +10,20 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-29 v0.8.227 build 597 - Build 596's changes with SonarCloud's ten findings on them fixed
+
+```play
+• New DNS menu: see where lookups go and set the router's DNS.
+• Add: a HELP button on every screen and pop-up, opening the guide at that section.
+• Fix: on Merlin, an alert email that arrived was logged as failed.
+• Merlin: DEVICES lists other VPN Director rules, with a switch and delete, and warns if one overrides a pin.
+• Fix: NETWORK's latency and jitter for each tunnel are now more accurate.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-760 FIX: SonarCloud found ten new issues on build 596's pull request (#94), so that build could not be released: five methods over the cognitive complexity limit of 15, a nested ternary and four missing `const`s. Raised 2026-11-29 by the release.
+  - Closed 2026-11-29: the DNS options screen's ENCRYPTION and WHO CARRIES THE ROUTER'S LOOKUPS cards and its save row, `DnsEdit.toValues`, the latency probe times in `tunnel_status.dart` and a DEVICES rule tile each give their parts to methods of their own, with no change to what any of them draws or returns; the nested ternary and the `const`s are as SonarCloud asked; the same tests pass, and this build, not 596, is the release.
+
 2026-11-25 v0.8.226 build 596 - A DNS menu, HELP on every screen, Merlin's other VPN Director rules, and a mail alert fix
 
 ```play

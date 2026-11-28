@@ -1114,6 +1114,33 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     );
   }
 
+  /// The lines under a rule's own text: that OpenVPN's are listed only, the pins [flaggedBy] it acts before, and what is staged.
+  List<Widget> _ruleNotes(ForeignRule f, RuleAction? staged, {required bool openVpn, List<String>? flaggedBy}) => [
+        if (openVpn)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Listed only: OpenVPN rules are not changed here.', style: TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
+          ),
+        if (flaggedBy != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              key: Key('rule_flag_${f.index}'),
+              'Acts before the pin of ${joinNames(flaggedBy)}: it may leave by ${_ruleVia(f.rule)}.',
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ),
+        if (staged != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              key: Key('rule_staged_${f.index}'),
+              _stagedText(staged),
+              style: const TextStyle(color: kWarn, fontSize: 10, fontWeight: FontWeight.w600),
+            ),
+          ),
+      ];
+
   Widget _ruleTile(ForeignRule f, List<String>? overrides) {
     final staged = _c.stagedRules[f.index];
     final deleted = staged == RuleAction.delete;
@@ -1143,29 +1170,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
             ),
         ]),
         Text(_ruleText(f.rule), style: const TextStyle(color: kMuted, fontSize: 12)),
-        if (openVpn)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('Listed only: OpenVPN rules are not changed here.', style: TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
-          ),
-        if (flagged)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              key: Key('rule_flag_${f.index}'),
-              'Acts before the pin of ${joinNames(overrides)}: it may leave by ${_ruleVia(f.rule)}.',
-              style: const TextStyle(color: kWarn, fontSize: 12),
-            ),
-          ),
-        if (staged != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              key: Key('rule_staged_${f.index}'),
-              _stagedText(staged),
-              style: const TextStyle(color: kWarn, fontSize: 10, fontWeight: FontWeight.w600),
-            ),
-          ),
+        ..._ruleNotes(f, staged, openVpn: openVpn, flaggedBy: flagged ? overrides : null),
         if (!openVpn)
           Align(
             alignment: Alignment.centerRight,

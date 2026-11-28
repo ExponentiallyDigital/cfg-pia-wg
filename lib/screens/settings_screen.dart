@@ -225,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'whenever their tunnel is down, they reach the internet through the default '
           'connection, which may be your internet connection with no VPN.\n\n'
           'The app itself keeps working. Deploying a watchdog again puts everything back.',
-          style: TextStyle(color: kText, fontSize: 12),
+          style: const TextStyle(color: kText, fontSize: 12),
         ),
       ),
     );

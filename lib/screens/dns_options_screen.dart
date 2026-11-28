@@ -300,57 +300,15 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       ], key: const Key('dns_card_protections'));
 
   Widget _encryptionCard(DnsSettings s, DnsEdit e) {
-    final hosts = knownDnsHostnames();
-    if (e.hostname.isNotEmpty && !hosts.contains(e.hostname) && !_typedHost) hosts.add(e.hostname);
-    String? selected = e.hostname.isEmpty ? null : e.hostname;
-    if (_typedHost) selected = kDnsOther;
     final warning = _edit.hostnameWarning;
     return _card('ENCRYPTION', [
       _switchRow('dns_dot', 'DNS-over-TLS', 'Encrypts lookups to the resolver.', e.dotOn, (v) => setState(() => _edit.dotOn = v)),
       if (e.dotOn) ...[
-        if (s.has('dnspriv_profile'))
-          SegmentedButton<bool>(
-            key: const Key('dns_profile'),
-            style: SegmentedButton.styleFrom(textStyle: _text(12)),
-            segments: const [ButtonSegment(value: true, label: Text('Strict')), ButtonSegment(value: false, label: Text('Opportunistic'))],
-            selected: {e.strict},
-            onSelectionChanged: _saving ? null : (v) => setState(() => _edit.strict = v.first),
-          ),
-        if (s.has('dnspriv_profile')) _note('Strict never falls back to plain DNS. Lookups stop if port 853 is blocked.'),
+        ..._profileControls(s, e),
         const SizedBox(height: 10),
-        _PickerBox(child: DropdownButton<String>(
-          key: const Key('dns_hostname'),
-          isExpanded: true,
-          style: _text(13),
-          dropdownColor: kSurface,
-          value: selected,
-          hint: const Text('TLS hostname'),
-          items: [
-            for (final h in hosts) DropdownMenuItem(value: h, child: Text(h)),
-            const DropdownMenuItem(value: kDnsOther, child: Text('Other (type your own)')),
-          ],
-          onChanged: _saving
-              ? null
-              : (v) => setState(() {
-                    if (v == kDnsOther) {
-                      _typedHost = true;
-                      _hostname.text = '';
-                      _edit.hostname = '';
-                    } else if (v != null) {
-                      _typedHost = false;
-                      _edit.hostname = v;
-                    }
-                  }),
-        )),
+        _hostnamePicker(e),
         if (_typedHost) ...[const SizedBox(height: 8), _field('dns_hostname_typed', 'TLS hostname', _hostname)],
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text.rich(TextSpan(style: const TextStyle(color: kMuted, fontSize: 12, height: 1.4), children: const [
-            TextSpan(text: "The name on the resolver's certificate. The router checks it to be sure it is talking to the real resolver. It must match the servers listed in "),
-            TextSpan(text: 'RESOLVER', style: TextStyle(color: kHighlight, fontWeight: FontWeight.w700)),
-            TextSpan(text: ' above.'),
-          ])),
-        ),
+        _hostnameHelp(),
         if (warning != null) _note(warning, colour: kWarn),
         const SizedBox(height: 10),
         _field('dns_port', 'Port', _port),
@@ -360,6 +318,61 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       ],
     ], key: const Key('dns_card_encryption'));
   }
+
+  /// Strict or Opportunistic, and what Strict means, for a router that has the setting.
+  List<Widget> _profileControls(DnsSettings s, DnsEdit e) => [
+        if (s.has('dnspriv_profile')) ...[
+          SegmentedButton<bool>(
+            key: const Key('dns_profile'),
+            style: SegmentedButton.styleFrom(textStyle: _text(12)),
+            segments: const [ButtonSegment(value: true, label: Text('Strict')), ButtonSegment(value: false, label: Text('Opportunistic'))],
+            selected: {e.strict},
+            onSelectionChanged: _saving ? null : (v) => setState(() => _edit.strict = v.first),
+          ),
+          _note('Strict never falls back to plain DNS. Lookups stop if port 853 is blocked.'),
+        ],
+      ];
+
+  /// The certificate name, from the names the app knows or one typed by hand.
+  Widget _hostnamePicker(DnsEdit e) {
+    final hosts = knownDnsHostnames();
+    if (e.hostname.isNotEmpty && !hosts.contains(e.hostname) && !_typedHost) hosts.add(e.hostname);
+    String? selected = e.hostname.isEmpty ? null : e.hostname;
+    if (_typedHost) selected = kDnsOther;
+    return _PickerBox(child: DropdownButton<String>(
+      key: const Key('dns_hostname'),
+      isExpanded: true,
+      style: _text(13),
+      dropdownColor: kSurface,
+      value: selected,
+      hint: const Text('TLS hostname'),
+      items: [
+        for (final h in hosts) DropdownMenuItem(value: h, child: Text(h)),
+        const DropdownMenuItem(value: kDnsOther, child: Text('Other (type your own)')),
+      ],
+      onChanged: _saving ? null : (v) => setState(() => _pickHostname(v)),
+    ));
+  }
+
+  void _pickHostname(String? v) {
+    if (v == kDnsOther) {
+      _typedHost = true;
+      _hostname.text = '';
+      _edit.hostname = '';
+    } else if (v != null) {
+      _typedHost = false;
+      _edit.hostname = v;
+    }
+  }
+
+  Widget _hostnameHelp() => const Padding(
+        padding: EdgeInsets.only(top: 6),
+        child: Text.rich(TextSpan(style: TextStyle(color: kMuted, fontSize: 12, height: 1.4), children: [
+          TextSpan(text: "The name on the resolver's certificate. The router checks it to be sure it is talking to the real resolver. It must match the servers listed in "),
+          TextSpan(text: 'RESOLVER', style: TextStyle(color: kHighlight, fontWeight: FontWeight.w700)),
+          TextSpan(text: ' above.'),
+        ])),
+      );
 
   Widget _ipv6Card(DnsSettings s, DnsEdit e) => _card('IPV6', [
         _switchRow('dns_ipv6_auto', 'DNS servers from your provider', e.ipv6Auto ? 'On - your provider chooses them.' : 'Off - the three below are used.',
@@ -380,7 +393,22 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     final stock = isStockFirmware;
     final slots = [for (var n = 1; n <= 5; n++) if (s.slotDesc(n).isNotEmpty) n];
     final current = e.carrier;
-    Widget option(String value, String label, {String help = '', bool inUse = false}) => InkWell(
+    Widget option(String value, String label, {String help = '', bool inUse = false}) =>
+        _carrierOption(current, value, label, help: help, inUse: inUse);
+    final today = _carrierToday(s);
+    return _card('WHO CARRIES THE ROUTER\'S LOOKUPS', [
+      for (final n in slots) option('wgc$n', _slotName(s, n), inUse: s.carrierChoice == 'wgc$n'),
+      option('wan', 'Your internet connection', inUse: s.carrierChoice == 'wan'),
+      option('', "The firmware's choice",
+          help: '${firmwareChoiceText(stock: stock)} $today'.trim(), inUse: s.carrierChoice.isEmpty),
+      _note(
+          "If the chosen tunnel is down, the router's own lookups are refused, and so are lookups from devices that use the router's DNS "
+          "where it shares an address with that tunnel. Rebuilding that tunnel is not refused.",
+          colour: kWarn),
+    ], key: const Key('dns_card_carrier'));
+  }
+
+  Widget _carrierOption(String current, String value, String label, {String help = '', bool inUse = false}) => InkWell(
           key: Key('dns_carrier_${value.isEmpty ? 'firmware' : value}'),
           onTap: _saving ? null : () => setState(() => _edit.carrier = value),
           child: Padding(
@@ -405,24 +433,13 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
             ]),
           ),
         );
+
+  /// What the firmware's own choice comes to today, said in the card.
+  String _carrierToday(DnsSettings s) {
     final c = s.carrier;
-    final inUseSlot = c.slot == null ? null : 'wgc${c.slot}';
-    var today = '';
-    if (c.slot != null) {
-      today = 'Today that is ${_slotName(s, c.slot!)}.';
-    } else if (c.known) {
-      today = 'Today that is your internet connection.';
-    }
-    return _card('WHO CARRIES THE ROUTER\'S LOOKUPS', [
-      for (final n in slots) option('wgc$n', _slotName(s, n), inUse: s.carrierChoice == 'wgc$n'),
-      option('wan', 'Your internet connection', inUse: s.carrierChoice == 'wan'),
-      option('', "The firmware's choice",
-          help: '${firmwareChoiceText(stock: stock)} $today'.trim(), inUse: s.carrierChoice.isEmpty && inUseSlot != null || s.carrierChoice.isEmpty),
-      _note(
-          "If the chosen tunnel is down, the router's own lookups are refused, and so are lookups from devices that use the router's DNS "
-          "where it shares an address with that tunnel. Rebuilding that tunnel is not refused.",
-          colour: kWarn),
-    ], key: const Key('dns_card_carrier'));
+    if (c.slot != null) return 'Today that is ${_slotName(s, c.slot!)}.';
+    if (c.known) return 'Today that is your internet connection.';
+    return '';
   }
 
   // ── saving ─────────────────────────────────────────────────────────────────────────────────
@@ -563,15 +580,22 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     return [
       if (problem != null) _note(problem, colour: kWarn),
       const SizedBox(height: 4),
-      _saving
-          ? const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: kHighlight, key: Key('dns_saving'))))
-          : Row(children: [
-              Expanded(child: AppButton(keyValue: 'dns_cancel', label: 'CANCEL', role: ButtonRole.dismiss, fullWidth: true, onPressed: _cancel)),
-              const SizedBox(width: 10),
-              Expanded(child: AppButton(keyValue: 'dns_save', label: 'SAVE', fullWidth: true, onPressed: _canSave ? _save : null)),
-            ]),
+      _saveRow(),
       if (s.backup.isNotEmpty && !_saving) _restoreLink(s),
     ];
+  }
+
+  /// CANCEL and SAVE side by side, or a spinner while it saves.
+  Widget _saveRow() {
+    if (_saving) {
+      return const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: kHighlight, key: Key('dns_saving'))));
+    }
+    final VoidCallback? save = _canSave ? _save : null;
+    return Row(children: [
+      Expanded(child: AppButton(keyValue: 'dns_cancel', label: 'CANCEL', role: ButtonRole.dismiss, fullWidth: true, onPressed: _cancel)),
+      const SizedBox(width: 10),
+      Expanded(child: AppButton(keyValue: 'dns_save', label: 'SAVE', fullWidth: true, onPressed: save)),
+    ]);
   }
 
   Widget _restoreLink(DnsSettings s) => Padding(
