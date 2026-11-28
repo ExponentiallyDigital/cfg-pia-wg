@@ -132,7 +132,7 @@ There's a catch. When a slot has DNS servers set, the router also sends **its ow
 - **On stock**, the highest-numbered slot carries them.
 - **On Merlin, from build 588**, the highest-numbered running slot that lists the address carries them, as on stock. Before build 588 the slot that started first carried them: `wgc1` after a boot, and it could change at any restart. A slot that started later didn't take them over, whatever its number (measured on 388.13_0 on 2026-11-20, once: with `wgc1` up, `wgc2` and then `wgc3` started sharing its addresses, and the route stayed with `wgc1`).
 
-cfg-pia-wg can't change how the router routes its own traffic, and it never changes your router's DNS settings: they're yours.
+cfg-pia-wg changes how the router routes its own traffic, and the router's DNS settings, only when you ask it to, in DNS > ROUTER DNS OPTIONS: you choose what carries the router's own lookups (a tunnel, your internet connection, or the firmware's choice, on Merlin) and set any DNS option, and the app keeps a backup, tests a lookup afterwards, and puts the settings back if it fails. Otherwise it leaves both as they are.
 
 Here's an example router with five slots:
 
@@ -522,8 +522,8 @@ Addresses are as published in September 2026. Check the provider's site before y
 | Cloudflare, family | Malware, adult content | `1.1.1.3`, `1.0.0.3` | `family.cloudflare-dns.com` | `https://family.cloudflare-dns.com/dns-query` |
 | AdGuard DNS | Ads, trackers | `94.140.14.14`, `94.140.15.15` | `dns.adguard-dns.com` | `https://dns.adguard-dns.com/dns-query` |
 | AdGuard DNS, family | Ads, trackers, adult content | `94.140.14.15`, `94.140.15.16` | `family.adguard-dns.com` | `https://family.adguard-dns.com/dns-query` |
-| Control D, malware | Malware | `76.76.2.1`, `76.76.10.1` | `p1.freedns.controld.com` | `https://freedns.controld.com/p1` |
-| Control D, family | Malware, adult content | `76.76.2.4`, `76.76.10.4` | `family.freedns.controld.com` | `https://freedns.controld.com/family` |
+| Control D, malware | Malware | `76.76.2.11`, `76.76.10.11` | `p1.freedns.controld.com` | `https://freedns.controld.com/p1` |
+| Control D, family | Malware, adult content | `76.76.2.11`, `76.76.10.11` | `family.freedns.controld.com` | `https://freedns.controld.com/family` |
 | Mullvad | Nothing | Not offered (see note) | `dns.mullvad.net` | `https://dns.mullvad.net/dns-query` |
 | Mullvad, base | Ads, trackers, malware | Not offered (see note) | `base.dns.mullvad.net` | `https://base.dns.mullvad.net/dns-query` |
 | Google | Nothing | `8.8.8.8`, `8.8.4.4` | `dns.google` | `https://dns.google/dns-query` |
@@ -534,6 +534,7 @@ Notes:
 - **Slot DNS must offer ordinary DNS.** The router's redirect sends plain port 53 lookups, so a slot can't use Mullvad, and PIA's addresses only work on a slot whose tunnel is up.
 - **Mullvad only answers encrypted lookups.** Use `194.242.2.2` (`dns.mullvad.net`) or `194.242.2.4` (`base.dns.mullvad.net`) in the router's DoT Server List, with the matching hostname.
 - **Google** records more about lookups than the privacy-focused services. It's included for comparison.
+- **Control D's encrypted names all resolve to `76.76.2.11` and `76.76.10.11`, and the name picks the filter.** Its published plain-DNS addresses (`76.76.2.0` to `76.76.2.4` and `76.76.10.0` to `76.76.10.4`) refuse port 853, so a DNS-over-TLS list entry for `p1.freedns.controld.com` needs `76.76.2.11`, not `76.76.2.1` (measured from the router, 2026-11-29: every name verified on both addresses, and the plain ones refused).
 - **Quad9's encrypted lookups need HTTP/2, and the router's `curl` on Merlin 388.13 (8.17.0) doesn't have it.** Every lookup through `https://dns.quad9.net/dns-query` (and `dns11.quad9.net`) returned HTTP 505 from that router on 2026-11-15, so Quad9 can't be a watchdog's encrypted DNS there, though it works as a slot's ordinary DNS and in the router's DoT list. SAVE & DEPLOY now makes one real lookup through the server you chose and refuses to deploy when it fails, saying why. Cloudflare, AdGuard and Control D answered 200 from the same router. Stock's curl is 7.84 and hasn't been tried.
 
 #### 7.4. <a name='see-it-on-your-router'></a>See it on your router

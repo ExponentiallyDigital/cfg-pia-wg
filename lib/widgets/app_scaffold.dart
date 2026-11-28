@@ -24,8 +24,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../help_anchors.dart';
 import '../session_controller.dart';
 import 'app_drawer.dart';
+import 'help_button.dart';
 import 'slot_text.dart';
 
 /// Wraps the whole navigator with the static header bar and the hamburger drawer.
@@ -274,7 +276,11 @@ class AppScaffold extends StatelessWidget {
     this.fillViewport = false,
     this.maxContentWidth,
     this.onRefresh,
+    this.helpAnchor,
   });
+
+  /// The README section HELP opens, above HOME. Null takes the one for the screen that is open (ID-739).
+  final String? helpAnchor;
 
   /// Pull-to-refresh, for a screen whose content can go stale while it is open. Null for none.
   final Future<void> Function()? onRefresh;
@@ -320,6 +326,16 @@ class AppScaffold extends StatelessWidget {
               },
             ),
           ),
+          // HELP is the second last of the full-width buttons, HOME the last (ID-739).
+          if (showClose)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: HelpButton(
+                keyValue: 'screen_help',
+                anchor: helpAnchor ?? kDestinationHelp[SessionScope.of(context).currentDestination] ?? kHelpPrerequisites,
+                fullWidth: true,
+              ),
+            ),
           if (showClose)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app_button.dart';
+import 'help_button.dart';
 
 import '../app_colors.dart';
 import '../router_session.dart' show routerConnectMessage;
@@ -62,8 +63,16 @@ class SshCredsDialog extends StatefulWidget {
   /// it, closing the dialog cancelled the save, which is why ABOUT's login was never offered (ID-155).
   final Future<String?> Function(String ip, String user, String pass)? verify;
 
+  /// The README section HELP opens: the one for the screen that asked for the login (ID-739).
+  final String helpAnchor;
+
   const SshCredsDialog(
-      {super.key, required this.initialIp, required this.initialUser, required this.initialPass, this.verify});
+      {super.key,
+      required this.initialIp,
+      required this.initialUser,
+      required this.initialPass,
+      required this.helpAnchor,
+      this.verify});
 
   @override
   State<SshCredsDialog> createState() => SshCredsDialogState();
@@ -166,23 +175,19 @@ class SshCredsDialogState extends State<SshCredsDialog> {
                   Text(_error!, style: const TextStyle(color: kError, fontSize: 12)),
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    AppButton(
-                      keyValue: 'about_ssh_cancel',
-                      label: 'CANCEL',
-                      role: ButtonRole.dismiss,
-                      onPressed: _checking ? null : () => Navigator.pop(context, null),
-                    ),
-                    const SizedBox(width: 8),
-                    AppButton(
-                        keyValue: 'about_ssh_continue',
-                        label: 'CONTINUE',
-                        busy: _checking,
-                        onPressed: _checking ? null : _onContinue),
-                  ],
-                ),
+                dialogButtons(widget.helpAnchor, [
+                  AppButton(
+                    keyValue: 'about_ssh_cancel',
+                    label: 'CANCEL',
+                    role: ButtonRole.dismiss,
+                    onPressed: _checking ? null : () => Navigator.pop(context, null),
+                  ),
+                  AppButton(
+                      keyValue: 'about_ssh_continue',
+                      label: 'CONTINUE',
+                      busy: _checking,
+                      onPressed: _checking ? null : _onContinue),
+                ]),
               ],
             ),
           ),

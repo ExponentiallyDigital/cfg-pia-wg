@@ -24,6 +24,8 @@ import 'app_button.dart';
 import '../app_colors.dart';
 import '../session_controller.dart';
 import 'slot_text.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 class AppErrors {
   // Tracks the single open error dialog so a newer error can dismiss an older one. The token
@@ -139,7 +141,7 @@ class _ErrorDialog extends StatelessWidget {
                 ))
             .toList(),
       ),
-      actions: [
+      actions: dialogActions(kHelpNotes, [
         AppButton(
           keyValue: 'error_ok',
           label: actionLabel == null ? 'OK' : 'NOT NOW',
@@ -152,7 +154,7 @@ class _ErrorDialog extends StatelessWidget {
             label: actionLabel!,
             onPressed: () => Navigator.of(context).pop(true),
           ),
-      ],
+      ]),
     );
   }
 }

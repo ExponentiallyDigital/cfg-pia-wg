@@ -45,6 +45,34 @@ Map<String, String> _initial() => {
     };
 
 void main() {
+  // ID-750: CANCEL was at the right and as wide as its label, under a SAVE that fills the dialog.
+  testWidgets('CANCEL is as wide as SAVE, directly under it', (tester) async {
+    await tester.pumpWidget(_editor(desc: 'aus_melbourne'));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('slot_params_cancel')));
+    final save = tester.getRect(find.byKey(const Key('slot_params_save'))), cancel = tester.getRect(find.byKey(const Key('slot_params_cancel')));
+    expect(cancel.width, save.width);
+    expect(cancel.left, save.left);
+    expect(cancel.top, greaterThan(save.bottom));
+    expect(find.text('CLOSE'), findsNothing);
+  });
+
+  // ID-739: the buttons are full width, so SAVE is first, HELP second last and CANCEL last.
+  testWidgets('HELP is full width between SAVE and CANCEL', (tester) async {
+    await tester.pumpWidget(_editor(desc: 'aus_melbourne'));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('slot_params_cancel')));
+    final save = tester.getRect(find.byKey(const Key('slot_params_save')));
+    final help = tester.getRect(find.byKey(const Key('slot_params_help')));
+    final cancel = tester.getRect(find.byKey(const Key('slot_params_cancel')));
+    expect(help.width, save.width);
+    expect(help.left, save.left);
+    expect(help.top, greaterThan(save.bottom));
+    expect(cancel.top, greaterThan(help.bottom));
+  });
+
   // Reported from a device: the keyboard covered the editor. The dialog must fit the height the
   // keyboard leaves and scroll inside it, never overflow.
   testWidgets('fits above the keyboard and scrolls instead of overflowing', (tester) async {

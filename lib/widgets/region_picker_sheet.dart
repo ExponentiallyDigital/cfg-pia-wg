@@ -20,26 +20,31 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
 import '../pia_service.dart';
+import 'help_button.dart';
 
 /// Bottom sheet listing [regions] with a live filter. Calls [onSelected] with the chosen
 /// region id and pops itself.
 class RegionPickerSheet extends StatefulWidget {
   final List<Region> regions;
   final void Function(String) onSelected;
-  const RegionPickerSheet({super.key, required this.regions, required this.onSelected});
+
+  /// The README section HELP opens, for the screen that asked (ID-739).
+  final String helpAnchor;
+  const RegionPickerSheet({super.key, required this.regions, required this.onSelected, required this.helpAnchor});
 
   /// Convenience launcher that brackets the sheet so its dismissal is awaitable by callers.
   static Future<void> show(
     BuildContext context, {
     required List<Region> regions,
     required void Function(String) onSelected,
+    required String helpAnchor,
   }) {
     return showModalBottomSheet(
       context: context,
       backgroundColor: kSurface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       isScrollControlled: true,
-      builder: (ctx) => RegionPickerSheet(regions: regions, onSelected: onSelected),
+      builder: (ctx) => RegionPickerSheet(regions: regions, onSelected: onSelected, helpAnchor: helpAnchor),
     );
   }
 
@@ -100,6 +105,14 @@ class _RegionPickerSheetState extends State<RegionPickerSheet> {
                   ),
                 );
               },
+            ),
+          ),
+          // Full width at the foot, under the list; the sheet closes by dragging it down or tapping outside (ID-739).
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: HelpButton(keyValue: 'region_help', anchor: widget.helpAnchor, fullWidth: true),
             ),
           ),
         ],

@@ -192,6 +192,8 @@ void main() {
       final (c, ssh, _) = await openWithTunnelUp(tester);
       await tester.tap(find.byKey(const Key('slot_row_1')));
       await tester.pump();
+      // The HELP button above HOME (ID-739) takes room from the 600-high test screen: scroll DISABLE into view.
+      await tester.ensureVisible(find.byKey(const Key('slot_disable')));
       await tester.tap(find.byKey(const Key('slot_disable')));
       await tester.pump();
       expect(find.byType(Dialog), findsOneWidget, reason: "DISABLE's confirmation is on top");

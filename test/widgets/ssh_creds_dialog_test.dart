@@ -26,6 +26,7 @@ void main() {
               onPressed: () async => result = await showDialog<(String, String, String)?>(
                 context: ctx,
                 builder: (_) => SshCredsDialog(
+                  helpAnchor: 'x',
                   initialIp: '192.168.1.1',
                   initialUser: '',
                   initialPass: '',

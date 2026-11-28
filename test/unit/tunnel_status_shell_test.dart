@@ -47,8 +47,9 @@ while [ $# -gt 0 ]; do
   case "$1" in https://*) N=$((N + 1)) ;; esac
   shift
 done
-# The status check (-D, and a format of just the status): Cloudflare's answer, and for an error its Retry-After.
-if [ -n "$HDRFILE" ]; then
+# The status check (-D, and a format of just the status): Cloudflare's answer, and for an error its Retry-After. The
+# latency curl keeps its headers too (ID-749), and is told apart by asking for the time to the first byte.
+if [ -n "$HDRFILE" ] && [ "${fmt#*time_starttransfer}" = "$fmt" ]; then
   [ "$CODE" = 200 ] || printf 'HTTP/1.1 %s X\r\nRetry-After: 1967\r\n\r\n' "$CODE" > "$HDRFILE"
   printf '%s' "$CODE"
   exit 0
@@ -174,7 +175,8 @@ void main() {
       expect(ups, greaterThanOrEqualTo(4));
       final pings = curls.where((c) => c.contains('__down?bytes=0')).length;
       expect(pings, 1, reason: 'one curl for all the latency requests, so they share a connection');
-      final gates = curls.where((c) => c.contains(' -D ')).length;
+      // The latency curl also keeps the headers, for Cloudflare's own time on each probe (ID-749).
+      final gates = curls.where((c) => c.contains(' -D ') && !c.contains('time_starttransfer')).length;
       expect(gates, 1, reason: 'one status request, before anything else');
       expect(downs + ups + pings + gates, curls.length);
       expect(RegExp(r'__down\?bytes=0').allMatches(curls.firstWhere((c) => c.contains('time_starttransfer'))).length, kSpeedLatencyProbes + 1);

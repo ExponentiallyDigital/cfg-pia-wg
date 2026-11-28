@@ -840,6 +840,118 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // ID-596: the rules the app did not make are listed under the devices, with a switch and a delete, and a pinned device's own
+    // row says when one of them may override its pin. Names and addresses are the fixtures' invented ones.
+    group('the rules the app did not make (ID-596)', () {
+      // Laptop (192.168.1.50) is pinned to wgc1; wanpin is a range to the WAN around it, which acts before every tunnel's rules;
+      // work-vpn is OpenVPN's; old is a switched-off one.
+      const foreign = '<1>Laptop>192.168.1.50>>WGC1<1>wanpin>192.168.1.48/28>>WAN<1>work-vpn>192.168.1.200/29>>OVPN1'
+          '<0>old>192.168.1.9/32>>WGC2<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5';
+
+      Future<void> tapKey(WidgetTester tester, String key) async {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> applyAll(WidgetTester tester) async {
+        await tapKey(tester, 'device_apply');
+        await tapKey(tester, 'apply_confirm');
+      }
+
+      testWidgets('the section lists each rule in words, with OpenVPN\'s read-only, and the default and the pins are not in it', (tester) async {
+        await connect(tester, rules: foreign);
+        await tester.ensureVisible(find.byKey(const Key('other_rules')));
+        expect(find.text('Other VPN Director rules (3)'), findsOneWidget);
+        expect(find.textContaining('192.168.1.48/28 -> everything, through the internet'), findsOneWidget);
+        expect(find.textContaining('through OpenVPN 1'), findsOneWidget);
+        expect(find.byKey(const Key('rule_switch_2')), findsNothing, reason: 'OpenVPN rules have no switch');
+        expect(find.textContaining('Listed only: OpenVPN rules are not changed here.'), findsOneWidget);
+        expect(find.byKey(const Key('rule_0')), findsNothing, reason: 'a device rule is DEVICES\' own');
+        expect(find.byKey(const Key('rule_4')), findsNothing, reason: 'the default is DEVICES\' own');
+      });
+
+      testWidgets('a rule that acts before a pin is flagged on its tile and on the pinned device\'s row', (tester) async {
+        await connect(tester, rules: foreign);
+        await tester.ensureVisible(find.byKey(const Key('rule_flag_1')));
+        expect(find.textContaining('Acts before the pin of Laptop'), findsOneWidget);
+        expect(find.textContaining("A rule you didn't make (wanpin) may override this pin"), findsOneWidget);
+        expect(find.byKey(const Key('rule_flag_3')), findsNothing, reason: 'a switched-off rule overrides nothing');
+      });
+
+      testWidgets('no foreign rules, no section, and no flag', (tester) async {
+        await connect(tester);
+        expect(find.byKey(const Key('other_rules')), findsNothing);
+        expect(find.textContaining('may override this pin'), findsNothing);
+      });
+
+      testWidgets('switching a rule off is staged, clears the flag, and is written in the same APPLY with the rest of the file as it was', (tester) async {
+        final ssh = await connect(tester, rules: foreign);
+        await tapKey(tester, 'rule_switch_1');
+        expect(find.byKey(const Key('rule_staged_1')), findsOneWidget);
+        expect(find.text('Will be switched off'), findsOneWidget);
+        expect(find.byKey(const Key('rule_flag_1')), findsNothing, reason: 'it no longer acts');
+        expect(find.textContaining('may override this pin'), findsNothing);
+        expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
+        await applyAll(tester);
+
+        final write = ssh.commands.firstWhere((c) => c.startsWith('mkdir -p -m 700 /jffs/openvpn'));
+        expect(write, contains('<0>wanpin>192.168.1.48/28>>WAN'));
+        expect(write, contains('<1>Laptop>192.168.1.50>>WGC1'));
+        expect(write, contains('<1>work-vpn>192.168.1.200/29>>OVPN1'), reason: 'OpenVPN\'s rule untouched');
+        expect(ssh.commands, contains('service restart_vpnrouting0'));
+        expect(ssh.commands.any((c) => c.contains('Switch off wanpin') && c.contains('logger')), isTrue, reason: "the router's log says it");
+      });
+
+      testWidgets('a delete takes the rule out of the file, is undone by KEEP, and says in the confirmation that it cannot be undone', (tester) async {
+        final ssh = await connect(tester, rules: foreign);
+        await tapKey(tester, 'rule_delete_1');
+        expect(find.text('Will be deleted'), findsOneWidget);
+        expect(find.text('KEEP'), findsOneWidget);
+        await tapKey(tester, 'rule_delete_1');
+        expect(find.byKey(const Key('rule_staged_1')), findsNothing);
+        expect(find.text('APPLY 0 CHANGES'), findsOneWidget);
+        await tapKey(tester, 'rule_delete_1');
+        await tapKey(tester, 'device_apply');
+        expect(find.textContaining('deleted, which cannot be undone'), findsOneWidget);
+        await tapKey(tester, 'apply_confirm');
+
+        final write = ssh.commands.firstWhere((c) => c.startsWith('mkdir -p -m 700 /jffs/openvpn'));
+        expect(write, isNot(contains('wanpin')));
+        expect(write, contains('<1>Laptop>192.168.1.50>>WGC1<1>work-vpn>192.168.1.200/29>>OVPN1<0>old>192.168.1.9/32>>WGC2<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5'));
+      });
+
+      testWidgets('Delete switched-off rules stages a delete for each, and DISCARD CHANGES puts them back', (tester) async {
+        await connect(tester, rules: foreign);
+        expect(find.text('Delete switched-off rules (1)'), findsOneWidget);
+        await tapKey(tester, 'rules_delete_switched_off');
+        expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
+        expect(find.text('Will be deleted'), findsOneWidget);
+        await tapKey(tester, 'device_discard');
+        expect(find.text('APPLY 0 CHANGES'), findsOneWidget);
+        expect(find.byKey(const Key('rule_staged_3')), findsNothing);
+      });
+
+      testWidgets('a rule change and a device change are written together, once', (tester) async {
+        final ssh = await connect(tester, rules: foreign);
+        await tapKey(tester, 'rule_switch_1');
+        await tapKey(tester, 'row_11:22:33:44:55:66');
+        await tapKey(tester, 'pick_9');
+        expect(find.text('APPLY 2 CHANGES'), findsOneWidget);
+        await applyAll(tester);
+        final writes = ssh.commands.where((c) => c.startsWith('mkdir -p -m 700 /jffs/openvpn')).toList();
+        expect(writes, hasLength(1));
+        expect(writes.single, contains('<0>wanpin>192.168.1.48/28>>WAN'));
+        expect(writes.single, contains('<1>Box>192.168.1.20>>WGC1'));
+      });
+
+      testWidgets('on stock there is no section, whatever the file holds', (tester) async {
+        useStock();
+        await _pumpConnected(tester, router: _router());
+        expect(find.byKey(const Key('other_rules')), findsNothing);
+      });
+    });
+
     testWidgets('DEVICES opens, with the default from the whole-network rule', (tester) async {
       final ssh = await connect(tester);
       expect(find.textContaining('stock-firmware feature'), findsNothing);

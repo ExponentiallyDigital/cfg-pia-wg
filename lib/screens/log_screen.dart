@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_colors.dart';
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart';
+import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/common_fields.dart';
 import '../widgets/log_buttons.dart';
@@ -113,6 +114,7 @@ class _LogScreenState extends State<LogScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: LogButtonRow(children: [
+              logHelpButton(kHelpAppLog, keyValue: 'app_log_help'),
               LogButton(keyValue: 'app_log_copy', label: 'COPY', onPressed: c.log.isEmpty ? null : () => _copy(c)),
               LogButton(
                 keyValue: 'app_log_clear',

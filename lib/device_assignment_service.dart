@@ -156,6 +156,8 @@ class ApplyRequest {
     this.blocks = const {},
     this.blockNames = const {},
     this.blockDescriptions = const [],
+    this.ruleActions = const {},
+    this.ruleDescriptions = const [],
   });
 
   /// Device IP to the profile index 6 it should route through, or null for the default connection.
@@ -169,6 +171,11 @@ class ApplyRequest {
   final List<String> changeDescriptions;
   final String defaultFrom, defaultTo;
 
+  /// Merlin only (ID-596): what to do to a rule of VPN Director's the app does not own, by the rule's index in the file, and each
+  /// change in words for both logs.
+  final Map<int, RuleAction> ruleActions;
+  final List<String> ruleDescriptions;
+
   /// MAC to the new name, empty to clear it.
   final Map<String, String> renames;
   final Map<String, String> deviceTypes;
@@ -179,7 +186,7 @@ class ApplyRequest {
   final Map<String, String> blockNames;
   final List<String> blockDescriptions;
 
-  bool get isEmpty => changes.isEmpty && newDefaultIndex == null && renames.isEmpty && blocks.isEmpty;
+  bool get isEmpty => changes.isEmpty && newDefaultIndex == null && renames.isEmpty && blocks.isEmpty && ruleActions.isEmpty;
 }
 
 class AssignmentConflictException implements Exception {
@@ -778,7 +785,8 @@ class DeviceAssignmentService {
     await _checkUnchangedMerlin(base, request);
     if (request.newDefaultIndex != null && base.lanSubnet.isEmpty) throw const MerlinNoSubnetException();
     final names = {for (final d in base.devices) if (d.ip != null) d.ip!: d.displayName};
-    final rules = applyMerlinChanges(parseVpnDirectorRules(base.rawPolicyList),
+    // The rules the user switched or deleted first, by their place in the file as it was read, then DEVICES' own changes.
+    final rules = applyMerlinChanges(applyRuleActions(parseVpnDirectorRules(base.rawPolicyList), request.ruleActions),
         changes: request.changes, newDefaultIndex: request.newDefaultIndex, subnet: base.lanSubnet, names: names);
     final above = pinsAboveDefault(rules, base.lanSubnet);
     if (above.isNotEmpty) throw MerlinPrecedenceException([for (final ip in above) names[ip] ?? ip]);
@@ -787,7 +795,7 @@ class DeviceAssignmentService {
     if (request.reservationsToCreate.isNotEmpty) await _service('restart_dnsmasq');
     await _applyRenames(base, request);
     await _applyBlocks(base, request);
-    final moved = request.changes.isNotEmpty || request.newDefaultIndex != null;
+    final moved = request.changes.isNotEmpty || request.newDefaultIndex != null || request.ruleActions.isNotEmpty;
     if (moved) {
       await _writeRules(rules);
       await _logMoves(request);
@@ -805,6 +813,10 @@ class DeviceAssignmentService {
     for (final d in request.changeDescriptions) {
       onLog?.call('  $d');
       await _read(buildLoggerCommand('$d reassigned'));
+    }
+    for (final d in request.ruleDescriptions) {
+      onLog?.call('  $d');
+      await _read(buildLoggerCommand('$d (a rule of VPN Director\'s that the app did not make)'));
     }
     if (request.newDefaultIndex != null) {
       final change = request.defaultFrom.isEmpty ? '' : ' from ${request.defaultFrom} to ${request.defaultTo}';

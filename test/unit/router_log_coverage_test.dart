@@ -26,6 +26,7 @@ final RegExp kLogsToRouter = RegExp(r'buildLoggerCommand|_logRouter|logToRouter|
 /// no longer true fails below, so this list cannot go stale quietly.
 const Map<String, String> kExempt = {
   'lib/device_assignment.dart': 'a command constant; DeviceAssignmentService, which runs it, logs',
+  'lib/dns_options.dart': "builds ROUTER DNS OPTIONS' commands, which each write the router's log themselves with `logger` (ID-594)",
   'lib/fail_closed_guard.dart': 'builds the guard script and its commands; RouterWatchdog, which deploys them, logs',
   'lib/merlin_guard.dart': "builds Merlin's guard script; RouterWatchdog, which deploys it, logs",
   'lib/network_lookup.dart': "the measuring rule for one lookup, added and removed at once: NETWORK's, not a change that stays",

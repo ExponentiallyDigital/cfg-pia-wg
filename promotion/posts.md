@@ -4,6 +4,9 @@ Every post, message and thread about the app: where it went, when, where it stan
 
 | Date | Where | What | Status | Link |
 | --- | --- | --- | --- | --- |
+| 2026-11-28 | r/WireGuard, post, flair Tools and Software | "Self-healing config for PIA on ASUS routers": a short post that points readers to a link; text [below](#rwireguard-post-posted-2026-11-28) | Posted | [1y794bn](https://www.reddit.com/r/WireGuard/comments/1y794bn/selfhealing_config_for_pia_on_asus_routers) |
+| 2026-11-28 | r/PrivateInternetAccess, comment on his own thread | The summary of builds 590 to 595 with an opening on why a VPN, why on a router and what the app does for DNS, and a line on moving devices on, off and between tunnels; text [below](#rprivateinternetaccess-comment-builds-590-to-595-posted-2026-11-28) | Posted | - |
+| 2026-11-28 | XDA Forums and SNBForums, release summary of builds 590 to 595 | What is new since build 589, most important first, with the test and quality figures; text [below](#xda-forums-and-snbforums-builds-590-to-595-posted-2026-11-28) | Posted | - |
 | 2026-11-22 | SNBForums, announcement of build 589 | The release announcement, written by Andrew from Claude's summary: when it is available, how long the stores take, and the three main changes; text [below](#snbforums-announcement-of-build-589-posted-2026-11-22) | Posted on 2026-11-22; the thread is not named here | |
 | 2026-11-22 | exponentiallydigital.com, comment under the "Tunnel or nothing" post | A clarification that the post's DNS section describes stock firmware and that Asuswrt-Merlin differs, added as a reply rather than an edit to the post; text [below](#dns-clarifications-posted-2026-11-22-id-637-and-id-662) | Posted on 2026-11-22 | [tunnel-or-nothing-wireguard-kill-switch](https://www.exponentiallydigital.com/tunnel-or-nothing-wireguard-kill-switch) |
 | 2026-11-22 | r/PrivateInternetAccess, comment | A correction to his own 2026-11-20 comments on DNS: they described stock firmware only, Asuswrt-Merlin differs, measured on 388.13 on one router, with a link to the project's repository; text [below](#dns-clarifications-posted-2026-11-22-id-637-and-id-662) | Posted on 2026-11-22; the thread's figures were not read that day | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
@@ -34,6 +37,68 @@ How these are written:
 - Answer the likely objections in the post itself, under "Before you ask".
 - Check each figure on the day of posting, and each forum's rules before posting.
 - Bugs and feature requests go to GitHub Issues, never a forum thread.
+
+## r/WireGuard post (posted 2026-11-28)
+
+Andrew's own post, as he pasted it, with the flair Tools and Software. This is the post the 2026-11-11 modmail asked about: it links out and does not paste the whole write-up.
+
+```text
+Self-healing config for PlA on ASUS routers Tools and Software
+
+See
+https://www.reddit.com/r/WireGuard/comments/1y794bn/selfhealing_config_for_pia_on_asus_routers
+```
+
+## r/PrivateInternetAccess comment, builds 590 to 595 (posted 2026-11-28)
+
+Claude drafted the summary and the opening paragraph from the release notes of builds 590 to 595, and Andrew cut the opening twice, added the line that begins "Take the hassle out", moved Documentation to the top and posted this text on 2026-11-28.
+```text
+Your ISP can see which sites you visit. A VPN hides that, and on the router it covers every device on your network. This app sets up PIA WireGuard on your ASUS router, blocks any device whose tunnel drops, and keeps DNS lookups in the tunnel or encrypted.
+
+Take the hassle out of running a VPN on your router: easily and without affecting other users, move devices on/off/between VPN tunnels.
+
+cfg-pia-wg: six builds since v0.8.219 (v0.8.220 to v0.8.225), here's what's new, most important first.
+
+Documentation. Quick start guide rewritten for first-time/novice users, simplified router DNS guide.
+
+NETWORK screen. It shows your router's WAN address, DDNS name, hostname, domain and LAN address, and where the app itself exits from. For each tunnel it shows the PIA region, handshake age, server, data transferred and watchdog restarts since midnight.
+
+TEST SPEED per tunnel. It runs Cloudflare's speed test through the tunnel you pick, 20 seconds down and 20 seconds up, and reports Mbps. This is the speed of the router through that PIA server, not your Wi-Fi. Latency and jitter are included too, but I'm reviewing how those two are calculated, so treat them as indicative.
+
+Second WAN support. If your main WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and ROUTER DNS ROUTING now show the connection in use and mark it as secondary. I tested the fail-closed guard through the failover, the failback and a reboot. A pinned device never answered from a WAN address, so it got its tunnel or nothing.
+
+DEVICES. Fixed a bug where a device that had left still showed as online. The router's own list can still lag, which is ASUS behaviour and not something the app can correct.
+
+Smaller things:
+
+• The app log reports how long a router reboot took, including slow ones over 100 seconds.
+• The app log and the router's log both record when the app updates the fail-closed guard.
+• The README now says to use Gmail for alert emails, since Outlook and Hotmail no longer work.
+
+Under the hood: 305 more automated tests (2,824 now), line coverage at 97.24% and branch coverage of 90.4%, and faster, stricter release builds.
+```
+
+## XDA Forums and SNBForums, builds 590 to 595 (posted 2026-11-28)
+
+Claude drafted it from the release notes, and Andrew posted this text on both forums on 2026-11-28.
+```text
+Six builds released between v0.8.220 and v0.8.225. Most important first:
+A new NETWORK screen - it shows your router's WAN address, DDNS name, hostname, domain and LAN address. It also shows where the app itself is exiting from. For each tunnel it also shows the PIA region, handshake age, server, data transferred and watchdog restarts since midnight.
+TEST SPEED for each tunnel - runs Cloudflare's speed test through the selected tunnel, 20 seconds down and 20 seconds up. Reports Mbps, plus latency and jitter, download and upload figures use a 90th percentile.
+Added support for a second WAN - if your primary WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and ROUTER DNS ROUTING now report the connection in use, and show it is as secondary. Fail-closed guard verified: a pinned device never answered from a WAN address through the failover, the failback or a reboot.
+DEVICES reads the router's device list correctly - fixed a bug where a device that had left could still show as online. The router's self generated list can still lag (offline devices showing as online), this is ASUS's behaviour and not something the app corrects.
+Reboot timing in the app log - after a router reboot the log now says how long the router took to answer, including for slow reboots of over 100 seconds.
+The app says when it updates the fail-closed guard - after an update, the app log and the router's log both record when the app replaces the fail-closed guard on your router, on stock and Merlin.
+Better documentation - the quick start guide rewritten for first-time/novice users, with a README link for every step. Simplified the router DNS guide. README advises using Gmail for alert emails, since Outlook/Hotmail won't function due to MS removal of app passwords :/
+Testing - added 305 automated and 3 manual tests.
+Quality - line coverage now 97.24% and branch coverage 90.4%.
+CICD - pipelines rebuilt for faster and stricter release builds.
+Dependencies - updated Flutter, Gradle and packages.
+Repo stats:
+
+37,533 lines of code and 48,295 lines of tests.
+2,824 automated and 193 manual tests.
+```
 
 ## SNBForums announcement of build 589 (posted 2026-11-22)
 

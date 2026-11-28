@@ -77,13 +77,15 @@ void main() {
       'kAppLogColour': kAppLogColour,
       'kSettingsColour': kSettingsColour,
       'kAboutColour': kAboutColour,
+      'kDnsOptionsColour': kDnsOptionsColour, // the DNS colour, as ROUTER DNS OPTIONS' title
     };
     final calls = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
       for (final m in RegExp(r'ScreenHeading\([^;]*?colour: ([\w.]+)').allMatches(f.readAsStringSync())) {
         calls.add('${f.path}: ${m.group(1)}');
         final c = m.group(1)!;
-        if (c == 'destinationColour' || c == 'colour') continue; // the helper, and ScreenHeading's own field
+        // The helper, ScreenHeading's own field, and the DNS windows, which take their button's colour (router_dns_screen_test, ID-594).
+        if (c == 'destinationColour' || c == 'colour' || c == 'widget.headingColour') continue;
         expect(names.containsKey(c), isTrue, reason: '${f.path} draws a heading in $c');
         expect(allowed, contains(names[c]), reason: '${f.path}: $c is no destination colour');
       }

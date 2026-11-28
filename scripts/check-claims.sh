@@ -189,6 +189,10 @@ hold_verdict() { case "$1:$2" in present:0) echo held ;; present:[0-9]*) echo le
 # carrier NAT the WAN address is 10.x too, and every leak was counted as none (ID-722).
 hold_source_verdict() { case " $2 " in *" $1 "*) echo tunnel; return ;; esac; case "$1" in 192.168.*) echo lan ;; *) echo wan ;; esac; }
 # HOLD-control: with the rule off, the same probe must leave by the WAN, or the check could not see a leak.
+# CARRIER-*: where a stand-in address goes under the user's choice of what carries the router's lookups (ID-594). Carried is
+# exactly `dev <the chosen tunnel>`; refused is the kernel's own refusal; a route by any other interface, the WAN's, is a leak.
+carrier_via_verdict() { case "$1" in *" dev $2 "*|*" dev $2") echo carried ;; *) echo other ;; esac; }
+carrier_down_verdict() { case "$1" in *nreachable*|*rohibit*|*denied*) echo refused ;; *" dev wgc"*) echo tunnel ;; *" dev "*) echo leaked ;; *) echo other ;; esac; }
 hold_seen_verdict() { case "$1" in ''|*[!0-9]*|0) echo blind ;; *) echo leak ;; esac; }
 # TAKEOVER-merlin (ID-652): $1 `ip route get` for the held address, $2 the interface it must use. Only that one:
 # the WAN, another tunnel, or a refusal is each named, never read as the right one.
@@ -1019,6 +1023,69 @@ if [ "$FW" = merlin ]; then
     "$HG" hold >/dev/null 2>&1
     [ "$(hold_in $HA)" = absent ] && pass HOLD-release "the guard let go of an address no slot lists" || fail HOLD-release "the guard lets go of an address no slot lists" "still held after merlin-guard.sh hold"
     info HOLD-real "the router's own DNS addresses held now: $(iptables -t raw -S OUTPUT 2>/dev/null | awk '$3 == "-d" && $9 == "DROP" { sub("/32", "", $4); printf "%s ", $4 }')"
+  fi
+fi
+
+# ---- 6m5. Merlin: the user's choice of what carries the router's own lookups (ID-594) ------------
+# With a tunnel chosen, the router's lookups to its DNS addresses go through it, and with it stopped they are refused and
+# not sent by the WAN: measured by hand on 2026-11-29 (Network is unreachable with wgc5 stopped, answered with it up). This
+# runs it unattended on a stand-in address, so no real lookup is touched: the guard's `carrier` mode, its own choice file
+# and GUARD_CARRIER_ADDRS (it then leaves every other rule alone). Control first: with no choice the address must not go by
+# the tunnel. And the refusing rule deleted by hand must show the leak, or the check could not tell a leak from the guard.
+if [ "$FW" = merlin ] && [ -x "$D/merlin-guard.sh" ]; then
+  CA=203.0.113.9; CG="$D/merlin-guard.sh"; CF=/tmp/check-claims.carrier
+  CN=""; for N in 1 2 3 4 5; do handshake "wgc$N" && { CN=$N; break; }; done
+  carrier_run() { GUARD_CARRIER_FILE=$CF GUARD_CARRIER_ADDRS=$CA "$CG" carrier >/dev/null 2>&1; }
+  carrier_route() { ip route get $CA 2>&1 | head -1; }
+  if [ -z "$CN" ]; then
+    info CARRIER-merlin "no tunnel has a handshake; not checked"
+  else
+    rm -f $CF; carrier_run; R="$(carrier_route)"
+    [ "$(carrier_via_verdict "$R" "wgc$CN")" = other ] && pass CARRIER-control "control: with no choice the stand-in address does not go by wgc$CN ($R)" || fail CARRIER-control "with no choice the stand-in address does not go by wgc$CN" "it goes $R"
+    echo "wgc$CN" > $CF; carrier_run; R="$(carrier_route)"
+    [ "$(carrier_via_verdict "$R" "wgc$CN")" = carried ] && pass CARRIER-route "with wgc$CN chosen the stand-in address goes by wgc$CN" || fail CARRIER-route "with wgc$CN chosen the stand-in address goes by wgc$CN" "it goes $R"
+    tunnel_stop "$CN"
+    i=0; while [ "$i" -lt 30 ] && ip -o link show up | grep -q " wgc$CN:"; do sleep 1; i=$((i + 1)); done
+    if ip -o link show up | grep -q " wgc$CN:"; then
+      info CARRIER-stopped "wgc$CN didn't stop within 30s; not checked"
+    else
+      carrier_run; R="$(carrier_route)"
+      case "$(carrier_down_verdict "$R")" in
+        refused) pass CARRIER-refuses "with wgc$CN stopped the stand-in address is refused: $R" ;;
+        leaked) fail CARRIER-refuses "with the chosen tunnel stopped the router's lookups are refused" "the address leaves by the WAN: $R" ;;
+        tunnel) fail CARRIER-refuses "with the chosen tunnel stopped the router's lookups are refused" "the address goes by a tunnel: $R" ;;
+        *) fail CARRIER-refuses "with the chosen tunnel stopped the router's lookups are refused" "route get said $R" ;;
+      esac
+      # The negative control: with the refusing rule deleted by hand the same address must be seen to leave by the WAN.
+      ip rule del to $CA iif lo priority 1011 prohibit 2>/dev/null
+      R="$(carrier_route)"
+      case "$(carrier_down_verdict "$R")" in
+        leaked) pass CARRIER-no1011 "without the refusing rule the stand-in address leaves by the WAN ($R): the check sees the leak that rule stops" ;;
+        refused) fail CARRIER-no1011 "without the refusing rule the check sees the address leave" "it was still refused, so this check cannot tell a leak from the guard" ;;
+        *) fail CARRIER-no1011 "without the refusing rule the check sees the address leave" "route get said $R" ;;
+      esac
+      carrier_run; R="$(carrier_route)"
+      [ "$(carrier_down_verdict "$R")" = refused ] && pass CARRIER-1011back "a guard run put the refusing rule back" || fail CARRIER-1011back "a guard run puts the refusing rule back" "route get said $R"
+    fi
+    for TRY in 1 2; do
+      tunnel_start "$CN"
+      i=0; while [ "$i" -lt 45 ] && ! handshake "wgc$CN"; do sleep 1; i=$((i + 1)); done
+      handshake "wgc$CN" && break
+    done
+    if handshake "wgc$CN"; then
+      sleep 3; carrier_run; R="$(carrier_route)"
+      [ "$(carrier_via_verdict "$R" "wgc$CN")" = carried ] && pass CARRIER-back "with wgc$CN back up the stand-in address goes by it again" || fail CARRIER-back "with wgc$CN back up the stand-in address goes by it again" "it goes $R"
+    else
+      fail CARRIER-back "wgc$CN came back" "no handshake after two restarts"
+    fi
+    echo wan > $CF; carrier_run; R="$(carrier_route)"
+    case "$R" in *" dev wgc"*|*nreachable*|*rohibit*) fail CARRIER-wan "with the internet connection chosen the stand-in address goes by the WAN" "route get said $R" ;; *" dev "*) pass CARRIER-wan "with the internet connection chosen the stand-in address goes by the WAN ($R)" ;; *) fail CARRIER-wan "with the internet connection chosen the stand-in address goes by the WAN" "route get said $R" ;; esac
+    rm -f $CF; carrier_run
+    N_LEFT="$(ip rule show | grep -c " to $CA iif lo")"
+    [ "$N_LEFT" = 0 ] && pass CARRIER-release "with the firmware's choice no rule is left for the stand-in address" || fail CARRIER-release "with the firmware's choice no rule is left" "$N_LEFT left"
+    ip route flush table 201 2>/dev/null
+    # The user's real choice, if there is one, is put back by the guard's own run.
+    "$CG" >/dev/null 2>&1
   fi
 fi
 

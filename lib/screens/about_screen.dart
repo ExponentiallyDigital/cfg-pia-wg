@@ -39,6 +39,8 @@ import '../widgets/paywall.dart';
 import '../widgets/ssh_creds_dialog.dart';
 import '../widgets/error_presenter.dart';
 import '../plain_error.dart';
+import '../help_anchors.dart';
+import '../widgets/help_button.dart';
 
 const String _kRepoUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg';
 const String _kRepoBlobUrl = '$_kRepoUrl/blob/main';
@@ -146,6 +148,7 @@ class _AboutScreenState extends State<AboutScreen> {
       final entered = await showDialog<(String, String, String)?>(
         context: context,
         builder: (_) => SshCredsDialog(
+        helpAnchor: kHelpAbout,
           initialIp: controller.routerIpPrefill,
           initialUser: user,
           initialPass: pass,
@@ -803,6 +806,13 @@ class _LicensesDialogState extends State<_LicensesDialog> {
         backgroundColor: kBg,
         title: const SizedBox.shrink(),
         iconTheme: const IconThemeData(color: kHighlight, size: 24),
+      ),
+      // HELP at the foot, full width as the screens' is (ID-739); the back arrow is the way out.
+      bottomNavigationBar: const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: HelpButton(keyValue: 'licences_help', anchor: kHelpAbout, fullWidth: true),
+        ),
       ),
       body: FutureBuilder<List<LicenseEntry>>(
         future: _licenses,

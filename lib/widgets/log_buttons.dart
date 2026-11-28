@@ -24,6 +24,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_button.dart';
+import 'help_button.dart';
 
 import '../app_colors.dart';
 
@@ -52,15 +53,21 @@ class LogButton extends StatelessWidget {
     required this.onPressed,
     this.destructive = false,
     this.busy = false,
+    this.colour,
   });
 
   final String keyValue, label;
   final VoidCallback? onPressed;
   final bool destructive, busy;
 
+  /// A colour of its own, for the one button whose colour is not its role's: HELP (ID-739).
+  final Color? colour;
+
   @override
   Widget build(BuildContext context) {
-    final tint = AppButton.tint(destructive ? ButtonRole.destructive : ButtonRole.action, enabled: onPressed != null);
+    final tint = colour != null && onPressed != null
+        ? colour!
+        : AppButton.tint(destructive ? ButtonRole.destructive : ButtonRole.action, enabled: onPressed != null);
     return OutlinedButton(
       key: Key(keyValue),
       style: OutlinedButton.styleFrom(
@@ -75,3 +82,8 @@ class LogButton extends StatelessWidget {
     );
   }
 }
+
+/// HELP at the left of a [LogButtonRow], opening the README at [anchor] (ID-739). The row's buttons are not full width, so HELP
+/// takes the left, and the rest keep their order.
+LogButton logHelpButton(String anchor, {String keyValue = 'log_help'}) =>
+    LogButton(keyValue: keyValue, label: 'HELP', colour: kHelpColour, onPressed: () => openHelp(anchor));

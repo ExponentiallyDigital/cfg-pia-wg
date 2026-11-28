@@ -1,4 +1,4 @@
-// router_dns_screen.dart - SETTINGS' ROUTER RESOLVER STATUS and ROUTER DNS ROUTING windows (ID-194).
+// router_dns_screen.dart - DNS's ROUTER RESOLVER STATUS and ROUTER DNS ROUTING windows (ID-194).
 //
 // This program is free software: you can redistribute it and/or modify it under the terms
 // of the GNU General Public License as published by the Free Software Foundation, either
@@ -25,6 +25,7 @@ import '../router_dns.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
+import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/common_fields.dart' show SlotBadge;
 import '../widgets/log_buttons.dart';
@@ -38,12 +39,14 @@ class DnsReportScreen extends StatefulWidget {
     required this.client,
     required this.load,
     this.onLoaded,
+    this.headingColour = kHighlight,
   });
 
   /// ROUTER RESOLVER STATUS: is the router's DNS working, and the files behind it.
   factory DnsReportScreen.resolver({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
         title: 'ROUTER RESOLVER STATUS',
+        headingColour: kDnsRowColours['dns_resolver_status']!,
         keyPrefix: 'resolver',
         client: client,
         load: loadResolverStatus,
@@ -54,6 +57,7 @@ class DnsReportScreen extends StatefulWidget {
   factory DnsReportScreen.routing({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
         title: 'ROUTER DNS ROUTING',
+        headingColour: kDnsRowColours['dns_routing']!,
         keyPrefix: 'dns_routing',
         client: client,
         load: loadDnsRouting,
@@ -61,6 +65,9 @@ class DnsReportScreen extends StatefulWidget {
       );
 
   final String title, keyPrefix;
+
+  /// The title's colour: that of the DNS button that opens this window. The rest of the window stays teal.
+  final Color headingColour;
   final SSHClient client;
   final Future<List<DnsBlock>> Function(SSHClient client) load;
 
@@ -127,7 +134,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ScreenHeading(widget.title, colour: kHighlight, key: Key('${widget.keyPrefix}_heading')),
+              ScreenHeading(widget.title, colour: widget.headingColour, key: Key('${widget.keyPrefix}_heading')),
               const SizedBox(height: 8),
               Expanded(
                 child: blocks == null
@@ -158,6 +165,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: LogButtonRow(children: [
+            logHelpButton(kHelpDns, keyValue: '${widget.keyPrefix}_help'),
             LogButton(keyValue: '${widget.keyPrefix}_copy', label: 'COPY', onPressed: blocks == null ? null : _copy),
             LogButton(
               keyValue: '${widget.keyPrefix}_refresh',

@@ -38,6 +38,7 @@ import '../widgets/common_fields.dart';
 import '../widgets/error_presenter.dart';
 import '../widgets/region_picker_sheet.dart';
 import '../plain_error.dart';
+import '../help_anchors.dart';
 
 class StandaloneConfigScreen extends StatefulWidget {
   final PiaService? service;
@@ -142,7 +143,7 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
       // Launch the sheet but do NOT await it here, otherwise the browse-button spinner would keep
       // animating until the sheet closes. enterModal/exitModal bracket the sheet's lifetime.
       _controller.enterModal();
-      RegionPickerSheet.show(context, regions: regions, onSelected: (id) {
+      RegionPickerSheet.show(context, regions: regions, helpAnchor: kHelpStandalone, onSelected: (id) {
         setState(() {
           _regionCtrl.text = id;
           _pickedRegion = regions.firstWhere((r) => r.id == id);

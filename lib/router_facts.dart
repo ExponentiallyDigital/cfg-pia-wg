@@ -19,6 +19,9 @@ class RouterFacts {
     this.hostname = '',
     this.domain = '',
     this.lanIp = '',
+    this.reconfigOk = '',
+    this.reconfigFail = '',
+    this.reconfigSince = '',
   });
 
   /// The router's address on the WAN side, which behind a modem's NAT is not the public one.
@@ -34,6 +37,10 @@ class RouterFacts {
   final String ddns;
   final String hostname, domain, lanIp;
 
+  /// The watchdogs' counts of reconfigures that worked and that failed, and the date they have been counted from
+  /// (`cfg_pia_wg_reconfig_ok`, `cfg_pia_wg_reconfig_fail` and `cfg_pia_wg_sdate`, ID-740). Empty when not read.
+  final String reconfigOk, reconfigFail, reconfigSince;
+
   /// What NETWORK shows for the WAN: the address alone for the first, and for a second the address with what it is,
   /// so a card that reads 10.x is not taken for the home connection.
   String get wanText {
@@ -46,6 +53,13 @@ class RouterFacts {
     final label = 'secondary WAN$kind';
     return wanIp.isEmpty ? '($label)' : '$wanIp ($label)';
   }
+
+  /// What the Router card says about the reconfigures, or empty when either count was not read as a number.
+  String get reconfigText {
+    if (int.tryParse(reconfigOk) == null || int.tryParse(reconfigFail) == null) return '';
+    final since = reconfigSince.isEmpty ? '' : ' since $reconfigSince';
+    return '$reconfigOk successful, $reconfigFail unsuccessful$since';
+  }
 }
 
 /// One read-only command, a `KEY=value` line each. The unit is read first, and the address is that unit's.
@@ -57,7 +71,10 @@ echo "DDNSON=$(nvram get ddns_enable_x)"
 echo "DDNS=$(nvram get ddns_hostname_x)"
 echo "HOST=$(nvram get lan_hostname)"
 echo "DOMAIN=$(nvram get lan_domain)"
-echo "LAN=$(nvram get lan_ipaddr)"''';
+echo "LAN=$(nvram get lan_ipaddr)"
+echo "RECOK=$(nvram get cfg_pia_wg_reconfig_ok)"
+echo "RECFAIL=$(nvram get cfg_pia_wg_reconfig_fail)"
+echo "RECSINCE=$(nvram get cfg_pia_wg_sdate)"''';
 
 /// [raw] from [kRouterFactsCommand]. The DDNS name counts only when DDNS is switched on, since the router keeps
 /// the name it had after DDNS is turned off. A unit that isn't 0 or 1 is not believed. Anything not given is empty.
@@ -76,5 +93,8 @@ RouterFacts parseRouterFacts(String raw) {
     hostname: values['HOST'] ?? '',
     domain: values['DOMAIN'] ?? '',
     lanIp: values['LAN'] ?? '',
+    reconfigOk: values['RECOK'] ?? '',
+    reconfigFail: values['RECFAIL'] ?? '',
+    reconfigSince: values['RECSINCE'] ?? '',
   );
 }

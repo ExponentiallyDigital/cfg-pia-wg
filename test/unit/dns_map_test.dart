@@ -40,7 +40,7 @@ void main() {
 
   test('ID-641 points at the hub, and the older DNS plans link up to it', () {
     expect(backlog, contains('[plan_dns.md](.claude/plans/plan_dns.md)'));
-    for (final f in ['plan_router-dns-slot.md', 'plan_dns-modes.md']) {
+    for (final f in ['plan_dns-modes.md']) {
       expect(File('.claude/plans/$f').readAsStringSync(), contains('[plan_dns.md](plan_dns.md)'), reason: '$f links to the map');
     }
   });

@@ -1,7 +1,11 @@
 // test/unit/tunnel_status_test.dart - NETWORK's tunnel status from `wg show` (ID-600) and the speed test
 // (ID-604): the router commands for each firmware, and the reading of what they print.
+import 'dart:io';
+
 import 'package:cfg_pia_wg/tunnel_status.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../watchdog_harness.dart' show findShell;
 
 const _status5 = '''
 
@@ -165,11 +169,11 @@ void main() {
     });
 
     // ID-703: measured on a Merlin router, 2026-11-25: 187 ms for the first request, 62 to 73 ms for the rest.
-    test('the latency is one curl of eleven requests, before the transfers, on the same route', () {
+    test('the latency is one curl of twenty-one requests, before the transfers, on the same route', () {
       final c = tunnelSpeedCommand(2, '104.18.40.93', stock: false);
       final ping = RegExp(r'__down\?bytes=0').allMatches(c).length;
       expect(ping, kSpeedLatencyProbes + 1, reason: 'one opens the connection and is dropped');
-      expect(c, contains(r"-w 'L %{time_starttransfer}\n'"));
+      expect(c, contains(r"-w 'L %{time_starttransfer} %{time_pretransfer}\n'"), reason: 'the setup time comes too, to be taken off (ID-737)');
       expect(c.indexOf('bytes=0'), lessThan(c.lastIndexOf('bytes=90000000')), reason: 'while the tunnel is idle');
       final line = c.split('\n').firstWhere((l) => l.contains('time_starttransfer'));
       expect(line, contains('--interface "wgc2"'));
@@ -194,6 +198,135 @@ void main() {
       expect(() => tunnelSpeedCommand(6, '104.18.40.93', stock: true), throwsArgumentError);
       expect(() => tunnelSpeedCommand(1, 'speed.cloudflare.com', stock: true), throwsArgumentError);
       expect(() => tunnelSpeedCommand(1, '1.2.3.4; reboot', stock: true), throwsArgumentError);
+    });
+  });
+
+  // ID-736: the same test over the internet connection. Nothing is bound to a tunnel, so the router's own traffic
+  // leaves by the WAN, and the byte counters are those of whichever interface the carrying WAN uses.
+  group('wanSpeedCommand', () {
+    final wan = wanSpeedCommand('162.159.140.220');
+    final tunnel = tunnelSpeedCommand(1, '162.159.140.220', stock: false);
+
+    test('starts with its own marker, so the reply is the internet connection\'s and not a tunnel\'s', () {
+      expect(wan, contains('echo "$kSpeedWanMarker"'));
+      expect(wan, isNot(contains(kSpeedMarker)));
+      expect(tunnel, isNot(contains(kSpeedWanMarker)));
+    });
+
+    test('reads the interface from the WAN carrying the traffic, by wan1_primary, and the ppp one first', () {
+      expect(wan, contains('U=0; [ "\$(nvram get wan1_primary)" = 1 ] && U=1'));
+      expect(wan, contains(r'wan${U}_pppoe_ifname'));
+      expect(wan, contains(r'wan${U}_ifname'));
+      expect(wan, isNot(contains('wan_primary)')), reason: 'wan_primary can be stale (ID-729)');
+    });
+
+    test('counts that interface, once a second, in both directions', () {
+      expect(wan, contains(r'F=/sys/class/net/$IFN/statistics/rx_bytes'));
+      expect(wan, contains(r'F=/sys/class/net/$IFN/statistics/tx_bytes'));
+      expect(wan, isNot(contains('wgc')), reason: 'no tunnel is named anywhere in it');
+    });
+
+    test('binds nothing and adds no rule, and otherwise asks Cloudflare exactly as the tunnel test does', () {
+      expect(wan, isNot(contains('--interface')));
+      expect(wan, isNot(contains('ip rule')));
+      expect(tunnel, contains('--interface "wgc1"'), reason: 'control: a tunnel binds');
+      for (final shared in ['--resolve "speed.cloudflare.com:443:\$IP"', "-w 'D %{size_download} %{time_total}", "-w 'U %{size_upload}", 'H \$CODE']) {
+        expect(wan, contains(shared));
+        expect(tunnel, contains(shared));
+      }
+    });
+
+    test('refuses an address that is not an IPv4 address', () {
+      expect(() => wanSpeedCommand('speed.cloudflare.com'), throwsArgumentError);
+    });
+
+    // Measured 2026-11-28: the router's ash does `$((a - b))` in 32 bits, so the WAN's counter, at 26 GB, gave a
+    // difference of 0 for every second of a test that moved over 200 Mbps. A tunnel would do the same past 2 GB.
+    test('subtracts the byte counters in awk, in both the internet and the tunnel test, and never in shell arithmetic', () {
+      for (final script in [wan, tunnel, tunnelSpeedCommand(2, '162.159.140.220', stock: true)]) {
+        expect(script, isNot(contains('CUR - LAST')));
+        expect(script, contains('diffb() { awk'));
+        expect(script, contains(r'$(diffb "$CUR" "$LAST")'));
+      }
+    });
+
+    test('the difference function is right for counters past 2 GB', () {
+      final shell = findShell();
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      final fn = wan.split('\n').firstWhere((l) => l.startsWith('diffb()'));
+      final r = Process.runSync(shell, ['-c', '$fn\ndiffb 26053179683 26050464826; echo; diffb 100 40; echo; diffb 5 5']);
+      expect(('${r.stdout}'.trim().split('\n')), ['2714857', '60', '0'], reason: '${r.stderr}');
+    });
+
+    test('is a script the router\'s shell accepts', () {
+      final shell = findShell();
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      final r = Process.runSync(shell, ['-n', '-c', wan]);
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    });
+  });
+
+  // ID-745: the test says how far it has got. Every line it prints is also appended to a file on the router, which the
+  // app reads while the test runs.
+  group('the speed test\'s progress (ID-745)', () {
+    final scripts = {
+      'tunnel, Merlin': tunnelSpeedCommand(5, '162.159.140.220', stock: false),
+      'tunnel, stock': tunnelSpeedCommand(5, '162.159.140.220', stock: true),
+      'internet': wanSpeedCommand('162.159.140.220'),
+    };
+
+    test('every script keeps its output in the progress file, clears it first and last, and never uses tee', () {
+      for (final e in scripts.entries) {
+        final s = e.value;
+        expect(s, contains('rm -f $kSpeedProgressFile\n{\necho "@@SPEED'), reason: e.key);
+        expect(s, contains('} | while IFS= read -r L; do echo "\$L"; echo "\$L" >> $kSpeedProgressFile; done'), reason: e.key);
+        expect(s.trimRight(), endsWith('rm -f $kSpeedProgressFile'), reason: e.key);
+        expect(s, isNot(contains('tee')), reason: '${e.key}: this router has no tee, and a pipe to it kills the script');
+      }
+    });
+
+    test('the loop passes every line through and keeps a copy in the file, in a real shell', () async {
+      final shell = findShell();
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      final dir = Directory.systemTemp.createTempSync('speed_progress_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = '${dir.path}/progress'.replaceAll('\\', '/');
+      final loop = scripts['internet']!.split('\n').firstWhere((l) => l.startsWith('} | while')).replaceAll(kSpeedProgressFile, file);
+      final r = Process.runSync(shell, ['-c', '{\necho "@@SPEED wan"\necho "R D 62500000"\n$loop\ncat $file']);
+      expect('${r.stdout}'.trim().split('\n'), ['@@SPEED wan', 'R D 62500000', '@@SPEED wan', 'R D 62500000'], reason: '${r.stderr}');
+    });
+
+    test('nothing printed yet is starting; the status answer is contacting; the probes are latency', () {
+      expect(parseSpeedProgress('').phase, SpeedPhase.starting);
+      expect(parseSpeedProgress('@@SPEED wan\n').phase, SpeedPhase.starting);
+      expect(parseSpeedProgress('@@SPEED wan\nH 200\n').phase, SpeedPhase.contacting);
+      expect(parseSpeedProgress('@@SPEED wan\nH 200\nL 0.19\nL 0.03\n').phase, SpeedPhase.latency);
+      expect(parseSpeedProgress('H 200\nL 0.19\n').text, 'Measuring latency...');
+      expect(parseSpeedProgress('H 200\n').text, 'Contacting Cloudflare...');
+    });
+
+    test('a download says the seconds done and the latest second\'s rate, from its bytes', () {
+      final p = parseSpeedProgress('H 200\nL 0.19\nZ D 0\nZ D 0\nR D 50000000\nR D 62500000\nR D 75000000\n');
+      expect(p.phase, SpeedPhase.download);
+      expect(p.second, 3);
+      expect(p.mbit, 600);
+      expect(p.text, 'Download: 3 of 20 s, 600 Mbps now');
+    });
+
+    test('the baseline seconds before the window are the start of the transfer, with no rate yet', () {
+      expect(parseSpeedProgress('H 200\nZ D 100\n').text, 'Download: 0 of 20 s');
+    });
+
+    test('an upload takes over once its lines appear, whatever the download printed', () {
+      final p = parseSpeedProgress('H 200\nZ D 0\nR D 62500000\nZ U 0\nR U 6250000\nR U 7500000\n');
+      expect(p.phase, SpeedPhase.upload);
+      expect(p.second, 2);
+      expect(p.text, 'Upload: 2 of 20 s, 60 Mbps now');
+    });
+
+    test('lines that are not progress are ignored, so a cut-off last line cannot break it', () {
+      expect(parseSpeedProgress('H 200\nZ D 0\nR D 6\nR D').second, 1, reason: 'the line with no number is not a second');
+      expect(parseSpeedProgress('garbage\n\n   \n').phase, SpeedPhase.starting);
     });
   });
 
@@ -256,6 +389,73 @@ U 12000000 20.0
       // After the first: 66.768, 70.875, 69.671, 61.969, 64.615, 73.44; the median is the mean of 66.768 and 69.671.
       expect(latency, closeTo((66.768 + 69.671) / 2, 1e-6));
       expect(jitter, closeTo((4.107 + 1.204 + 7.702 + 2.646 + 8.825) / 5, 1e-6));
+    });
+
+    // ID-737, measured 2026-11-28 on the router over the NBN: every third probe took 1.3 to 5.3 seconds and the rest about 50
+    // ms. As a latency that made the jitter about 1.5 seconds. The slow ones carry a pretransfer time of nearly as much, so
+    // taking it off leaves the request's own time.
+    group('a probe that had to open a connection (ID-737)', () {
+      // Real probe times from the first of those runs: time to first byte, with the pretransfer time each had to carry.
+      const spiky = 'L 0.150511 0.099\nL 0.052768 0.0001\nL 1.862557 1.813\nL 0.049729 0.0001\nL 0.046610 0.0001\n'
+          'L 1.279000 1.232\nL 0.047600 0.0001\nL 0.047358 0.0001\nL 2.188012 2.139\nL 0.044210 0.0001\nL 0.050046 0.0001\n';
+
+      test('has its setup time taken off, so the latency and jitter are those of the requests', () {
+        final (latency, jitter) = parseLatency(spiky);
+        expect(latency, inInclusiveRange(44, 53), reason: 'the median of about 50 ms requests');
+        expect(jitter, lessThan(5), reason: 'was about 1500 ms with the setup in');
+      });
+
+      test('the same lines without the second number read as before, and the stalls are left out of the jitter and counted (ID-746)', () {
+        final old = spiky.split('\n').map((l) => l.split(' ').take(2).join(' ')).join('\n');
+        final (latency, jitter) = parseLatency(old);
+        expect(latency, inInclusiveRange(48, 51), reason: 'the median does not move for the spikes');
+        expect(jitter, lessThan(10), reason: 'the stalled probes are not a jitter');
+        expect(stalledProbes(old), 3, reason: 'the three probes of over a second');
+      });
+
+      test('a request that is only the setup time reads as no time, and is not a probe', () {
+        expect(parseLatency('L 0.5 0.5\nL 0.1 0.2\nL 0.05 0.0\nL 0.05 0.0\nL 0.05 0.0\nL 0.05 0.0\nL 0.05 0.0\n').$1, closeTo(50, 1e-6));
+      });
+
+      test('twenty probes after the one that opens the connection are asked for, and the median is of those', () {
+        expect(kSpeedLatencyProbes, 20);
+      });
+    });
+
+    // ID-746: the real probes of a test through wgc5 on 2026-11-28, which read 525 Mbps down and 56 up. The set-up time was
+    // 0.0001 s on every probe after the first, so the 4 to 5 second probes were not connections being opened: they were
+    // requests that stalled, and as a jitter they read 827 ms.
+    group('stalled probes (ID-746)', () {
+      const real = 'L 0.149883 0.086125\nL 0.053637 0.000232\nL 0.041261 0.000153\nL 0.210855 0.000100\nL 0.047957 0.000133\n'
+          'L 0.039969 0.000137\nL 0.063862 0.000109\nL 0.054846 0.000143\nL 0.046901 0.000130\nL 0.051467 0.000115\n'
+          'L 0.051083 0.000133\nL 0.075852 0.000138\nL 0.050419 0.000129\nL 0.045006 0.000121\nL 0.044676 0.000120\n'
+          'L 0.316294 0.000100\nL 0.051072 0.000231\nL 0.061589 0.000096\nL 5.280286 0.000116\nL 0.048598 0.000171\n'
+          'L 4.315792 0.000164\n';
+
+      test('a probe over three times the median is counted as stalled, and left out of the jitter', () {
+        final (latency, jitter) = parseLatency(real);
+        expect(latency, inInclusiveRange(49, 53));
+        expect(stalledProbes(real), 4, reason: '0.21, 0.32, 4.3 and 5.3 seconds');
+        expect(jitter, inInclusiveRange(4, 14), reason: 'the 16 steady probes, as against 827 ms with the stalls in');
+      });
+
+      test('with no stalls nothing changes: the jitter is the mean difference, and none are counted', () {
+        const steady = 'L 0.187593\nL 0.066768\nL 0.070875\nL 0.069671\nL 0.061969\nL 0.064615\nL 0.073440\n';
+        expect(parseLatency(steady).$2, closeTo((4.107 + 1.204 + 7.702 + 2.646 + 8.825) / 5, 1e-6));
+        expect(stalledProbes(steady), 0);
+      });
+
+      test('the limit is three times the median, and a probe at the limit is not a stall', () {
+        // After the first: 10, 10, 10, 10, 30, 31 ms: the median is 10, so 30 is at the limit and 31 is over it.
+        const lines = 'L 0.5\nL 0.010\nL 0.010\nL 0.010\nL 0.010\nL 0.030\nL 0.031\n';
+        expect(stalledProbes(lines), 1);
+        expect(kSpeedStallFactor, 3);
+      });
+
+      test('too few probes to judge give null, and the result carries the count', () {
+        expect(stalledProbes('L 0.5\nL 0.01\nL 0.01\n'), isNull);
+        expect(parseSpeedResult('H 200\n$real').stalledProbes, 4);
+      });
     });
 
     test('too few latency answers, or none that are figures, give null and leave the speed alone', () {

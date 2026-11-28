@@ -181,6 +181,8 @@ void main() {
 
     testWidgets('the menu and the drawer say CLEAR, and the dialog says what happens', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await tester.binding.setSurfaceSize(const Size(800, 1000)); // ten rows since DNS (ID-594)
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final c = quietController();
       await pumpApp(tester, c);
 

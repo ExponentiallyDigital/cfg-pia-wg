@@ -775,13 +775,38 @@ fi''';
 /// The Merlin script's kill switch block, for the test that runs it in a shell (ID-608).
 const String kKillSwitchMerlinShell = _kKillSwitchMerlin;
 
+/// The Merlin mail command and its exit status, for the test that runs it in a shell (ID-758).
+const String kMailCmdMerlinShell = _kMailCmdMerlin;
+
+/// True when a Merlin mailer that exited [exitCode] with [stderr] had in fact had the message accepted: the one exit 1 that
+/// is only the mail server closing the TLS connection without a close_notify after QUIT (see [_kMailCmdMerlin]). [stderr] is
+/// the mailer's, with its lines on separate lines or joined by `|` as the log keeps them.
+bool mailAcceptedDespiteEof(int exitCode, String stderr) {
+  if (exitCode != 1 || !stderr.contains('error:0A000126')) return false;
+  const helper = 'sendmail: helper exited (1)';
+  final lines = [for (final l in stderr.split(RegExp(r'[\n|]'))) l.trim()];
+  return lines.contains(helper) && lines.where((l) => l.startsWith('sendmail:') && l != helper).isEmpty;
+}
+
+// Gmail closes the TLS connection after QUIT without a close_notify. OpenSSL 3 reports that as an error (`0A000126`, "unexpected
+// eof while reading") and `s_client` exits 1, BusyBox sendmail then says "helper exited (1)", and a mail that had been accepted
+// was logged as "Email FAILED", left a "missed" mark that the next alert reported, and made TEST EMAIL say it had failed
+// (found 2026-11-29: the alert arrived at 3:26 am and the log said it failed at 3:26:21). Anything else sendmail itself says, a
+// refused login, a rejected recipient, a bad reply, is still a failure, and so is that error without the "helper exited" line.
 const String _kMailCmdMerlin = r'''  /usr/sbin/sendmail \
     -H "exec openssl s_client -quiet -tls1_3 -CAfile /etc/ssl/certs/ca-certificates.crt \
     -verify_return_error $SMTPCONN" \
     -au"$SMTP_USER" \
     -ap"$SMTP_PASS" \
     -f"$EMAIL_FROM" \
-    "$EMAIL_TO" < "$TMPMAIL" 2>"$TMPERR"''';
+    "$EMAIL_TO" < "$TMPMAIL" 2>"$TMPERR"
+  MAILRC=$?
+  if [ "$MAILRC" -eq 1 ] && grep -q 'error:0A000126' "$TMPERR" 2>/dev/null \
+    && grep -q '^sendmail: helper exited (1)$' "$TMPERR" 2>/dev/null \
+    && ! grep '^sendmail:' "$TMPERR" 2>/dev/null | grep -qv '^sendmail: helper exited (1)$'; then
+    MAILRC=0
+  fi
+  (exit $MAILRC)''';
 
 // No -debug: it writes the whole argument parse to stderr, burying the actual error in the
 // captured output - the same reason it came off buildMailsendGoCommand.
@@ -2344,8 +2369,9 @@ class RouterWatchdog {
         final result = await _run('$sendCmd 2>/tmp/wd_smtp_err; echo "EXITCODE:\$?"');
 
         final exitCode = _parseExitCode(result);
+        final accepted = exitCode == 0 || (!stock && mailAcceptedDespiteEof(exitCode, await _read('cat /tmp/wd_smtp_err 2>/dev/null | tail -20')));
 
-        if (exitCode == 0) {
+        if (accepted) {
           await _run('rm -f /tmp/mail.txt /tmp/wd_smtp_err');
           await _logRouter('Test email sent to ${config.emailTo}');
           onLog?.call('Test email sent to ${config.emailTo}.', isSuccess: true);

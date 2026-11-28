@@ -171,9 +171,9 @@ const SpeedService kSpeedService = SpeedService();
 
 /// What the confirmation says about the data used, which depends on the speed: a test is a time, not an
 /// amount. Cloudflare's own test in a browser is the same, and takes about 40 seconds.
-String speedTestDataUse() =>
-    'as much as the tunnel can carry in $kSpeedSeconds seconds each way, about ${formatBytes(125000 * kSpeedSeconds)} '
-    'for each 1 Mbps, so a 100 Mbps tunnel uses about ${formatBytes(12500000 * kSpeedSeconds)} each way';
+String speedTestDataUse({String carrier = 'tunnel'}) =>
+    'as much as the $carrier can carry in $kSpeedSeconds seconds each way, about ${formatBytes(125000 * kSpeedSeconds)} '
+    'for each 1 Mbps, so a 100 Mbps $carrier uses about ${formatBytes(12500000 * kSpeedSeconds)} each way';
 
 /// The marker that starts the speed test's reply for one tunnel.
 const String kSpeedMarker = '@@SPEED wgc';
@@ -197,7 +197,17 @@ const int kSpeedMinSamples = 5;
 /// Requests timed for the latency, after one more that opens the connection and is dropped: on a reused
 /// connection a request costs one round trip, and the first also pays for the connection (measured
 /// 2026-11-25: 187 ms for the first, 62 to 73 ms for the rest).
-const int kSpeedLatencyProbes = 10;
+const int kSpeedLatencyProbes = 20;
+
+/// Pings sent through the tunnel to its inside gateway before the latency probes, one a second (ID-749). They
+/// never touch Cloudflare, so they are the baseline its figures are read against.
+const int kSpeedPingCount = 8;
+
+/// The router's shell: the `Server-Timing` of every latency probe, as `S <edge> <worker>` lines in the order the probes
+/// were made (ID-749). Cloudflare's service says how long it spent on each request (`cfSpeedEdge` and `cfSpeedWorker`,
+/// 3 to 800 ms, measured 2026-11-29), and that time is inside the request's own, so a latency that keeps it measures
+/// Cloudflare's worker and not the path. Cloudflare's own test takes it off, as the app now does.
+const String _kServerTimingShell = r'''awk '/^[Ss]erver-[Tt]iming: cfSpeedEdge/ { e = $0; sub(/.*cfSpeedEdge;dur=/, "", e); sub(/[^0-9.].*/, "", e); w = $0; sub(/.*cfSpeedWorker;dur=/, "", w); sub(/[^0-9.].*/, "", w); print "S " e + 0 " " w + 0 }' "$LH" 2>/dev/null; rm -f "$LH"''';
 
 /// One router command that tests slot [slot]'s speed against [service] at [address] (an IPv4 address below
 /// 128.0.0.0 on stock, where a tunnel's table carries only `0.0.0.0/1`).
@@ -209,10 +219,53 @@ const int kSpeedLatencyProbes = 10;
 /// the seconds it took. Not yet measured on either router.
 String tunnelSpeedCommand(int slot, String address, {required bool stock, SpeedService service = kSpeedService}) {
   if (slot < 1 || slot > 5) throw ArgumentError.value(slot, 'slot');
+  return _speedCommand(address,
+      service: service,
+      marker: '$kSpeedMarker$slot',
+      iface: 'wgc$slot',
+      bind: stock ? '' : ' --interface "wgc$slot"',
+      stockSlot: stock ? slot : null);
+}
+
+/// Where the speed test keeps what it has printed so far, for the app to read while it runs (ID-745). Removed when it
+/// starts and when it ends.
+const String kSpeedProgressFile = '/tmp/cfg_speed_progress';
+
+/// The marker that starts the speed test's reply for the internet connection (ID-736).
+const String kSpeedWanMarker = '@@SPEED wan';
+
+/// The difference of two byte counters, for the router's shell (ID-736). Its `ash` does arithmetic in 32 bits, so
+/// `$((CUR - LAST))` read 0 for a counter past 2 GB (measured 2026-11-28 on the WAN's, at 26 GB); awk uses doubles.
+const String _kByteDiffShell = r'''diffb() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%.0f", a - b }'; }
+''';
+
+/// The router's shell: the interface the traffic leaves by, from the WAN carrying it. `wan1_primary` is 1 only when
+/// the second WAN is the one in use (ID-729), and a PPPoE connection's traffic is counted on its `ppp` interface.
+const String _kWanInterfaceShell = r'''U=0; [ "$(nvram get wan1_primary)" = 1 ] && U=1
+IFN="$(nvram get wan${U}_pppoe_ifname)"; [ -n "$IFN" ] || IFN="$(nvram get wan${U}_ifname)"
+''';
+
+/// The same speed test as [tunnelSpeedCommand], over the internet connection and not a tunnel (ID-736): nothing is
+/// bound to a tunnel, so the router's own traffic leaves by the WAN, and the byte counters are the WAN interface's.
+/// Cloudflare sees the connection's own address here, not a PIA one.
+String wanSpeedCommand(String address, {SpeedService service = kSpeedService}) =>
+    _speedCommand(address, service: service, marker: kSpeedWanMarker, iface: r'$IFN', bind: '', stockSlot: null, prelude: _kWanInterfaceShell);
+
+/// The speed test's script. [iface] is the interface whose byte counters are read and [bind] what ties each curl to
+/// it. [stockSlot] is the slot whose table a stock router needs a rule for, or null where nothing is needed;
+/// [prelude] is shell that runs first.
+String _speedCommand(
+  String address, {
+  required SpeedService service,
+  required String marker,
+  required String iface,
+  required String bind,
+  required int? stockSlot,
+  String prelude = '',
+}) {
   if (!RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(address)) throw ArgumentError.value(address, 'address');
   final h = service.host;
   final curl = 'curl -s -f -o /dev/null --max-time "\$REM" --resolve "$h:443:\$IP"';
-  final bind = stock ? '' : ' --interface "wgc$slot"';
   // Each stream repeats its request until the window is over, the last one cut short at the end of it. A
   // curl that failed outright (exit 28 is only the cut, and --fail makes an HTTP error such as Cloudflare's 429 for too many tests one) ends its stream, so a dead or refused tunnel is not retried.
   // The router's ash (BusyBox 1.25) can't parse `$(( ... $(date) ... ))`, so the time is read on its own line.
@@ -222,13 +275,13 @@ String tunnelSpeedCommand(int slot, String address, {required bool stock, SpeedS
   // window, so the figure can be the 90th percentile of the per-second rates, as Cloudflare's is, and not an
   // average that the ramp-up drags down.
   String streams(String tag, String counter, String request) => '''
-    F=/sys/class/net/wgc$slot/statistics/$counter
+    F=/sys/class/net/$iface/statistics/$counter
     J=0
     while [ \$J -lt $kSpeedBaselineSeconds ]; do
       LAST=\$(cat "\$F" 2>/dev/null)
       sleep 1
       CUR=\$(cat "\$F" 2>/dev/null)
-      echo "Z $tag \$((CUR - LAST))"
+      echo "Z $tag \$(diffb "\$CUR" "\$LAST")"
       J=\$((J + 1))
     done
     NOW=\$(date +%s)
@@ -252,7 +305,7 @@ String tunnelSpeedCommand(int slot, String address, {required bool stock, SpeedS
     while [ \$J -lt $kSpeedSeconds ]; do
       sleep 1
       CUR=\$(cat "\$F" 2>/dev/null)
-      echo "R $tag \$((CUR - LAST))"
+      echo "R $tag \$(diffb "\$CUR" "\$LAST")"
       LAST=\$CUR
       J=\$((J + 1))
     done
@@ -263,8 +316,16 @@ String tunnelSpeedCommand(int slot, String address, {required bool stock, SpeedS
   // The latency comes first, while the tunnel is idle: run during the transfer it would measure the queue the
   // transfer builds. One curl, so the requests share a connection; each `-o` is for the URL after it.
   final ping = '-o /dev/null "https://$h${service.pingPath}"';
-  final latency = '    curl -s -f --max-time 15 --resolve "$h:443:\$IP"$bind -w \'L %{time_starttransfer}\\n\' '
+  final latency = '    curl -s -f --max-time 15 --resolve "$h:443:\$IP"$bind -D "\$LH" -w \'L %{time_starttransfer} %{time_pretransfer}\\n\' '
       '${List.filled(kSpeedLatencyProbes + 1, ping).join(' ')}';
+  // The tunnel's own ping, the baseline for the latency below it (ID-749): the tunnel's inside gateway, which on PIA is
+  // the first address of the tunnel's own /16 (answered on all five tunnels, measured 2026-11-29). Nothing is printed
+  // where it doesn't answer, and the screen then leaves the line out.
+  final pingShell = iface.startsWith('wgc')
+      ? '''    GWA=\$(nvram get ${iface}_addr | cut -d, -f1 | cut -d/ -f1 | awk -F. '{print \$1"."\$2".0.1"}')
+    [ -n "\$GWA" ] && ping -c $kSpeedPingCount -W 2 -I $iface "\$GWA" 2>/dev/null | awk '/time=/ { sub(/.*time=/, ""); sub(/ ms.*/, ""); print "T " \$0 + 0 }'
+'''
+      : '';
   // A first request says whether Cloudflare will take the test at all. A refusal (HTTP 429 for too many tests
   // from one address, measured 2026-11-25, with `Retry-After: 1967`) has an empty body, so the status and the
   // wait are all there is to show, and nothing more is sent. `000` is no answer. It has to ask for the real
@@ -274,7 +335,9 @@ String tunnelSpeedCommand(int slot, String address, {required bool stock, SpeedS
     CODE=\$(curl -s -o /dev/null -D "\$HDR" --max-time 2 --limit-rate 100k --resolve "$h:443:\$IP"$bind -w '%{http_code}' "https://$h${service.downPath}")
     echo "H \$CODE"
     if [ "\$CODE" = 200 ]; then
+$pingShell    LH=/tmp/cfg_speed_lhdr
 $latency
+    $_kServerTimingShell
 $down
 $up
     else
@@ -282,7 +345,8 @@ $up
     fi
     rm -f "\$HDR"''';
   final run = gate;
-  final body = stock
+  final slot = stockSlot;
+  final body = slot != null
       ? '''TBL=\$((10 - $slot))
   while ip rule del to "\$IP" iif lo lookup "\$TBL" priority $kSpeedPriority 2>/dev/null; do :; done
   ip rule add to "\$IP" iif lo lookup "\$TBL" priority $kSpeedPriority 2>/dev/null
@@ -292,9 +356,56 @@ $up
   fi
   while ip rule del to "\$IP" iif lo lookup "\$TBL" priority $kSpeedPriority 2>/dev/null; do :; done'''
       : run;
+  // Every line the test prints is also appended to [kSpeedProgressFile], which the app reads while the test runs
+  // (ID-745). A `while read` loop and not `tee`, which this router's BusyBox doesn't have.
   return '''IP=$address
-echo "$kSpeedMarker$slot"
-$body''';
+$_kByteDiffShell${prelude}rm -f $kSpeedProgressFile
+{
+echo "$marker"
+$body
+} | while IFS= read -r L; do echo "\$L"; echo "\$L" >> $kSpeedProgressFile; done
+rm -f $kSpeedProgressFile''';
+}
+
+/// Where a speed test has got to (ID-745).
+enum SpeedPhase { starting, contacting, latency, download, upload }
+
+/// How far a speed test has got, from what it has printed so far: the stage, and for a transfer the seconds done and
+/// the latest second's rate.
+class SpeedProgress {
+  const SpeedProgress(this.phase, {this.second = 0, this.mbit});
+  final SpeedPhase phase;
+  final int second;
+  final double? mbit;
+
+  /// What the screen says while the test runs.
+  String get text => switch (phase) {
+        SpeedPhase.starting => 'Starting...',
+        SpeedPhase.contacting => 'Contacting ${kSpeedService.name}...',
+        SpeedPhase.latency => 'Measuring latency...',
+        SpeedPhase.download => _transfer('Download'),
+        SpeedPhase.upload => _transfer('Upload'),
+      };
+
+  String _transfer(String direction) =>
+      '$direction: $second of $kSpeedSeconds s${mbit == null ? '' : ', ${formatMbit(mbit!)} now'}';
+}
+
+/// [raw] is [kSpeedProgressFile]'s text so far. Nothing printed yet is "starting"; the status answer is "contacting";
+/// latency probes follow, then the two directions, each with a `Z` line per baseline second and an `R` line per
+/// second of the window carrying that second's bytes.
+SpeedProgress parseSpeedProgress(String raw) {
+  final lines = raw.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+  SpeedProgress transfer(String tag, SpeedPhase phase) {
+    final rates = [for (final l in lines) if (l.startsWith('R $tag ')) int.tryParse(l.substring(4).trim()) ?? 0];
+    return SpeedProgress(phase, second: rates.length, mbit: rates.isEmpty ? null : rates.last * 8 / 1000000);
+  }
+
+  if (lines.any((l) => l.startsWith('Z U ') || l.startsWith('R U '))) return transfer('U', SpeedPhase.upload);
+  if (lines.any((l) => l.startsWith('Z D ') || l.startsWith('R D '))) return transfer('D', SpeedPhase.download);
+  if (lines.any((l) => l.startsWith('L ') || l.startsWith('T '))) return const SpeedProgress(SpeedPhase.latency);
+  if (lines.any((l) => RegExp(r'^H \d{3}$').hasMatch(l))) return const SpeedProgress(SpeedPhase.contacting);
+  return const SpeedProgress(SpeedPhase.starting);
 }
 
 /// How one speed test ended.
@@ -315,9 +426,21 @@ enum SpeedOutcome {
 /// A speed test's figures. Mbps, or null for a direction that gave none.
 class SpeedResult {
   const SpeedResult(this.outcome,
-      {this.downMbit, this.upMbit, this.latencyMs, this.jitterMs, this.httpStatus, this.retryAfterSeconds});
+      {this.downMbit,
+      this.upMbit,
+      this.latencyMs,
+      this.jitterMs,
+      this.stalledProbes,
+      this.pingMs,
+      this.pingJitterMs,
+      this.httpStatus,
+      this.retryAfterSeconds});
   final SpeedOutcome outcome;
   final double? downMbit, upMbit;
+
+  /// The ping through the tunnel to its own inside gateway, and its jitter (ID-749): the baseline for [latencyMs], which
+  /// is Cloudflare's. Null for a test over the internet connection, or when the gateway did not answer.
+  final double? pingMs, pingJitterMs;
 
   /// For [SpeedOutcome.refused]: the HTTP status Cloudflare gave, and how many seconds it said to wait, if it did.
   final int? httpStatus, retryAfterSeconds;
@@ -325,6 +448,9 @@ class SpeedResult {
   /// The median time to the first byte of a request on a reused connection, and the mean difference between
   /// consecutive requests (ID-703). Null when the timing gave too few answers; the speed stands without them.
   final double? latencyMs, jitterMs;
+
+  /// How many of the latency probes took over three times the median, left out of [jitterMs] (ID-746).
+  final int? stalledProbes;
 }
 
 /// The 90th percentile (nearest rank) of [values], which Cloudflare's own test reports so the ramp-up and the
@@ -346,8 +472,15 @@ SpeedResult parseSpeedResult(String raw) {
   if (refused != null) return refused;
   final down = _Direction.read(raw, 'D').figure(), up = _Direction.read(raw, 'U').figure();
   final (latency, jitter) = parseLatency(raw);
+  final (ping, pingJitter) = parseTunnelPing(raw);
   return SpeedResult(down == null || up == null ? SpeedOutcome.failed : SpeedOutcome.done,
-      downMbit: down, upMbit: up, latencyMs: latency, jitterMs: jitter);
+      downMbit: down,
+      upMbit: up,
+      latencyMs: latency,
+      jitterMs: jitter,
+      stalledProbes: stalledProbes(raw),
+      pingMs: ping,
+      pingJitterMs: pingJitter);
 }
 
 /// A refusal by the status request's `H <code>` line, with the `RA <seconds>` wait if there is one; null otherwise.
@@ -406,27 +539,87 @@ class _Direction {
   }
 }
 
-/// The latency and jitter, in milliseconds, from the `L <seconds>` lines (a request's time to the first byte).
+/// The latency and jitter, in milliseconds, from the `L <first byte> <pretransfer>` lines: a request's time to the
+/// first byte less the time before it was sent, which is the time to open a connection when curl had to open one
+/// and nothing when it reused one (ID-737). Measured 2026-11-28 on the router: every third probe took 1.3 to 5.3
+/// seconds, which as a latency made the jitter 1.5 seconds. A line with the first number only is read as it was.
 /// The first line opened the connection and is dropped; the latency is the median of the rest and the jitter
-/// the mean difference between consecutive ones, as Cloudflare's own test works it out. Both null with fewer
+/// the mean difference between consecutive ones, as Cloudflare's own test works it out. The median stays: a high
+/// percentile of a latency reports the worst request, where for a speed it reports the best second. Both null with fewer
 /// than [kSpeedMinSamples] left, since a median of two says little.
 (double?, double?) parseLatency(String raw) {
+  final times = _probeTimes(raw);
+  if (times.length < kSpeedMinSamples) return (null, null);
+  final median = _median(times);
+  // The jitter is the mean difference between consecutive probes that were not stalls (ID-746): a request that took
+  // seconds on a path that answers in tens of milliseconds is counted apart, by [stalledProbes], and not as a jitter
+  // of seconds. Measured 2026-11-28 through wgc5: probes of 40 to 75 ms and two of 4 to 5 seconds gave a jitter of 827 ms.
+  final steady = [for (final t in times) if (t <= median * kSpeedStallFactor) t];
+  return (median, steady.length < 2 ? null : _meanGap(steady));
+}
+
+/// The mean difference between consecutive values, which is the jitter. Needs at least two.
+double _meanGap(List<double> values) {
+  var gaps = 0.0;
+  for (var i = 1; i < values.length; i++) {
+    gaps += (values[i] - values[i - 1]).abs();
+  }
+  return gaps / (values.length - 1);
+}
+
+/// The tunnel ping and its jitter, in milliseconds, from the `T <ms>` lines of the pings sent through the tunnel to its
+/// inside gateway (ID-749). Both null with fewer than [kSpeedMinSamples] replies, or none: the gateway may not answer.
+(double?, double?) parseTunnelPing(String raw) {
   final times = <double>[];
   for (final line in raw.split('\n')) {
-    final parts = line.trim().split(RegExp(r'\s+'));
-    final t = parts.length == 2 && parts[0] == 'L' ? double.tryParse(parts[1]) : null;
-    if (t != null && t > 0) times.add(t * 1000);
+    final p = line.trim().split(RegExp(r'\s+'));
+    final t = p.length == 2 && p[0] == 'T' ? double.tryParse(p[1]) : null;
+    if (t != null && t > 0) times.add(t);
   }
-  if (times.isNotEmpty) times.removeAt(0);
-  if (times.length < kSpeedMinSamples) return (null, null);
-  final sorted = [...times]..sort();
+  return times.length < kSpeedMinSamples ? (null, null) : (_median(times), _meanGap(times));
+}
+
+/// A probe that took more than this many times the median is a stall: a request that waited, not a jitter of the path.
+const double kSpeedStallFactor = 3;
+
+/// How many probes were stalls (see [kSpeedStallFactor]), or null with too few probes to say (ID-746).
+int? stalledProbes(String raw) {
+  final times = _probeTimes(raw);
+  if (times.length < kSpeedMinSamples) return null;
+  final limit = _median(times) * kSpeedStallFactor;
+  return times.where((t) => t > limit).length;
+}
+
+/// The times of the probes after the first, in milliseconds and in the order they were made; see [parseLatency].
+///
+/// Each probe's `S <edge> <worker>` line, when there is one for every probe, is Cloudflare's own time on the request
+/// and comes off it (ID-749). Measured 2026-11-29 through all five tunnels, a probe's time less that was within 2 to 6 ms
+/// of the ping to the same server, and its jitter 1 to 4 ms where the raw one was 13 to 281 ms. Without them, or with
+/// a different number, the times stand as they were.
+List<double> _probeTimes(String raw) {
+  final lines = [for (final l in raw.split('\n')) l.trim().split(RegExp(r'\s+'))];
+  final probes = [for (final p in lines) if (p[0] == 'L' && p.length >= 2 && p.length <= 3) p];
+  final server = [
+    for (final p in lines)
+      if (p[0] == 'S' && p.length == 3) (double.tryParse(p[1]) ?? 0) + (double.tryParse(p[2]) ?? 0),
+  ];
+  final matched = server.length == probes.length;
+  final times = <double>[];
+  // The first probe opened the connection, whatever it reads as, so it is dropped before anything is judged.
+  for (var i = 1; i < probes.length; i++) {
+    final first = double.tryParse(probes[i][1]);
+    if (first == null) continue;
+    final setup = probes[i].length == 3 ? double.tryParse(probes[i][2]) ?? 0 : 0;
+    final t = (first - setup) * 1000 - (matched ? server[i] : 0);
+    if (t > 0) times.add(t.toDouble());
+  }
+  return times;
+}
+
+double _median(List<double> values) {
+  final sorted = [...values]..sort();
   final mid = sorted.length ~/ 2;
-  final median = sorted.length.isOdd ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  var gaps = 0.0;
-  for (var i = 1; i < times.length; i++) {
-    gaps += (times[i] - times[i - 1]).abs();
-  }
-  return (median, gaps / (times.length - 1));
+  return sorted.length.isOdd ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /// What a refused test says, starting with the HTTP status, then what it means, then the wait Cloudflare

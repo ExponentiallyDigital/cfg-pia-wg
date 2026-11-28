@@ -11,7 +11,7 @@ Ten minutes, once. Everything below is explained in detail in the [README](READM
 
 > [!TIP]
 > **Worth knowing:**
-> - Open the **hamburger menu** ([5.11](README.md#511-hamburger-menu)) on any screen to jump to things like the APP LOG or ROUTER LOG, then use your phone/tablet's back button to return to where you were.
+> - Open the **hamburger menu** ([5.12](README.md#512-hamburger-menu)) on any screen to jump to things like the APP LOG or ROUTER LOG, then use your phone/tablet's back button to return to where you were.
 > - **Watchdog shortcut** - if you deploy a watchdog on an empty slot, that will also create the config for that slot in one step ([6](README.md#6-notes)).
 > - On **Android** turn OFF battery optimisation, on **iOS** stay on any screen that is applying **changes**  to your router until the spinner has closed ([6](README.md#6-notes)).
 > - **Move** devices in DEVICES ([5.4](README.md#54-devices---assign-rename-and-disable)), not the router's web interface, which leaves them unprotected while they move.

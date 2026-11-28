@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 
 import '../app_colors.dart';
 import '../screens/about_screen.dart';
+import '../screens/dns_screen.dart';
 import '../screens/log_screen.dart';
 import '../screens/main_menu_screen.dart';
 import '../screens/router_log_screen.dart';
@@ -35,6 +36,8 @@ import '../screens/standalone_config_screen.dart';
 import '../screens/watchdog_management_screen.dart';
 import '../session_controller.dart';
 import 'device_assignment_screen.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// Builds the screen widget for a destination (default constructors; tests pump screens directly).
 Widget screenForDestination(AppDestination dest) {
@@ -51,6 +54,8 @@ Widget screenForDestination(AppDestination dest) {
       return const DeviceAssignmentScreen();
     case AppDestination.network:
       return const NetworkScreen();
+    case AppDestination.dns:
+      return const DnsScreen();
     case AppDestination.routerLog:
       return const RouterLogScreen();
     case AppDestination.log:
@@ -71,6 +76,7 @@ IconData destinationIcon(AppDestination dest) => switch (dest) {
       AppDestination.watchdog => Icons.monitor_heart_outlined,
       AppDestination.deviceAssignment => Icons.hub_outlined,
       AppDestination.network => Icons.public,
+      AppDestination.dns => Icons.dns_outlined,
       AppDestination.routerLog => Icons.router_outlined,
       AppDestination.log => Icons.list_alt_outlined,
       AppDestination.settings => Icons.settings_outlined,
@@ -125,10 +131,10 @@ Future<void> confirmAndExit(BuildContext context, SessionController controller) 
               ? 'All credentials and configuration will be wiped from memory, and the app returns to the main menu.'
               : 'All credentials and configuration will be wiped from memory.',
           style: const TextStyle(color: kMuted, fontSize: 13)),
-      actions: [
+      actions: dialogActions(kHelpExit, [
         AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
         AppButton(label: exitLabel(), role: ButtonRole.destructive, onPressed: () => Navigator.pop(ctx, true)),
-      ],
+      ]),
     ),
   );
   if (ok != true) return;
@@ -155,6 +161,7 @@ class AppDrawer extends StatelessWidget {
     AppDestination.watchdog,
     AppDestination.deviceAssignment,
     AppDestination.network,
+    AppDestination.dns,
     AppDestination.routerLog,
     AppDestination.log,
     AppDestination.settings,

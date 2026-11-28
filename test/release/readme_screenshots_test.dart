@@ -27,10 +27,13 @@ import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart' show appVersionLabel, kStockBootDir, kStockJqPath;
 import 'package:cfg_pia_wg/network_lookup.dart';
 import 'package:cfg_pia_wg/router_facts.dart' show kRouterFactsCommand;
-import 'package:cfg_pia_wg/tunnel_status.dart' show kSpeedMarker, kTunnelStatusMarker;
+import 'package:cfg_pia_wg/tunnel_status.dart' show kSpeedMarker, kSpeedWanMarker, kTunnelStatusMarker;
 import 'package:cfg_pia_wg/pia_service.dart';
+import 'package:cfg_pia_wg/widgets/region_picker_sheet.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart' show RouterSlots, SlotInfo, kUpInterfacesCommand;
 import 'package:cfg_pia_wg/screens/about_screen.dart';
+import 'package:cfg_pia_wg/screens/dns_options_screen.dart';
+import 'package:cfg_pia_wg/screens/dns_screen.dart';
 import 'package:cfg_pia_wg/screens/log_screen.dart';
 import 'package:cfg_pia_wg/screens/network_screen.dart';
 import 'package:cfg_pia_wg/screens/router_log_screen.dart';
@@ -108,7 +111,9 @@ RecordingSSHClient _router() => RecordingSSHClient(responder: (cmd) {
       }
       // ID-600, ID-604, ID-706: invented, as every figure here is.
       if (cmd == kRouterFactsCommand) {
-        return 'WAN=203.0.113.200\nDDNSON=1\nDDNS=myhome.example.net\nHOST=router\nDOMAIN=home.example.net\nLAN=192.168.50.1\n';
+        // The reconfigure counts (ID-740) are invented too.
+        return 'WAN=203.0.113.200\nDDNSON=1\nDDNS=myhome.example.net\nHOST=router\nDOMAIN=home.example.net\nLAN=192.168.50.1\n'
+            'RECOK=47\nRECFAIL=3\nRECSINCE=2026-11-02\n';
       }
       if (cmd.contains(kTunnelStatusMarker)) {
         return [
@@ -117,9 +122,14 @@ RecordingSSHClient _router() => RecordingSSHClient(responder: (cmd) {
                 'ep ${e.value.$2.split('"ip":"')[1].split('"')[0].replaceFirst(RegExp(r'\d+$'), '9')}:1337\nrb ${e.key == 4 ? 1 : 0}\n'
         ].join();
       }
+      if (cmd.contains(kSpeedWanMarker)) {
+        // The Router card's own test (ID-736), invented: 360 Mbps down and 48 up over the 20 seconds, latency 12 ms.
+        return '@@SPEED wan\nH 200\nL 0.19\nL 0.012\nL 0.013\nL 0.012\nL 0.014\nL 0.013\n'
+            '${'D 225000000 5.0\n' * 4}${'U 30000000 5.0\n' * 4}';
+      }
       if (cmd.contains(kSpeedMarker)) {
         // 87 Mbps down and 41 up from the bytes moved over the 20 seconds, latency 33 ms and jitter 2.
-        return '@@SPEED wgc5\nH 200\nL 0.19\nL 0.032\nL 0.034\nL 0.031\nL 0.033\nL 0.035\n'
+        return '@@SPEED wgc5\nH 200\nT 30.1\nT 31.4\nT 30.8\nT 32.0\nT 31.1\nT 30.5\nT 31.7\nT 30.9\nL 0.19\nL 0.032\nL 0.034\nL 0.031\nL 0.033\nL 0.035\n'
             '${'D 54375000 5.0\n' * 4}${'U 25625000 5.0\n' * 4}';
       }
       return '';
@@ -146,6 +156,18 @@ Widget _phone(Widget app, MemoryImage real) {
     textDirection: TextDirection.ltr,
     child: Stack(children: [Positioned.fill(child: app), strip(top: true), strip(top: false)]),
   );
+}
+
+/// PIA's region list as 02.01 shows it: invented counts, real region names.
+class _ShotPia extends PiaService {
+  @override
+  Future<List<Region>> fetchRegions({void Function(String)? onProgress}) async => [
+        for (final (id, n) in const [
+          ('ad', 2), ('ae', 3), ('al', 3), ('ar', 3), ('au_adelaide-pf', 2), ('au_australia-so', 3), ('au_brisbane-pf', 3),
+          ('aus', 3), ('aus_melbourne', 3), ('aus_perth', 2), ('austria', 3), ('ba', 2), ('bahamas', 3), ('be', 3),
+        ])
+          Region(id: id, wgServers: [for (var i = 0; i < n; i++) WgServer(ip: '203.0.113.${10 + i}', cn: id)]),
+      ];
 }
 
 void main() {
@@ -215,6 +237,12 @@ void main() {
     // One tunnel's speed test run, so the card shows its figures with the time (ID-604, ID-703).
     await tester.ensureVisible(find.byKey(const Key('network_speed_wgc5')));
     await tester.tap(find.byKey(const Key('network_speed_wgc5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('network_speed_confirm')));
+    await tester.pumpAndSettle();
+    // And the Router card's own, over the internet connection (ID-736).
+    await tester.ensureVisible(find.byKey(const Key('network_speed_wan')));
+    await tester.tap(find.byKey(const Key('network_speed_wan')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('network_speed_confirm')));
     await tester.pumpAndSettle();
@@ -356,6 +384,48 @@ void main() {
     await devicesShot(tester, '04.0-device-assignment.png', () async {});
   }, skip: !_wanted || !fontsThere);
 
+  // ID-596: the one README image of a Merlin router. Its rules are invented: Laptop pinned to wgc1, a range to the internet
+  // around it (which acts first, so DEVICES flags it), an OpenVPN rule, a switched-off one, and the app's own default.
+  testWidgets('04.8-other-vpn-director-rules.png', (tester) async {
+    useMerlin();
+    addTearDown(useStock);
+    const sepMerlin = '@@CFGPIAWG@@';
+    const rulelist = '<1>Laptop>192.168.1.50>>WGC1<1>wanpin>192.168.1.48/28>>WAN<1>work-vpn>192.168.1.200/29>>OVPN1'
+        '<0>old>192.168.1.9/32>>WGC2<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5';
+    const slotsOut = '1>pia-aus_melbourne>1\n2>>\n3>>\n4>>\n5>pia-aus_perth>1';
+    const names = '{"44:55:66:77:88:99":{"name":"laptop","online":1},"11:22:33:44:55:66":{"name":"box","online":1}}';
+    const cache = '{"maclist":["11:22:33:44:55:66"],"ClientAPILevel":"5",'
+        '"11:22:33:44:55:66":{"nickName":"Box","ip":"192.168.1.20","isOnline":"1"},'
+        '"44:55:66:77:88:99":{"nickName":"Laptop","ip":"192.168.1.50","isOnline":"1"}}';
+    final ssh = RecordingSSHClient(responder: (cmd) {
+      if (cmd.contains('cfg_device_list')) {
+        return [
+          '', slotsOut, rulelist, '192.168.1.1', '255.255.255.0', '<11:22:33:44:55:66>192.168.1.20>>Box', '',
+          '<RT-ABCD>192.168.1.1>AA:BB:CC:DD:EE:FF>1', names, cache, '', '0: from all lookup local', 'disabled', '',
+        ].join('\n$sepMerlin\n');
+      }
+      if (cmd.contains('latest-handshakes')) {
+        return ['', '3: wgc1: <POINTOPOINT,NOARP,UP,LOWER_UP>', '10000', for (final _ in RegExp(r'wg show wgc(\d) latest-handshakes').allMatches(cmd)) 'peerkey=\t9950', '']
+            .join('\n$sepMerlin\n');
+      }
+      if (cmd.contains('cat /jffs/openvpn/vpndirector_rulelist') || cmd.contains("cat '/jffs/openvpn/vpndirector_rulelist'")) return rulelist;
+      if (cmd.startsWith('echo "1>')) return slotsOut;
+      if (cmd.contains('ip -o link show up')) return '3: wgc1: <POINTOPOINT,NOARP,UP,LOWER_UP>';
+      return '';
+    });
+    await shoot(tester, '04.8-other-vpn-director-rules.png', DeviceAssignmentScreen(testClientFactory: (_, _, _) async => ssh),
+        route: AppDestination.deviceAssignment.routeName, then: () async {
+      await tester.enterText(find.byType(TextFormField).first, '192.168.1.1');
+      await tester.enterText(find.byType(TextFormField).at(1), 'admin');
+      await tester.enterText(find.byType(TextFormField).at(2), 'x');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('device_connect')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('other_rules')));
+      await tester.pumpAndSettle();
+    });
+  }, skip: !_wanted || !fontsThere);
+
   testWidgets('04.01-default-connection.png', (tester) async {
     await devicesShot(tester, '04.01-default-connection.png', () => tapKey(tester, 'default_picker'));
   }, skip: !_wanted || !fontsThere);
@@ -440,8 +510,9 @@ void main() {
     }, skip: !_wanted || !fontsThere);
   }
 
-  // SETTINGS and its two DNS windows, answered from the DNS tests' fixtures.
+  // SETTINGS, and DNS with its windows, answered from the DNS tests' fixtures.
   String dnsRouter(String cmd) {
+    if (cmd.startsWith('U=0;')) return kDnsOptionsFixture;
     if (cmd.contains('pidof')) return kFactsFixture;
     if (cmd.contains('@@FILE')) return kFilesFixture;
     if (cmd.contains('nslookup')) return '@@CHECK a\n$kNslookupOkFixture\n@@CHECK b\n$kNslookupOkFixture';
@@ -458,18 +529,31 @@ void main() {
   testWidgets('06.01-settings.png', (tester) async {
     await settingsShot(tester, '06.01-settings.png', () async {});
   }, skip: !_wanted || !fontsThere);
+  // DNS (ID-594): the menu, the options screen with an invented router, and the two reports that moved here from SETTINGS.
+  Future<void> dnsShot(WidgetTester tester, String name, Future<void> Function() steps) async {
+    await shoot(tester, name, DnsScreen(testClientFactory: (_, _, _) async => RecordingSSHClient(responder: dnsRouter)),
+        controller: connected(), route: AppDestination.dns.routeName, then: steps);
+  }
+
+  testWidgets('04.6-dns.png', (tester) async {
+    await dnsShot(tester, '04.6-dns.png', () async {});
+  }, skip: !_wanted || !fontsThere);
+  testWidgets('04.7-dns-options.png', (tester) async {
+    await shoot(tester, '04.7-dns-options.png', DnsOptionsScreen(client: RecordingSSHClient(responder: dnsRouter)),
+        controller: connected(), route: AppDestination.dns.routeName);
+  }, skip: !_wanted || !fontsThere);
   testWidgets('06.03-router-resolver-status.png', (tester) async {
-    await settingsShot(tester, '06.03-router-resolver-status.png', () => tapKey(tester, 'settings_resolver_status'));
+    await dnsShot(tester, '06.03-router-resolver-status.png', () => tapKey(tester, 'dns_resolver_status'));
   }, skip: !_wanted || !fontsThere);
   testWidgets('06.04-router-resolver-files.png', (tester) async {
-    await settingsShot(tester, '06.04-router-resolver-files.png', () async {
-      await tapKey(tester, 'settings_resolver_status');
+    await dnsShot(tester, '06.04-router-resolver-files.png', () async {
+      await tapKey(tester, 'dns_resolver_status');
       await tester.scrollUntilVisible(find.textContaining('/etc/dnsmasq.conf').first, 300, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();
     });
   }, skip: !_wanted || !fontsThere);
   testWidgets('06.05-router-dns-routing.png', (tester) async {
-    await settingsShot(tester, '06.05-router-dns-routing.png', () => tapKey(tester, 'settings_dns_routing'));
+    await dnsShot(tester, '06.05-router-dns-routing.png', () => tapKey(tester, 'dns_routing'));
   }, skip: !_wanted || !fontsThere);
 
   testWidgets('06.0-app-log.png', (tester) async {
@@ -578,12 +662,12 @@ void main() {
         return '';
       });
 
-  SlotModal flowScreen(SlotModalMode mode, SessionController c, RouterSlots initial) => SlotModal(
+  SlotModal flowScreen(SlotModalMode mode, SessionController c, RouterSlots initial, {PiaService? pia}) => SlotModal(
         mode: mode,
         controller: c,
         connect: () async => flowRouter(),
         initialSlots: initial,
-        piaService: PiaService(),
+        piaService: pia ?? PiaService(),
         quietRefreshInterval: null,
       );
 
@@ -599,12 +683,26 @@ void main() {
     );
   }
 
-  Future<void> flowShot(WidgetTester tester, String name, SlotModalMode mode, RouterSlots initial, Future<void> Function() steps) async {
+  /// images/02.0's tunnels with wgc2 empty, for CREATE.
+  RouterSlots empty2() {
+    final s = slots();
+    return RouterSlots(
+      slots: {...s.slots, 2: SlotInfo(index: 2, desc: '', enabled: false, killSwitch: false, watchdogActive: false, watchdogConfigured: false, emailAlerting: false)},
+      activeSlots: s.activeSlots,
+      answeringSlots: s.answeringSlots,
+      routerDotServers: const {},
+      isMerlin: false, // stock, as every README screenshot is
+    );
+  }
+
+  Future<void> flowShot(WidgetTester tester, String name, SlotModalMode mode, RouterSlots initial, Future<void> Function() steps,
+      {PiaService? pia, void Function(SessionController)? prepare}) async {
     useStock();
     Entitlement.debugSetUnlocked(true);
     addTearDown(() => Entitlement.debugSetUnlocked(null));
     final c = SessionController(tickInterval: const Duration(hours: 1));
-    await shoot(tester, name, flowScreen(mode, c, initial), controller: c, then: steps);
+    prepare?.call(c);
+    await shoot(tester, name, flowScreen(mode, c, initial, pia: pia), controller: c, then: steps);
   }
 
   const pingShot = '02.04-ping-targets.png', createdShot = '02.03-slot-created.png';
@@ -636,6 +734,48 @@ void main() {
       );
       await tester.pumpAndSettle();
       cropAround(tester, createdShot, find.text('Slot created'));
+    });
+  }, skip: !_wanted || !fontsThere);
+
+  // CREATE on an empty slot: PIA's region list, then the PIA login. The crops are cut by scripts/readme-crops.py.
+  const regionShot = '02.01-region-selection.png', credsShot = '02.02-pia-creds.png', emailShot = '03.03-watchdog-editing.png';
+
+  testWidgets(regionShot, (tester) async {
+    await flowShot(tester, regionShot, SlotModalMode.manage, empty2(), () async {
+      await tapKey(tester, 'slot_row_2');
+      await tapKey(tester, 'slot_create');
+      cropAround(tester, regionShot, find.byType(RegionPickerSheet));
+    }, pia: _ShotPia());
+  }, skip: !_wanted || !fontsThere);
+
+  testWidgets(credsShot, (tester) async {
+    await flowShot(tester, credsShot, SlotModalMode.manage, empty2(), () async {
+      await tapKey(tester, 'slot_row_2');
+      await tapKey(tester, 'slot_create');
+      await tester.tap(find.text('aus_melbourne').last);
+      await tester.pumpAndSettle();
+      cropAround(tester, credsShot, find.descendant(of: find.byType(Dialog), matching: find.byType(Material)));
+    }, pia: _ShotPia(), prepare: (c) => c
+      ..piaUsername = 'p1234567'
+      ..piaPassword = 'invented-password-0000');
+  }, skip: !_wanted || !fontsThere);
+
+  // The foot of WATCHDOG's form: the email fields, then SAVE & DEPLOY, HELP and CANCEL.
+  testWidgets(emailShot, (tester) async {
+    await flowShot(tester, emailShot, SlotModalMode.watchdog, slots(), () async {
+      await tapKey(tester, 'slot_row_1');
+      await tapKey(tester, 'slot_edit');
+      // Email alerts on, with invented addresses, as the original showed them.
+      await tapKey(tester, 'wd_email_switch');
+      for (final (key, text) in const [
+        ('wd_from', 'sender@example.com'), ('wd_to', 'recipient@example.com'), ('wd_smtp_server', 'smtp.gmail.com:465'),
+        ('wd_smtp_user', 'sender@example.com'), ('wd_smtp_pass', 'invented-smtp-password-0000'),
+      ]) {
+        await tester.enterText(find.byKey(Key(key)), text);
+      }
+      await tester.ensureVisible(find.byKey(const Key('wd_cancel')));
+      await tester.pumpAndSettle();
+      cropAround(tester, emailShot, find.byKey(const Key('wd_email_switch')));
     });
   }, skip: !_wanted || !fontsThere);
 
@@ -721,7 +861,7 @@ void main() {
   }
   testWidgets('tablet 06: ROUTER DNS ROUTING', (tester) async {
     onTablet();
-    await settingsShot(tester, '$tablet/06.png', () => tapKey(tester, 'settings_dns_routing'));
+    await dnsShot(tester, '$tablet/06.png', () => tapKey(tester, 'dns_routing'));
   }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 07: ROUTER LOG with the guard', (tester) async {
     onTablet();
@@ -734,3 +874,31 @@ void main() {
     await shoot(tester, '$tablet/08.png', StandaloneConfigScreen(service: PiaService()), route: AppDestination.standalone.routeName);
   }, skip: !_wanted || !fontsThere);
 }
+
+/// ROUTER DNS OPTIONS' read for the README's picture: invented tunnels, Cloudflare's malware blocking over the internet connection.
+const String kDnsOptionsFixture = '''@@UNIT 0
+dns_fwd_local=0
+dns_norebind=1
+dns_priv_override=0
+dnsfilter_custom1=8.8.8.8
+dnsfilter_enable_x=1
+dnsfilter_mode=11
+dnspriv_enable=1
+dnspriv_profile=1
+dnspriv_rulelist=<1.1.1.2>853>security.cloudflare-dns.com><1.0.0.2>853>security.cloudflare-dns.com>
+dnssec_check_unsigned_x=1
+dnssec_enable=1
+ipv6_service=disabled
+wan0_dns1_x=1.1.1.2
+wan0_dns2_x=1.0.0.2
+wan0_dnsenable_x=0
+wgc1_desc=pia-nz
+wgc1_dns=9.9.9.9, 149.112.112.112
+wgc1_enable=1
+wgc5_desc=pia-aus_melbourne
+wgc5_dns=1.1.1.1, 1.0.0.1
+wgc5_enable=1
+@@RULES 0
+@@ROUTE 1.1.1.2 1.1.1.2 dev wgc5 src 10.116.1.223
+@@CARRIER wgc5
+''';

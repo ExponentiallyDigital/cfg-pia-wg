@@ -13,18 +13,28 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../help_anchors.dart';
 import '../review_service.dart';
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/app_scaffold.dart';
 
-/// Deep link to the README section that walks through each screen.
-const kHelpUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#4-prerequisites--requirements';
+/// The space between two menu rows: 10% less than the 12 it was, then 4% less again (ID-739, Andrew, 2026-11-29).
+const double _kRowGap = 10.368;
+
+/// The space from EXIT to the text of the review line, which the second cut did not touch: it stays what 75% less than it
+/// was came to (ID-739).
+const double _kReviewGap = 10.8;
+
+/// The review link's own space above and below its text, which is its tap target (ID-739).
+const double _kReviewPadding = 8;
+
+/// The README at its table of contents, where HELP on the main menu opens it (ID-739, Andrew, 2026-11-29).
+final String kHelpUrl = helpUrl(kHelpContents);
 
 /// How wide the menu grows before it stops and centres (ID-031). A phone is narrower than this, so there the rows
 /// use the full width; on a tablet they would otherwise stretch into bars with a long gap between label and chevron.
@@ -32,7 +42,6 @@ const double kMenuMaxWidth = 520;
 
 /// Indents the two footer links so their 16px icons sit in the same column as the 20px icons in the
 /// menu rows above (ID-109): the rows pad by 18, and the extra 2 accounts for the smaller glyph.
-const double kMenuIconIndent = 20;
 
 Future<void> _launchExternalUrl(String urlStr) async {
   final url = Uri.parse(urlStr);
@@ -47,7 +56,6 @@ class MainMenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = SessionScope.of(context);
-    final spacer = 2 * (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14.0);
 
     return PopScope(
       canPop: false,
@@ -83,10 +91,18 @@ class MainMenuScreen extends StatelessWidget {
                 colour: destinationColour(d),
                 onTap: () => navigateToDestination(context, controller, d),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: _kRowGap),
             ],
-            // EXIT sits a little apart: it is the one row that does not open a screen.
-            const SizedBox(height: 8),
+            // HELP opens the README, not a screen, and takes the 12 the other rows have; EXIT is spaced as they are (ID-739).
+            _MenuRow(
+              keyValue: 'menu_help',
+              icon: Icons.help_outline,
+              label: 'HELP',
+              colour: kHelpColour,
+              opensScreen: false,
+              onTap: () => _launchExternalUrl(kHelpUrl),
+            ),
+            const SizedBox(height: _kRowGap),
             _MenuRow(
               keyValue: 'menu_close_app',
               icon: kExitIcon,
@@ -96,10 +112,9 @@ class MainMenuScreen extends StatelessWidget {
               opensScreen: false,
               onTap: () => confirmAndExit(context, controller),
             ),
-            SizedBox(height: spacer),
-            // The two links sit together, directly under the rows and indented so their icons sit in
-            // the same column as the nine menu icons (ID-109).
-            const _HelpLink(),
+            // 75% less than it was (28 and the link's own 8, now 10.8 to the text), and no less than a gap between rows (ID-739).
+            const SizedBox(height: _kReviewGap - _kReviewPadding),
+            // The review link sits directly under the rows, centred (ID-739; it was in the menu icon column, ID-109).
             const _ReviewLink(),
             const Spacer(flex: 12),
           ],
@@ -217,55 +232,7 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// Tappable "(?) how to use this app" line directly under the menu rows, opening the README section of
-/// the same name. The recogniser is owned by a State so it can be disposed; the same pattern as
-/// the About screen's links.
-class _HelpLink extends StatefulWidget {
-  const _HelpLink();
-
-  @override
-  State<_HelpLink> createState() => _HelpLinkState();
-}
-
-class _HelpLinkState extends State<_HelpLink> {
-  late final TapGestureRecognizer _recogniser;
-
-  @override
-  void initState() {
-    super.initState();
-    _recogniser = TapGestureRecognizer()..onTap = () => _launchExternalUrl(kHelpUrl);
-  }
-
-  @override
-  void dispose() {
-    _recogniser.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      // kMenuIconIndent lines this icon up with the nine above it (ID-109).
-      padding: const EdgeInsets.only(left: kMenuIconIndent),
-      child: Text.rich(
-        key: const Key('menu_help'),
-        textAlign: TextAlign.start,
-        TextSpan(
-          style: const TextStyle(color: kHighlight, fontSize: 12),
-          children: [
-            const WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Icon(Icons.help_outline, size: 16, color: kLinkIconColour),
-            ),
-            TextSpan(text: ' how to use this app', recognizer: _recogniser),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Tappable "(*) add a Play Store app review" line directly under the help line; on iOS it names the
+/// Tappable "(*) add a Play Store app review" line directly under the rows; on iOS it names the
 /// App Store (ID-417).
 ///
 /// The whole line is the target, not just the glyphs: this is a 12px row, and a `TextSpan`
@@ -293,9 +260,9 @@ class _ReviewLink extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => _open(context),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(kMenuIconIndent, 8, 0, 8),
+        padding: const EdgeInsets.symmetric(vertical: _kReviewPadding),
         child: Text.rich(
-          textAlign: TextAlign.start,
+          textAlign: TextAlign.center,
           TextSpan(
             style: const TextStyle(color: kHighlight, fontSize: 12),
             children: [

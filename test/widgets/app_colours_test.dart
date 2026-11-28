@@ -74,4 +74,51 @@ void main() {
     expect(border('live'), kManageColour);
     expect(border('dead'), kHint, reason: 'a dead button never reads as live');
   });
+
+  // ID-594, ID-756: DNS sits in the menu's run of colours, after NETWORK, and its three windows step down from its pink.
+  group('the DNS colours', () {
+    double hue(Color c) => HSLColor.fromColor(c).hue;
+    // How far on from NETWORK a colour is, going the way the menu's hues run and wrapping past 360.
+    double after(Color c, Color from) => (hue(c) - hue(from) + 360) % 360;
+
+    test('the menu\'s hues keep running one way: each item is further on than the one before', () {
+      final run = [for (final d in AppDrawer.destinations.where((d) => d != AppDestination.standalone)) destinationColour(d)];
+      for (var i = 1; i < run.length; i++) {
+        expect(after(run[i], run.first), greaterThan(after(run[i - 1], run.first)), reason: 'item $i is not further on than item ${i - 1}');
+      }
+    });
+
+    test('DNS is after NETWORK and before ROUTER LOG, so the run of colours is not broken', () {
+      expect(after(kDnsColour, kNetworkColour), greaterThan(0));
+      expect(after(kDnsColour, kNetworkColour), lessThan(after(kRouterLogColour, kNetworkColour)));
+    });
+
+    test('ABOUT is bright and far from SETTINGS, and none of the last four share a colour', () {
+      final last = [kRouterLogColour, kAppLogColour, kSettingsColour, kAboutColour];
+      expect(last.toSet(), hasLength(4));
+      expect((hue(kAboutColour) - hue(kSettingsColour)).abs(), greaterThanOrEqualTo(60));
+      expect(HSLColor.fromColor(kAboutColour).saturation, greaterThanOrEqualTo(0.9), reason: 'it was too muted');
+    });
+
+    test('its three windows step down from the DNS pink, at least 25 degrees apiece, and none is red', () {
+      final windows = kDnsRowColours.values.toList();
+      expect(windows, hasLength(3));
+      expect(windows.first, kDnsColour, reason: 'the first button is the title\'s colour');
+      expect(windows.toSet(), hasLength(3), reason: 'three different colours');
+      expect(hue(windows[0]) - hue(windows[1]), greaterThanOrEqualTo(25));
+      expect(hue(windows[1]) - hue(windows[2]), greaterThanOrEqualTo(25));
+      for (final c in windows) {
+        expect(hue(c), inInclusiveRange(240, 340), reason: 'cool, and nowhere near the red used for what destroys');
+      }
+    });
+
+    test('saturation and lightness stay within the menu\'s, so none reads fainter or louder', () {
+      final menu = [for (final d in AppDrawer.destinations) HSLColor.fromColor(destinationColour(d))];
+      final minL = menu.map((c) => c.lightness).reduce((a, b) => a < b ? a : b), maxL = menu.map((c) => c.lightness).reduce((a, b) => a > b ? a : b);
+      for (final c in [kDnsColour, ...kDnsRowColours.values]) {
+        final l = HSLColor.fromColor(c).lightness;
+        expect(l, inInclusiveRange(minL - 0.03, maxL + 0.03));
+      }
+    });
+  });
 }

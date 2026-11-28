@@ -18,6 +18,7 @@ The automated tests prove the code does what it says. They cannot prove what a r
   - [SET. Settings](#set-settings)
   - [WGT. Home screen widget (optional, stock)](#wgt-home-screen-widget-optional-stock)
   - [NET. Network](#net-network)
+  - [DNS. DNS](#dns-dns)
   - [ABT. About](#abt-about)
   - [EXT. Exit, background and session](#ext-exit-background-and-session)
   - [LCK. Locked, with no purchase (store build)](#lck-locked-with-no-purchase-store-build)
@@ -209,10 +210,10 @@ ssh <user>@<router> 'ls -l /jffs/cfg-pia-wg/*.sh'
 
 **HOM-4** Links [hand]
 
-- See: neither line is underlined, and both icons are a muted khaki-gold.
-- See: both icons sit in the same column as the nine menu icons above them.
-- Do: "how to use this app".
-- See: the README section opens.
+- See: the review line is not underlined, and its icon is a muted khaki-gold and sits in the same column as the menu icons above it.
+- See: **HELP** is a row like the others, between ABOUT and EXIT, in peach, with the same gap above and below it as every other row has (14% less than the 12 it was, 10.4) and a help icon and label in one colour.
+- Do: HELP.
+- See: the README opens in the browser at its table of contents.
 - Do: "add a Play Store app review".
 - See: the Play Store app opens the listing, not a web page inside cfg-pia-wg.
 - Do: on an iPhone, the same line, which reads "add an App Store app review" there.
@@ -235,6 +236,33 @@ ssh <user>@<router> 'ls -l /jffs/cfg-pia-wg/*.sh'
 - See: each one is headed with the name of the menu item you tapped, in that item's colour.
 - See: the headings are all one size and style, spaced capitals.
 - See: the header's "Exponentially Digital" and the version number are not underlined, and both still open their pages.
+
+**HOM-8** HELP on every screen [hand]
+
+- Do: open each of the ten screens in turn, from STANDALONE to ABOUT, and look at the foot of each.
+- See: **HELP** is in peach, directly above **HOME** and as wide as it, on every screen with a HOME button. On APP LOG, ROUTER LOG, NETWORK and the two DNS reports, whose buttons share a row, HELP is the first button of the row, at the left.
+- Do: tap HELP on each.
+- See: the README opens in the browser at that screen's own section: STANDALONE at 5.1, MANAGE at 5.2, WATCHDOG at 5.3, DEVICES at 5.4, NETWORK at 5.5, DNS at 5.6, ROUTER LOG at 5.7, APP LOG at 5.8, SETTINGS at 5.9 and ABOUT at 5.10.
+
+**HOM-9** HELP in every pop-up and dialogue box [hand]
+
+- Do: open MANAGE, tap a slot and EDIT.
+- See: SAVE, then HELP, then CANCEL, one above the other and all the same width.
+- Do: tap HELP.
+- See: the README opens at 5.2, MANAGE.
+- Do: open WATCHDOG, tap a slot and CREATE/EDIT.
+- See: SAVE & DEPLOY, HELP and CANCEL, in that order and all the same width; with email alerts switched on, HELP opens 5.3.1, Email alerts.
+- Do: open a pop-up with CANCEL and a second button, for example DISABLE on a slot, or SETTINGS then FORGET ROUTER ADDRESS.
+- See: HELP is at the left of the buttons, in peach, and CANCEL and the action are at the right where they were.
+- Do: open a dialogue that asks for the router's login, from ABOUT, NETWORK, DNS, ROUTER LOG and SETTINGS in turn, and tap HELP in each.
+- See: HELP is at the left, and it opens the section of the screen you came from.
+- Do: open the region list from STANDALONE, and the open-source licences from ABOUT.
+- See: each has a full-width HELP at its foot.
+- See: the dialogues that only show progress, "Applying - do not leave this screen" and the reboot wait, have no buttons and so no HELP.
+
+**HOM-10** Every HELP opens a section that exists [ci]
+
+- In CI: every README section a HELP button names is a heading in README.md, every screen has its own section, and a new dialogue box without a HELP button fails the build. `test/unit/help_anchors_test.dart`.
 
 ---
 
@@ -1227,6 +1255,10 @@ logger "**DEV-20 END** A disabled device pinned to a tunnel"
 
 - In CI: disabling a device while Time Scheduling is off and holds a schedule set up by hand names that schedule in APPLY's confirmation before switching it on (Andrew's decision); names, disabling and enabling write exactly what the web interface writes. `test/unit/device_names_and_blocks_test.dart`, `test/unit/device_assignment_service_test.dart`, `test/widgets/device_assignment_screen_test.dart`.
 
+**DEV-22** Other VPN Director rules, on Merlin (ID-596) [hand]
+
+- Do on Merlin, logged in, with the app unlocked. In the router's web interface (VPN, VPN Director) add a rule for a range, sent to the WAN, covering a pinned device's address; note `ip rule show`. Open DEVICES. PASS if **Other VPN Director rules** lists it in words, the pinned device's row and the rule's tile are flagged in amber, and DEVICES' own pins and the default are not listed. Switch it off and press APPLY: PASS if the confirmation names it, `/jffs/openvpn/vpndirector_rulelist` has it as `<0>` and nothing else changed, `ip rule show` no longer has its priority, the guard's `prohibit` for the pins is still there, and the flag has gone. Add a second and **DELETE** it, APPLY: PASS if the confirmation says it cannot be undone and it is gone from the file. **Delete switched-off rules** stages a delete for each switched-off rule. Through a reboot: PASS if nothing the app deleted comes back and no pin has lost its guard. On stock, PASS if the section is not there.
+
 ---
 
 ### <a name='def'></a>DEF. Default connection
@@ -1858,12 +1890,34 @@ Until build 584 the app log said nothing when a key was installed, and the route
 
 - Do on stock and on Merlin, logged in. Open NETWORK. PASS if the **Router** box is above **This device** and shows **WAN IP**, **Hostname** and **LAN IP**, and **DDNS** and **Domain name** only when set, each matching `nvram get` of `wan0_ipaddr`, `lan_hostname`, `lan_ipaddr`, `ddns_hostname_x` (when `ddns_enable_x` is 1) and `lan_domain` on the router. Then log out: PASS if the box is gone. Merlin passed 2026-11-25; stock is ID-711.
 
-**NET-6** TEST SPEED measures each tunnel, in turn, through the tunnel only (ID-604) [hand]
+**NET-6** TEST SPEED measures each tunnel, in turn, through the tunnel only (ID-604; the tunnel ping and Cloudflare's own time taken off, ID-749) [hand]
 
-- Do on stock and on Merlin. Tap **TEST SPEED** on a tunnel that is up. PASS if the confirmation names Cloudflare and about 45 seconds and the data it uses (about 2.5 MB for each 1 Mbps each way), **CANCEL** sends nothing, and **TEST** gives **Speed** as Mbps down and up with the time, then **Latency** and **Jitter** in ms (a tunnel to a nearby server reads tens of ms, jitter a few), after about 45 seconds, and the figures are near those of speed.cloudflare.com in a browser on the same line (Cloudflare's own test reports the 90th percentile, as this does). After several tests in a short while Cloudflare limits the address: PASS if the card then says "429, test limit exceeded, try again after about N minutes" (the HTTP code first), and no transfer is sent (the tunnel's data does not move).
+- **The baseline (ID-749):** on Merlin, in the same pass, `ping -c 8 -I wgc1 <first address of the tunnel's /16>` on the router (for 10.92.10.114 that is 10.92.0.1). PASS if the card's **Tunnel ping** is within 2 ms of it, and **Latency** is no lower than the tunnel ping and within about 10 ms above it for a tunnel to a nearby city, with **Jitter** of a few ms and no **Stalled probes** line. A latency of 40 ms or more above the ping, or a jitter of tens of ms, means Cloudflare's time is not being taken off: read `curl -D - -o /dev/null --interface wgc1 "https://speed.cloudflare.com/__down?bytes=0"` on the router and look for the `Server-Timing` line.
+
+- Do on stock and on Merlin. Tap **TEST SPEED** on a tunnel that is up. PASS if the confirmation names Cloudflare and up to 60 seconds and the data it uses (about 2.5 MB for each 1 Mbps each way), **CANCEL** sends nothing, and **TEST** gives **Speed** as Mbps down and up with the time, then **Latency** and **Jitter** in ms (a tunnel to a nearby server reads tens of ms, jitter a few), after up to 60 seconds, the card saying the stage it has reached while it runs (Contacting Cloudflare, Measuring latency, then Download and Upload with the seconds done and the rate so far), and the figures are near those of speed.cloudflare.com in a browser on the same line (Cloudflare's own test reports the 90th percentile, as this does). After several tests in a short while Cloudflare limits the address: PASS if the card then says "429, test limit exceeded, try again after about N minutes" (the HTTP code first), and no transfer is sent (the tunnel's data does not move).
 - **Through the tunnel:** while it runs, `ip rule show` on stock shows one rule at priority 1004 and `wg show wgc1 transfer` grows by about the test's size; afterwards `ip rule show` has nothing at priority 1004. The figure is lower than the line's speed when the router's CPU is the limit, which is expected.
 - **Unproven, from the plan:** on stock, the server's address has to be below 128.0.0.0 to be carried by the tunnel's table. If the card says **The test gave no figure** or the app says it couldn't find an address, run `nslookup speed.cloudflare.com` on the router and tell Claude the addresses. Also unproven on both firmwares: that the router's curl accepts `--data-binary @-` for the upload; if upload alone gives no figure, that is why.
 - **No route:** with the tunnel's route taken away (stop it, then tap TEST SPEED before the card is refreshed) PASS if the card says **Not tested: the router has no route through this tunnel right now** and no figure from the WAN is shown.
+
+---
+
+### <a name='dns'></a>DNS. DNS
+
+**DNS-1** The menu, and ROUTER DNS OPTIONS reads the router (ID-594) [hand]
+
+- Do on Merlin and on stock, logged in, with the app unlocked. Open the main menu. PASS if **DNS** is between NETWORK and ROUTER LOG, and SETTINGS no longer has ROUTER RESOLVER STATUS or ROUTER DNS ROUTING. Open DNS, then **ROUTER DNS OPTIONS**. PASS if the first card names where the router's own lookups go and how, and it agrees with `ip route get <the first address of the router's DNS Server or DoT list>` on the router; **DNS DIRECTOR** appears only when `nvram get dnsfilter_enable_x` is 1; **IPV6** only when `nvram get ipv6_service` is not `disabled`, and then saving a typed address writes `ipv6_dnsenable`, `ipv6_dns1`, `ipv6_dns2` and `ipv6_dns3` and nothing restarts (an IPv6 router, which the maintainer's is not, is needed to see them used after a restart); and every switch matches its key (`dns_fwd_local`, `dns_norebind`, `dnssec_enable`, `dnssec_check_unsigned_x`, `dns_priv_override`, `dnspriv_enable`, `dnspriv_profile`). On stock, PASS if a setting the router has no key for is not shown, and there is no **WHO CARRIES** card.
+
+**DNS-2** A save is backed up, applied, tested and can be undone (ID-594) [hand]
+
+- Do on Merlin and on stock, with the app unlocked. Note `nvram get dns_norebind`. Switch **DNS rebind protection** off and press **SAVE**. PASS if a spinner shows until it ends, `nvram get dns_norebind` is 0, `/jffs/cfg-pia-wg/dns-backup` holds `dns_norebind=1`, the router's log has a `ROUTER DNS OPTIONS: saving dns_norebind` line, and the restore link shows with the time. Press the link, **RESTORE**: PASS if the value is 1 again and the backup is gone. Then choose a resolver and a **TLS hostname** that do not belong together (Cloudflare - Malware blocking with `dns.quad9.net`), with Strict: PASS if the amber warning shows before SAVE, SAVE then says **Previous settings put back**, and the router's settings are as they were. Choose **Your ISP's DNS**: PASS if it asks first, then `wan0_dnsenable_x` is 1 and `dnspriv_enable` is 0 and a lookup from the router works; choose the resolver again to put it back. Where this restarts anything but DNS (the tunnels' handshakes stop growing, or the router's uptime resets), it fails.
+
+**DNS-3** Who carries the router's own lookups (Merlin) (ID-594) [hand]
+
+- Do on Merlin, with the app unlocked and the router's DNS-over-TLS list on addresses that no tunnel lists. Choose a tunnel and **SAVE**. PASS if `ip rule show` has two rules at 1010 and two at 1011 for each of the router's DNS addresses, `ip route get <address>` is `dev wgcN`, and a lookup from the router works. `service \"stop_wgc N\"`: PASS if lookups from the router are refused (`ip route get` says Network is unreachable) and not sent by the internet connection (a packet capture on the WAN interface shows none to the address), and the tunnel's watchdog, or `service \"start_wgc N\"`, brings it back and lookups work again. Choose **Your internet connection**: PASS if `ip route get` is the WAN's interface. Choose **The firmware's choice**: PASS if no rule is left at 1010 or 1011 and `/jffs/cfg-pia-wg/dns-carrier` is gone. Through a reboot with a tunnel chosen: PASS if the rules are back by the time the tunnels are up. The refusal, the route and the leak it stops are also run unattended by `check-claims.sh quick`, as its CARRIER checks (ID-752).
+
+**DNS-4** The paywall (ID-594) [hand]
+
+- Do on a store build with no purchase. Open DNS, ROUTER DNS OPTIONS. PASS if it reads and shows everything, and SAVE, choosing the ISP's DNS and the restore link each meet the paywall with the DNS sentence, and nothing is sent to the router before it. A build you made yourself has no paywall.
 
 ---
 

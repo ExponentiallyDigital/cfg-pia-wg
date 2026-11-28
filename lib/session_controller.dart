@@ -30,6 +30,7 @@ import 'package:flutter/widgets.dart';
 import 'clipboard_service.dart';
 import 'entitlement.dart';
 import 'firmware.dart' show appVersionLabel;
+import 'merlin_vpn_director.dart' show RuleAction;
 import 'router_script_integrity.dart' show checkRouterScripts;
 import 'router_watchdog.dart' show RouterWatchdog;
 import 'router_host_keys.dart';
@@ -84,6 +85,8 @@ enum AppDestination {
   deviceAssignment('device_assignment', 'DEVICES'),
   // ID-458: the public address of this phone and of each tunnel.
   network('network', 'NETWORK'),
+  // ID-594: where the router's lookups go and every DNS option; the two DNS reports moved here from SETTINGS.
+  dns('dns', 'DNS'),
   routerLog('router_log', 'ROUTER LOG'),
   log('log', 'APP LOG'),
   settings('settings', 'SETTINGS'),
@@ -294,11 +297,15 @@ class SessionController extends ChangeNotifier {
   /// MAC -> true to disable the device's internet, false to enable it again (ID-261).
   final Map<String, bool> stagedBlocks = {};
 
+  /// A rule's index in VPN Director's file -> what to do to it, for the rules the app does not own (ID-596). Merlin only.
+  final Map<int, RuleAction> stagedRules = {};
+
   void clearStagedAssignments() {
     stagedAssignments.clear();
     stagedDefaultIndex = null;
     stagedNames.clear();
     stagedBlocks.clear();
+    stagedRules.clear();
   }
 
   // ── Router SSH session ─────────────────────────────────────────────────────────

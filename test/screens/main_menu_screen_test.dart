@@ -1,6 +1,5 @@
 // test/screens/main_menu_screen_test.dart - main menu + global chrome + drawer navigation.
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +54,7 @@ void main() {
     await _teardown(tester, c);
   });
 
-  testWidgets('main menu shows all nine entries in drawer order, with no footnotes', (tester) async {
+  testWidgets('main menu shows all ten entries in drawer order, with no footnotes', (tester) async {
     final c = _quietController();
     await tester.pumpWidget(PiaWgApp(controller: c));
     await tester.pumpAndSettle();
@@ -68,10 +67,12 @@ void main() {
       'menu_manage_router': 'MANAGE',
       'menu_watchdog': 'WATCHDOG',
       'menu_device_assignment': 'DEVICES',
+      'menu_dns': 'DNS',
       'menu_router_log': 'ROUTER LOG',
       'menu_log': 'APP LOG',
       'menu_settings': 'SETTINGS',
       'menu_about': 'ABOUT',
+      'menu_help': 'HELP',
       'menu_close_app': 'EXIT',
     };
     final tops = <double>[];
@@ -86,8 +87,8 @@ void main() {
     expect(find.textContaining('stock firmware only'), findsNothing);
     expect(find.textContaining('¹'), findsNothing);
     expect(find.byKey(const Key('menu_help')), findsOneWidget);
+    expect(find.textContaining('how to use this app'), findsNothing, reason: 'the text link became the HELP button (ID-739)');
     expect(find.textContaining('Select from the above'), findsNothing);
-    expect(tester.widget<Text>(find.byKey(const Key('menu_help'))).textAlign, TextAlign.start);
     expect(find.byKey(const Key('menu_review')), findsOneWidget);
     // The donation block went when the app gained a price. Asking for money twice, in two different
     // ways, on the same screen reads as pleading; the review ask is the only thing left down there.
@@ -98,7 +99,7 @@ void main() {
     await _teardown(tester, c);
   });
 
-  testWidgets('the HELP link opens the README section for using the app', (tester) async {
+  testWidgets('the HELP button opens the README at its table of contents', (tester) async {
     final launched = <String>[];
     const channel = MethodChannel('plugins.flutter.io/url_launcher');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -111,31 +112,35 @@ void main() {
     await tester.pumpWidget(PiaWgApp(controller: c));
     await tester.pumpAndSettle();
 
-    // A TextSpan target cannot be tapped by position, so drive its recogniser.
-    final span = tester.widget<Text>(find.byKey(const Key('menu_help'))).textSpan! as TextSpan;
-    final help = span.children!.last as TextSpan;
-    expect(help.text, ' how to use this app');
-    (help.recognizer! as TapGestureRecognizer).onTap!();
+    await tester.ensureVisible(find.byKey(const Key('menu_help')));
+    await tester.tap(find.byKey(const Key('menu_help')));
     await tester.pumpAndSettle();
 
-    expect(launched, ['https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#4-prerequisites--requirements']);
+    expect(launched, ['https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#contents']);
     expect(launched.single, kHelpUrl);
 
     await _teardown(tester, c);
   });
 
-  testWidgets('the help line is an icon followed by the whole label as one link', (tester) async {
+  // ID-739: HELP is a row like the others, between ABOUT and EXIT, the same distance from each as every row is from the next.
+  testWidgets('HELP is a menu row between ABOUT and EXIT, spaced as the others are', (tester) async {
     final c = _quietController();
     await tester.pumpWidget(PiaWgApp(controller: c));
     await tester.pumpAndSettle();
 
-    final span = tester.widget<Text>(find.byKey(const Key('menu_help'))).textSpan! as TextSpan;
-    expect(span.children, hasLength(2));
-    final icon = (span.children!.first as WidgetSpan).child as Icon;
-    expect(icon.color, kLinkIconColour, reason: 'the khaki-gold the two footer icons share (ID-109)');
-    final help = span.children!.last as TextSpan;
-    expect(help.style?.decoration, isNot(TextDecoration.underline), reason: 'no underline (ID-110)');
-    expect(help.recognizer, isNotNull, reason: 'still tappable');
+    final about = tester.getRect(find.byKey(const Key('menu_about'))), help = tester.getRect(find.byKey(const Key('menu_help')));
+    final exit = tester.getRect(find.byKey(const Key('menu_close_app'))), standalone = tester.getRect(find.byKey(const Key('menu_standalone')));
+    final manage = tester.getRect(find.byKey(const Key('menu_manage_router')));
+    final normal = manage.top - standalone.bottom;
+    expect(normal, moreOrLessEquals(10.368, epsilon: 0.1), reason: 'a row gap is 10% less than the 12 it was, then 4% less (ID-739)');
+    expect(kHelpColour, const Color(0xFFFFC9A3), reason: 'peach, option D of the mock-up, chosen 2026-11-29');
+    expect(help.top - about.bottom, moreOrLessEquals(normal, epsilon: 1), reason: 'ABOUT to HELP is a row gap');
+    expect(exit.top - help.bottom, moreOrLessEquals(normal, epsilon: 1), reason: 'HELP to EXIT is a row gap, as the BACKLOG item says');
+    expect(help.width, moreOrLessEquals(standalone.width, epsilon: 1));
+    expect(find.descendant(of: find.byKey(const Key('menu_help')), matching: find.byIcon(Icons.help_outline)), findsOneWidget);
+    final button = tester.widget<OutlinedButton>(find.byKey(const Key('menu_help')));
+    expect(button.style!.foregroundColor!.resolve(<WidgetState>{}), kHelpColour, reason: 'its icon and label are one colour');
+    expect(find.descendant(of: find.byKey(const Key('menu_help')), matching: find.text('HELP')), findsOneWidget);
 
     await _teardown(tester, c);
   });
@@ -265,6 +270,9 @@ void main() {
   });
 
   testWidgets('the drawer About entry sits below the log entry and navigates', (tester) async {
+    // Ten entries and a drawer that does not fit the default window: a phone scrolls it (ID-594 added DNS).
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final c = _quietController();
     await tester.pumpWidget(PiaWgApp(controller: c));
     await tester.pumpAndSettle();
@@ -334,18 +342,14 @@ void main() {
       await _teardown(tester, c);
     });
 
-    // 2026-09-13: the help and review lines sit together directly under the buttons, with no gap between
-    // them. They used to be split - help under the footnotes, the review pushed down to the foot.
-    testWidgets('sits directly under the help line, which sits under the buttons', (tester) async {
+    // ID-739: the help line is the HELP button now, so the review line is the only one under the buttons.
+    testWidgets('sits under the buttons', (tester) async {
       final c = _quietController();
       await tester.pumpWidget(PiaWgApp(controller: c));
       await tester.pumpAndSettle();
 
       final exitBottom = tester.getBottomLeft(find.byKey(const Key('menu_close_app'))).dy;
-      final help = tester.getRect(find.byKey(const Key('menu_help')));
-      final review = tester.getRect(find.byKey(const Key('menu_review')));
-      expect(help.top, greaterThan(exitBottom), reason: 'after the buttons');
-      expect(review.top, moreOrLessEquals(help.bottom, epsilon: 1), reason: 'no gap between the two lines');
+      expect(tester.getRect(find.byKey(const Key('menu_review'))).top, greaterThan(exitBottom), reason: 'after the buttons');
 
       await _teardown(tester, c);
     });
@@ -510,21 +514,23 @@ void main() {
       await _teardown(tester, c);
     });
 
-    testWidgets('the help and review lines line up with the rows, not the centre', (tester) async {
+    // ID-739: the line is centred, and its gap from EXIT to the text is 10.8, where it had been 28 and 8: not cut again when the rows' were.
+    testWidgets('the review line is centred, a row gap under EXIT', (tester) async {
       final c = _quietController();
       await tester.pumpWidget(PiaWgApp(controller: c));
       await tester.pumpAndSettle();
 
-      expect(tester.widget<Text>(find.byKey(const Key('menu_help'))).textAlign, TextAlign.start);
       final review = tester.widget<Text>(find.descendant(of: find.byKey(const Key('menu_review')), matching: find.byType(Text)));
-      expect(review.textAlign, TextAlign.start);
+      expect(review.textAlign, TextAlign.center);
+      final label = tester.getRect(find.descendant(of: find.byKey(const Key('menu_review')), matching: find.byType(Text)));
+      final exit = tester.getRect(find.byKey(const Key('menu_close_app')));
+      expect(label.center.dx, moreOrLessEquals(exit.center.dx, epsilon: 1), reason: 'centred on the menu');
+      expect(label.top - exit.bottom, moreOrLessEquals(10.8, epsilon: 0.1), reason: 'the 10.8 it was set to, and no less than a row gap');
 
       await _teardown(tester, c);
     });
 
-    // ID-109: the two footer lines belong to the same column as the rows above them. Their icons
-    // are 16px against the rows' 20px, so it is the icon CENTRES that have to agree, not the edges.
-    testWidgets('the footer links put their icons in the menu icon column', (tester) async {
+    testWidgets('HELP puts its icon in the menu icon column', (tester) async {
       final c = _quietController();
       await tester.pumpWidget(PiaWgApp(controller: c));
       await tester.pumpAndSettle();
@@ -533,9 +539,7 @@ void main() {
 
       final rowIcon = iconCentre(find.byKey(const Key('menu_standalone')));
       expect(iconCentre(find.byKey(const Key('menu_help'))), moreOrLessEquals(rowIcon, epsilon: 1),
-          reason: 'the help icon sits in the menu icon column');
-      expect(iconCentre(find.byKey(const Key('menu_review'))), moreOrLessEquals(rowIcon, epsilon: 1),
-          reason: 'the review icon sits in the menu icon column');
+          reason: 'the HELP icon is a row icon');
 
       await _teardown(tester, c);
     });
@@ -583,6 +587,8 @@ void main() {
 
     testWidgets('the drawer shows the same icon for each destination, plus HOME and EXIT', (tester) async {
       final c = _quietController();
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(PiaWgApp(controller: c));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('app_hamburger')));

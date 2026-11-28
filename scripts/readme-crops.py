@@ -23,6 +23,18 @@ CROPS = {
     '07.02-about-update-watchdog.png': (1440, 1259, 50),
 }
 
+FULL_HEIGHT = 3120  # a screen the test draws, uncropped
+
+# Cut from the anchor's top (less `above`) to the foot of the screen, full width: 02.01's region list, which is the sheet to the
+# bottom, and 03.03, WATCHDOG's form from its email switch down. Taller than before by the HELP button (ID-739).
+TO_BOTTOM = {
+    '02.01-region-selection.png': 0,
+    '03.03-watchdog-editing.png': 45,
+}
+
+# Cut exactly to the anchor's rectangle: 02.02, the PIA login's card.
+RECTS = ['02.02-pia-creds.png']
+
 # 99.01: the header, as the original's 596 pixels, and where its arrow is.
 HEADER_HEIGHT = 596
 ARROW_BOX = (20, 280, 170, 565)
@@ -40,6 +52,24 @@ def crop_all():
         top = max(0, min(int(anchors[name][1]) - above, full.height - height))
         full.crop((0, top, width, top + height)).save(path)
         print(f'  {name}: {width} x {height} from y {top}')
+    for name, above in TO_BOTTOM.items():
+        path = os.path.join(IMAGES, name)
+        full = Image.open(path)
+        if full.height != FULL_HEIGHT:
+            print(f'  {name}: already cropped, left as it is')
+            continue
+        top = max(0, int(anchors[name][1]) - above)
+        full.crop((0, top, full.width, full.height)).save(path)
+        print(f'  {name}: from y {top} to the foot')
+    for name in RECTS:
+        path = os.path.join(IMAGES, name)
+        full = Image.open(path)
+        if full.height != FULL_HEIGHT:
+            print(f'  {name}: already cropped, left as it is')
+            continue
+        left, top, right, bottom = (round(v) for v in anchors[name])
+        full.crop((left, top, right, bottom)).save(path)
+        print(f'  {name}: {right - left} x {bottom - top}')
 
 
 def header_with_arrow():

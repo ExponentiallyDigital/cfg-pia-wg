@@ -33,7 +33,8 @@ import '../app_colors.dart';
 import '../device_assignment.dart';
 import '../device_assignment_service.dart';
 import '../firmware.dart';
-import '../merlin_vpn_director.dart' show slotForIndex;
+import '../merlin_vpn_director.dart'
+    show ForeignRule, RuleAction, VpnDirectorRule, applyRuleActions, foreignRules, indexForSlot, overridesOfPins, parseVpnDirectorRules, slotForIndex;
 import '../router_slot_service.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../session_controller.dart';
@@ -43,6 +44,8 @@ import 'applying_panel.dart';
 import 'common_fields.dart';
 import 'error_presenter.dart';
 import 'slot_text.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// What DEVICES calls the router's default route, the one a device with no tunnel uses.
 const String kDefaultConnectionLabel = 'Default connection';
@@ -356,7 +359,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   }
 
   int get _pendingCount =>
-      _staged.length + (_stagedDefault != null ? 1 : 0) + _stagedNames.length + _stagedBlocks.length;
+      _staged.length + (_stagedDefault != null ? 1 : 0) + _stagedNames.length + _stagedBlocks.length + _c.stagedRules.length;
 
   /// Whether [d] will have no internet once APPLY runs: a staged change, else the router's own state.
   bool _blocked(LanDevice d) => _stagedBlocks[d.mac] ?? _state!.isBlocked(d);
@@ -759,6 +762,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           from: _labelForDevice(assignedIndexFor(state.policies, entry.key)),
           to: _labelForDevice(entry.value),
         ),
+      for (final e in _c.stagedRules.entries)
+        _ChangeLine(
+          name: _ruleName(_rulesNow[e.key]),
+          from: '${_ruleText(_rulesNow[e.key])}, ${_rulesNow[e.key].enabled ? 'switched on' : 'switched off'}',
+          to: _stagedText(e.value, confirm: true),
+        ),
       if (_stagedDefault != null)
         _ChangeLine(
           name: kDefaultConnectionLabel,
@@ -820,6 +829,10 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       blockNames: {for (final mac in _stagedBlocks.keys) mac: _nameOf(byMac(mac))},
       blockDescriptions: [
         for (final e in _stagedBlocks.entries) '${_nameOf(byMac(e.key))}: internet access ${e.value ? 'disabled' : 'enabled again'}',
+      ],
+      ruleActions: Map.of(_c.stagedRules),
+      ruleDescriptions: [
+        for (final e in _c.stagedRules.entries) '${_actionText(e.value)} ${_ruleName(_rulesNow[e.key])}: ${_ruleText(_rulesNow[e.key])}',
       ],
     );
   }
@@ -963,6 +976,211 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   bool _isForeignIndex(int? idx) =>
       idx != null && idx != 0 && !_wireguardProfiles.any((p) => p.vpncStateIndex == idx);
 
+  // ── The rules the app does not own (ID-596) ─────────────────────────────────────────
+
+  List<VpnDirectorRule> get _rulesNow => parseVpnDirectorRules(_state!.rawPolicyList);
+
+  /// The rules with what is staged done to them, a deleted one kept in its place as a switched-off one so an index is still
+  /// the index in the router's file.
+  List<VpnDirectorRule> get _rulesStaged => applyRuleActions(_rulesNow, {
+        for (final e in _c.stagedRules.entries) e.key: e.value == RuleAction.delete ? RuleAction.switchOff : e.value,
+      });
+
+  /// Pinned address -> the indexes of the rules that may override its pin, as the rules will be once APPLY runs.
+  Map<String, List<int>> get _overrides => _state!.merlin ? overridesOfPins(_rulesStaged, _state!.lanSubnet) : const {};
+
+  String _ruleName(VpnDirectorRule r) => r.desc.isEmpty ? 'a rule with no name' : r.desc;
+
+  String _actionText(RuleAction a) => switch (a) {
+        RuleAction.switchOn => 'Switch on',
+        RuleAction.switchOff => 'Switch off',
+        RuleAction.delete => 'Delete',
+      };
+
+  /// Where a rule sends its traffic, in words.
+  String _ruleVia(VpnDirectorRule r) {
+    if (r.toWan) return 'the internet';
+    final slot = r.wgSlot;
+    if (slot != null) return _labelForIndex(indexForSlot(slot));
+    final ovpn = RegExp(r'^OVPN([1-5])$').firstMatch(r.iface);
+    return ovpn == null ? r.iface : 'OpenVPN ${ovpn.group(1)}';
+  }
+
+  /// `Name (192.168.1.87) -> everything, through the internet`.
+  String _ruleText(VpnDirectorRule r) {
+    return '${_ruleFrom(r)} -> ${r.remote.isEmpty ? 'everything' : r.remote}, through ${_ruleVia(r)}';
+  }
+
+  String _ruleFrom(VpnDirectorRule r) {
+    if (r.local.isEmpty) return 'all devices';
+    final named = _state!.devices.where((d) => d.ip == r.local);
+    return named.isEmpty ? r.local : '${named.first.displayName} (${r.local})';
+  }
+
+  /// What a staged action says on the rule's tile, or in APPLY's confirmation.
+  String _stagedText(RuleAction a, {bool confirm = false}) => switch (a) {
+        RuleAction.switchOn => confirm ? 'switched on' : 'Will be switched on',
+        RuleAction.switchOff => confirm ? 'switched off' : 'Will be switched off',
+        RuleAction.delete => confirm ? 'deleted, which cannot be undone' : 'Will be deleted',
+      };
+
+  /// Whether a rule will be switched on once APPLY runs.
+  bool _shownEnabled(ForeignRule f) => switch (_c.stagedRules[f.index]) {
+        RuleAction.switchOn => true,
+        RuleAction.switchOff || RuleAction.delete => false,
+        null => f.rule.enabled,
+      };
+
+  /// A tile's border: dashed-looking grey for OpenVPN's, amber for a rule that may override a pin, else the quiet one.
+  Color _tileBorder({required bool openVpn, required bool flagged}) {
+    if (openVpn) return kHint;
+    return flagged ? kWarn : kBorder;
+  }
+
+  /// A pinned device's row says so when a rule it did not make may override the pin.
+  String? _overrideNote(LanDevice d) {
+    final ip = d.ip;
+    final hits = ip == null ? null : _overrides[ip];
+    if (hits == null || hits.isEmpty) return null;
+    final rules = _rulesNow;
+    return "A rule you didn't make (${[for (final i in hits) _ruleName(rules[i])].join(', ')}) may override this pin: "
+        'see Other VPN Director rules, below.';
+  }
+
+  void _switchRule(int index, bool on) => setState(() {
+        if (on == _rulesNow[index].enabled) {
+          _c.stagedRules.remove(index);
+        } else {
+          _c.stagedRules[index] = on ? RuleAction.switchOn : RuleAction.switchOff;
+        }
+      });
+
+  void _toggleDeleteRule(int index) => setState(() {
+        if (_c.stagedRules[index] == RuleAction.delete) {
+          _c.stagedRules.remove(index);
+        } else {
+          _c.stagedRules[index] = RuleAction.delete;
+        }
+      });
+
+  /// Every switched-off rule, DEVICES' own among them, which DEVICES leaves behind when a device is set back to the default.
+  List<int> _switchedOffRules() {
+    final rules = _rulesNow;
+    return [for (var i = 0; i < rules.length; i++) if (!rules[i].enabled && _c.stagedRules[i] != RuleAction.delete) i];
+  }
+
+  Widget _otherRules(AssignmentState state) {
+    final rules = _rulesNow;
+    final foreign = foreignRules(rules, state.lanSubnet);
+    final off = _switchedOffRules();
+    if (foreign.isEmpty && off.isEmpty) return const SizedBox.shrink();
+    final overriddenBy = <int, List<String>>{};
+    for (final e in _overrides.entries) {
+      for (final i in e.value) {
+        overriddenBy.putIfAbsent(i, () => []).add(_byIp(state, e.key).displayName);
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _Panel(
+        background: kConfigBg,
+        borderColour: kHighlight,
+        child: Column(key: const Key('other_rules'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Other VPN Director rules (${foreign.length})', style: const TextStyle(color: kHighlight, fontSize: 12)),
+          const SizedBox(height: 4),
+          const Text(
+            'Rules in VPN Director that this app did not make. A change here is made when you press APPLY.',
+            style: TextStyle(color: kMuted, fontSize: 12),
+          ),
+          for (final f in foreign) ...[const SizedBox(height: 10), _ruleTile(f, overriddenBy[f.index])],
+          if (off.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                key: const Key('rules_delete_switched_off'),
+                onTap: _busy ? null : () => setState(() {
+                      for (final i in off) {
+                        _c.stagedRules[i] = RuleAction.delete;
+                      }
+                    }),
+                child: Text('Delete switched-off rules (${off.length})',
+                    style: const TextStyle(color: kHighlight, fontSize: 12, decoration: TextDecoration.underline)),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _ruleTile(ForeignRule f, List<String>? overrides) {
+    final staged = _c.stagedRules[f.index];
+    final deleted = staged == RuleAction.delete;
+    final enabled = _shownEnabled(f);
+    final openVpn = f.rule.iface.startsWith('OVPN');
+    final flagged = overrides != null && enabled && !deleted;
+    return Container(
+      key: Key('rule_${f.index}'),
+      padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+      decoration: BoxDecoration(
+        border: Border.all(color: _tileBorder(openVpn: openVpn, flagged: flagged)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(_ruleName(f.rule),
+                style: TextStyle(color: enabled && !deleted && !openVpn ? kHighlight : kMuted, fontSize: 13)),
+          ),
+          if (!openVpn)
+            Switch(
+              key: Key('rule_switch_${f.index}'),
+              value: enabled && !deleted,
+              activeThumbColor: kOnPrimary,
+              activeTrackColor: kHighlight,
+              onChanged: _busy || deleted ? null : (v) => _switchRule(f.index, v),
+            ),
+        ]),
+        Text(_ruleText(f.rule), style: const TextStyle(color: kMuted, fontSize: 12)),
+        if (openVpn)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Listed only: OpenVPN rules are not changed here.', style: TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
+          ),
+        if (flagged)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              key: Key('rule_flag_${f.index}'),
+              'Acts before the pin of ${joinNames(overrides)}: it may leave by ${_ruleVia(f.rule)}.',
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ),
+        if (staged != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              key: Key('rule_staged_${f.index}'),
+              _stagedText(staged),
+              style: const TextStyle(color: kWarn, fontSize: 10, fontWeight: FontWeight.w600),
+            ),
+          ),
+        if (!openVpn)
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              keyValue: 'rule_delete_${f.index}',
+              label: deleted ? 'KEEP' : 'DELETE',
+              role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
+              fontSize: 11,
+              onPressed: _busy ? null : () => _toggleDeleteRule(f.index),
+            ),
+          ),
+      ]),
+    );
+  }
+
   // ── Build ────────────────────────────────────────────────────────────────────────
 
   @override
@@ -1049,6 +1267,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         const SizedBox(height: 8),
         _orphanRulesNote(state, policiesWithoutDevice(state.devices, state.policies)),
       ],
+      if (state.merlin) _otherRules(state),
       const SizedBox(height: 8),
       const Text("Names come from your router's client list. Tap a name to change it.",
           textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 11)),
@@ -1111,7 +1330,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     // Where a stopped tunnel sends the traffic says nothing about a device with none.
     final route = d.assignable && !_blocked(d) ? _guardNote(d) ?? _exitNote(_effectiveIndex(d)) : null;
     final pinned = d.ip != null && assignedIndexFor(_state!.policies, d.ip!) != null;
-    final parts = [route, addressMismatchNote(d, pinned: pinned)].whereType<String>().toList();
+    final parts = [route, addressMismatchNote(d, pinned: pinned), _overrideNote(d)].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' ');
   }
 
@@ -1458,10 +1677,10 @@ class _ApplyDialog extends StatelessWidget {
             ],
           ]),
         ),
-        actions: [
+        actions: dialogActions(kHelpDevices, [
           AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
           AppButton(keyValue: 'apply_confirm', label: 'APPLY', onPressed: () => Navigator.pop(context, true)),
-        ],
+        ]),
       );
 }
 
@@ -1502,7 +1721,7 @@ class _PickerDialog extends StatelessWidget {
           width: double.maxFinite,
           child: ListView(shrinkWrap: true, children: children),
         ),
-        actions: [AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context))],
+        actions: dialogActions(kHelpDevices, [AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context))]),
       );
 }
 
