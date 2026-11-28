@@ -108,6 +108,39 @@ String _stockReady(String cmd) =>
     cmd.contains(kStockJqPath) || cmd.contains("-d '$kStockBootDir'") ? '1' : '';
 
 void main() {
+  // ID-750: the way out was CLOSE, at the right, as wide as its label; it is CANCEL and as wide as SAVE & DEPLOY above it.
+  testWidgets('CANCEL, not CLOSE, is as wide as SAVE & DEPLOY, directly under it', (tester) async {
+    final c = _controller();
+    addTearDown(c.dispose);
+    final ssh = RecordingSSHClient(responder: (cmd) => cmd.contains('which jq') ? '/opt/bin/jq' : '');
+    await tester.pumpWidget(_host(ssh, c));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('wd_cancel')));
+    final save = tester.getRect(find.byKey(const Key('wd_save'))), cancel = tester.getRect(find.byKey(const Key('wd_cancel')));
+    expect(cancel.width, save.width);
+    expect(cancel.left, save.left);
+    expect(cancel.top, greaterThan(save.bottom));
+    expect(find.text('CLOSE'), findsNothing);
+    expect(find.text('CANCEL'), findsOneWidget);
+  });
+
+  // ID-739: SAVE & DEPLOY first, HELP second last, CANCEL last, all one width.
+  testWidgets('HELP is full width between SAVE & DEPLOY and CANCEL', (tester) async {
+    final c = _controller();
+    addTearDown(c.dispose);
+    final ssh = RecordingSSHClient(responder: (cmd) => cmd.contains('which jq') ? '/opt/bin/jq' : '');
+    await tester.pumpWidget(_host(ssh, c));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('wd_cancel')));
+    final save = tester.getRect(find.byKey(const Key('wd_save')));
+    final help = tester.getRect(find.byKey(const Key('wd_help')));
+    final cancel = tester.getRect(find.byKey(const Key('wd_cancel')));
+    expect(help.width, save.width);
+    expect(help.left, save.left);
+    expect(help.top, greaterThan(save.bottom));
+    expect(cancel.top, greaterThan(help.bottom));
+  });
+
   // ID-279: SAVE & DEPLOY asked PIA about the region with nothing on screen, for up to ten seconds,
   // and the form looked hung.
   testWidgets('the spinner shows while SAVE & DEPLOY checks the region with PIA', (tester) async {
@@ -435,7 +468,7 @@ void main() {
     expect(find.text('Overwrite wgc1?'), findsNothing);
     expect(find.textContaining('rebuilds the tunnel'), findsNothing, reason: 'the region is unchanged');
 
-    await tester.tap(find.text('CANCEL'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('CANCEL')));
     await tester.pumpAndSettle();
   });
 

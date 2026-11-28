@@ -1,0 +1,344 @@
+// test/screens/dns_options_screen_test.dart - ROUTER DNS OPTIONS (ID-594): the cards, the save, the paywall and the undo.
+
+import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/dns_options.dart';
+import 'package:cfg_pia_wg/entitlement.dart';
+import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/screens/dns_options_screen.dart';
+import 'package:cfg_pia_wg/session_controller.dart';
+import 'package:cfg_pia_wg/widgets/app_scaffold.dart' show ScreenHeading, kFormMaxWidth;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../watchdog_test_utils.dart';
+
+const _read = '''@@UNIT 0
+dns_fwd_local=0
+dns_norebind=1
+dns_priv_override=0
+dnsfilter_custom1=8.8.8.8
+dnsfilter_enable_x=1
+dnsfilter_mode=11
+dnspriv_enable=1
+dnspriv_profile=1
+dnspriv_rulelist=<1.1.1.2>853>security.cloudflare-dns.com><1.0.0.2>853>security.cloudflare-dns.com>
+dnssec_check_unsigned_x=1
+dnssec_enable=1
+ipv6_service=disabled
+wan0_dns1_x=1.1.1.2
+wan0_dns2_x=1.0.0.2
+wan0_dnsenable_x=0
+wgc1_desc=pia-nz
+wgc1_dns=9.9.9.9, 149.112.112.112
+wgc1_enable=1
+wgc5_desc=pia-aus_melbourne
+wgc5_dns=1.1.1.1, 1.0.0.1
+wgc5_enable=1
+@@RULES 0
+@@ROUTE 1.1.1.2 1.1.1.2 via 175.37.32.1 dev eth0 src 175.37.39.118
+@@CARRIER
+''';
+
+class _Router {
+  _Router({this.read = _read, this.lookupOk = true});
+  String read;
+  bool lookupOk;
+  final sent = <String>[];
+
+  String call(String cmd) {
+    sent.add(cmd);
+    if (cmd.startsWith('U=0;')) return read;
+    if (cmd.contains('@@LOOKUP')) return lookupOk ? '@@LOOKUP ok' : '@@LOOKUP failed';
+    return '';
+  }
+
+  /// The commands that changed the router: a save, which commits, and a restore, which reads the backup.
+  List<String> get writes => [for (final c in sent) if (c.contains('nvram commit')) c];
+}
+
+Future<void> _pump(WidgetTester tester, _Router router, {bool stock = false}) async {
+  await tester.pumpWidget(const SizedBox()); // a fresh screen for each read
+  setRouterFirmware(stock ? RouterFirmware.stock : RouterFirmware.merlin);
+  addTearDown(resetRouterFirmware);
+  await tester.binding.setSurfaceSize(const Size(500, 3200));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final c = SessionController(tickInterval: const Duration(hours: 1))
+    ..routerIp = '192.0.2.1'
+    ..sshUsername = 'admin'
+    ..sshPassword = 'pw';
+  addTearDown(c.dispose);
+  await tester.pumpWidget(SessionScope(
+    controller: c,
+    child: MaterialApp(theme: ThemeData(fontFamily: 'monospace'), home: Scaffold(body: DnsOptionsScreen(client: RecordingSSHClient(responder: router.call)))),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapSave(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('dns_save')));
+  await tester.tap(find.byKey(const Key('dns_save')));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  tearDown(() => Entitlement.debugSetUnlocked(null));
+
+  group('the cards', () {
+    // Found 2026-11-29: RESOLVER's title sat further from what is under it than the others. The picker's border is what is seen first.
+    testWidgets('the space under a card title is the same in every card', (tester) async {
+      await _pump(tester, _Router());
+      double gap(String title, Finder firstLine) =>
+          tester.getTopLeft(firstLine.first).dy - tester.getBottomLeft(find.text(title).first).dy;
+      final resolver = gap('RESOLVER', find.byKey(const Key('dns_resolver_box')));
+      final protections = gap('PROTECTIONS', find.text('Forward local domain queries upstream'));
+      final director = gap('DNS DIRECTOR (ON)', find.textContaining('Global filter mode'));
+      expect((resolver - protections).abs(), lessThan(8), reason: 'RESOLVER $resolver, PROTECTIONS $protections');
+      expect((director - protections).abs(), lessThan(8), reason: 'DNS DIRECTOR $director, PROTECTIONS $protections');
+    });
+
+    // CONTEXT.md 4.1, HOUSE STYLE, which was not read when this screen was built: HOME is on every screen, a picker is a bordered
+    // button and not an underlined field, and a form is capped in width on a tablet.
+    testWidgets('HOME is on the screen, the pickers are bordered, and the form is capped', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.text('HOME'), findsOneWidget);
+      for (final k in ['dns_resolver', 'dns_hostname', 'dns_auto_doh']) {
+        final box = find.ancestor(of: find.byKey(Key(k)), matching: find.byType(Container)).first;
+        final deco = tester.widget<Container>(box).decoration as BoxDecoration;
+        expect(deco.border, isNotNull, reason: '$k is a bordered button');
+        expect(deco.borderRadius, BorderRadius.circular(22), reason: k);
+      }
+      expect(tester.getSize(find.byKey(const Key('dns_card_path'))).width, lessThanOrEqualTo(kFormMaxWidth));
+    });
+
+    // Found 2026-11-29: a drop-down given a bare TextStyle drew in the platform's proportional face and not the app's monospace.
+    testWidgets('the drop-downs and the segmented button keep the theme\'s monospace face', (tester) async {
+      await _pump(tester, _Router());
+      for (final k in ['dns_resolver', 'dns_hostname', 'dns_auto_doh']) {
+        expect(tester.widget<DropdownButton<String>>(find.byKey(Key(k))).style!.fontFamily, 'monospace', reason: k);
+      }
+    });
+
+    // Corrected 2026-11-29: every card title is the house teal, and the window has one title, its own, in its button's colour.
+    testWidgets('every card title is teal, and there is one title, ROUTER DNS OPTIONS, with no DNS above it', (tester) async {
+      await _pump(tester, _Router());
+      for (final t in ['WHERE YOUR ROUTER\'S LOOKUPS GO', 'RESOLVER', 'PROTECTIONS', 'ENCRYPTION', 'WHO CARRIES THE ROUTER\'S LOOKUPS']) {
+        expect(tester.widget<Text>(find.text(t).first).style?.color, kHighlight, reason: t);
+      }
+      expect(find.text('ROUTER DNS OPTIONS'), findsOneWidget);
+      expect(find.text('DNS'), findsNothing, reason: 'the title is not repeated under a DNS heading');
+      expect(tester.widget<ScreenHeading>(find.byKey(const Key('dns_options_heading'))).colour, kDnsRowColours['dns_options']);
+    });
+
+    testWidgets('are in the order of the router\'s own page, with the two new ones at the ends', (tester) async {
+      await _pump(tester, _Router());
+      final keys = ['dns_card_path', 'dns_card_director', 'dns_card_resolver', 'dns_card_protections', 'dns_card_encryption', 'dns_card_carrier'];
+      final tops = [for (final k in keys) tester.getTopLeft(find.byKey(Key(k))).dy];
+      expect(tops, orderedEquals(List.of(tops)..sort()));
+      expect(find.byKey(const Key('dns_card_ipv6')), findsNothing, reason: 'IPv6 is off');
+    });
+
+    testWidgets('the top card says where the lookups go and how, from what the router reports', (tester) async {
+      await _pump(tester, _Router());
+      expect(tester.widget<Text>(find.byKey(const Key('dns_path_headline'))).data, 'Over your internet connection');
+      expect(tester.widget<Text>(find.byKey(const Key('dns_path_tag'))).data, 'Encrypted, strict, Cloudflare - Malware blocking');
+    });
+
+    testWidgets('DNS Director is shown when it is on, with its mode, and an amber note', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.text('DNS DIRECTOR (ON)'), findsOneWidget);
+      expect(find.text('Global filter mode: Custom 1 (8.8.8.8).'), findsOneWidget);
+      expect(find.textContaining('overrides the resolver below'), findsOneWidget);
+      final off = _read.replaceFirst('dnsfilter_enable_x=1', 'dnsfilter_enable_x=0');
+      await _pump(tester, _Router(read: off));
+      expect(find.text('DNS DIRECTOR (ON)'), findsNothing);
+    });
+
+    testWidgets('IPv6 is shown only when it is on, and its DNS servers are saved with the router\'s own keys', (tester) async {
+      final router = _Router(read: _read.replaceFirst('ipv6_service=disabled', 'ipv6_service=native\nipv6_dnsenable=1\nipv6_dns1=\nipv6_dns2=\nipv6_dns3='));
+      await _pump(tester, router);
+      expect(find.byKey(const Key('dns_card_ipv6')), findsOneWidget);
+      expect(find.byKey(const Key('dns_ipv6_dns1')), findsNothing, reason: 'the provider chooses them');
+      await tester.ensureVisible(find.byKey(const Key('dns_ipv6_auto')));
+      await tester.tap(find.byKey(const Key('dns_ipv6_auto')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('dns_ipv6_dns1')), '2606:4700:4700::1112');
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      final w = router.writes.single;
+      expect(w, contains("nvram set ipv6_dnsenable='0'"));
+      expect(w, contains("nvram set ipv6_dns1='2606:4700:4700::1112'"));
+      expect(w, isNot(contains('restart_net')), reason: 'it would drop every tunnel');
+      expect(find.textContaining('used the next time it restarts its network'), findsOneWidget);
+    });
+
+    testWidgets('an IPv4 address in an IPv6 field is a problem and SAVE stays off', (tester) async {
+      await _pump(tester, _Router(read: _read.replaceFirst('ipv6_service=disabled', 'ipv6_service=native\nipv6_dnsenable=1')));
+      await tester.ensureVisible(find.byKey(const Key('dns_ipv6_auto')));
+      await tester.tap(find.byKey(const Key('dns_ipv6_auto')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('dns_ipv6_dns1')), '1.1.1.1');
+      await tester.pumpAndSettle();
+      expect(find.text('"1.1.1.1" is not an IPv6 address.'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('dns_save'))).onPressed, isNull);
+    });
+
+    testWidgets('a setting the router does not have is not shown, and stock has no card for who carries', (tester) async {
+      final bare = _read.replaceAll(RegExp(r'dns_norebind=1\n|dns_priv_override=0\n|dns_fwd_local=0\n'), '');
+      await _pump(tester, _Router(read: bare), stock: true);
+      expect(find.byKey(const Key('dns_norebind')), findsNothing);
+      expect(find.byKey(const Key('dns_auto_doh')), findsNothing);
+      expect(find.byKey(const Key('dns_fwd_local')), findsNothing);
+      expect(find.byKey(const Key('dnssec_enable')), findsOneWidget);
+      expect(find.byKey(const Key('dns_card_carrier')), findsNothing, reason: 'the rule is Merlin\'s, until stock is measured (ID-751)');
+    });
+
+    testWidgets('the help under the TLS hostname names RESOLVER, and the auto DoH help recommends Auto', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.textContaining('It must match the servers listed in ', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Recommended: Auto.'), findsOneWidget);
+      expect(find.text('Off - lookups for local hostnames eg. nas.lan stay inside your network.'), findsOneWidget);
+    });
+
+    testWidgets('a tunnel that lists the same addresses as the chosen resolver is warned about, in amber', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.textContaining('also'), findsNothing);
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quad9 - Malware blocking').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('wgc1:pia-nz lists 9.9.9.9 as its DNS as well'), findsOneWidget);
+    });
+
+    testWidgets('the firmware\'s choice says what it is, and what it is today', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.textContaining('The first tunnel to start that lists the router\'s DNS addresses'), findsOneWidget);
+      expect(find.textContaining('Today that is your internet connection.'), findsOneWidget);
+    });
+  });
+
+  group('SAVE', () {
+    testWidgets('is off until something changes, and CANCEL and SAVE share a line', (tester) async {
+      await _pump(tester, _Router());
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('dns_save'))).onPressed, isNull);
+      final cancel = tester.getTopLeft(find.byKey(const Key('dns_cancel'))), save = tester.getTopLeft(find.byKey(const Key('dns_save')));
+      expect(cancel.dy, save.dy);
+      expect(cancel.dx, lessThan(save.dx), reason: 'CANCEL first');
+    });
+
+    testWidgets('a switch changed is written, backed up first, and tested', (tester) async {
+      final router = _Router();
+      await _pump(tester, router);
+      await tester.tap(find.byKey(const Key('dns_norebind')));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      expect(router.writes, hasLength(1));
+      final w = router.writes.single;
+      expect(w, contains("nvram set dns_norebind='0'"));
+      expect(w, contains('echo "dns_norebind=\$(nvram get dns_norebind)"'));
+      expect(w, contains('@@LOOKUP'));
+      expect(router.sent.where((c) => c.contains('KEYS=')), isEmpty, reason: 'nothing was put back');
+    });
+
+    testWidgets('a lookup that fails puts the previous settings back and says so', (tester) async {
+      final router = _Router(lookupOk: false);
+      await _pump(tester, router);
+      await tester.tap(find.byKey(const Key('dns_norebind')));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      expect(router.sent.where((c) => c.contains('KEYS=')), hasLength(1), reason: 'the restore ran');
+      expect(find.text('Previous settings put back'), findsOneWidget);
+    });
+
+    testWidgets('the ISP\'s DNS asks first, and sends nothing when cancelled', (tester) async {
+      final router = _Router();
+      await _pump(tester, router);
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining("Your ISP's DNS").last);
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      expect(find.text("Use your ISP's DNS?"), findsOneWidget);
+      expect(find.textContaining('Your provider can see every name your router looks up.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'CANCEL').last);
+      await tester.pumpAndSettle();
+      expect(router.writes, isEmpty);
+    });
+
+    testWidgets('a carrier chosen is written with the settings, on Merlin', (tester) async {
+      final router = _Router();
+      await _pump(tester, router);
+      await tester.ensureVisible(find.byKey(const Key('dns_carrier_wgc5')));
+      await tester.tap(find.byKey(const Key('dns_carrier_wgc5')));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      expect(router.writes.single, contains('echo wgc5 > $kDnsCarrierFile'));
+    });
+
+    testWidgets('a problem is said and SAVE stays off', (tester) async {
+      await _pump(tester, _Router());
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Other (type your own)').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('dns_primary')), '300.1.1.1');
+      await tester.pumpAndSettle();
+      expect(find.text('"300.1.1.1" is not an IP address.'), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('dns_save'))).onPressed, isNull);
+    });
+
+    testWidgets('CANCEL with changes asks whether to discard them', (tester) async {
+      await _pump(tester, _Router());
+      await tester.tap(find.byKey(const Key('dns_norebind')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('dns_cancel')));
+      await tester.tap(find.byKey(const Key('dns_cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+    });
+  });
+
+  group('the paywall', () {
+    testWidgets('meets a user who has not bought the app on SAVE, with the DNS sentence, and nothing is sent', (tester) async {
+      Entitlement.debugSetUnlocked(false);
+      final router = _Router();
+      await _pump(tester, router);
+      await tester.tap(find.byKey(const Key('dns_norebind')));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      expect(find.textContaining('Saving writes your DNS settings to your router'), findsOneWidget);
+      expect(router.writes, isEmpty);
+    });
+
+    testWidgets('looking is free: the screen reads the router with no purchase', (tester) async {
+      Entitlement.debugSetUnlocked(false);
+      await _pump(tester, _Router());
+      expect(find.byKey(const Key('dns_card_path')), findsOneWidget);
+    });
+  });
+
+  group('the undo', () {
+    testWidgets('is a link under SAVE only when there is a backup, and says when it was made', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.byKey(const Key('dns_restore')), findsNothing);
+      await _pump(tester, _Router(read: _read.replaceFirst('@@CARRIER\n', '@@BACKUP # 2026-11-29 14:02\n@@CARRIER\n')));
+      expect(find.textContaining('2026-11-29 14:02'), findsOneWidget);
+    });
+
+    testWidgets('asks first, then runs the restore', (tester) async {
+      final router = _Router(read: _read.replaceFirst('@@CARRIER\n', '@@BACKUP # 2026-11-29 14:02\n@@CARRIER\n'));
+      await _pump(tester, router);
+      await tester.ensureVisible(find.byKey(const Key('dns_restore')));
+      await tester.tap(find.byKey(const Key('dns_restore')));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore the previous settings?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'RESTORE').last);
+      await tester.pumpAndSettle();
+      expect(router.sent.where((c) => c.contains('KEYS=')), hasLength(1));
+    });
+  });
+
+  testWidgets('a router that cannot be read says so', (tester) async {
+    await _pump(tester, _Router(read: ''));
+    expect(find.byKey(const Key('dns_card_path')), findsOneWidget, reason: 'an empty read is a router with nothing set');
+  });
+}

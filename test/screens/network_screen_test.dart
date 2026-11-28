@@ -1,6 +1,10 @@
 // test/screens/network_screen_test.dart - NETWORK (ID-458): looked up as it opens and on REFRESH, the
 // device's row with or without a router, a row for each tunnel that is up against a fake router, and the
 // footer that names the source and opens its page.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/network_lookup.dart';
 import 'package:cfg_pia_wg/router_facts.dart';
@@ -12,6 +16,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_test_utils.dart';
+
+/// A fake router whose speed test does not answer until [release] is completed, and whose progress file says
+/// [progress] meanwhile, as the real one is written while the test runs (ID-745). Everything else is [inner]'s.
+class _HeldSpeedClient extends RecordingSSHClient {
+  _HeldSpeedClient(this.inner) : super(responder: (_) => '');
+  final RecordingSSHClient inner;
+  final Completer<void> release = Completer<void>();
+  String progress = '';
+
+  @override
+  Future<Uint8List> run(String command, {Map<String, String>? environment, bool runInPty = false, bool stderr = true, bool stdout = true}) async {
+    if (command == 'cat $kSpeedProgressFile 2>/dev/null') return Uint8List.fromList(utf8.encode(progress));
+    if (command.contains(kSpeedMarker) || command.contains(kSpeedWanMarker)) await release.future;
+    return inner.run(command, environment: environment, runInPty: runInPty, stderr: stderr, stdout: stdout);
+  }
+}
 
 const _phone = NetworkFacts(ip: '198.51.100.7', country: 'Australia', city: 'Sydney', provider: 'Home ISP');
 const _reply = '{"ip":"203.0.113.9","cn":"Australia","cty":"Melbourne","isp":"PIA Exit"}';
@@ -32,7 +52,7 @@ RecordingSSHClient _router({
       if (cmd == kUpInterfacesCommand) return up;
       if (cmd.contains(kTunnelLookupMarker)) return '\n${kTunnelLookupMarker}5\n$tunnel\n';
       if (cmd.contains(kTunnelStatusMarker)) return status;
-      if (cmd.contains(kSpeedMarker)) return speed;
+      if (cmd.contains(kSpeedMarker) || cmd.contains(kSpeedWanMarker)) return speed;
       if (cmd == kRouterFactsCommand) {
         if (factsFail) throw Exception('read failed');
         return facts;
@@ -41,7 +61,8 @@ RecordingSSHClient _router({
     });
 
 // Invented addresses; the router's own are never written into a tracked file.
-const _facts = 'WAN=203.0.113.9\nDDNSON=1\nDDNS=myhome.example.net\nHOST=router\nDOMAIN=home.example.net\nLAN=192.168.1.1\n';
+const _facts = 'WAN=203.0.113.9\nDDNSON=1\nDDNS=myhome.example.net\nHOST=router\nDOMAIN=home.example.net\nLAN=192.168.1.1\n'
+    'RECOK=11\nRECFAIL=12\nRECSINCE=2026-11-13\n';
 const _status = '\n${kTunnelStatusMarker}5\nnow 1000000\nhs 999958\nxfer 1200000000 310000000\nep 203.0.113.50:1337\nrb 2\n';
 const _speedReply = '@@SPEED wgc5\nL 0.19\nL 0.060\nL 0.070\nL 0.062\nL 0.066\nL 0.072\nD 90000000 9.0\nD 90000000 9.5\nD 90000000 9.2\nD 90000000 9.8\n'
     'U 20000000 4.0\nU 20000000 4.5\nU 20000000 4.2\nU 20000000 4.4\n';
@@ -100,8 +121,8 @@ void main() {
     final heading = tester.getRect(find.byKey(const Key('network_heading')));
     final router = tester.getRect(find.byKey(const Key('network_router')));
     final device = tester.getRect(find.byKey(const Key('network_phone')));
-    expect(router.top - heading.bottom, lessThan(30), reason: "the router's box straight under the heading (ID-706)");
-    expect(device.top, greaterThanOrEqualTo(router.bottom), reason: '"This device" below it');
+    expect(device.top - heading.bottom, lessThan(30), reason: '"This device" straight under the heading (ID-744)');
+    expect(router.top, greaterThanOrEqualTo(device.bottom), reason: "the router's box below it (ID-706)");
     expect(find.textContaining('LOOK UP'), findsNothing);
     expect(find.byKey(const Key('screen_close')), findsNothing, reason: "REFRESH and HOME, not the scaffold's HOME");
     expect(find.byKey(const Key('network_refresh')), findsOneWidget);
@@ -126,6 +147,17 @@ void main() {
     final box = textOf(tester, const Key('network_router'));
     expect(box, contains('WAN IP: 10.193.0.21 (secondary WAN, USB)'));
     expect(box, isNot(contains('0.0.0.0')));
+  });
+
+  // ID-740: the watchdogs' reconfigure counts, on the Router card.
+  testWidgets('the Router card says how many reconfigures worked and failed, and since when', (tester) async {
+    await pump(tester, ssh: _router());
+    expect(textOf(tester, const Key('network_router')), contains('Reconfigures: 11 successful, 12 unsuccessful since 2026-11-13'));
+  });
+
+  testWidgets('with no counts on the router the Router card has no Reconfigures line', (tester) async {
+    await pump(tester, ssh: _router(facts: 'WAN=203.0.113.9\nHOST=router\nLAN=192.168.1.1\nRECOK=\nRECFAIL=\nRECSINCE=\n'));
+    expect(textOf(tester, const Key('network_router')), isNot(contains('Reconfigures')));
   });
 
   testWidgets('with no DDNS or domain name set those two lines are left out', (tester) async {
@@ -276,6 +308,156 @@ void main() {
     await tester.pumpAndSettle();
     expect(ssh.commands.where((c) => c.contains(kSpeedMarker)), isEmpty);
     expect(textOf(tester, const Key('network_wgc5')), isNot(contains('Speed')));
+  });
+
+  // ID-744: "This device" is the first card, then the router's, then each tunnel's.
+  testWidgets('the cards run This device, Router, then the tunnels, top to bottom', (tester) async {
+    await pump(tester, ssh: _router());
+    final phone = tester.getTopLeft(find.byKey(const Key('network_phone'))).dy;
+    final router = tester.getTopLeft(find.byKey(const Key('network_router'))).dy;
+    final tunnel = tester.getTopLeft(find.byKey(const Key('network_wgc5'))).dy;
+    expect(phone, lessThan(router), reason: 'This device is above the Router card');
+    expect(router, lessThan(tunnel), reason: 'the Router card is above the tunnels');
+  });
+
+  // ID-736: the Router card's own TEST SPEED, over the internet connection and not a tunnel.
+  group('the router\'s own speed test (ID-736)', () {
+    Future<RecordingSSHClient> openConfirm(WidgetTester tester, {String? speed}) async {
+      final ssh = speed == null ? _router() : _router(speed: speed);
+      await pump(tester, ssh: ssh);
+      await tester.ensureVisible(find.byKey(const Key('network_speed_wan')));
+      await tester.tap(find.byKey(const Key('network_speed_wan')));
+      await tester.pumpAndSettle();
+      return ssh;
+    }
+
+    testWidgets('the Router card has TEST SPEED, and its confirmation says whose address Cloudflare sees and the data', (tester) async {
+      await openConfirm(tester);
+      expect(find.text('Test the speed of your internet connection?'), findsOneWidget);
+      expect(find.textContaining('sees your home address'), findsOneWidget);
+      expect(find.textContaining('counts against any data limit'), findsOneWidget);
+      expect(find.textContaining('PIA address'), findsNothing, reason: 'that is the tunnel test\'s wording');
+    });
+
+    testWidgets('cancelling sends nothing', (tester) async {
+      final ssh = await openConfirm(tester);
+      await tester.tap(find.byKey(const Key('network_speed_cancel')));
+      await tester.pumpAndSettle();
+      expect(ssh.commands.where((c) => c.contains(kSpeedWanMarker)), isEmpty);
+    });
+
+    testWidgets('confirming runs the internet test, binds no tunnel, and shows the figures on the Router card', (tester) async {
+      final ssh = await openConfirm(tester);
+      await tester.tap(find.byKey(const Key('network_speed_confirm')));
+      await tester.pumpAndSettle();
+      final asked = ssh.commands.singleWhere((c) => c.contains(kSpeedWanMarker));
+      expect(asked, isNot(contains('--interface')));
+      expect(asked, contains('IP=104.18.40.93'));
+      final box = textOf(tester, const Key('network_router'));
+      expect(box, contains('Speed: 144 Mbps down, 32 Mbps up (14:02)'));
+      expect(box, contains('Latency: 66 ms'));
+      expect(textOf(tester, const Key('network_wgc5')), isNot(contains('Speed:')), reason: 'a tunnel keeps its own figures');
+    });
+
+    testWidgets('a test that gave no figure says so for the internet connection', (tester) async {
+      await openConfirm(tester, speed: '@@SPEED wan\nH 200\n');
+      await tester.tap(find.byKey(const Key('network_speed_confirm')));
+      await tester.pumpAndSettle();
+      expect(textOf(tester, const Key('network_router')), contains(kSpeedFailedWan));
+    });
+  });
+
+  // ID-745: while a test runs the screen says the stage it has reached, read from the router every 2 seconds, and the
+  // line is gone when the test ends. A spinner alone for a minute said nothing.
+  group('the speed test\'s progress on the screen (ID-745)', () {
+    Future<_HeldSpeedClient> startHeld(WidgetTester tester, String buttonKey) async {
+      final held = _HeldSpeedClient(_router());
+      await pump(tester, ssh: held);
+      await tester.ensureVisible(find.byKey(Key(buttonKey)));
+      await tester.tap(find.byKey(Key(buttonKey)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('network_speed_confirm')));
+      await tester.pump();
+      return held;
+    }
+
+    Future<void> after2Seconds(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+    }
+
+    testWidgets('a tunnel\'s test says Starting, then each stage the router reports, then the line goes', (tester) async {
+      final held = await startHeld(tester, 'network_speed_wgc5');
+      expect(find.text('Starting...'), findsOneWidget);
+      held.progress = 'H 200\nL 0.19\nL 0.03\n';
+      await after2Seconds(tester);
+      expect(find.text('Measuring latency...'), findsOneWidget);
+      held.progress = 'H 200\nL 0.19\nZ D 0\nZ D 0\nR D 62500000\nR D 75000000\n';
+      await after2Seconds(tester);
+      expect(find.text('Download: 2 of 20 s, 600 Mbps now'), findsOneWidget);
+      held.progress += 'Z U 0\nR U 6250000\n';
+      await after2Seconds(tester);
+      expect(find.text('Upload: 1 of 20 s, 50 Mbps now'), findsOneWidget);
+      held.release.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('network_speed_progress_5')), findsNothing, reason: 'gone when the test ends');
+      expect(textOf(tester, const Key('network_wgc5')), contains('Speed:'));
+    });
+
+    testWidgets('the Router card\'s test says it too, under its own button', (tester) async {
+      final held = await startHeld(tester, 'network_speed_wan');
+      expect(find.byKey(const Key('network_speed_progress_0')), findsOneWidget);
+      expect(find.byKey(const Key('network_speed_progress_5')), findsNothing, reason: 'a tunnel that is not being tested says nothing');
+      held.progress = 'H 200\n';
+      await after2Seconds(tester);
+      expect(find.text('Contacting Cloudflare...'), findsOneWidget);
+      held.release.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('network_speed_progress_0')), findsNothing);
+    });
+
+    testWidgets('a progress read that gives nothing leaves what is shown', (tester) async {
+      final held = await startHeld(tester, 'network_speed_wgc5');
+      held.progress = 'H 200\nZ D 0\nR D 62500000\n';
+      await after2Seconds(tester);
+      expect(find.text('Download: 1 of 20 s, 500 Mbps now'), findsOneWidget);
+      held.progress = '';
+      await after2Seconds(tester);
+      expect(find.text('Download: 1 of 20 s, 500 Mbps now'), findsOneWidget, reason: 'an empty read does not send it back to "Starting"');
+      held.release.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  // ID-735: the test takes up to 60 seconds (2 s for the gate and 20 s each way, with the latency probes and the
+  // baseline readings), not 45, so both confirmations say so.
+  testWidgets('both TEST SPEED confirmations say the test takes up to 60 seconds', (tester) async {
+    await pump(tester, ssh: _router());
+    for (final key in ['network_speed_wgc5', 'network_speed_wan']) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('takes up to 60 seconds'), findsOneWidget, reason: key);
+      expect(find.textContaining('45 seconds'), findsNothing, reason: key);
+      await tester.tap(find.byKey(const Key('network_speed_cancel')));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  // ID-746: a probe that stalled is counted apart, and is not part of the jitter.
+  testWidgets('a test whose latency probes stalled says how many, and a clean one says nothing', (tester) async {
+    final stalled = _speedReply.replaceFirst('L 0.066', 'L 5.2');
+    for (final (reply, expected) in [(stalled, true), (_speedReply, false)]) {
+      await pump(tester, ssh: _router(speed: reply));
+      await tester.ensureVisible(find.byKey(const Key('network_speed_wgc5')));
+      await tester.tap(find.byKey(const Key('network_speed_wgc5')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('network_speed_confirm')));
+      await tester.pumpAndSettle();
+      final card = textOf(tester, const Key('network_wgc5'));
+      expect(card.contains('Stalled probes: 1 of 20 took over 3x the median'), expected, reason: card);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('TEST SPEED on Merlin binds to the tunnel and shows Mbps each way with the time', (tester) async {

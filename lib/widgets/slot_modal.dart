@@ -50,6 +50,8 @@ import 'paywall.dart';
 import 'region_picker_sheet.dart';
 import '../plain_error.dart';
 import 'slot_text.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// Shown in the DIALOG when an ENABLE fails, and deliberately not written to the app log: an
 /// explanation that helps at the moment of failure is noise in a log read later, and the log
@@ -290,14 +292,14 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
         backgroundColor: kSurface,
         title: SlotText(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: _confirmBody(message, warning),
-        actions: [
+        actions: dialogActions(kHelpManage, [
           AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(
             label: confirmLabel,
             role: destructive ? ButtonRole.destructive : ButtonRole.action,
             onPressed: () => Navigator.pop(ctx, true),
           ),
-        ],
+        ]),
       ),
     );
     return result ?? false;
@@ -336,7 +338,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
           backgroundColor: kSurface,
           title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
           content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
-          actions: [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))],
+          actions: dialogActions(kHelpManage, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
         ),
       );
 
@@ -566,7 +568,8 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
         await AppErrors.warning(context, _c, serverListFallbackNotice(fallback));
         if (!mounted) return null;
       }
-      await RegionPickerSheet.show(context, regions: regions, onSelected: (id) => chosen = regions.firstWhere((r) => r.id == id));
+      await RegionPickerSheet.show(context,
+          regions: regions, helpAnchor: kHelpManage, onSelected: (id) => chosen = regions.firstWhere((r) => r.id == id));
     } catch (e) {
       if (mounted) await AppErrors.system(context, _c, 'Failed to load regions: ${plainError(e)}');
     }
@@ -1174,6 +1177,7 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
     // keyboard's height off the body - that Flexible collapses to zero and the fields spill out of
     // the card. Same structure as SlotParamsEditor, which lays out correctly there.
     return _FormDialog(
+      helpAnchor: kHelpManage,
       title: 'PIA credentials',
       fields: [
         AutofillGroup(
@@ -1251,6 +1255,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
   @override
   Widget build(BuildContext context) {
     return _FormDialog(
+      helpAnchor: kHelpWatchdog,
       title: 'Connectivity check targets',
       fields: [
         TextField(
@@ -1289,8 +1294,16 @@ class _FormDialog extends StatelessWidget {
   final String confirmLabel;
   final VoidCallback? onConfirm;
   final bool cancelEnabled;
+
+  /// The README section HELP opens (ID-739).
+  final String helpAnchor;
   const _FormDialog(
-      {required this.title, required this.fields, required this.confirmLabel, required this.onConfirm, this.cancelEnabled = true});
+      {required this.title,
+      required this.fields,
+      required this.confirmLabel,
+      required this.onConfirm,
+      required this.helpAnchor,
+      this.cancelEnabled = true});
 
   @override
   Widget build(BuildContext context) {
@@ -1314,17 +1327,13 @@ class _FormDialog extends StatelessWidget {
                 const SizedBox(height: 16),
                 ...fields,
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    AppButton(
-                        label: 'CANCEL',
-                        role: ButtonRole.dismiss,
-                        onPressed: cancelEnabled ? () => Navigator.pop(context, null) : null),
-                    const SizedBox(width: 8),
-                    AppButton(label: confirmLabel, onPressed: onConfirm),
-                  ],
-                ),
+                dialogButtons(helpAnchor, [
+                  AppButton(
+                      label: 'CANCEL',
+                      role: ButtonRole.dismiss,
+                      onPressed: cancelEnabled ? () => Navigator.pop(context, null) : null),
+                  AppButton(label: confirmLabel, onPressed: onConfirm),
+                ]),
               ],
             ),
           ),
@@ -1443,7 +1452,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
               'watchdog keeps writing to it from its next run.',
               style: const TextStyle(color: kMuted, fontSize: 13),
             ),
-            actions: [
+            actions: dialogActions(kHelpWatchdog, [
               AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
               AppButton(
                 keyValue: 'watchdog_log_clear_confirm',
@@ -1451,7 +1460,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
-            ],
+            ]),
           ),
         ) ??
         false;

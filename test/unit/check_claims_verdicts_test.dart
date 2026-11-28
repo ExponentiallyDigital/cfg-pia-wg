@@ -43,6 +43,23 @@ void main() {
     expect(await verdict('dns_verdict gone "9.9.9.9 from 192.168.1.55 dev wgc1"'), 'leak', reason: 'a deleted profile has no tunnel');
   });
 
+  // CARRIER-* (ID-594): where a stand-in address goes under the user's choice of what carries the router's lookups.
+  test('CARRIER: carried is exactly the chosen tunnel; refused is the kernel\'s own refusal; any other interface is a leak', () async {
+    if (shell == null) return markTestSkipped(_noShell);
+    expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc5 src 10.116.1.223" wgc5'), 'carried');
+    expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc5" wgc5'), 'carried');
+    expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc1 src 10.1.1.1" wgc5'), 'other');
+    expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc50 src 10.1.1.1" wgc5'), 'other', reason: 'wgc5 is not wgc50');
+    expect(await verdict('carrier_via_verdict "203.0.113.9 via 175.37.32.1 dev eth0 src 175.37.39.118" wgc5'), 'other');
+    expect(await verdict('carrier_down_verdict "RTNETLINK answers: Network is unreachable"'), 'refused');
+    expect(await verdict('carrier_down_verdict "RTNETLINK answers: Permission denied"'), 'refused');
+    expect(await verdict('carrier_down_verdict "prohibit 203.0.113.9"'), 'refused');
+    expect(await verdict('carrier_down_verdict "203.0.113.9 via 175.37.32.1 dev eth0 src 175.37.39.118"'), 'leaked',
+        reason: 'the WAN is the leak the refusing rule stops');
+    expect(await verdict('carrier_down_verdict "203.0.113.9 dev wgc2 src 10.10.1.204"'), 'tunnel');
+    expect(await verdict('carrier_down_verdict ""'), 'other');
+  });
+
   test("TLS: only curl's certificate refusals pass; 35 is a handshake that failed before the certificate", () async {
     if (shell == null) return markTestSkipped(_noShell);
     expect(await verdict('tls_verdict 60; tls_verdict 51'), 'refused\nrefused');

@@ -28,6 +28,8 @@ import '../app_colors.dart';
 import '../entitlement.dart';
 import '../session_controller.dart';
 import 'app_scaffold.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// What the store is offering, and how to buy it.
 ///
@@ -105,6 +107,9 @@ abstract class Pitch {
       'in your update reach the watchdog too. Tunnels, schedules and settings are left exactly as they are.';
   static const maxVpns = 'Raising the limit lets more VPNs run on your router at the same time, beyond the '
       'ASUS default of two.';
+  static const dnsOptions = "Saving writes your DNS settings to your router: the resolver, the encryption and the "
+      'protections you chose. The app keeps a backup first and tests a lookup afterwards, so a setting that breaks '
+      'lookups is undone for you.';
 
   /// The control a pitch belongs to, for the app log.
   static String nameOf(String pitch) => switch (pitch) {
@@ -116,6 +121,7 @@ abstract class Pitch {
         Pitch.assign => 'DEVICES APPLY',
         Pitch.redeploy => 'watchdog REDEPLOY',
         Pitch.maxVpns => 'settings MAX ACTIVE VPNS',
+        Pitch.dnsOptions => 'ROUTER DNS OPTIONS',
         _ => 'a paid feature',
       };
 }
@@ -234,6 +240,10 @@ class _PaywallScreenState extends State<_PaywallScreen> {
             onPressed: offer == null ? null : () => _restore(offer),
             child: const Text('Already purchased? Restore', style: TextStyle(color: kHighlight, fontSize: 13)),
           ),
+          // Second last, NOT NOW last (ID-739).
+          const SizedBox(height: 8),
+          const HelpButton(keyValue: 'paywall_help', anchor: kHelpSettings, fullWidth: true),
+          const SizedBox(height: 8),
           TextButton(
             key: const Key('paywall_close'),
             onPressed: () => Navigator.of(context).pop(false),

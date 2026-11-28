@@ -138,6 +138,43 @@ void main() {
   // Puts a router back the way the app found it. The one thing it must never do is leave a
   // half-undone router: restore the boot scripts BEFORE removing the directory, so a failure at
   // the last step still leaves a router that boots the way it did originally.
+  // ID-733: Merlin has no boot scripts the app replaced, so UNINSTALL does not say it restores them there. ID-734: a
+  // purchase belongs to a Google or an Apple account, whichever store the build came from.
+  group('wording that depends on the build and the firmware (ID-733, ID-734)', () {
+    Future<void> pumpSettings(WidgetTester tester, RouterFirmware firmware) async {
+      setRouterFirmware(firmware);
+      addTearDown(resetRouterFirmware);
+      final c = SessionController(tickInterval: const Duration(hours: 1))
+        ..routerIp = '192.168.1.1'
+        ..sshUsername = 'admin'
+        ..sshPassword = 'pw'
+        ..routerConnected = true;
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SessionScope(controller: c, child: Scaffold(body: SettingsScreen(testRestore: () async => true))),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on stock, UNINSTALL says it restores the two boot scripts', (tester) async {
+      await pumpSettings(tester, RouterFirmware.stock);
+      expect(find.textContaining('Restores the two boot scripts the app replaced'), findsOneWidget);
+    });
+
+    testWidgets('on Merlin, UNINSTALL says nothing about boot scripts, and still says what it deletes', (tester) async {
+      await pumpSettings(tester, RouterFirmware.merlin);
+      expect(find.textContaining('boot scripts'), findsNothing);
+      expect(find.textContaining('Deletes $kRouterAppDir'), findsOneWidget);
+    });
+
+    testWidgets('RESTORE PURCHASE says the purchase belongs to a Google/Apple account on either build', (tester) async {
+      await pumpSettings(tester, RouterFirmware.stock);
+      expect(find.textContaining('the purchase belongs to your Google/Apple account.'), findsOneWidget);
+    });
+  });
+
   group('uninstall from router', () {
     Future<RecordingSSHClient> pumpAndConfirm(
       WidgetTester tester, {
@@ -397,8 +434,6 @@ void main() {
       // build; a test build has no store key, so it is not shown here.
       const keys = [
         'settings_reboot_router',
-        'settings_resolver_status',
-        'settings_dns_routing',
         'settings_widget_key',
         'settings_secure_startup',
         'settings_forget_router_ip',
@@ -428,7 +463,7 @@ void main() {
       for (final label in ['REBOOT ROUTER', 'MAX ACTIVE VPNS', 'UNINSTALL FEATURES DEPLOYED TO ROUTER']) {
         expect(labelColour(label), kError, reason: label);
       }
-      expect(labelColour('ROUTER RESOLVER STATUS'), kSettingsRowColours['settings_resolver_status']);
+      expect(labelColour('HOME SCREEN WIDGET KEY'), kSettingsRowColours['settings_widget_key']);
       expect(labelColour('REMOVE CACHED PIA CERT'), kSettingsRowColours['settings_del_pia_cert']);
       expect(kSettingsRowColours.values.toSet(), hasLength(kSettingsRowColours.length), reason: 'no two rows share a colour');
       expect(kSettingsRowColours.values, isNot(contains(kError)));
@@ -443,7 +478,7 @@ void main() {
 
       expect(find.byKey(const Key('settings_widget_key')), findsOneWidget);
       expect(find.text('HOME SCREEN WIDGET KEY'), findsOneWidget);
-      for (final key in const ['settings_dns_routing', 'settings_forget_router_ip', 'settings_uninstall']) {
+      for (final key in const ['settings_forget_router_ip', 'settings_uninstall']) {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
 

@@ -28,6 +28,8 @@ import '../app_colors.dart';
 import '../firmware.dart';
 import '../router_slot_service.dart' show dnsMatchesWatchdogNote, dnsSharedWithRouter, dnsSharedWithWatchdogs, slotLabel;
 import '../widgets/common_fields.dart';
+import '../help_anchors.dart';
+import '../widgets/help_button.dart';
 
 // Default values for editable fields that have one (spec 3.3), pre-filled when NVRAM is blank.
 const Map<String, String> _kEditableDefaults = {
@@ -217,13 +219,16 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
                   onPressed: (_saving || !_canSave) ? null : _save,
                 ),
                 const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: AppButton(
-                    label: 'CANCEL',
-                    role: ButtonRole.dismiss,
-                    onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                  ),
+                // Full width, second last, CANCEL last (ID-739).
+                const HelpButton(keyValue: 'slot_params_help', anchor: kHelpManage, fullWidth: true),
+                const SizedBox(height: 8),
+                // As wide as SAVE above it (ID-750).
+                AppButton(
+                  keyValue: 'slot_params_cancel',
+                  label: 'CANCEL',
+                  role: ButtonRole.dismiss,
+                  fullWidth: true,
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(false),
                 ),
               ],
             ),

@@ -40,6 +40,8 @@ You'll need SSH enabled on the router, a PIA subscription, and firmware with Wir
 
 ---
 
+<a id="contents"></a>
+
 - [1. Why use this?](#1-why-use-this)
   - [1.1. Why use WireGuard?](#11-why-use-wireguard)
 - [2. Features](#2-features)
@@ -65,29 +67,31 @@ You'll need SSH enabled on the router, a PIA subscription, and firmware with Wir
     - [5.4.4. Phones and random MAC addresses](#544-phones-and-random-mac-addresses)
     - [5.4.5. Where the device list comes from](#545-where-the-device-list-comes-from)
     - [5.4.6. Renaming a device, and disabling its internet](#546-renaming-a-device-and-disabling-its-internet)
+    - [5.4.7. Other VPN Director rules (Merlin)](#547-other-vpn-director-rules-merlin)
   - [5.5. NETWORK - public addresses](#55-network---public-addresses)
-  - [5.6. ROUTER LOG](#56-router-log)
-  - [5.7. APP LOG](#57-app-log)
-  - [5.8. SETTINGS](#58-settings)
-  - [5.9. ABOUT](#59-about)
-  - [5.10. EXIT - Close the app](#510-exit---close-the-app)
-  - [5.11. Hamburger menu](#511-hamburger-menu)
-  - [5.12. HOME SCREEN WIDGET (optional)](#512-home-screen-widget-optional)
+  - [5.6. DNS - where your router's lookups go, and every DNS option](#56-dns---where-your-routers-lookups-go-and-every-dns-option)
+  - [5.7. ROUTER LOG](#57-router-log)
+  - [5.8. APP LOG](#58-app-log)
+  - [5.9. SETTINGS](#59-settings)
+  - [5.10. ABOUT](#510-about)
+  - [5.11. EXIT - Close the app](#511-exit---close-the-app)
+  - [5.12. Hamburger menu](#512-hamburger-menu)
+  - [5.13. HOME SCREEN WIDGET (optional)](#513-home-screen-widget-optional)
   - [Android](#android)
   - [iOS](#ios)
-    - [5.12.1. Why it needs a key, and what the key can do](#5121-why-it-needs-a-key-and-what-the-key-can-do)
-    - [5.12.2. What is stored, and where](#5122-what-is-stored-and-where)
-    - [5.12.3. When it refreshes, and when it doesn't](#5123-when-it-refreshes-and-when-it-doesnt)
+    - [5.13.1. Why it needs a key, and what the key can do](#5131-why-it-needs-a-key-and-what-the-key-can-do)
+    - [5.13.2. What is stored, and where](#5132-what-is-stored-and-where)
+    - [5.13.3. When it refreshes, and when it doesn't](#5133-when-it-refreshes-and-when-it-doesnt)
 - [6. Notes](#6-notes)
 - [7. What does the app do to my router?](#7-what-does-the-app-do-to-my-router)
 - [8. App permissions](#8-app-permissions)
   - [8.1. Android permissions](#81-android-permissions)
-  - [8.1.1 Internet (android.permission.INTERNET)](#811-internet-androidpermissioninternet)
-  - [8.1.2. Network state (android.permission.ACCESS\_NETWORK\_STATE)](#812-network-state-androidpermissionaccess_network_state)
-  - [8.1.3. Storage access](#813-storage-access)
-    - [8.1.3.1. Write external storage (android.permission.WRITE\_EXTERNAL\_STORAGE)](#8131-write-external-storage-androidpermissionwrite_external_storage)
-    - [8.1.3.2. Read external storage (android.permission.READ\_EXTERNAL\_STORAGE)](#8132-read-external-storage-androidpermissionread_external_storage)
-  - [8.1.4. Billing (com.android.vending.BILLING)](#814-billing-comandroidvendingbilling)
+    - [8.1.1 Internet (android.permission.INTERNET)](#811-internet-androidpermissioninternet)
+    - [8.1.2. Network state (android.permission.ACCESS\_NETWORK\_STATE)](#812-network-state-androidpermissionaccess_network_state)
+    - [8.1.3. Storage access](#813-storage-access)
+      - [8.1.3.1. Write external storage (android.permission.WRITE\_EXTERNAL\_STORAGE)](#8131-write-external-storage-androidpermissionwrite_external_storage)
+      - [8.1.3.2. Read external storage (android.permission.READ\_EXTERNAL\_STORAGE)](#8132-read-external-storage-androidpermissionread_external_storage)
+    - [8.1.4. Billing (com.android.vending.BILLING)](#814-billing-comandroidvendingbilling)
   - [8.2 iOS permissions](#82-ios-permissions)
     - [8.2.1. Local Network access (NSLocalNetworkUsageDescription)](#821-local-network-access-nslocalnetworkusagedescription)
     - [8.2.2. Background execution (UIBackgroundModes - fetch \& BGTaskSchedulerPermittedIdentifiers)](#822-background-execution-uibackgroundmodes---fetch--bgtaskschedulerpermittedidentifiers)
@@ -134,10 +138,10 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
 - **Share/save support:** share a generated `.conf` via the Android/iOS share function and save it to a file location of your choice.
 - **Router slot management:** connect to an ASUS router over SSH and inspect `wgc1`–`wgc5` slots. Create, enable, edit, disable, or delete WireGuard slot configurations directly.
 - **Three remembered things:** a successful router connect stores the router's LAN address, so you don't retype it every session, and the fingerprint of its SSH key, so the app can refuse anything pretending to be your router. Clear both with **FORGET ROUTER IP** on the SETTINGS screen. The third is PIA's own list of its servers, the last one that passed PIA's signature check, so a list that fails can be refused without stopping the app; **REMOVE CACHED PIA SERVERS** clears it. All three stay in the app's private storage. See [SECURITY.md](SECURITY.md).
-- **Optional home screen widget:** each tunnel's state at a glance, refreshed in the background. It is off until you set it up, and setting it up is the one thing that makes the app keep a login - a restricted key and your router's login name, which it can use to read the router's status and nothing else. Don't want that? Don't add the widget, and nothing is kept. See [5.12](#512-home-screen-widget-optional).
+- **Optional home screen widget:** each tunnel's state at a glance, refreshed in the background. It is off until you set it up, and setting it up is the one thing that makes the app keep a login - a restricted key and your router's login name, which it can use to read the router's status and nothing else. Don't want that? Don't add the widget, and nothing is kept. See [5.13](#513-home-screen-widget-optional).
 - **Your router is who it says it is:** the app records your router's SSH key the first time you connect, says so in APP LOG, and refuses to send your router password to anything with a different key. If you reset or reflash the router, tap **FORGET ROUTER IP** and connect again.
 - **PIA's server list is checked:** PIA signs its list of servers, and the app and the watchdog both check that signature, the same way PIA's own desktop app does, before they use it. A list that fails might have been tampered with, so it isn't used: the last list that passed is used instead, and the app tells you on screen, the watchdog in its alert email.
-- **No persistent credential storage (app):** your PIA login and your router's SSH password are held only in the app's memory, never written to your device's storage. A generated config is the same, until you SHARE it: then sharing needs a file, which the app deletes when you leave the config screen. The one exception is the optional home screen widget, which cannot refresh itself without something to log in with - see [5.12](#512-home-screen-widget-optional). Your PIA login and your router's password are never stored either way.
+- **No persistent credential storage (app):** your PIA login and your router's SSH password are held only in the app's memory, never written to your device's storage. A generated config is the same, until you SHARE it: then sharing needs a file, which the app deletes when you leave the config screen. The one exception is the optional home screen widget, which cannot refresh itself without something to log in with - see [5.13](#513-home-screen-widget-optional). Your PIA login and your router's password are never stored either way.
 - **Watchdog credential storage (router):** deploying the watchdog stores the necessary PIA credentials in router NVRAM so it can monitor and self-heal independently of the app. This is a deliberate trade-off for "set and forget" operation, see [ARCHITECTURE.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md) and [SECURITY.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/SECURITY.md) for details.
 - **Automated lowest-latency server selection:** measures live latency across all available servers in your selected region, ensuring that you provision with the fastest node.
 - **Native task-switcher protection:** on Android, `(FLAG_SECURE)` enforces native OS-level window flags to block third-party screenshot capturing and automatically obscures the app layout view inside the Android Recent Apps / Task Switcher interface. iOS can't block screenshots; instead the app covers its screen as you switch away, so the app switcher shows a blank screen. Debug builds skip both to enable screenshotting while testing; every release build has them.
@@ -153,7 +157,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [Dependabot](https://docs.github.com/code-security/dependabot) - automates updates to monitor and patch insecure or outdated dependencies;
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - performs static binary security analysis on the app's source code checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
-  - Testing: across 37533 lines of code and 48295 lines of tests, and as at build 595 (25 November 2026), 2824 automated tests run on every build against a line-coverage target of 80%, actual 97.24 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.4% (3709 of 4104 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 193 manual end-to-end tests, 189 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 26 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 38330 lines of code and 49443 lines of tests, and as at build 596 (29 November 2026), 3022 automated tests run on every build against a line-coverage target of 80%, actual 97.14 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.4% (3709 of 4104 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 200 manual end-to-end tests, 196 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -165,6 +169,8 @@ This app is available from the Google Play Store -> [cfg-pia-wg](https://play.go
 If you want to build your own, see [BUILDING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/BUILDING.md).
 
 ---
+
+<a id="help-prerequisites"></a>
 
 ## 4. Prerequisites & requirements
 
@@ -261,6 +267,8 @@ Full compatibility table and the reasons behind each of those constraints: [ARCH
   <br>
 </p>
 
+<a id="help-binaries"></a>
+
 #### 4.1.4. Installing the helper binaries
 
 **On stock firmware the app does this for you.** Open **MANAGE** or **WATCHDOG** and, if either helper is missing, the app offers to install it. It shows what it is about to download, where it goes, and the SHA-256 checksum it will verify before anything is put in place. `mailsend-go` is only needed if you want email alerts.
@@ -280,7 +288,7 @@ If your router uses an architecture there is no published build for, the app say
 
 ### 4.2. Router DNS settings
 
-It's suggested that you set up your DNS something like the below. Why? This configuration sends every DNS query from your network to Cloudflare's malware-blocking resolvers over an encrypted, authenticated channel, and hardens the router against common DNS attacks. However, chose your own adventure - pick a configuration and DNS provider that works for you, see [ROUTER-DNS.md](ROUTER-DNS.md) for alternative suggestions.
+You can set all of this in the app, in DNS > ROUTER DNS OPTIONS ([5.6](#56-dns---where-your-routers-lookups-go-and-every-dns-option)); the screenshots here show the router's own page for reference. It's suggested that you set up your DNS something like the below. Why? This configuration sends every DNS query from your network to Cloudflare's malware-blocking resolvers over an encrypted, authenticated channel, and hardens the router against common DNS attacks. However, chose your own adventure - pick a configuration and DNS provider that works for you, see [ROUTER-DNS.md](ROUTER-DNS.md) for alternative suggestions.
 
 A common `foot bomb` (an AI once gave me that in a reply, I guess they 'meant to say _"land mine"_) is using your ISP's DNS. That typically defeats the whole purpose of running a VPN, maintaining your privacy and not feeding the data guzzling machine. It's not highly obvious, but click on the ASSIGN button highlighted below in RED to set your router DNS. And then select "Preset servers" toward the bottom of the screen.
 <br>
@@ -321,7 +329,11 @@ The app opens with thematic function groups:
   Main menu
 </p>
 
-With two handy links: **how to use this app**, which opens this README at [4. Prerequisites & requirements](#4-prerequisites--requirements), the place to start, and **add a Play Store app review**, which opens the app's Play Store listing - reviews are most welcome, all feedback is good feedback!
+With a peach **HELP** button, between ABOUT and EXIT, which opens this README at its table of contents, and a link, **add a Play Store app review**, which opens the app's Play Store listing - reviews are most welcome, all feedback is good feedback!
+
+Every other screen has a **HELP** button directly above HOME, and every pop-up and dialogue box has one at the left of its buttons. Each opens this README at the section for what you are doing, so the help is one tap from the place you need it. The pop-ups that only show progress have no buttons, so no HELP.
+
+<a id="help-standalone"></a>
 
 ### 5.1. STANDALONE - Generate a PIA WireGuard configuration
 
@@ -338,6 +350,8 @@ With two handy links: **how to use this app**, which opens this README at [4. Pr
 </p>
 
 6. Tap **COPY** to copy the config to the clipboard, or **SHARE / SAVE** to export the file via Android/iOS sharing. Copying a config to the clipboard starts a 60 second timer, displayed on screen, after which the clipboard is automatically cleared.
+
+<a id="help-manage"></a>
 
 ### 5.2. MANAGE - Manage router PIA WireGuard configuration
 
@@ -405,6 +419,8 @@ This enables full management of WireGuard slots.
 > [!TIP]
 > Merlin firmware also offers a kill switch and inbound firewall toggle. Its kill switch holds a device while the tunnel is down, being rebuilt or the router is restarting, but not once you switch the tunnel off. For the devices you assign in DEVICES, the app closes that gap ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)).
 
+<a id="help-slot-choice"></a>
+
 #### 5.2.1. Which slot should carry your main VPN?
 
 Short version: build the VPN you use for most things on **wgc5**, and work downwards from there.
@@ -439,13 +455,15 @@ So, what can I do about it?
 > [!TIP]
 > Suggestion: use encrypted lookups with a "no log" privacy DNS service.
 
-On both stock and Merlin (since build 581), `cfg-pia-wg` also highlights if a slot's DNS matches the addresses your router uses for its _own_ encrypted lookups via a note under the `MANAGE > EDIT` DNS field, naming the shared addresses. Why? Sharing is a reasonable choice. `cfg-pia-wg` never changes your router's DNS settings. That's your domain, but it can impact the watchdog's ability to do its job of keeping your tunnel(s) up.
+On both stock and Merlin (since build 581), `cfg-pia-wg` also highlights if a slot's DNS matches the addresses your router uses for its _own_ encrypted lookups via a note under the `MANAGE > EDIT` DNS field, naming the shared addresses. Why? Sharing is a reasonable choice. `cfg-pia-wg` changes your router's DNS settings only when you save them in [DNS](#56-dns---where-your-routers-lookups-go-and-every-dns-option). It's your choice, but sharing can impact the watchdog's ability to do its job of keeping your tunnel(s) up.
 
 Since build 477 (30 September 2026), `cfg-pia-wg`'s watchdog resolves **both** PIA and your mail server over encrypted DNS, to an address of your choice. (Build 454 set out to do this, but the router's own `curl` quietly ignores its encrypted-DNS option, so until 477 those lookups were ordinary DNS. No public release carried it.) This keeps your VPN provider and your email provider off the wire in the clear. On your phone/tablet, `cfg-pia-wg's` lookups go through your device's resolver like any other on-device app - turn on Private DNS in your device's settings if that's important to you.
 
 See [ROUTER-DNS.md](ROUTER-DNS.md) for all the gory details: why the router answers for unpinned devices, two worked setups with juicy flow charts, how to use a slot for parental controls, a table of common DNS services, and the routing rules underneath it all for the technically inquisitive. It's split by firmware where they differ: [what to set on stock](ROUTER-DNS.md#51-on-stock-firmware), [what to set on Merlin](ROUTER-DNS.md#52-on-merlin), and the routing underneath each ([stock](ROUTER-DNS.md#71-on-stock-firmware), [Merlin](ROUTER-DNS.md#72-on-merlin)).
 
 Right, with all that out the way, let's get you set up with watchdogging ;).
+
+<a id="help-watchdog"></a>
 
 ### 5.3. WATCHDOG - Watchdog WireGuard configuration
 
@@ -489,6 +507,8 @@ This manages a self-healing watchdog. When your WireGuard configurations inevita
   <br>
   Watchdog log
 </p>
+
+<a id="help-email"></a>
 
 #### 5.3.1. Email alerts
 
@@ -641,6 +661,8 @@ The first email you receive will be the deployment itself - `Event: watchdog dep
 
 What about rate limiting? No one wants to wake up to an inbox full of alerts! `cfg-pia-wg` employs an intelligent rate limit with an exponential backoff between retries capped at 90 minutes per send interval. WAN down? Email alerts are held over until WAN connectivity is regained, and on resumption you get an alert per interval, again capped. See ARCHITECTURE.md's section on [email alerting](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) and [the backoff process](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing) for full details.
 
+<a id="help-devices"></a>
+
 ### 5.4. DEVICES - assign, rename and disable
 
 **On stock and Merlin.** On Merlin, DEVICES works through VPN Director: it reads VPN Director's rules and writes its changes back to them, so what you set here shows on the router's VPN Director page, and what you set there shows here. A rule of your own that isn't for a single device, a range of addresses say, is left alone.
@@ -665,6 +687,8 @@ DEVICES gives you one list of all your devices and lets you decide which tunnel 
   <br>
   Device assignment
 </p><br>
+
+<a id="help-guard"></a>
 
 #### 5.4.1. Pinned means pinned: the fail-closed guard
 
@@ -825,6 +849,8 @@ The list is the router's own view of your network, not a scan this app runs. Tha
 - **Online and offline match the router's web interface, to the second.** The app reads the same source the web interface does. So when the two seem wrong, they are wrong together, and the most common case runs the other way to what you might expect: a device in standby can read online long after you switched it off. A games console that keeps its network up in standby stayed online in the web interface for almost an hour after it was powered off.
 - **A device you no longer own can linger.** The router holds an entry until its DHCP lease expires, and a phone that rotates its address (see [5.4.4](#544-phones-and-random-mac-addresses)) leaves one behind every time it does. A "ghost" with a name you vaguely recognise is usually the same phone under a new random MAC.
 
+<a id="help-rename"></a>
+
 #### 5.4.6. Renaming a device, and disabling its internet
 
 **Renaming.** Tap a device's name, type a new one and press Enter. Names can be up to 32 characters and anything but `<` and `>`, which is what your router's own web interface allows. Leave it empty and the device goes back to the name your router detected for it. It's the same name the web interface and the ASUS Router app show, so a rename here shows up there too, and the other way round.
@@ -841,6 +867,24 @@ Three things to know:
 - **Disabling follows the device's MAC address.** A phone that randomises its MAC ([5.4.4](#544-phones-and-random-mac-addresses)) gets its internet back when its address changes, just as it slips out of a pin. APPLY warns you when a device you're disabling looks like one.
 - **Disabling takes a device off your home internet, not off every internet.** A phone with mobile data falls back to it when its Wi-Fi has no internet, so a disabled phone carries on through your carrier. Turn its mobile data off too if you mean it.
 
+<a id="help-rules"></a>
+
+#### 5.4.7. Other VPN Director rules (Merlin)
+
+<p align="center">
+  <img src="./images/04.8-other-vpn-director-rules.png" alt="Other VPN Director rules, on a Merlin router" width="300">
+  <br>
+  Other VPN Director rules, on a Merlin router
+</p><br>
+
+On Merlin, DEVICES works through VPN Director's rules, and a rule the app did not make can quietly defeat a pin: one that covers a pinned device's address and acts before its pin sends the device somewhere else. So under the device list DEVICES shows **Other VPN Director rules**: every rule in the router's list that is not a device's own pin and not the default connection's, each in words ("192.168.1.48/28 -> everything, through the internet"), with a switch and a **DELETE**. An OpenVPN rule is listed and nothing more, because the app does not write them.
+
+A rule that is switched on, covers a pinned device's address and acts before its pin is flagged in amber, on its own tile and on the pinned device's row ("A rule you didn't make (wanpin) may override this pin"). Rules act in the order VPN Director numbers them: the WAN's first, then OpenVPN's, then each tunnel's from wgc1 to wgc5, and within one interface in the order of the router's list. A rule that covers the address but acts after the pin is listed and not flagged, and an OpenVPN rule that covers it is flagged as a "may", because its place is not known.
+
+Switching, deleting and **Delete switched-off rules** are staged like everything else on the screen: marked on the tile, counted in APPLY n CHANGES, listed in APPLY's confirmation (a delete says it cannot be undone), undone by DISCARD CHANGES, and written in the same APPLY as any change to a device. Reading is free; APPLY is paid, as always. Stock has no VPN Director, so none of this appears there.
+
+<a id="help-network"></a>
+
 ### 5.5. NETWORK - public addresses
 
 Where does each tunnel actually come out? NETWORK answers that as soon as you open it: the public address of the phone or tablet you're holding, and of every tunnel that's up, each with its town, country and internet provider. **REFRESH** asks again.
@@ -855,12 +899,63 @@ Where does each tunnel actually come out? NETWORK answers that as soon as you op
 - **This device** is asked from your phone or tablet, so it shows whatever it's using right now: your home internet on Wi-Fi, your carrier on mobile data, or a tunnel if the device is pinned to one in DEVICES.
 - **Each tunnel** is asked by your router, through that tunnel, so its row is that tunnel's exit and nothing else's. Each row also shows **PIA region**, the name PIA gives the server, beside the town and country PIA's database gives the address. They usually agree; where PIA's region is a virtual location, they won't, and the app shows both rather than choose.
 - **Each tunnel's status** is read from the router's own WireGuard report, with nothing sent anywhere: **Handshake** is how long ago the tunnel last spoke to the PIA server (a tunnel that is working shows seconds to a couple of minutes), **Server** is that server's address, **Transferred** is the data received and sent since the tunnel came up, and **Watchdog restarts** is how many times the watchdog restarted that tunnel since 12am. A line the router can't give is left out.
-- **TEST SPEED** on a tunnel's card measures how fast your router can move data through that tunnel, in Mbps down and up, with the time it was taken, and under it the **latency** (the time for a tiny request to be answered, a median of ten) and the **jitter** (how much that varies from one request to the next), both in milliseconds, measured first while the tunnel is quiet. It runs for about 45 seconds, 20 down and then 20 up after two quiet seconds, moving as much as the tunnel can carry in that time (about 2.5 MB for each 1 Mbps each way, so a 100 Mbps tunnel uses about 250 MB each way), one tunnel at a time, to Cloudflare's speed test, and asks you first. The figure is the 90th percentile of the tunnel's rate each second, as Cloudflare's own test reports, so the first seconds of speeding up and any traffic other devices were already sending through that tunnel do not count against it. Cloudflare limits how many tests one address can run, and when it refuses the card says so with its HTTP code first and how long to wait ("429, test limit exceeded, try again after about 33 minutes"). Cloudflare sees only the tunnel's PIA address, never your home address. It measures the router, whose processor does the encryption, the PIA server's load and the distance, not the speed a device gets over Wi-Fi, so use it to compare tunnels. A tunnel the router can't reach right now says so rather than testing your ordinary internet.
+- **TEST SPEED** on a tunnel's card measures how fast your router can move data through that tunnel, in Mbps down and up, with the time it was taken, and under it the **latency** (the time for a tiny request to be answered, a median of twenty, without the time to open a connection or the time Cloudflare says it spent on the request) and the **jitter** (how much that varies from one request to the next), both in milliseconds, measured while the tunnel is quiet. Under them, the **tunnel ping** is eight pings through the tunnel to the PIA server's own address, which never touch Cloudflare, so it is the baseline the latency is read against: expect the latency a few milliseconds above it. A probe that took over three times the median is counted apart as a stalled probe and left out of the jitter, which only happens now when Cloudflare gives no timing. It runs for up to 60 seconds, 20 down and then 20 up after two quiet seconds, moving as much as the tunnel can carry in that time (about 2.5 MB for each 1 Mbps each way, so a 100 Mbps tunnel uses about 250 MB each way), one tunnel at a time, to Cloudflare's speed test, and asks you first. While it runs the card says which stage it has reached: contacting Cloudflare, measuring latency, then how many of the 20 seconds of the download and of the upload are done, and the rate so far. The figure is the 90th percentile of the tunnel's rate each second, as Cloudflare's own test reports, so the first seconds of speeding up and any traffic other devices were already sending through that tunnel do not count against it. Cloudflare limits how many tests one address can run, and when it refuses the card says so with its HTTP code first and how long to wait ("429, test limit exceeded, try again after about 33 minutes"). Cloudflare sees only the tunnel's PIA address, never your home address. It measures the router, whose processor does the encryption, the PIA server's load and the distance, not the speed a device gets over Wi-Fi, so use it to compare tunnels. A tunnel the router can't reach right now says so rather than testing your ordinary internet.
 - The tunnels need your router login. Without one this session, NETWORK shows **This device** only, with a **login to router for tunnel details** link.
 - **Not checked: the router has no route through this tunnel right now** means that by the time the router asked, the tunnel wasn't carrying traffic: most often it was restarting, perhaps by its watchdog. Rather than risk asking by your ordinary internet and showing your home address as the tunnel's, the router sends nothing for that row. **REFRESH** in a moment.
 - **Where the answers come from:** PIA's own website, the same lookup its [What is my IP](https://www.privateinternetaccess.com/what-is-my-ip) page uses; tap **Address data from PIA.** at the bottom to open it. PIA already sees your device's address whenever the app logs in or fetches PIA's servers, and a tunnel's address is PIA's own, so nobody new learns anything. Nothing the lookup returns is kept: it's on screen until you leave. The one exception is **TEST SPEED**, which you start yourself and which names Cloudflare first.
 
-### 5.6. ROUTER LOG
+<a id="help-dns"></a>
+
+### 5.6. DNS - where your router's lookups go, and every DNS option
+
+Your router looks names up for every device on your network, and where those lookups go, through a tunnel or straight out, encrypted or not, is the part almost nobody ever sees. DNS puts it in one place, and lets you set every router DNS option from the app, so you never need the router's web interface for it. Looking is free; saving is not (see below).
+
+<p align="center">
+  <img src="./images/04.6-dns.png" alt="DNS" width="300">
+  <br>
+  DNS
+</p>
+
+  - **ROUTER DNS OPTIONS** - opens with a card that says, from what your router itself reports, where its own lookups go and how: "Through wgc5:pia-aus_melbourne", "Encrypted, strict, Cloudflare - Malware blocking". If your router's DNS is set to your internet provider's it says so in amber, because that is neither encrypted nor through a tunnel. Under it, in the order of the router's own DNS page:
+    - **DNS DIRECTOR**, only when it is on: its global filter mode, and how many devices have a filter of their own. It overrides the resolver below for those devices.
+    - **RESOLVER** - a drop-down grouped by what the resolver offers (malware blocking, family friendly, ad and tracker blocking, no filtering) and then by provider, each with a line saying what it does. Cloudflare, Quad9, AdGuard, OpenDNS, CleanBrowsing, ControlD, Google and DNS.SB are there, each with addresses and a certificate name that were checked. The first choice is **Your ISP's DNS**, which turns encryption off and asks for confirmation. The last is **Other**, to type your own addresses. A list you made in the router's own page that the app did not make shows as **Custom** and is kept as it is until you choose something else. If a tunnel lists the same addresses as the resolver you chose, the card warns you in amber, because the firmware may then send the router's lookups through that tunnel.
+    - **PROTECTIONS** - forward local domain queries, DNS rebind protection, DNSSEC, validating unsigned replies, and preventing client auto DoH (leave it on Auto), each with a line saying what it does. [4.2](#42-router-dns-settings) explains the suggested settings.
+    - **ENCRYPTION** - DNS-over-TLS on or off, Strict or Opportunistic, the TLS hostname (a drop-down of every hostname the resolvers use, or your own), the port and an optional fingerprint. The TLS hostname is the name on the resolver's certificate, which the router checks to be sure it is talking to the real resolver, so it has to match the servers in RESOLVER. It follows the resolver you choose, and a warning appears when it is a name the certificate of those addresses is not known to carry, because with Strict the router would then refuse the connection and lookups would stop.
+    - **IPV6**, only when IPv6 is on: whether your provider gives the DNS servers, and if not the three addresses, which have to be IPv6 addresses (Cloudflare's matching ones are in the card). They are saved to the router, backed up like the rest, and used the next time the router restarts its network, for example at a reboot. The app does not restart the network for you, because that drops every tunnel for a minute.
+    - **WHO CARRIES THE ROUTER'S LOOKUPS** (Merlin) - a tunnel, your internet connection, or the firmware's choice. Without a choice, the router's own lookups go through whichever tunnel the firmware happens to give the route to, which depends on which tunnel started first. Choosing a tunnel sends them through it, and **if that tunnel is down they are refused and not sent over the internet**; its watchdog can still rebuild it, because the watchdog asks its own DoH server over your internet connection and does not need the router's lookups. Choosing your internet connection sends them out directly. The firmware's choice says what it is on your router today.
+    - **CANCEL** and **SAVE** share a line at the bottom. SAVE is off until something has changed, and a setting that the router does not have is not shown. Saving keeps a backup of what the router had, applies the change the way the router's own DNS page does (without restarting the WAN, which would drop every tunnel), and then tests a name lookup from the router; if it fails, the previous settings are put back and the app says so. Under SAVE a link restores the settings saved before the app's last change, and says when that was.
+    - Looking at all of this is free. **Everything that writes to your router here is paid for**: SAVE, choosing your ISP's DNS and the restore link meet the paywall, and a build you made yourself has none.
+
+<br>
+<p align="center">
+  <img src="./images/04.7-dns-options.png" alt="Router DNS options" width="300">
+  <br>
+  Router DNS options
+</p><br>
+
+  - **ROUTER RESOLVER STATUS** - is your router answering name lookups? Run a live check, through both of your router's own resolvers: dnsmasq, and stubby when DNS-over-TLS is on. You see every address that came back and how long it took, and if something didn't answer, what that means for your network. Below that are the files that decide how a lookup travels, each with when the router last wrote that configuration, and the DNS settings they're built from. All on-screen text is selectable, and COPY takes a copy and stores it on the system clipboard. **REFRESH** asks the router again, for example after you have changed a DNS setting. `dnsmasq.conf` lists every reserved device's MAC and address, so review it before you share a copy. Informational read-only, no changes are made, do that in the WebUI or SSH etc. A wealth of detailed information is provided, not for the faint of heart!
+
+<br>
+<p align="center">
+  <img src="./images/06.03-router-resolver-status.png" alt="live check" width="250">
+  <img src="./images/06.04-router-resolver-files.png" alt="name resolution paths taken" width="250">
+  <br>
+  Live check, and name resolution paths taken
+</p><br>
+
+
+  - **ROUTER DNS ROUTING** - where does each lookup actually go? Your devices', the router's own and each watchdog's, one line each, with one tag saying whether it goes through a tunnel or straight out to the Internet, and another saying whether anyone along the way can read it. COPY and REFRESH work as they do in ROUTER RESOLVER STATUS. Raw routing rules are at the bottom, for the technically inquisitive, and [ROUTER-DNS.md](ROUTER-DNS.md) explains why any of this matters. Read-only: to change a setting, use ROUTER DNS OPTIONS above. There's a _lot_ of information shown in here; helpful for troubleshooting and knowing precisely what goes where, and why.
+
+<br>
+<p align="center">
+  <img src="./images/06.05-router-dns-routing.png" alt="Check where do lookups go" width="250">
+  <br>
+  Check where do lookups go
+</p><br>
+
+<a id="help-router-log"></a>
+
+### 5.7. ROUTER LOG
 
 Your ASUS router's log, because we all love a great read. Seriously though, I've found my eye balls burning having hunted through the minuscule WebUI log panel. This one's colour coded, just like the APP LOG below. To make it really easy to see the stuff that you need to know about. Watchdog entries in lavender, errors in red, cfg-pia-wg in-app device operations in the app's signature teal. Everything else in fashionable white. Selectable or copy everything that's been pulled down to your phone/tablet over to your device's system clipboard. On scrolling, more of the router log is loaded as far back as it goes. And it does go on, and on, and on. **REFRESH** reads the router again for anything newer. There is no CLEAR here: the log is the router's, not the app's.
 <br>
@@ -870,7 +965,9 @@ Your ASUS router's log, because we all love a great read. Seriously though, I've
   Router log
 </p><br>
 
-### 5.7. APP LOG
+<a id="help-app-log"></a>
+
+### 5.8. APP LOG
 
 `cfg-pia-wg` extensively logs everything it does. The author is a big fan of "observability" - being able to see what's been happening. Entries are colour coded to make it easy to see at a glance what's been going on. Within any of the "log" type views (APP / ROUTER / WATCHDOG) you can select text and copy it to the system clipboard, or **COPY** to grab everything. The APP LOG and the watchdog log can be zapped with **CLEAR**. ROUTER LOG and the watchdog log have **REFRESH**, to read the router again.
 <br>
@@ -880,7 +977,9 @@ Your ASUS router's log, because we all love a great read. Seriously though, I've
   App log
 </p><br>
 
-### 5.8. SETTINGS
+<a id="help-settings"></a>
+
+### 5.9. SETTINGS
 
 All those things that you won't need until you do need them, and all in one place.
 
@@ -897,27 +996,7 @@ All those things that you won't need until you do need them, and all in one plac
   Reboot router
 </p><br>
 
-  - **ROUTER RESOLVER STATUS** - is your router answering name lookups? Run a live check, through both of your router's own resolvers: dnsmasq, and stubby when DNS-over-TLS is on. You see every address that came back and how long it took, and if something didn't answer, what that means for your network. Below that are the files that decide how a lookup travels, each with when the router last wrote that configuration, and the DNS settings they're built from. All on-screen text is selectable, and COPY takes a copy and stores it on the system clipboard. **REFRESH** asks the router again, for example after you have changed a DNS setting in the web interface. `dnsmasq.conf` lists every reserved device's MAC and address, so review it before you share a copy. Informational read-only, no changes are made, do that in the WebUI or SSH etc. A wealth of detailed information is provided, not for the faint of heart!
-
-<br>
-<p align="center">
-  <img src="./images/06.03-router-resolver-status.png" alt="live check" width="250">
-  <img src="./images/06.04-router-resolver-files.png" alt="name resolution paths taken" width="250">
-  <br>
-  Live check, and name resolution paths taken
-</p><br>
-
-
-  - **ROUTER DNS ROUTING** - where does each lookup actually go? Your devices', the router's own and each watchdog's, one line each, with one tag saying whether it goes through a tunnel or straight out to the Internet, and another saying whether anyone along the way can read it. COPY and REFRESH work as they do in ROUTER RESOLVER STATUS. Raw routing rules are at the bottom, for the technically inquisitive, and [ROUTER-DNS.md](ROUTER-DNS.md) explains why any of this matters. Again, informational read-only, no changes are made, do that in the WebUI or SSH etc. There's a _lot_ of information shown in here; helpful for troubleshooting and knowing precisely what goes where, and why.
-
-<br>
-<p align="center">
-  <img src="./images/06.05-router-dns-routing.png" alt="Check where do lookups go" width="250">
-  <br>
-  Check where do lookups go
-</p><br>
-
-  - **HOME SCREEN WIDGET KEY** - makes or removes the key the optional home screen widget uses to check your router on its own. Nothing is kept on your phone until you tap GENERATE here, and REMOVE takes it off both your router and your phone. The whole story, including exactly what gets stored and what the key can and cannot do, is in [5.12](#512-home-screen-widget-optional).
+  - **HOME SCREEN WIDGET KEY** - makes or removes the key the optional home screen widget uses to check your router on its own. Nothing is kept on your phone until you tap GENERATE here, and REMOVE takes it off both your router and your phone. The whole story, including exactly what gets stored and what the key can and cannot do, is in [5.13](#513-home-screen-widget-optional).
   - **SECURE STARTUP** - closes the last gap in pinning on stock firmware. For a few seconds while your router starts, or about half a minute after it resets its network, devices on a VPN can ping the internet directly, which shows your real internet address to whatever they ping. Your router can only block pings for every device at once, so turning this on means devices that aren't on a VPN can never ping anything on the internet, which makes troubleshooting harder. Off by default, and for most people it should stay that way. It asks before it changes anything, and the whole story is in [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard). Stock only: Merlin's own excellent kill switch already covers this gap.
   - **FORGET ROUTER IP** - removes the remembered router address and its associated SSH key fingerprint. Those two and PIA's server list (below), plus the home screen widget's key if you've added it, are the _**only**_ data retained on your device. No SSH credentials, no usernames, no PIA password, no tracking, no advertising ID, no ad cache, no in-app user journeys. Zip. Zilch. Nada.
   - **REMOVE CACHED PIA SERVERS** - deletes the last PIA server list that passed PIA's signature check, from your router and from this phone. Why keep one at all? PIA signs its server list, and a list that fails the check might have been tampered with, so it isn't used. Keeping the last good one means a list that fails doesn't stop a rebuild or CREATE. Delete them, and until a new list passes, a list that fails will not be used.
@@ -926,7 +1005,9 @@ All those things that you won't need until you do need them, and all in one plac
   - **RESTORE PURCHASE** - if you install to a different device, this resurrects your Google Play Store entitlement for your one-off, lifetime purchase of `pia-cfg-wg`, you did do that didn't you? Help suppport independent open-source software development. If nothing matches, based on your device's current Play Store logged in account, you'll be told too. This button is only shown when you've installed the official Play Store release.
   - **UNINSTALL FEATURES DEPLOYED TO ROUTER** - completely removes any watchdogs, their helper apps, and all app configuration deployed to your router; configured WireGuard VPNs are retained. See [What does the app do to my router?](#7-what-does-the-app-do-to-my-router). It asks twice. The "Irish" approach, alive and well. Everything really is removed, nothing's left behind, no stray filaments to clog up your device's storage. That's good software practice, I wish more folks did that.
 
-### 5.9. ABOUT
+<a id="help-about"></a>
+
+### 5.10. ABOUT
 
 All the details of what version you have, the provenance of who built it, and a bunch of stuff that geeks love, me included.
 <br>
@@ -957,11 +1038,13 @@ All the details of what version you have, the provenance of who built it, and a 
 > As of 2026-11-01 (v0.8.185 build 555), watchdog scripts are automatically updated when you connect to the router.
 
 
-### 5.10. EXIT - Close the app
+<a id="help-exit"></a>
+
+### 5.11. EXIT - Close the app
 
 **EXIT** prompts for confirmation before closing the app, wipes _**all**_ volatile session data, and clears the system clipboard. On iOS it reads **CLEAR**, since Apple doesn't let an app close itself: it wipes the same things, then returns to the main menu.
 
-### 5.11. Hamburger menu
+### 5.12. Hamburger menu
 
 You can quickly jump between functions via the hamburger menu, always shown in the <span style="color: green; font-weight: bold;">top left corner</span> of each screen, and use your phone's back button to return to where you were:
 
@@ -982,7 +1065,7 @@ This is particularly useful for looking through the application's log during ope
 
 ---
 
-### 5.12. HOME SCREEN WIDGET (optional)
+### 5.13. HOME SCREEN WIDGET (optional)
 
 A watchdog, once it's set up, is something you rarely touch again. That's the point of it. But it does mean the app spends most of its life closed, and you have no idea what your tunnels are doing unless you go and look. The widget is the answer to that: each tunnel's state on your home screen, where you'll see it without opening anything.
 
@@ -1008,7 +1091,9 @@ Long-press an empty area on your Home Screen until the apps jiggle, tap the **+*
   Tap the widget to open the app.
 </p>
 
-#### 5.12.1. Why it needs a key, and what the key can do
+<a id="help-widget-key"></a>
+
+#### 5.13.1. Why it needs a key, and what the key can do
 
 Here's the problem. Refreshing by itself means logging into your router while you're not there, and the app doesn't keep your router password - it asks you every session and forgets it. So a refresh at three in the morning has nothing to log in with.
 
@@ -1022,7 +1107,7 @@ Measured on stock firmware, 12 October 2026, with that key:
 
 So if your phone is lost or stolen, whoever has it can read whether your tunnels are up. They cannot change a setting, cannot reach anything else on your network, and cannot get your router password, because the app never had it.
 
-#### 5.12.2. What is stored, and where
+#### 5.13.2. What is stored, and where
 
 Two things, both in Android's Keystore-backed secure storage or the iOS Keychain Service, and both only once you've tapped GENERATE:
 
@@ -1031,7 +1116,7 @@ Two things, both in Android's Keystore-backed secure storage or the iOS Keychain
 
 Neither is ever backed up, or copied to another phone. On iOS both are kept "this device only", so iCloud and computer backups leave them out, and restoring a backup onto a new iPhone doesn't bring them back. On Android the app turns off Google Drive backup, and the phone-to-phone transfer Android offers when you set up a new phone, for everything it keeps. A new phone means a new key: tap GENERATE on it. Each phone or tablet you set the widget up on gets a key of its own. REMOVE deletes every widget key from your router, your other devices' included, and both items from the current device, together - never one without the other. Use this if GENERATE fails, or after clearing the app's storage, then tap GENERATE on each device you want to display the widget on.
 
-#### 5.12.3. When it refreshes, and when it doesn't
+#### 5.13.3. When it refreshes, and when it doesn't
 
 On Android, background updates run every 15 minutes—the shortest interval the OS allows—and less often while your phone is asleep. On iOS, updates are managed by the WidgetKit budget: the system determines when to refresh the widget based on how often you view it, your device usage patterns, and your battery state, meaning intervals can vary. On both platforms, these timings are decided by the operating system, not the app. The refresh button on the large widget checks immediately. Until you've generated a key the button is greyed out, and tapping it opens the app instead.
 
@@ -1042,6 +1127,8 @@ It only works at home. Your router's SSH only ever answers on your own network, 
 One deliberate limit, stricter than the app's own screens: a background refresh will not connect to a router whose SSH key hasn't already been recorded by a normal connection in the app. The app records an unknown key the first time and tells you it did, because you're there to read it. Nothing is watching a 3 a.m. refresh, so it refuses rather than deciding to trust a router it has never seen. When that happens, or when the app has forgotten your router's address, the footer says "could not refresh at HH:MM: open the app", and opening the app is the fix.
 
 ---
+
+<a id="help-notes"></a>
 
 ## 6. Notes
 
@@ -1056,7 +1143,7 @@ One deliberate limit, stricter than the app's own screens: a background refresh 
 - **Watchdog shortcut** - if you deploy a _watchdog_ on an empty slot, that will also create the config for that slot in one step.
 - **"Applying - do not leave this screen."** - while MANAGE, WATCHDOG or DEVICES is changing your router, it says so, and the back button does nothing until it has finished. Leaving part way through could leave a slot half-changed. A deploy can take a minute.
 - **Change things in one place at a time** - the router's web interface writes the whole VPN list back when you press **Apply all settings**, using the copy it loaded when the page was opened - so a change made in this app can be overwritten by a web page that was open before you made it. If you use both, finish and apply in one before switching to the other, and reload the web page afterwards.
-- **Maximum VPN count** - ASUS limits you to two concurrent VPNs on stock firmware, and the app keeps to whatever limit your router is set to. SETTINGS -> MAX ACTIVE VPNS raises it to as many as 5, which ASUS doesn't support ([5.8](#58-settings)). On Merlin, there is no VPN limit.
+- **Maximum VPN count** - ASUS limits you to two concurrent VPNs on stock firmware, and the app keeps to whatever limit your router is set to. SETTINGS -> MAX ACTIVE VPNS raises it to as many as 5, which ASUS doesn't support ([5.9](#59-settings)). On Merlin, there is no VPN limit.
 <br>
 
 > [!NOTE]
@@ -1073,6 +1160,8 @@ One deliberate limit, stricter than the app's own screens: a background refresh 
 
 ---
 
+<a id="help-what-it-does"></a>
+
 ## 7. What does the app do to my router?
 
 A fair question - anything that talks to your router on your behalf deserves scrutiny. Here is the whole list.
@@ -1086,6 +1175,8 @@ A fair question - anything that talks to your router on your behalf deserves scr
 - the watchdog's settings in NVRAM, **including your PIA and SMTP passwords in plain text**, because the router has to be able to re-authenticate with PIA while you are asleep
 - on stock firmware only, the two helper programs from section 4, into the same folder
 - enough to make those schedules survive a reboot: on Merlin, two lines in the router's own startup script; on stock, which has no equivalent, the startup area that Download Master provides. **Anything it replaces is kept beside the original and put back on uninstall.**
+
+**When you save ROUTER DNS OPTIONS**, it writes the DNS settings you changed, and only those, into the router's NVRAM (the DNS servers, the DNS-over-TLS list and its profile, and the protections), and applies them the way the router's own DNS page does: it restarts the DNS services and never the WAN. Before it does, it writes the values it is about to change to `/jffs/cfg-pia-wg/dns-backup`, and afterwards it tests a name lookup and puts them back if the lookup fails. If you choose who carries the router's lookups (Merlin), it writes that choice to `/jffs/cfg-pia-wg/dns-carrier`, and the guard keeps two routing rules at priorities 1010 and 1011 for each of the router's own DNS addresses, which live in the router's memory and are put back by the guard. UNINSTALL takes the rules and the choice out, and leaves your DNS settings as you have them.
 
 **When you pin a device in DEVICES** on stock, it writes the pin itself, as the router's web interface would, and the fail-closed guard ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)):
 
@@ -1119,7 +1210,7 @@ In summary, the app requires only the following:
 
 ### 8.1. Android permissions
 
-### 8.1.1 Internet (android.permission.INTERNET)
+#### 8.1.1 Internet (android.permission.INTERNET)
 
 Required to:
 
@@ -1130,7 +1221,7 @@ Required to:
 
 No user traffic is routed through this application. The app communicates only with PIA provisioning and API endpoints required to generate configuration files.
 
-### 8.1.2. Network state (android.permission.ACCESS_NETWORK_STATE)
+#### 8.1.2. Network state (android.permission.ACCESS_NETWORK_STATE)
 
 Required to:
 
@@ -1138,21 +1229,21 @@ Required to:
 - avoid unnecessary network requests when offline
 - provide error handling and process diagnostics
 
-### 8.1.3. Storage access
+#### 8.1.3. Storage access
 
 The application can export generated WireGuard configuration files to the device.
 
-#### 8.1.3.1. Write external storage (android.permission.WRITE_EXTERNAL_STORAGE)
+##### 8.1.3.1. Write external storage (android.permission.WRITE_EXTERNAL_STORAGE)
 
 - used only on legacy Android versions (Android 9 and earlier)
 - allows exported configuration files to be written to the Downloads folder
 
-#### 8.1.3.2. Read external storage (android.permission.READ_EXTERNAL_STORAGE)
+##### 8.1.3.2. Read external storage (android.permission.READ_EXTERNAL_STORAGE)
 
 - used only on older Android versions where required by the operating system
 - allows the application to verify exported configuration files
 
-### 8.1.4. Billing (com.android.vending.BILLING)
+#### 8.1.4. Billing (com.android.vending.BILLING)
 
 Required to offer the one-off in-app purchase through Google Play.
 
@@ -1228,7 +1319,7 @@ This application does not collect analytics, advertising identifiers, or persona
 What the app keeps on your device, in full:
 
 - **Always:** your router's LAN address, the fingerprint of its SSH key, and the last PIA server list that passed PIA's signature check. None is a credential - the address identifies nothing outside your own network, the fingerprint is public by design, and the server list is PIA's own public list. **FORGET ROUTER IP** deletes the first two, **REMOVE CACHED PIA SERVERS** the third.
-- **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in Keystore-backed secure storage. **REMOVE** deletes both, along with the key on the router. Don't add the widget and neither exists - see [5.12](#512-home-screen-widget-optional).
+- **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in Keystore-backed secure storage. **REMOVE** deletes both, along with the key on the router. Don't add the widget and neither exists - see [5.13](#513-home-screen-widget-optional).
 - **Never, in any configuration:** your PIA username or password, your router's SSH password, your SMTP password, or a generated WireGuard configuration.
 
 ---

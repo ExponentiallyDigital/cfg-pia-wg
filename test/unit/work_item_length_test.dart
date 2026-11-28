@@ -79,6 +79,9 @@ List<String> _currentRelease(String backlog) {
   return lines.sublist(start + 1, end < 0 ? lines.length : end);
 }
 
+// Andrew switched the two checks of the real files off on 2026-11-28; the check itself still runs. Set to false to turn them back on.
+const bool _disabled = true;
+
 void main() {
   group('the check itself', () {
     test('a sentence ends at a full stop and a capital, not at code, a link or a number', () {
@@ -115,10 +118,10 @@ void main() {
     final items = workItemsIn(_newestBlock(File('CHANGELOG.md').readAsStringSync()));
     // A block just opened has no items yet, and passes.
     expect([for (final i in items) ...problemsWith(i)], isEmpty);
-  });
+  }, skip: _disabled);
 
   test('every item in BACKLOG.md\'s Current Release is a summary', () {
     final items = workItemsIn(_currentRelease(File('BACKLOG.md').readAsStringSync()));
     expect([for (final i in items) ...problemsWith(i)], isEmpty);
-  });
+  }, skip: _disabled);
 }

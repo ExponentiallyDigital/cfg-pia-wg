@@ -49,9 +49,10 @@ import '../widgets/ssh_creds_dialog.dart';
 import '../widget_key.dart';
 import '../widget_key_service.dart';
 import '../widget_refresh.dart' show cancelWidgetRefresh, homeWidgetSupported, scheduleWidgetRefresh;
-import 'router_dns_screen.dart';
 import '../plain_error.dart';
 import '../widgets/slot_text.dart';
+import '../help_anchors.dart';
+import '../widgets/help_button.dart';
 
 class SettingsScreen extends StatefulWidget {
   /// Injected by tests so the router actions can run without a router.
@@ -117,6 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final entered = await showDialog<(String, String, String)?>(
       context: context,
       builder: (_) => SshCredsDialog(
+        helpAnchor: kHelpSettings,
         initialIp: _c.routerIpPrefill,
         initialUser: user,
         initialPass: pass,
@@ -184,7 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           backgroundColor: kSurface,
           title: Text(title, style: const TextStyle(color: kHighlight, fontSize: 14)),
           content: body,
-          actions: [
+          actions: dialogActions(kHelpSettings, [
             AppButton(
               keyValue: 'settings_${key}_cancel',
               label: 'CANCEL',
@@ -197,21 +199,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               role: ButtonRole.destructive,
               onPressed: () => Navigator.pop(ctx, true),
             ),
-          ],
+          ]),
         ),
       ) ??
       false;
+
+  /// What UNINSTALL does first, in the words for the firmware: stock has two boot scripts the app replaced and puts
+  /// back, Merlin has none to put back (ID-733). Merlin is what a router not yet identified reads as.
+  String get _uninstallRestores => isStockFirmware ? 'Restores the two boot scripts the app replaced, deletes' : 'Deletes';
 
   Future<void> _uninstall() async {
     final confirmed = await _ask(
       key: 'uninstall',
       title: 'Remove cfg-pia-wg from the router?',
       confirmLabel: 'REMOVE',
-      body: const SingleChildScrollView(
+      body: SingleChildScrollView(
         child: Text(
           'This will remove your watchdog reconfigure history, every setting the app '
-          'wrote to your router, and any watchdog schedules. It puts back the two boot '
-          'scripts the app replaced, and deletes $kRouterAppDir along with everything '
+          'wrote to your router, and any watchdog schedules. $_uninstallRestores $kRouterAppDir along with everything '
           'in it - the watchdog scripts, the cached PIA certificate and server list, and the '
           'helper binaries.\n\n'
           'Your VPN tunnels are NOT touched. They keep working, and you can manage them '
@@ -220,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'whenever their tunnel is down, they reach the internet through the default '
           'connection, which may be your internet connection with no VPN.\n\n'
           'The app itself keeps working. Deploying a watchdog again puts everything back.',
-          style: TextStyle(color: kText, fontSize: 12),
+          style: const TextStyle(color: kText, fontSize: 12),
         ),
       ),
     );
@@ -261,9 +266,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text('Please restart your router.', style: TextStyle(color: kWarn, fontSize: 12)),
           ],
         ]),
-        actions: [
+        actions: dialogActions(kHelpSettings, [
           AppButton(keyValue: 'settings_uninstall_done', label: 'OK', onPressed: () => Navigator.pop(ctx)),
-        ],
+        ]),
       ),
     );
   }
@@ -306,7 +311,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               // House style, in the order every other confirmation uses: the way out first, then the
               // action. Both were teal-bordered here, the destructive UNINSTALL included.
-              actions: [
+              actions: dialogActions(kHelpSettings, [
                 AppButton(
                   keyValue: 'settings_uninstall_really_cancel',
                   label: 'CANCEL',
@@ -319,7 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   role: ButtonRole.destructive,
                   onPressed: () => Navigator.pop(ctx, true),
                 ),
-              ],
+              ]),
             ),
           ) ??
           false;
@@ -352,7 +357,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'next run. Nothing else is changed.',
               style: TextStyle(color: kText, fontSize: 12),
             ),
-            actions: [
+            actions: dialogActions(kHelpSettings, [
               AppButton(
                 keyValue: 'settings_del_cert_cancel',
                 label: 'CANCEL',
@@ -365,7 +370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
-            ],
+            ]),
           ),
         ) ??
         false;
@@ -635,22 +640,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Changes stock's cap on simultaneous VPNs. See [RouterSlotService.setMaxActiveVpns] for why this is a
   /// user decision behind a warning rather than something the app recommends.
-  /// Opens ROUTER RESOLVER STATUS or ROUTER DNS ROUTING on the shared router session.
-  ///
-  /// The window reads the router itself, and shows its own error if it cannot; the session counts
-  /// as connected once a read has reached the router.
-  Future<void> _openDnsReport(
-      DnsReportScreen Function({Key? key, required SSHClient client, VoidCallback? onLoaded}) screen) async {
-    final creds = await _credentials();
-    if (creds == null || !mounted) return;
-    final (ip, user, pass) = creds;
-    final client = _session(ip, user, pass);
-    await Navigator.of(context).push<void>(MaterialPageRoute(
-      settings: RouteSettings(name: AppDestination.settings.routeName),
-      builder: (_) => screen(client: client, onLoaded: () => _connected(ip)),
-    ));
-  }
-
   Future<void> _maxActiveVpns() async {
     // Paid first, so a locked user is not asked for router credentials only to meet the paywall after.
     if (!_c.isUnlocked) {
@@ -862,7 +851,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'default instead. No router credentials are stored on this device, so nothing else is removed.',
               style: const TextStyle(color: kText, fontSize: 12),
             ),
-            actions: [
+            actions: dialogActions(kHelpSettings, [
               AppButton(
                 keyValue: 'settings_forget_ip_cancel',
                 label: 'CANCEL',
@@ -875,7 +864,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
-            ],
+            ]),
           ),
         ) ??
         false;
@@ -904,24 +893,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.restart_alt_outlined,
           destructive: true,
           onTap: _unlessBusy(_rebootRouter),
-        ),
-        // Two read-only windows on the router's name lookups (ID-194), each with an icon used nowhere
-        // else in the app. Neither changes anything, so neither is behind the paywall.
-        _Action(
-          keyValue: 'settings_resolver_status',
-          label: 'ROUTER RESOLVER STATUS',
-          note: 'Checks the router is answering name lookups, and shows the files and settings behind them. '
-              'Changes nothing.',
-          icon: Icons.troubleshoot_outlined,
-          onTap: _unlessBusy(() => _openDnsReport(DnsReportScreen.resolver)),
-        ),
-        _Action(
-          keyValue: 'settings_dns_routing',
-          label: 'ROUTER DNS ROUTING',
-          note: "Shows where each device's, the router's and the watchdogs' lookups go: through a tunnel, or to the "
-              'Internet. Changes nothing.',
-          icon: Icons.alt_route_outlined,
-          onTap: _unlessBusy(() => _openDnsReport(DnsReportScreen.routing)),
         ),
         // ID-376: makes or removes the widget's key, on the router and the phone. The dialog itself
         // reads the current state, so nothing here needs it in advance. Android only: iOS has no
@@ -953,7 +924,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keyValue: 'settings_restore_purchase',
             label: 'RESTORE PURCHASE',
             note: 'Recovers the unlock on a new phone or after a reinstall. Nothing is stored on this device: '
-                'the purchase belongs to your ${Entitlement.accountName}.',
+                'the purchase belongs to your Google/Apple account.',
             icon: Icons.restore_outlined,
             onTap: _unlessBusy(_restorePurchase),
           ),
@@ -999,7 +970,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Action(
           keyValue: 'settings_uninstall',
           label: 'UNINSTALL FEATURES DEPLOYED TO ROUTER',
-          note: 'Restores the two boot scripts the app replaced, deletes $kRouterAppDir, and removes the '
+          note: '$_uninstallRestores $kRouterAppDir, and removes the '
               'watchdog schedules and every setting the app wrote. Your VPN tunnels are left alone.',
           icon: Icons.delete_forever_outlined,
           destructive: true,
@@ -1132,14 +1103,13 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
                   Text(_error!, key: const Key('max_vpns_error'), style: const TextStyle(color: kError, fontSize: 12)),
                 ],
                 const SizedBox(height: 16),
-                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                dialogButtons(kHelpSettings, [
                   AppButton(
                     keyValue: 'max_vpns_cancel',
                     label: 'CANCEL',
                     role: ButtonRole.dismiss,
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const SizedBox(width: 8),
                   AppButton(keyValue: 'max_vpns_save', label: 'SAVE', role: ButtonRole.destructive, onPressed: _save),
                 ]),
               ]),
@@ -1248,7 +1218,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
               'Each widget stops refreshing until GENERATE is used on that device.',
               style: TextStyle(color: kText, fontSize: 12),
             ),
-            actions: [
+            actions: dialogActions(kHelpWidgetKey, [
               AppButton(
                   keyValue: 'widget_key_remove_cancel',
                   label: 'CANCEL',
@@ -1259,7 +1229,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                   label: 'REMOVE',
                   role: ButtonRole.destructive,
                   onPressed: () => Navigator.pop(ctx, true)),
-            ],
+            ]),
           ),
         ) ??
         false;
@@ -1341,7 +1311,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
             const SizedBox(height: 16),
             // ID-537: a Wrap, not a Row: on an iPhone the three were 25 pixels wider than the dialog, and
             // GENERATE was cut off. Too wide for one line, they take two.
-            Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+            dialogButtons(kHelpWidgetKey, [
               AppButton(
                 keyValue: 'widget_key_close',
                 label: 'CLOSE',
@@ -1458,14 +1428,13 @@ class _SecureStartupDialogState extends State<_SecureStartupDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            dialogButtons(kHelpSettings, [
               AppButton(
                 keyValue: 'secure_startup_cancel',
                 label: 'CANCEL',
                 role: ButtonRole.dismiss,
                 onPressed: () => Navigator.pop(context),
               ),
-              const SizedBox(width: 8),
               AppButton(
                 keyValue: 'secure_startup_save',
                 label: 'SAVE',

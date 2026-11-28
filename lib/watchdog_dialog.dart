@@ -40,6 +40,8 @@ import 'widgets/error_presenter.dart';
 import 'widgets/region_picker_sheet.dart';
 import 'plain_error.dart';
 import 'widgets/slot_text.dart';
+import 'help_anchors.dart';
+import 'widgets/help_button.dart';
 
 class WatchdogDialog extends StatefulWidget {
   final int slotIndex;
@@ -418,7 +420,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         await AppErrors.warning(context, _c, serverListFallbackNotice(fallback));
         if (!mounted) return;
       }
-      await RegionPickerSheet.show(context, regions: regions, onSelected: (id) => setState(() => _regionCtrl.text = id));
+      await RegionPickerSheet.show(context,
+          regions: regions, helpAnchor: kHelpWatchdog, onSelected: (id) => setState(() => _regionCtrl.text = id));
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingRegions = false);
@@ -485,14 +488,14 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
             "$what. This is at PIA's end. Until it answers, the watchdog can't get the login it needs to build the "
             'tunnel.\n\n$next',
             style: const TextStyle(color: kMuted, fontSize: 13)),
-        actions: [
+        actions: dialogActions(kHelpWatchdog, [
           AppButton(
               keyValue: 'watchdog_pia_down_cancel',
               label: 'CANCEL',
               role: ButtonRole.dismiss,
               onPressed: () => Navigator.pop(ctx, false)),
           AppButton(keyValue: 'watchdog_pia_down_deploy', label: 'DEPLOY ANYWAY', onPressed: () => Navigator.pop(ctx, true)),
-        ],
+        ]),
       ),
     );
     return ok ?? false;
@@ -516,10 +519,10 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                     'are replaced too.'
                 : 'This will reset both this watchdog and any underlying VPN region.',
             style: const TextStyle(color: kMuted, fontSize: 13)),
-        actions: [
+        actions: dialogActions(kHelpWatchdog, [
           AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(label: 'CONTINUE', onPressed: () => Navigator.pop(ctx, true)),
-        ],
+        ]),
       ),
     );
     return ok ?? false;
@@ -583,14 +586,14 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
             'Its DNS servers changed. Saving restarts wgc${widget.slotIndex}, so its devices use the new ones. '
             'Anything using it drops for a few seconds.',
             style: const TextStyle(color: kMuted, fontSize: 13)),
-        actions: [
+        actions: dialogActions(kHelpWatchdog, [
           AppButton(
               keyValue: 'wd_dns_restart_cancel',
               label: 'CANCEL',
               role: ButtonRole.dismiss,
               onPressed: () => Navigator.pop(ctx, false)),
           AppButton(keyValue: 'wd_dns_restart_save', label: 'SAVE', onPressed: () => Navigator.pop(ctx, true)),
-        ],
+        ]),
       ),
     );
     return ok ?? false;
@@ -838,13 +841,20 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 label: 'SAVE & DEPLOY',
               ),
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: AppButton(
-                  label: 'CLOSE',
-                  role: ButtonRole.dismiss,
-                  onPressed: _loading ? null : () => Navigator.of(context).pop(),
-                ),
+              // Second last, CANCEL last (ID-739). The email part of the form has its own section.
+              HelpButton(
+                keyValue: 'wd_help',
+                anchor: _emailEnabled ? kHelpEmail : kHelpWatchdog,
+                fullWidth: true,
+              ),
+              const SizedBox(height: 8),
+              // CANCEL and as wide as SAVE & DEPLOY above it (ID-750): it was CLOSE, at the right.
+              AppButton(
+                keyValue: 'wd_cancel',
+                label: 'CANCEL',
+                role: ButtonRole.dismiss,
+                fullWidth: true,
+                onPressed: _loading ? null : () => Navigator.of(context).pop(),
               ),
             ],
           ),

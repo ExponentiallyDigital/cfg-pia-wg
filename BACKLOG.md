@@ -13,19 +13,8 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - planned work
 
-- ID-596 ADD: on Merlin, a BY RULE view in DEVICES that lists every VPN Director rule in the order VPN Director acts on them and can switch, rename or delete any WireGuard or WAN rule through DEVICES' apply path, with OpenVPN rules listed read-only. Raised 2026-11-15.
-  - Now: the UI is an agreed concept, and its implementation is agreed first, from mock-ups.
-  - DoD: on Merlin, a rule switched off or deleted in the app is gone from `ip rule` with the guard's `prohibit` for it, `check-claims.sh` fails with it put back by hand, and README and the store screenshots are checked.
-  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
-- ID-597 ADD: on Merlin, add and edit WireGuard and WAN rules in DEVICES' BY RULE view, ranges and remote addresses included; never OpenVPN. After ID-596.
-  - Now: first, the guard's hold for a range sent to a tunnel is measured on the router, and Andrew decides whether a pinned device's remote address to the internet is refused or warned.
-  - DoD: a range sent to a tunnel fails closed with the tunnel stopped, through a reboot, and `check-claims.sh` fails with the guard's rule for it deleted by hand.
-  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
-- ID-594 ADD: choose what carries the router's own DNS, on stock and Merlin: the firmware's choice, a named slot, or the internet connection. Raised 2026-11-15.
-  - Now: moved to Next Release on 2026-11-22 as a decision for Andrew, whether to build it, with the router's lookups refused when the chosen slot is down (ID-636's hold).
-  - DoD: on each firmware, through a reboot, `ip route get` shows the chosen route for each of the router's DNS servers, and `check-claims.sh` fails with the rule deleted by hand.
-  - Plan: [plan_router-dns-slot.md](.claude/plans/plan_router-dns-slot.md)
-  - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
+---
+
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
@@ -35,6 +24,9 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 2. Next Release - planned work
 
+- ID-742 TST: run the CBA CodeCheck security review (the `codecheck@cba-codecheck` plugin) on this repo, `lib/` and `scripts/`, and save the report in a folder outside the repo. Raised 2026-11-27 by Andrew.
+  - Now: the plugin is installed at user scope and the run waits for Andrew's weekly usage cap to reset, since it starts many sub-agents and could use several million tokens; he chooses a full run or `lib/` first.
+  - DoD: the report exists outside the repo and is untracked, and each finding becomes a fix, a work item or a recorded decision, with any unfixed weakness tracked in `.claude/testing/` and not in a public file.
 - ID-305 CHG: stock's mail sender moves to `mailsend-go` v1.0.13, so a failed send's diagnostics include the server's certificate (`-printCerts`). Diagnostics only: v1.0.12 already verifies the certificate when sending (`InsecureSkipVerify: !VerifyCert`), and upstream says there's "no need to update unless you need certificate details" (issue #76).
   - Work: new pins and SHA-256s for both architectures in `binary_installer.dart`, from the published checksums and recomputed on hardware; the archive member names; offering the update to routers on v1.0.12.
   - DoD: on stock, TEST EMAIL sends with v1.0.13, and a deliberately failed send prints the certificate in the app log.
@@ -52,7 +44,12 @@ Work items for the **next** release (requires Merlin to be swapped out for STOCK
 - ID-712 TST: see NETWORK's tunnel status (ID-600) and TEST SPEED (ID-604) work on a stock router. Raised 2026-11-25, as the remainder of ID-696, which passed on Merlin only.
   - Now: unproven on stock are the watchdog's restart lines (`Restarting wgcN through VPN Fusion` and `No vpnc_clientlist row`), the rule at priority 1004 with `ip route get` aiming the test through the tunnel's table, 104.16.0.1 (below 128.0.0.0) answering through it, the tunnel's byte counters under `/sys/class/net`, and the router's shell and curl taking the loop and `--data-binary @-`.
   - DoD: TESTING.md NET-5, NET-6 and NET-7 pass on stock, `ip rule show` has nothing at priority 1004 afterwards, or each failure is fixed and re-run.
-  - Plan: [plan_network-tunnel-status.md](.claude/plans/plan_network-tunnel-status.md)
+- ID-751 TST: see the DNS menu (ID-594) work on a stock router: every option ROUTER DNS OPTIONS shows and sets, the apply action, the backup and restore, and the routing choice through a reboot. Raised 2026-11-29, as the stock remainder of ID-594, built to run on both firmwares but checked on Merlin first.
+  - Now: stock's DNS settings, their keys and the action its own DNS page sends on Apply are measured on the router first, and a setting stock lacks is left off the screen; each preset's certificate was confirmed on port 853 from the Merlin router on 2026-11-29, and stock's router is to be checked the same way.
+  - DoD: on stock, each option set in the app reads back in the router's `nvram get`, a bad setting is undone by the backup and test lookup, `ip route get` shows the chosen route for each of the router's DNS servers through a reboot, and `check-claims.sh` fails with the rule deleted by hand, or each failure is fixed and re-run.
+- ID-753 ADD: on stock, the choice of what carries the router's own lookups (ID-594): the rules at priorities 1010 and 1011 for each of the router's DNS addresses, kept through the boot hook. Raised 2026-11-29, as the stock remainder of ID-594, whose Merlin half is built and measured.
+  - Now: waits for the router to be on stock and for ID-751's measurements; the stock version of the card is hidden until then.
+  - DoD: on stock, `ip route get` shows the chosen route for each of the router's DNS servers through a reboot and with the chosen tunnel stopped, and `check-claims.sh` fails with the rule deleted by hand.
 - ID-578 SEC: rerun GRD-7 on stock with `check-reboot.sh` as fixed on 2026-11-14, the next time the router is on stock. Until then counted any answer but the WAN address read before the reboot as the tunnel, and the router's WAN address can change at a reboot (it did on Merlin that day), so a leak through the new address would have passed. README 5.4.1's "no leak across three restarts in a row" rests on those passes; the earlier runs that found leaks (4 of 6) are unaffected.
   - DoD: three passes on stock with the fixed check, or README 5.4.1 corrected to what it finds.
 - ID-588 TST: WGT-2 on stock, the next time the router is on stock (with ID-578): an answering tunnel's widget row names the devices pinned to it (ID-587). The line is built the same way as on Merlin, where MRL-15 passed.
@@ -72,7 +69,9 @@ Work items for the **next** release (requires Merlin to be swapped out for STOCK
 
 ### 3.1. Unconfirmed BUGs
 
-`<none>`
+- ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
+  - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
+  - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
 
 ### 3.2. FTR - future implementation
 
@@ -94,9 +93,6 @@ Work items for the **next** release (requires Merlin to be swapped out for STOCK
   - DoD: the Update Play listing workflow publishes each, within Play's limits.
 - ID-127 FTR: contingency, not scheduled: ship our own `curl` if a firmware update breaks stock's two curl workarounds. Stock's `/usr/sbin/curl` refuses a caller with `crond` in its ancestry and any URL whose host is an IP address (ARCHITECTURE 2, rows 6 and 7); the script detaches from cron and uses hostnames with `--resolve`. Our own curl would make its TLS CVEs this project's job, outside the dependency scanning. Raised 2026-09-19.
   - Trigger: a firmware update breaks row 6 or 7. Until then there is nothing to do.
-- ID-621 FTR: not finalised, to be put to users before it is built: a DNS mode in SETTINGS, so that bare local hostnames (`nas`, `printer`) resolve on every device while external names go through a slot. A device pinned to a slot with its own DNS has every lookup redirected to that server, so the router's names stop resolving on it, and nothing in the app says so (measured on Merlin 388.13, 2026-11-17). The proposal is three modes (per slot as today, one path for all, one path with device exceptions such as a family filter) and a ranked list of further options, with questions for r/WireGuard and the Merlin forum.
-  - DoD: the unmeasured parts measured (what the router's own lookups do while their slot is down; stock firmware), users asked, the modes decided and split into items.
-  - Plan: [plan_dns-modes.md](.claude/plans/plan_dns-modes.md)
 - ID-375 BLD: retire `tool/launcher_icons.dart` (ID-374) once a flutter_launcher_icons release changes only `ASSETCATALOG_COMPILER_APPICON_NAME`. The fix was proposed on [PR #549](https://github.com/fluttercommunity/flutter_launcher_icons/pull/549#issuecomment-6674977473), posted 2026-11-06.
   - DoD: such a release is out, and the wrapper and its notes in the build scripts, workflows, BUILDING, CONTRIBUTING and `pubspec.yaml` are gone.
 - ID-462 REL: sell the iOS app in France, once the French encryption declaration is accepted. Split from ID-430 on 2026-10-20, Andrew's decision: France is left out of the first App Store release so the declaration can't delay it. Selling in France needs the declaration uploaded in App Store Connect (`app-store/export_compliance.md`), then `ITSAppUsesNonExemptEncryption` YES and Apple's `ITSEncryptionExportComplianceCode` in `Info.plist`.
@@ -104,6 +100,10 @@ Work items for the **next** release (requires Merlin to be swapped out for STOCK
 - ID-257 TST: parked 2026-09-28 (Andrew's decision): a pilot of hand tests as Flutter integration tests on the emulator, against a real router. Start with SET, ROUTER LOG, ROUTER RESOLVER STATUS and ROUTER DNS ROUTING. It stopped because `integration_test` put `androidx.test`, `junit` and `guava` into the debug build, which broke the Gradle lockfile and brought new OSV findings (ID-058). Plan: `.claude/plans/plan_integration-test-pilot.md`.
   - To resume: lock the new libraries or exempt the debug build from locking.
   - DoD: the four groups run as integration tests against the router, and Andrew has judged whether to go further.
+- ID-755 FTR: on Merlin, the larger VPN Director rule manager that ID-596 left out: a BY RULE view in DEVICES grouped in the order VPN Director acts, with each tunnel's state and whether the guard holds the rule; OpenVPN rules listed read-only; one working copy of staged changes for both views; and adding and editing WireGuard and WAN rules, ranges and remote addresses included. Raised 2026-11-29, split from ID-596 by Andrew, because it is Merlin-only and the web page already adds and edits rules.
+  - Now: not started, and not scheduled: it starts only if users ask. Adding ranges needs the guard's `prohibit` for a range sent to a tunnel measured on the router first, and Andrew's decision on a pinned device's remote address (refused, or allowed with a warning).
+  - DoD: as the plan's "ID-755" sections say: the view, the editor, and a range sent to a tunnel failing closed with the tunnel stopped, through a reboot, seen to fail with its rule deleted by hand in `check-claims.sh`.
+  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
 
 ---
 

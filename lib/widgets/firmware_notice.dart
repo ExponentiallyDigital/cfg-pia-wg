@@ -27,6 +27,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_colors.dart';
 import '../firmware.dart';
 import '../session_controller.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// Warns that stock firmware is missing one or both helper binaries. [missing] holds the absent
 /// paths in probe order.
@@ -141,7 +143,7 @@ class _FirmwareNoticeDialogState extends State<_FirmwareNoticeDialog> {
       ),
       // OK and INSTALL on the same row. Telling a user what is missing and then leaving them to
       // find the install elsewhere is a dead end when the app can do it from here.
-      actions: [
+      actions: dialogActions(kHelpPrerequisites, [
         AppButton(
           keyValue: 'firmware_notice_ok',
           label: 'OK',
@@ -153,7 +155,7 @@ class _FirmwareNoticeDialogState extends State<_FirmwareNoticeDialog> {
             label: 'INSTALL',
             onPressed: () => Navigator.of(context).pop(FirmwareNoticeChoice.install),
           ),
-      ],
+      ]),
     );
   }
 }

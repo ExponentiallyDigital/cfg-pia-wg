@@ -31,6 +31,7 @@ import '../router_session.dart' show routerConnectMessage;
 import '../router_slot_service.dart' show openSshClient;
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
+import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/error_presenter.dart';
 import '../widgets/log_buttons.dart';
@@ -130,6 +131,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
     final entered = await showDialog<(String, String, String)?>(
       context: context,
       builder: (_) => SshCredsDialog(
+        helpAnchor: kHelpRouterLog,
         initialIp: _c.routerIpPrefill,
         initialUser: _c.sshUsername.trim(),
         initialPass: _c.sshPassword,
@@ -365,6 +367,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: LogButtonRow(children: [
+            logHelpButton(kHelpRouterLog, keyValue: 'router_log_help'),
             LogButton(keyValue: 'router_log_copy', label: 'COPY', onPressed: _hasContent ? _copy : null),
             LogButton(
               keyValue: 'router_log_refresh',

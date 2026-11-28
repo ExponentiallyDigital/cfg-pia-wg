@@ -37,8 +37,9 @@ Every DNS work item, with what it decides or waits for. Relationships only: wher
 | ID-641 | Decide how documentation and code are split by firmware | Decides the layout for ID-640, ID-594, ID-636 and ID-621 | This plan |
 | ID-640 | The app's text about devices that aren't pinned is stock's and wrong on Merlin | Waits for ID-641 (does it build the per-firmware model, or stay a text fix) | This plan |
 | ID-639 | Re-measure the stock statements, including with different addresses for the router's settings and the slots | Needs the router on stock; feeds ID-621 and the stock side of ROUTER-DNS.md | This plan |
-| ID-636 | On Merlin, a stopped slot's shared DNS address leaks the router's lookups over the WAN | Decided together with ID-594's fallback | `plan_router-dns-slot.md` |
-| ID-594 | Choose what carries the router's own DNS | Decided together with ID-636; designed for each firmware after ID-641 | `plan_router-dns-slot.md` |
+| ID-636 | On Merlin, a stopped slot's shared DNS address leaks the router's lookups over the WAN | Decided together with ID-594's fallback | the section "The DNS menu and what carries the router's own DNS" below |
+| ID-594 | Choose what carries the router's own DNS | Decided together with ID-636; designed for each firmware after ID-641 | the section "The DNS menu and what carries the router's own DNS" below |
+| ID-751 | Test the DNS menu (ID-594) on a stock router | Needs the router on stock, with ID-639 | the section "The DNS menu and what carries the router's own DNS" below |
 | ID-621 | DNS modes in SETTINGS | Waits for ID-641, ID-639 and the ID-594 and ID-636 decision | `plan_dns-modes.md` |
 | ID-613 | Hand tests for build 581's fixes, including ID-610's ROUTER DNS ROUTING sentence | Read ID-610's sentence on both firmwares in the same pass as ID-640 | `.claude/testing/` run sheets |
 | ID-637 | Reddit clarification that the earlier comments were stock only | Independent: public text | None |
@@ -132,7 +133,7 @@ None of these has been edited. The list says what each would need, for Andrew to
 
 | Item | What today changes | Suggested edit |
 | --- | --- | --- |
-| ID-594 (what carries the router's own DNS), and `plan_router-dns-slot.md` | Its plan says that with the chosen slot down, lookups "fall back to what the firmware does today: through another slot or out the internet connection". On Merlin, measured today, the route is dropped and they leave over the WAN from the home address, never through another slot. The plan's open question 2 ("fall through, or block") is the same question as ID-636. The plan's 1010 rule was measured on Merlin only, and stock's `iif lo` rules mean the design differs on stock. | Link ID-636 from the item and the plan, record today's fallback, and decide the fallback together with ID-636. |
+| ID-594 (what carries the router's own DNS), and the section "The DNS menu and what carries the router's own DNS" below | Its plan says that with the chosen slot down, lookups "fall back to what the firmware does today: through another slot or out the internet connection". On Merlin, measured today, the route is dropped and they leave over the WAN from the home address, never through another slot. The plan's open question 2 ("fall through, or block") is the same question as ID-636. The plan's 1010 rule was measured on Merlin only, and stock's `iif lo` rules mean the design differs on stock. | Link ID-636 from the item and the plan, record today's fallback, and decide the fallback together with ID-636. |
 | ID-636 (the Merlin WAN leak when a slot stops) | New today. Overlaps ID-594's fallback. | Decide together with ID-594. |
 | ID-621 (DNS modes), and `plan_dns-modes.md` | Its "not yet measured" list includes what the router's own lookups do while their slot is down: answered on Merlin today (WAN). Its "per slot as today" baseline is not one behaviour: on Merlin, unpinned devices already take the default slot's DNS when the default is a tunnel, which is close to its "one path for all" mode. Its stock side is still unmeasured (ID-639). | Update the plan's measured and unmeasured lists, restate "as today" per firmware, and hold the design until ID-641 is decided. |
 | ID-613 (hand tests for build 581's fixes, including ID-610's ROUTER DNS ROUTING sentence) | ID-610's sentence is about slot DNS servers the router's own DNS doesn't use. Its wording should be read against today's findings before the stock run. | Read ID-610's sentence on both firmwares in the same pass as ID-640. |
@@ -361,7 +362,7 @@ Moved verbatim from CHANGELOG.md on 2026-11-22: CHANGE-PROCESS.md section 3 keep
   - Design, measured 2026-11-22 (plan_dns.md): a rule in the raw table, `iptables -t raw -I OUTPUT -d <addr> ! -o wgc+ -j DROP`, for each address the router uses that a configured slot also lists. The guard places it, `firewall-start` puts it back if it is missing, and it comes out when no slot lists the address and at UNINSTALL. A rule in the filter table leaves a gap at every firewall rebuild, and a route hold is beaten by the WAN route Merlin re-adds at WAN-up; the raw rule survived both with no leaked connection. It is armed only once the clock is set, never from boot: held from boot the clock took 274 s instead of 105 s, and with both addresses held it never came. The boot leak of about two minutes stays, and the README and the note say so.
   - Which addresses, and when, measured 2026-11-22 with the DNS Server setting and the DoT list set to different addresses: the router's own lookups use the DoT list when DNS-over-TLS is on and the DNS Server setting when it is off, and the other is unused (a slot sharing the unused one leaks nothing and needs no hold), as `ownServers` in `router_dns.dart` already works out. The web page's DNS Apply runs `restart_wan_if`, `restart_stubby` and `restart_dnsmasq`; `service-event-end` fires for each (and for `restart_wan_dns`, `restart_dnsfilter` and `restart_vpnrouting0`) and the raw rule survived every one, so the guard re-reads the settings from that hook. IPv4 only: the slot DNS field takes IPv4 addresses and this router has no IPv6 raw table.
   - DoD: with the rule placed, a stopped, disabled or rebuilding slot leaks no connection to the address over the WAN, through a firewall rebuild and a WAN bounce, in `check-claims.sh` with a check seen to fail with the rule removed; after a reboot the rule is placed once the clock is set and the tunnels still start; README, ROUTER-DNS.md and the slot form's note say what the hold does, who loses name lookups while the slot is down, and the boot leak; DISABLE's and DELETE's confirmations say that the router's own lookups stop while a slot that shares the router's DNS is down; unit tests for the guard's script and the note's wording.
-  - Plan: [plan_router-dns-slot.md](.claude/plans/plan_router-dns-slot.md), and the measurements in [plan_dns.md](.claude/plans/plan_dns.md)
+  - Plan: [plan_dns.md](.claude/plans/plan_dns.md), the section on the DNS menu and what carries the router's own DNS, and its measurements
   - Partly done 2026-11-22: built in `lib/merlin_guard.dart`: `merlin-guard.sh` has a `hold` mode (`router_dns`, `slot_dns`, `holds`, `held_addrs`, `hold`) that puts `-d <addr> ! -o wgc+ -j DROP` in the raw table for each address the router uses (the DoT list while DNS-over-TLS is on, the DNS Server setting while it is off) that a slot with a server also lists, whatever the slot's state, only once the clock is set, takes it out when no slot lists the address, says each change in the router's log, and reports an address the router refused as an error for the next watchdog run. The guard's ordinary run, `table N` and the boot watch run it, so it arms as the clock is set after a boot, and a new `service-event-end` hook line, kept and removed with the other two, re-reads the settings after `restart wan_if`, `wan_dns`, `stubby`, `dnsmasq` and `dnspriv`; `clear` removes it for UNINSTALL. `GUARD_HOLD_ADDRS` names addresses outright, for `check-claims.sh`. 13 new tests in `test/unit/merlin_guard_test.dart` on a fake `iptables` that keeps the raw table in a file: which addresses, with DNS-over-TLS on and off, never from boot, a slot with no server, a stopped slot, the hold let go, the watch arming it when the clock is set mid-watch, a refusal kept as an error, the override, `clear`, and only the raw table touched. The fake `nvram` now ends its answers with a newline as the router's does: without one the first run ran two slots' DNS lists together and held one address of two. Remainder: ID-657.
 ```
 
@@ -557,3 +558,200 @@ What Claude needs from Andrew before building it is the next section's decisions
 ## Changed on 2026-11-20 (released in build 587)
 
 ROUTER-DNS.md, README.md, ARCHITECTURE.md, CHANGELOG.md (ID-632, ID-635 and ID-642 closed in build 587), BACKLOG.md (ID-636 to ID-641 added), CHANGE-PROCESS.md and its tests, `test/unit/dns_map_test.dart`, this plan (renamed from `plan_firmware-split.md`) and the two older DNS plans' links up to it, CLAUDE.md, .claude/CONTEXT.md and a few pointers. No router setting was left changed; the router was restored after each test.
+
+## The DNS menu and what carries the router's own DNS (ID-594, with ID-738)
+
+Merged in from `plan_router-dns-slot.md` on 2026-11-28; its headings sit one level lower.
+
+ID-738 (a DNS main menu item) was merged into ID-594 on 2026-11-28, by Andrew, and its plan file `plan_dns-menu.md` and `plan_router-dns-slot.md` into this plan. The menu is where the choice below lives, which settles open decision 3.
+
+### The agreed design and implementation (Andrew, 2026-11-29)
+
+This section is the decision. Where the older text below differs (the fall-through when the chosen slot is down, ROUTER DNS ROUTING as the place for the choice, "the app never changes the DNS settings", and the open decisions), this section wins. The mock-up the decisions were made on is not in the repository.
+
+#### The outcome
+
+Make it easy to know where DNS is going, which is too complex for end users today, and let them set every router DNS option in the app so they never need the web interface. The app may change the router's DNS settings, so every statement that it never does is removed or rewritten when this is built: `.claude/CONTEXT.md` section 1 (the bullet "The app never changes the DNS settings the user made in the router's WebUI"), README (the sentence after the shared-DNS note near line 442, "`cfg-pia-wg` never changes your router's DNS settings"), and ROUTER-DNS.md (the sentence "cfg-pia-wg can't change how the router routes its own traffic, and it never changes your router's DNS settings"). README 4.2, which tells the reader to set these in the router's web interface, is rewritten around the app. It covers Merlin and stock; ID-751 tests stock, since the build is checked on Merlin first.
+
+#### The menu
+
+A DNS item on the main menu. ROUTER RESOLVER STATUS and ROUTER DNS ROUTING move to it from SETTINGS, keeping their keys, notes and tests, with a new ROUTER DNS OPTIONS button. Each button has brief text under it saying what it does, as on SETTINGS. Reading is free. Anything that writes to the router is paywalled (below).
+
+#### ROUTER DNS OPTIONS, card by card
+
+The order follows the router's own page (the screenshot in README 4.2). Three cards are new: where your lookups go at the top, DNS Director after it, and who carries the router's lookups at the end. Full-width CANCEL, then SAVE, on one line at the bottom; a link under them restores the previous settings.
+
+1. **Where your router's lookups go.** Names the carrier ("Through wgc5:pia-aus_melbourne"), a tag ("Encrypted, strict, Cloudflare 1.1.1.2"), and, if the chosen tunnel is down: "If wgc5 is down, the router's own lookups are refused, not sent over the internet. wgc5 can still be rebuilt: its watchdog asks its own DoH server, over your internet connection, for PIA's addresses, so it does not need the router's lookups." It is built from the router's settings, `ip route get` and the rules, not from assumption (ID-610's lesson), and says "unknown" when it cannot tell. It covers a VPN client set to take over DNS for everything, and links to ROUTER DNS ROUTING for where devices' lookups go.
+2. **DNS Director,** shown only when it is on (the app already reads `dnsfilter_enable_x` on Merlin; whether stock has the same feature is measured at stage D, and the card is left off where it does not): its global filter mode and the devices it names, with an amber note that it overrides the resolver for them.
+3. **Resolver.** A drop-down grouped by service offering, then provider, with a line saying what the chosen one offers. First "Your ISP's DNS" (amber: not encrypted, not through a tunnel; a confirmation before it is saved; turns DNS-over-TLS off and takes the servers from the ISP, for the internet connection in use), last "Other (type your own)", which opens the addresses for typing. A list the app did not make shows as "Custom (n entries)" and is kept unless the user changes it. The primary and secondary addresses follow.
+4. **Protections,** in the router page's order: forward local domain queries (Off: lookups for local hostnames, for example nas.lan, stay inside your network), DNS rebind protection (On: stops malicious websites from reaching your router's admin page or other devices on your LAN through your browser), DNSSEC, validate unsigned replies, and prevent client auto DoH with "Recommended: Auto".
+5. **Encryption:** DNS-over-TLS, Strict or Opportunistic, then the TLS hostname, port, and optional SPKI fingerprint. The TLS hostname is a drop-down of every hostname in the preset table, defaulting from the resolver chosen, "Other (type your own)" last, with a warning when it is not a name that provider's certificate carries. Its help text: "The name on the resolver's certificate. The router checks it to be sure it is talking to the real resolver. It must match the servers listed in RESOLVER above." (RESOLVER in the DNS blue.)
+6. **IPv6,** only when IPv6 is on: the two addresses.
+7. **Who carries the router's lookups.** Each configured tunnel, "your internet connection" (the one in use, following a failover), and "the firmware's choice", which says what it is on this firmware and today (Merlin: the first tunnel to start that lists the router's DNS addresses, usually wgc1 after a boot; stock: the highest-numbered; if none lists them, the internet connection). The current choice is tagged "In use now". If the chosen tunnel is down, the router's lookups are refused, and so are devices' that use the router's DNS where it shares an address with that tunnel; rebuilding the tunnel is not refused.
+
+Settings stock does not have are not shown on stock. UPnP is not a DNS setting and is not on the screen. Not agreed: collapsing the cards, and a result card after SAVE.
+
+#### Validation and warnings
+
+SAVE is disabled until something changed. Addresses are checked as IPv4 or IPv6, the hostname against the table, the list holds at most 8 entries, the secondary is optional. A resolver whose addresses match a tunnel's DNS changes which tunnel carries the router's lookups, so the screen warns in amber as MANAGE does (ID-636, ID-609), and applies the refuse-or-warn rule for a watchdog's DoH address. CANCEL with unsaved edits asks "discard changes?".
+
+#### SAVE, the paywall and the apply sequence
+
+- **Paywall:** a user who has not bought the app meets the app's paywall on SAVE, on choosing the ISP's DNS, and on the restore link; reading is free; home builds have none. It is the existing paywall with a new sentence at the top ("Saving writes your DNS settings to your router: ... so a setting that breaks lookups is undone for you") and a new `Pitch` for the app log.
+- **Apply sequence,** measured on each firmware before it is built: (1) read the current values and save the ones about to change to a file in `/jffs/cfg-pia-wg` with the time; (2) write only the changed keys with `nvram set`, then `nvram commit`; (3) apply the way the firmware's own DNS page does, by reading, read only, the action its page sends on Apply and running the same one with `service "<action>"`, and never restarting the WAN, which would drop every tunnel; (4) run the guard, which reads `dnspriv_rulelist`; (5) one test lookup from the router with a timeout, and if it fails write the saved values back, apply them and tell the user; (6) check with GRD-7 and `check-claims.sh` that tunnels and watchdogs were not disturbed.
+- **Feedback:** a spinner until the save completes. The restore link says when the backup was made, and shows only when one exists.
+- **UNINSTALL and DISABLE** leave the DNS settings as the user has them and remove only the app's own routing rule. UNINSTALL also removes the app's directory, so the backup and the restore link go with it.
+
+#### The routing choice
+
+Built as the older design below, with its fallback replaced by refusal (ID-636's hold): a rule at priority 1010 for each of the router's own DNS addresses into the chosen tunnel's table, or into a table holding only the active internet connection's default route; the guard puts it back, and rebuilds the table when the gateway changes. When the chosen tunnel is down the router's lookups are refused, and a rebuild still works because the watchdog's DoH goes over the internet connection, or, where it has none, the hold is lifted for the few seconds of the rebuild and put back even on failure. A tunnel with no DoH server shows a note recommending one.
+
+#### The preset table
+
+ROUTER-DNS.md and a table in the app are kept equal by a test. Each row has a "last verified" date and the source of its addresses. A provider enters the picker only with addresses verified from its own documentation; AdGuard's knowledge-base page gives hostnames and almost no addresses, and its last 83,000 characters (Comss.one onward) were not read. Certificate names read on port 443 on 2026-11-29: 1.1.1.2 presents only `security.cloudflare-dns.com`; 1.1.1.1 presents `cloudflare-dns.com` and `one.one.one.one`; 9.9.9.9 presents `dns.quad9.net` and about a dozen siblings; 94.140.14.14 presents `dns.adguard-dns.com`, `family.adguard-dns.com` and `unfiltered.adguard-dns.com`. The match is therefore by provider, and one address can accept several names. Port 853 was unreachable from the PC, so each preset's certificate is confirmed on 853 from the router before it ships.
+
+#### Dependencies and existing code
+
+- **Stage C builds on ID-636's hold,** which is built (CHANGELOG), and on the priority-1010 rule measured on 2026-11-15, which has not yet been seen through a reboot or with the slot stopped.
+- **Stage D needs the router on stock,** and ID-639's re-measurement of the stock statements; the apply action, the setting keys and which settings exist are read from the stock router before anything is written.
+- **The top card and the per-firmware wording** rest on the firmware model that ID-641 and ID-640 settled; the card reads the same things ROUTER DNS ROUTING already reads.
+- **Reuse, not a second reading of the router:** `router_dns.dart` (`DnsRouting`, `dnsSettingSource`, `activeWanUnit`, `dnsFromIsp`, from ID-721, ID-728 and ID-729), `router_slot_service.dart` (`kDotServerListCommand`, the DoT list parser) and the guard's own read of `dnspriv_rulelist`.
+- **ID-621** (a DNS mode in SETTINGS) now overlaps this: its DNS modes belong on the DNS menu, not SETTINGS. Its text still says SETTINGS and is unchanged until Andrew decides.
+
+#### The stages: one item, four checkpoints, each releasable
+
+- **A:** the menu move and the top card, read only.
+- **B:** the options editor on Merlin, with the backup and the test lookup.
+- **C:** the routing choice, the hold and the guard.
+- **D:** stock, with ID-751's test.
+
+#### Tests and records
+
+Unit tests for the parsers, the preset mapping and the card's text; goldens; a `check-claims.sh` check (`ip route get` shows the chosen route, stopping the tunnel shows the refusal, deleting the rule by hand fails it); TESTING entries; README testing figures. README 4.2 is rewritten around the app, ROUTER-DNS.md and ARCHITECTURE (the write path, and a priority-1010 row in 6.8.12) are updated, and README and store screenshots are redrawn with invented names. The CONTEXT.md rule is removed.
+
+#### From ID-738, kept for the record
+
+Andrew's request, 2026-11-28: add a DNS main menu item. Move the ROUTER RESOLVER STATUS and ROUTER DNS ROUTING buttons from SETTINGS to it, and add a button to set all of the router's DNS options, including the resolver and DoH, and what carries the router's own DNS (the design below).
+
+- **The resolver choice:** a drop-down of many DNS resolvers, taken from the table in ROUTER-DNS.md and including all of Cloudflare's resolvers (the table does not list them all). Grouped by service offering, then by provider name.
+- **The wording:** very brief text beside each resolver saying what it offers (malware blocking, child friendly and so on).
+- **The screen's text:** as on SETTINGS, very brief text under each button saying what it does.
+- **Documentation:** update README, and create new synthetic screenshots of the new menu and screen.
+
+Original wording of ID-738, kept word for word: "consider adding a DNS main menu item. Move the two DNS displays from SETTINGS to this and include a button in DNS to open a screen that allows setting all of the router's DNS options including resolver, DoH etc. This would require updates to README and new synthetic screenshots generated. See related item ID-594."
+
+### Choosing what carries the router's own DNS (ID-594)
+
+Part of the DNS map above: ID-636 (the Merlin leak when a slot stops) is the same question as this plan's fallback, and was measured on 2026-11-20. Reasoning and design only; status lives in BACKLOG and CHANGELOG. Written 2026-11-15, from Andrew's question on how to send the router's own lookups to 9.9.9.9 and 149.112.112.112 through wgc5:pia-aus_melbourne rather than wgc1:pia-nz. Rewritten the same day, after the measurements below changed what the item is for.
+
+### What the day's measurements showed
+
+All on Merlin 388.13_0, 2026-11-15.
+
+- **A slot's DNS servers pull the router's own traffic to those addresses into that slot.** With wgc1 on Cloudflare's 1.1.1.2 and 1.0.0.2, the servers the router's own DNS-over-TLS uses, every one of stubby's connections went through wgc1 to New Zealand, and so did wgc5's watchdog's encrypted lookups to 1.1.1.2. Moving wgc1 to other servers sent both back over the WAN.
+- **Nothing on the router used the route it was first asked about.** With wgc1 and wgc5 both on Quad9 and the router's own DNS on Cloudflare, the only router traffic to Quad9 was each watchdog's test lookup, through its own slot by its rule at 1000. The route into wgc1 that ROUTER DNS ROUTING reported carried nothing (ID-610).
+- **So the first version of this item solved a problem Andrew didn't have.** Choosing between slots that share DNS servers matters only when the router's own DNS servers are among them. What he wanted was the router's own DNS through wgc5, his nearest exit, and that is decided today by which slot happens to list the router's DNS servers as its own.
+- **How he has it now, with no new code:** wgc5's DNS servers are the router's own DNS-over-TLS servers, 1.1.1.2 and 1.0.0.2, no other slot uses them, and neither watchdog's encrypted DNS is a slot's server. Measured after the change: the router's DNS-over-TLS through wgc5, every device's lookups through wgc5, the tablet's through wgc1, both watchdogs' encrypted lookups over the WAN.
+
+### The problem, as it stands now
+
+What carries the router's own DNS is a side effect of two settings that look unrelated: the router's DNS servers (the DNS Server setting, or DNS-over-TLS in `dnspriv_rulelist`) and each slot's DNS servers. Nothing in the app or the web interface asks the question directly.
+
+- **Merlin:** as it starts each slot, Merlin adds routes to that slot's DNS servers to its main table, through that slot's tunnel. The first slot to start gets the route, and a later slot with the same servers doesn't replace it. After a boot that's always wgc1, though it can change at any restart (ARCHITECTURE 6.10, "DNS").
+- **Stock:** the firmware's rules at 1016 to 1029, `from all to <dns> iif lo lookup <table>`, send them through the highest-numbered slot sharing the address (ARCHITECTURE 6.8.12, runsheet AN-2026-09-19_001).
+
+The side effect reaches further than the router's resolver. Anything on the router that talks to one of those addresses follows the same route, a watchdog's encrypted DNS included, which then depends on a tunnel it may be trying to rebuild (ID-609 adds the warning for that).
+
+### The design
+
+The user chooses, on ROUTER DNS OPTIONS (decided 2026-11-29; this text first said ROUTER DNS ROUTING), what carries the router's own DNS: the firmware's choice (today's behaviour), a named slot, or the internet connection. The app then owns one routing rule for each of the router's own DNS server addresses, and the guard puts it back.
+
+```sh
+ip rule add to 1.1.1.2 iif lo lookup <table> priority 1010
+```
+
+- **The table, for a slot:** on Merlin, the slot's own table, `wgc1` to `wgc5` (116 to 120). On stock, `10 - slot`.
+- **The table, for the internet connection:** a rule into `main` can't beat the route Merlin put in `main`, so the app keeps a table of its own holding only the WAN's default route, and the rule points there.
+- **The priority:** rules are checked lowest number first, so 1010 comes before stock's own rules at 1016 to 1029 and before Merlin's main table. It comes after the watchdog's test lookup at 1000 (ID-078), ENABLE's ping on stock at 1002 (ID-396, `router_slot_service.dart`) and NETWORK's lookup at 1003 (`kTunnelLookupPriority`), so each still tests its own tunnel.
+- **Only the router's own traffic:** `iif lo` matches what the router itself sends. A device's lookups are forwarded, so they keep following VPN Director or VPN Fusion.
+- **If the chosen slot is down:** its routing table is empty, so the rule matches nothing and lookups fall back to what the firmware does today. They go through another slot or out the internet connection; they don't fail. Superseded 2026-11-22 and 2026-11-29: the router's lookups are refused, and a rebuild still works (see the agreed section). The old recommendation: blocking instead could cut the router off from name lookups exactly when a watchdog needs them.
+- **The watchdogs' encrypted DNS stays out of it.** A watchdog must reach its DoH server without the tunnel it watches. The rule covers the router's resolver addresses only, and the app refuses, or warns, when one of them is also a watchdog's DoH address and the choice is that watchdog's own slot.
+
+#### Measured, 2026-11-15
+
+With wgc1 holding the main-table route to 9.9.9.9:
+
+- `ip rule add to 9.9.9.9 iif lo lookup wgc5 priority 1010`: `ip route get 9.9.9.9` moved from `dev wgc1` to `dev wgc5`, a lookup sent to 9.9.9.9 answered, and the router's connection table showed it leaving by wgc5's address.
+- A table holding only the WAN's default route, and the same rule pointing at it: `dev eth0`.
+- With each rule deleted, `dev wgc1` again.
+
+One run each. Not yet seen: the rule through a reboot, a slot restart, or with the chosen slot stopped.
+
+#### Where it goes in the app
+
+ROUTER DNS ROUTING, beside the line for the router's own lookups: a choice of "the firmware's choice", each configured slot, or "your internet connection". The choice is saved on the router, so the scripts can read it at boot without the app. The screen is read-only today, so this is its first control; an alternative is SETTINGS.
+
+#### Keeping the rule in place
+
+- **Merlin:** the WAN coming up clears every rule (`add_multi_routes()`, ARCHITECTURE 6.10), so `merlin-guard.sh` puts this rule back wherever it already puts back its others: at boot, during the boot watch, and from `wgclient-start` as each tunnel starts. The WAN-only table is rebuilt at the same points, since the WAN's gateway can change.
+- **Stock:** the same treatment as the app's other rules there, through its boot hook.
+- **Both:** the rules follow the router's DNS servers, so a change to those in the web interface is picked up the next time the guard runs. They are removed when the choice goes back to the firmware's, when the chosen slot is deleted, and at UNINSTALL.
+
+#### What else changes
+
+- ARCHITECTURE 6.8.12's rule table gets a row for priority 1010.
+- The screen's line for the router's own lookups says what carries them and why: the firmware's choice, or the user's.
+- The MANAGE, EDIT warning about sharing the router's DNS addresses says the chosen route wins.
+- CONTEXT.md section 1's "The app never changes the DNS settings the user made in the router's WebUI" is removed (Andrew, 2026-11-29): the app now sets DNS options, at the user's request.
+
+#### Not part of this item
+
+Left out on 2026-11-15, Andrew's decision ("That sounds too risky"): leaving a slot with no DNS servers of its own so that every device uses the router's encrypted DNS, which would close the unencrypted stretch between PIA's server and the DNS provider. EDIT refuses an empty DNS field, and the app would have to hold every device's lookups to the tunnel by this rule alone.
+
+#### Tests
+
+- **Unit tests:** the script text, the guard against a fake `ip`, and the screen's goldens.
+- **A check in `check-claims.sh`:** `ip route get <address>` shows the chosen route; stopping the chosen slot shows the fallback; deleting the rule by hand makes the check fail.
+- **A hand test in TESTING:** on each firmware, through a reboot.
+
+### Open decisions, Andrew's
+
+1. **Whether to build it.** Decided 2026-11-29: build it, in four stages. The setup above already sends his router's DNS through wgc5 with no new code. The item earns its place if that arrangement proves fragile, or if users can't be expected to work it out; ID-610's wording and ID-609's warnings may be enough.
+2. **The fallback** when the chosen slot is down: decided by Andrew on 2026-11-22 to block (black hole), not fall through, so the "fall back" paragraph and recommendation above are superseded. The cost, read from the code on 2026-11-22: on Merlin dnsmasq's upstream is the router's DNS, so if that shares an address with the stopped slot, every device's lookups fail while the slot is down. The app's text has to say so.
+3. **Where the choice lives:** decided 2026-11-28, the new DNS menu (ID-738, merged into this item).
+
+### Work item detail, moved from BACKLOG.md (2026-11-24)
+
+Moved verbatim on 2026-11-24: a work item line is at most two sentences (CHANGE-PROCESS.md section 3, `test/unit/work_item_length_test.dart`), and these items' lines were longer. Nothing was cut.
+
+#### ID-594
+
+```text
+- ID-594 ADD: choose what carries the router's own DNS, on stock and Merlin: the firmware's choice, a named slot, or the internet connection. Today it's a side effect of which slot lists the router's own DNS servers as its DNS servers (the first to start on Merlin, the highest-numbered on stock). The design is a rule at priority 1010 for each of the router's DNS server addresses, into the chosen slot's table or a table holding only the WAN's default route, put back by the guard; it falls through to the firmware's choice when that slot is down. Raised 2026-11-15, and rewritten the same day: it first chose between slots sharing DNS servers, which the day's measurements showed matters only when the router's own DNS is among them.
+  - Now (2026-11-22): moved to Next Release, a decision for Andrew rather than part of the DNS commit. Decided: when the chosen slot is down the router's lookups are refused, not sent over the WAN (ID-636's hold). Its Merlin half would build on ID-636's raw rule, and its stock half needs ID-639's measurements first.
+  - First: Andrew decides whether to build it. His router's DNS already goes through wgc5 with no new code, by giving wgc5 the router's own DNS servers and keeping them off every other slot and watchdog.
+  - DoD: on each firmware, through a reboot, `ip route get` shows the chosen route for each of the router's DNS servers, and `check-claims.sh` fails with the rule deleted by hand.
+  - Now: the rule measured on 388.13_0, 2026-11-15, one run: at 1010 it moved the router's route to 9.9.9.9 from wgc1 to wgc5, and to the WAN through a table of its own. Not yet seen through a reboot or with the slot stopped.
+  - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
+```
+
+### Built and measured, 2026-11-29 (Andrew said to build all of it, uninterrupted; stock untested)
+
+What the router showed, all on Merlin 388.13 with the router restored after each test (output in `.claude/testing/2026-11-29_*`):
+
+- **The router's own DNS page's apply actions**, read from `/www/Advanced_WAN_Content.asp`: the WAN's DNS servers `restart_wan_dns <unit>`, the DNS-over-TLS list and profile `restart_stubby`, and `restart_dnsmasq` for `dns_fwd_local`, `dns_norebind`, `dnssec_enable`, `dnssec_check_unsigned_x`, `dns_priv_override` and for `dnspriv_enable` changing. The IPv6 page applies with `restart_net`, so IPv6 DNS is shown and not saved (ID-754). Keys: `dns_priv_override` 0 Auto, 1 Yes, 2 No; `dnspriv_profile` 1 Strict, 0 Opportunistic.
+- **A save, a lookup test and a restore all worked**: a harmless setting; a wrong TLS hostname under Strict (the lookup failed, the restore put it back, the lookup worked); Quad9 for Cloudflare and back; the ISP's DNS and back. `nslookup` on the router cannot tell NXDOMAIN from a failure, so the test clears dnsmasq's cache and looks up two real names, two tries each.
+- **The carrier**: with wgc5, then the internet connection, then wgc1 chosen, `ip route get` showed `dev wgc5`, `dev eth0`, `dev wgc1`; with wgc5 stopped it said Network is unreachable and the lookups were refused, and with it started they were answered. **A new choice needs `restart_stubby`**: its connections made over the old route broke and lookups were refused until it was restarted.
+- **The presets**: every address and hostname read from the certificate on port 443 (`2026-11-29_preset-certificates-443.txt`); Port 853 is not reachable from the PC and is confirmed from the router in ID-751. CleanBrowsing's adult filter has one address because the second did not answer.
+- **Not built**: stock's carrier rules and the tests on a stock router (ID-751, ID-753), the `check-claims.sh` check (ID-752) and IPv6 DNS (ID-754).
+
+### Port 853 confirmed from the router, 2026-11-29
+
+Andrew said port 853 fails from his PC because DNS Director is on; instead of switching it off for the house, every preset was checked from the router, whose own connections it does not redirect (`2026-11-29_preset-certificates-853-from-router.txt`). Every address of every preset finished a TLS handshake with the certificate verified for its hostname, with one finding: **Control D's plain-DNS addresses (76.76.2.0 to 76.76.2.4) refuse port 853.** Its DoT names all resolve to `76.76.2.11` and `76.76.10.11` and the name picks the filter, so the five Control D presets use those two addresses, a preset is found by its addresses and then its hostname, and ROUTER-DNS.md's two Control D rows are corrected. ID-751's port 853 check is done for Merlin's router; stock's is not.
+
+### ID-752 and ID-754 done, 2026-11-29
+
+- **ID-752:** `check-claims.sh quick` on the router, 54 passed and 0 failed, eight of them CARRIER checks on a stand-in address (`.claude/testing/2026-11-29_check-claims-quick-carrier.txt`), with the refusing rule deleted by hand seen to show the leak. The guard gained `carrier` as a mode and `GUARD_CARRIER_ADDRS`, so the check touches no real rule.
+- **ID-754:** the router's IPv6 page writes `ipv6_dns1`, `ipv6_dns2`, `ipv6_dns3` and `ipv6_dnsenable` (read from `/www/Advanced_IPv6_Content.asp`) and applies with `restart_net`, which drops every tunnel. The app writes the keys and does not restart the network, so IPv6 DNS is used the next time the network restarts; running `restart_net` after a save, with the result read back over a connection that the restart itself drops, was left out on purpose. The first read used `ipv6_dns1_x`, which that page does not use.
+- **What is left is stock only:** ID-751, to verify on a stock router everything the DNS menu does there (its keys, the apply action, port 853, the guard-less state), and ID-753, the carrier rules on stock.
+

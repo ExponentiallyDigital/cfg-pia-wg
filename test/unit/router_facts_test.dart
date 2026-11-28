@@ -41,10 +41,37 @@ void main() {
     expect(parseRouterFacts('HOST= a=b \r\n').hostname, 'a=b');
   });
 
+  // ID-740: the watchdogs' counts of reconfigures that worked and failed, and the date they are counted from.
+  group('the reconfigure counts', () {
+    test('are read and said as "N successful, N unsuccessful since <date>"', () {
+      final f = parseRouterFacts('RECOK=11\nRECFAIL=12\nRECSINCE=2026-11-13\n');
+      expect((f.reconfigOk, f.reconfigFail, f.reconfigSince), ('11', '12', '2026-11-13'));
+      expect(f.reconfigText, '11 successful, 12 unsuccessful since 2026-11-13');
+    });
+
+    test('a count of none is said as 0, and a missing date leaves "since" out', () {
+      expect(parseRouterFacts('RECOK=0\nRECFAIL=0\nRECSINCE=2026-11-13\n').reconfigText, '0 successful, 0 unsuccessful since 2026-11-13');
+      expect(parseRouterFacts('RECOK=3\nRECFAIL=1\n').reconfigText, '3 successful, 1 unsuccessful');
+    });
+
+    test('are left out unless both are numbers, so a router that has not counted yet shows nothing', () {
+      expect(parseRouterFacts('').reconfigText, '');
+      expect(parseRouterFacts('RECOK=\nRECFAIL=\nRECSINCE=\n').reconfigText, '');
+      expect(parseRouterFacts('RECOK=3\nRECFAIL=\n').reconfigText, '');
+      expect(parseRouterFacts('RECOK=x\nRECFAIL=1\n').reconfigText, '');
+    });
+
+    test('the command reads the three NVRAM keys the watchdogs write, and nothing is written', () {
+      for (final key in ['cfg_pia_wg_reconfig_ok', 'cfg_pia_wg_reconfig_fail', 'cfg_pia_wg_sdate']) {
+        expect(kRouterFactsCommand, contains('nvram get $key'));
+      }
+    });
+  });
+
   test('the command only reads', () {
     expect(kRouterFactsCommand, isNot(contains('nvram set')));
     expect(kRouterFactsCommand, isNot(contains('commit')));
-    expect(RegExp(r'nvram get').allMatches(kRouterFactsCommand).length, 8);
+    expect(RegExp(r'nvram get').allMatches(kRouterFactsCommand).length, 11);
   });
 
   // ID-720: with the first WAN down and a phone on USB carrying the traffic, `wan0_ipaddr` read 0.0.0.0 and the

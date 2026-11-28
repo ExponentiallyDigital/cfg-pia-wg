@@ -1,8 +1,8 @@
-// test/screens/router_dns_screen_test.dart - the two SETTINGS windows on the router's name lookups (ID-194).
+// test/screens/router_dns_screen_test.dart - the two DNS windows on the router's name lookups (ID-194), opened from DNS (ID-594).
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand;
 import 'package:cfg_pia_wg/screens/router_dns_screen.dart';
-import 'package:cfg_pia_wg/screens/settings_screen.dart';
+import 'package:cfg_pia_wg/screens/dns_screen.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_scaffold.dart' show ScreenHeading;
 import 'package:cfg_pia_wg/widgets/slot_text.dart' show kSlotLabelPattern, slotOf;
@@ -32,14 +32,14 @@ SessionController _connected({List<String>? copied}) => SessionController(
       ..sshPassword = 'pw'
       ..routerConnected = true;
 
-Future<void> _pumpSettings(WidgetTester tester, SessionController c, {String Function(String)? router}) async {
+Future<void> _pumpDns(WidgetTester tester, SessionController c, {String Function(String)? router}) async {
   addTearDown(c.dispose);
-  // SessionScope above the navigator, as production has it, so the window SETTINGS pushes can see it.
+  // SessionScope above the navigator, as production has it, so the window DNS pushes can see it.
   await tester.pumpWidget(SessionScope(
     controller: c,
     child: MaterialApp(
       home: Scaffold(
-        body: SettingsScreen(
+        body: DnsScreen(
             testClientFactory: (_, _, _) async => RecordingSSHClient(responder: router ?? _router)),
       ),
     ),
@@ -73,29 +73,30 @@ Future<String?> _selectAllAndCopy(WidgetTester tester, String inside) async {
 }
 
 void main() {
-  group('SETTINGS', () {
-    // Since ID-356 they come straight after REBOOT ROUTER: SETTINGS is ordered by use.
-    testWidgets('the two DNS buttons follow REBOOT ROUTER, each in its own colour, with icons used nowhere else', (tester) async {
-      await _pumpSettings(tester, _connected());
-      final reboot = tester.getTopLeft(find.byKey(const Key('settings_reboot_router'))).dy;
-      final resolver = tester.getTopLeft(find.byKey(const Key('settings_resolver_status'))).dy;
-      final routing = tester.getTopLeft(find.byKey(const Key('settings_dns_routing'))).dy;
-      final forget = tester.getTopLeft(find.byKey(const Key('settings_forget_router_ip'))).dy;
-      expect(reboot < resolver && resolver < routing && routing < forget, isTrue);
+  group('DNS', () {
+    testWidgets('three buttons, each with a line under it, in its own colour and with icons used nowhere else', (tester) async {
+      await _pumpDns(tester, _connected());
+      final options = tester.getTopLeft(find.byKey(const Key('dns_options'))).dy;
+      final resolver = tester.getTopLeft(find.byKey(const Key('dns_resolver_status'))).dy;
+      final routing = tester.getTopLeft(find.byKey(const Key('dns_routing'))).dy;
+      expect(options < resolver && resolver < routing, isTrue);
+      expect(find.byIcon(Icons.tune), findsOneWidget);
       expect(find.byIcon(Icons.troubleshoot_outlined), findsOneWidget);
       expect(find.byIcon(Icons.alt_route_outlined), findsOneWidget);
-      // Each in its own colour since ID-514, no longer the house teal.
       final label = tester.widget<Text>(find.text('ROUTER RESOLVER STATUS'));
-      expect(label.style?.color, kSettingsRowColours['settings_resolver_status']);
+      expect(label.style?.color, kDnsRowColours['dns_resolver_status']);
+      expect(find.textContaining('Changes nothing.'), findsNWidgets(2));
+      expect(find.textContaining('Saving is paid; looking is free.'), findsOneWidget);
     });
   });
 
   group('ROUTER RESOLVER STATUS', () {
-    testWidgets('a teal heading, the live check with every address, and the files', (tester) async {
-      await _pumpSettings(tester, _connected());
-      await _open(tester, 'settings_resolver_status');
+    testWidgets('a heading in its button\'s colour, the live check with every address, and the files', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
 
-      expect(tester.widget<ScreenHeading>(find.byKey(const Key('resolver_heading'))).colour, kHighlight);
+      expect(tester.widget<ScreenHeading>(find.byKey(const Key('resolver_heading'))).colour, kDnsRowColours['dns_resolver_status'],
+          reason: 'the title is the colour of the button that opened it');
       expect(find.text('OK'), findsNWidgets(2));
       expect(find.textContaining('2606:4700:10::6814:179a'), findsNWidgets(2));
       expect(find.textContaining('/etc/stubby/stubby.yml'), findsOneWidget);
@@ -112,8 +113,8 @@ void main() {
         return null;
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-      await _pumpSettings(tester, _connected());
-      await _open(tester, 'settings_resolver_status');
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
 
       // Inside the selectable area, to give it the keyboard.
       await tester.tap(find.text('dnsmasq '));
@@ -133,8 +134,8 @@ void main() {
 
     testWidgets('COPY copies the whole window as text', (tester) async {
       final copied = <String>[];
-      await _pumpSettings(tester, _connected(copied: copied));
-      await _open(tester, 'settings_resolver_status');
+      await _pumpDns(tester, _connected(copied: copied));
+      await _open(tester, 'dns_resolver_status');
       await tester.tap(find.byKey(const Key('resolver_copy')));
       await tester.pumpAndSettle();
 
@@ -143,8 +144,8 @@ void main() {
     });
 
     testWidgets('a router that cannot be read says so, rather than showing an empty window', (tester) async {
-      await _pumpSettings(tester, _connected(), router: (_) => throw Exception('connection reset'));
-      await _open(tester, 'settings_resolver_status');
+      await _pumpDns(tester, _connected(), router: (_) => throw Exception('connection reset'));
+      await _open(tester, 'dns_resolver_status');
 
       expect(find.textContaining('connection reset'), findsOneWidget);
       expect(tester.widget<OutlinedButton>(find.byKey(const Key('resolver_copy'))).onPressed, isNull,
@@ -153,9 +154,18 @@ void main() {
   });
 
   group('ROUTER DNS ROUTING', () {
+    // Found 2026-11-29: the title was teal and its button was not, so the window did not look like the button that opened it.
+    testWidgets('its title is the colour of its button', (tester) async {
+      await _pumpDns(tester, _connected());
+      final button = tester.widget<Text>(find.text('ROUTER DNS ROUTING')).style?.color;
+      await _open(tester, 'dns_routing');
+      expect(tester.widget<ScreenHeading>(find.byKey(const Key('dns_routing_heading'))).colour, button);
+      expect(button, kDnsRowColours['dns_routing']);
+    });
+
     testWidgets('a selection copies each line with its tags, separated', (tester) async {
-      await _pumpSettings(tester, _connected());
-      await _open(tester, 'settings_dns_routing');
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
       final copied = await _selectAllAndCopy(tester, 'Only pinned devices');
 
       expect(copied, contains('Internet, encrypted (DoT)'));
@@ -164,8 +174,8 @@ void main() {
     });
 
     testWidgets('the answer first, then each lookup with where it goes and whether it is encrypted', (tester) async {
-      await _pumpSettings(tester, _connected());
-      await _open(tester, 'settings_dns_routing');
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
 
       expect(find.textContaining("Only pinned devices' lookups go through a tunnel."), findsOneWidget);
       expect(find.text('encrypted to PIA'), findsOneWidget);
@@ -175,8 +185,8 @@ void main() {
     });
 
     testWidgets("a slot named in a line's note takes its slot colour, as in its head (ID-561)", (tester) async {
-      await _pumpSettings(tester, _connected());
-      await _open(tester, 'settings_dns_routing');
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
 
       // THE SLOTS' DNS SERVERS: "used by wgc1:... and wgc5:... Rules ... through wgc5:...".
       final notes = tester

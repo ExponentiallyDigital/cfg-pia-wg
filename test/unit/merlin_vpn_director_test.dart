@@ -160,4 +160,77 @@ void main() {
     expect(kMerlinGuardScript, contains('\$((${merlinGuardPriority(0)} + 200 * N))'));
     expect(merlinGuardPriority(1), 11409, reason: 'the top of wgc1 range, measured to hold on 2026-11-14');
   });
+
+  // ID-596: the rules the app does not own. The file's shape is the maintainer's router's of 2026-11-29: device rules to one
+  // tunnel, a whole-network default to the same tunnel, and a switched-off whole-network rule to the WAN. Names and addresses
+  // are invented.
+  group('the rules the app does not own (ID-596)', () {
+    const lan = '192.168.1.0/24';
+    List<VpnDirectorRule> parse(String s) => parseVpnDirectorRules(s);
+
+    test('DEVICES\' own rules and the default are not foreign; a range, a remote address, OpenVPN and a whole-network WAN rule are', () {
+      final rules = parse('<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5<1>Box>192.168.1.20>>WGC5<0>>192.168.1.0/24>>WAN'
+          '<1>wanpin>192.168.1.87>203.0.113.9>WAN<1>vd2>192.168.1.64/30>>WGC1<1>work>192.168.1.200>>OVPN1');
+      expect([for (final f in foreignRules(rules, lan)) f.rule.desc], ['', 'wanpin', 'vd2', 'work']);
+      expect([for (final f in foreignRules(rules, lan)) f.index], [2, 3, 4, 5]);
+      expect(foreignRules(rules, ''), hasLength(5), reason: 'with no LAN network known the default cannot be told from a range');
+    });
+
+    test('actions keep a rule in place when it is switched, drop it when deleted, and ignore an index that is not there', () {
+      final rules = parse('<1>a>192.168.1.1>>WGC1<1>b>192.168.1.2>>WGC1<0>c>192.168.1.3>>WGC1');
+      final out = applyRuleActions(rules, {0: RuleAction.switchOff, 1: RuleAction.delete, 2: RuleAction.switchOn, 9: RuleAction.delete});
+      expect(serialiseVpnDirectorRules(out), '<0>a>192.168.1.1>>WGC1<1>c>192.168.1.3>>WGC1');
+      expect(serialiseVpnDirectorRules(applyRuleActions(rules, {})), serialiseVpnDirectorRules(rules), reason: 'no action changes nothing');
+    });
+
+    test('kernel priorities: the WAN from 10010, each tunnel from 11010 plus 200 a slot, file order among those switched on', () {
+      final rules = parse('<1>a>192.168.1.1>>WGC5<0>b>192.168.1.2>>WGC5<1>c>192.168.1.3>>WGC5<1>d>192.168.1.4>>WGC1<1>e>192.168.1.5>>WAN<1>f>192.168.1.6>>OVPN1');
+      expect(kernelPriority(rules, 0), 12010);
+      expect(kernelPriority(rules, 2), 12011, reason: 'the switched-off rule before it takes no place');
+      expect(kernelPriority(rules, 3), 11210);
+      expect(kernelPriority(rules, 4), 10010);
+      expect(kernelPriority(rules, 5), isNull, reason: 'OpenVPN\'s range is not confirmed');
+      expect(kernelPriority(rules, 0), merlinGuardPriority(5) - 199, reason: 'the block of a slot is 200 wide and ends at the guard priority: 12209');
+    });
+
+    test('an address is covered by itself, its range, and an empty local; not by another range or a bad one', () {
+      expect(coversAddress('192.168.1.20', '192.168.1.20'), isTrue);
+      expect(coversAddress('192.168.1.0/24', '192.168.1.99'), isTrue);
+      expect(coversAddress('192.168.1.64/30', '192.168.1.66'), isTrue);
+      expect(coversAddress('192.168.1.64/30', '192.168.1.68'), isFalse);
+      expect(coversAddress('', '192.168.1.5'), isTrue);
+      expect(coversAddress('0.0.0.0/0', '10.1.1.1'), isTrue);
+      expect(coversAddress('192.168.2.0/24', '192.168.1.5'), isFalse);
+      expect(coversAddress('192.168.1.20', '192.168.1.21'), isFalse);
+      expect(coversAddress('nonsense', '192.168.1.5'), isFalse);
+      expect(coversAddress('192.168.1.0/40', '192.168.1.5'), isFalse);
+    });
+
+    test('a foreign rule that acts before a pin and sends the device elsewhere is flagged; one that acts after, or sends it the same way, is not', () {
+      // wanpin is a range to the WAN, whose rules act before every tunnel's, so it beats the pins to wgc1 inside it (one address
+      // to the WAN is DEVICES' own rule, not a foreign one).
+      final rules = parse('<1>robo>192.168.1.87>>WGC1<1>wanpin>192.168.1.80/28>>WAN<1>other>192.168.1.88>>WGC1<1>far>192.168.1.40>>WGC1');
+      expect(overridesOfPins(rules, lan), {'192.168.1.87': [1], '192.168.1.88': [1]}, reason: '.40 is outside the range');
+      // A range to another tunnel in a higher slot acts after a pin to wgc1.
+      final later = parse('<1>robo>192.168.1.87>>WGC1<1>r>192.168.1.80/28>>WGC3');
+      expect(overridesOfPins(later, lan), isEmpty);
+      // The same range to a lower slot acts before the pin to wgc3.
+      final earlier = parse('<1>robo>192.168.1.87>>WGC3<1>r>192.168.1.80/28>>WGC1');
+      expect(overridesOfPins(earlier, lan), {'192.168.1.87': [1]});
+      // To the same tunnel as the pin is no override.
+      expect(overridesOfPins(parse('<1>robo>192.168.1.87>>WGC1<1>r>192.168.1.80/28>>WGC1'), lan), isEmpty);
+    });
+
+    test('a switched-off foreign rule overrides nothing, and an OpenVPN rule that covers the device may', () {
+      expect(overridesOfPins(parse('<1>robo>192.168.1.87>>WGC1<0>wanpin>192.168.1.80/28>>WAN'), lan), isEmpty);
+      expect(overridesOfPins(parse('<1>robo>192.168.1.87>>WGC1<1>work>192.168.1.80/28>>OVPN1'), lan), {'192.168.1.87': [1]});
+    });
+
+    test('the effect of switching a flagged rule off is that nothing is flagged', () {
+      final rules = parse('<1>robo>192.168.1.87>>WGC1<1>wanpin>192.168.1.80/28>>WAN');
+      expect(overridesOfPins(rules, lan), isNotEmpty);
+      expect(overridesOfPins(applyRuleActions(rules, {1: RuleAction.switchOff}), lan), isEmpty);
+      expect(overridesOfPins(applyRuleActions(rules, {1: RuleAction.delete}), lan), isEmpty);
+    });
+  });
 }

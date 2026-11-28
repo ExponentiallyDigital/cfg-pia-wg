@@ -298,3 +298,101 @@ bool merlinGuardHeld(String rules, String ip, int slot) => rules
     .split('\n')
     .map((l) => l.replaceAll(RegExp(r'\s+'), ' ').trim())
     .contains('${merlinGuardPriority(slot)}: from $ip prohibit');
+
+// ---- The rules the app does not own (ID-596) ---------------------------------------------------
+
+/// What the user can do to a rule in the file that DEVICES did not make.
+enum RuleAction { switchOn, switchOff, delete }
+
+/// A rule the app does not own, with its place in the file: DEVICES' own rules are a device's address to a tunnel or the
+/// WAN ([VpnDirectorRule.isDeviceRule]) and the default connection's whole-network rule, and everything else is the user's
+/// own (a range, a remote address, OpenVPN, or a whole-network rule to the WAN).
+class ForeignRule {
+  const ForeignRule(this.index, this.rule);
+  final int index;
+  final VpnDirectorRule rule;
+}
+
+/// The rules in [rules] that are not DEVICES' own, in file order, each with its index in the file.
+List<ForeignRule> foreignRules(List<VpnDirectorRule> rules, String subnet) => [
+      for (var i = 0; i < rules.length; i++)
+        if (!rules[i].isDeviceRule && !_isDefaultCandidate(rules[i], subnet)) ForeignRule(i, rules[i]),
+    ];
+
+/// A whole-network rule to a tunnel, which is how the default connection is written: enabled or not.
+bool _isDefaultCandidate(VpnDirectorRule r, String subnet) => subnet.isNotEmpty && r.local == subnet && r.remote.isEmpty && r.wgSlot != null;
+
+/// [rules] with [actions] done, each action keyed by the rule's index in [rules]: a rule switched on or off keeps its place,
+/// a deleted one is gone. An index that is not in [rules] is ignored.
+List<VpnDirectorRule> applyRuleActions(List<VpnDirectorRule> rules, Map<int, RuleAction> actions) => [
+      for (var i = 0; i < rules.length; i++)
+        if (actions[i] != RuleAction.delete) actions[i] == null ? rules[i] : rules[i].copyWith(enabled: actions[i] == RuleAction.switchOn),
+    ];
+
+/// The kernel priority VPN Director gives the rule at [index], or null where it is not known. WAN rules start at 10010 and
+/// each tunnel's at 11010 plus 200 a slot (wgc1 11210, wgc5 12010), one a rule in file order among the rules of that
+/// interface that are switched on. Read from a router on 2026-11-29: fifteen rules to WGC5 were at 12010 to 12024 in file
+/// order. OpenVPN's range is not confirmed, so its rules give null.
+int? kernelPriority(List<VpnDirectorRule> rules, int index) {
+  final r = rules[index];
+  final int base;
+  if (r.toWan) {
+    base = 10010;
+  } else if (r.wgSlot != null) {
+    base = 11010 + 200 * r.wgSlot!;
+  } else {
+    return null;
+  }
+  var before = 0;
+  for (var i = 0; i < index; i++) {
+    if (rules[i].enabled && rules[i].iface == r.iface) before++;
+  }
+  return base + before;
+}
+
+/// True when [local], a VPN Director rule's local address (an address, a CIDR range, or empty for everything), covers [ip].
+bool coversAddress(String local, String ip) {
+  final l = local.trim();
+  if (l.isEmpty) return true;
+  final target = _v4(ip);
+  if (target == null) return false;
+  final parts = l.split('/');
+  final base = _v4(parts[0]);
+  if (base == null) return false;
+  final bits = parts.length > 1 ? int.tryParse(parts[1]) : 32;
+  if (bits == null || bits < 0 || bits > 32) return false;
+  final mask = bits == 0 ? 0 : (0xFFFFFFFF << (32 - bits)) & 0xFFFFFFFF;
+  return (base & mask) == (target & mask);
+}
+
+int? _v4(String s) {
+  final p = s.trim().split('.');
+  if (p.length != 4) return null;
+  var n = 0;
+  for (final x in p) {
+    final v = int.tryParse(x);
+    if (v == null || v < 0 || v > 255) return null;
+    n = n * 256 + v;
+  }
+  return n;
+}
+
+/// The foreign rules, by index in [rules], that may override a device's pin, for each pinned address: a rule that is switched
+/// on, covers the device's address, sends it somewhere other than where its own rule does, and acts before that rule (or
+/// is OpenVPN's, whose place is not known, so "may"). A rule that covers the address and acts after the pin is not here.
+Map<String, List<int>> overridesOfPins(List<VpnDirectorRule> rules, String subnet) {
+  final out = <String, List<int>>{};
+  final foreign = foreignRules(rules, subnet);
+  for (var p = 0; p < rules.length; p++) {
+    final pin = rules[p];
+    if (!pin.isDeviceRule || !pin.enabled) continue;
+    final pinPriority = kernelPriority(rules, p);
+    for (final f in foreign) {
+      if (!f.rule.enabled || f.rule.iface == pin.iface || !coversAddress(f.rule.local, pin.local)) continue;
+      final priority = kernelPriority(rules, f.index);
+      if (priority == null || pinPriority == null || priority < pinPriority) out.putIfAbsent(pin.local, () => []).add(f.index);
+    }
+  }
+  return out;
+}
+

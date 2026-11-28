@@ -52,11 +52,30 @@ const kManageColour = Color(0xFF19B3EE); // MANAGE, and the EDIT verb that belon
 const kWatchdogColour = Color(0xFF699CFC); // WATCHDOG, and its CREATE/EDIT and LOG headings
 const kAssignColour = Color(0xFFA288FC); // DEVICES, and the DISABLE verb
 const kNetworkColour = Color(0xFFE550FC); // NETWORK (ID-458)
-const kRouterLogColour = Color(0xFFFD55AC); // ROUTER LOG, and VIEW ROUTER WATCHDOG LOG
-const kAppLogColour = Color(0xFFFD932F);
-const kSettingsColour = Color(0xFFF4CE1F);
-const kAboutColour = Color(0xFF4EE11C);
-const kLinkIconColour = Color(0xFFBFB27C); // HOME's two footer links (ID-109)
+// DNS (ID-594, ID-756) took ROUTER LOG's pink (hue 329), after NETWORK (292), and every item below it moved up the run one
+// place: ROUTER LOG is APP LOG's orange, APP LOG SETTINGS' yellow, SETTINGS ABOUT's green, and ABOUT a new electric cyan.
+// Its three windows step down from the title's pink, 30 degrees each: ROUTER DNS OPTIONS is the DNS colour itself, ROUTER
+// RESOLVER STATUS 299 and ROUTER DNS ROUTING 269, none of them near red. A window's title is the colour of its button.
+const kDnsColour = Color(0xFFFD55AC);
+const kDnsOptionsColour = kDnsColour;
+const kDnsStatusColour = Color(0xFFFA54FC);
+const kDnsRoutingColour = Color(0xFFA554FC);
+
+/// The colour of each button on DNS, by its key, which is also the colour of that window's title.
+const Map<String, Color> kDnsRowColours = {
+  'dns_options': kDnsOptionsColour,
+  'dns_resolver_status': kDnsStatusColour,
+  'dns_routing': kDnsRoutingColour,
+};
+const kRouterLogColour = Color(0xFFFD932F); // ROUTER LOG, and VIEW ROUTER WATCHDOG LOG
+const kAppLogColour = Color(0xFFF4CE1F);
+const kSettingsColour = Color(0xFF4EE11C);
+const kAboutColour = Color(0xFF2EFAF3); // electric cyan: the end of the run, much brighter than SETTINGS' green
+const kLinkIconColour = Color(0xFFBFB27C); // HOME's footer link (ID-109)
+
+/// The HELP button on the main menu (ID-739). Peach (option D, Andrew's choice 2026-11-29), outside the run of colours, which
+/// is complete from MANAGE to ABOUT. The HELP button on every screen and dialog takes it too.
+const kHelpColour = Color(0xFFFFC9A3);
 
 /// The colour of each destination. `menu` is HOME, which only the drawer shows.
 const Map<AppDestination, Color> kDestinationColours = {
@@ -66,6 +85,7 @@ const Map<AppDestination, Color> kDestinationColours = {
   AppDestination.watchdog: kWatchdogColour,
   AppDestination.deviceAssignment: kAssignColour,
   AppDestination.network: kNetworkColour,
+  AppDestination.dns: kDnsColour,
   AppDestination.routerLog: kRouterLogColour,
   AppDestination.log: kAppLogColour,
   AppDestination.settings: kSettingsColour,
@@ -102,8 +122,6 @@ Color slotActionColour(String label) => kSlotActionColours[label] ?? kHighlight;
 // colours, so a SETTINGS row isn't taken for a menu row. REBOOT ROUTER, MAX ACTIVE VPNS and UNINSTALL
 // aren't here: they make major changes, and stay red. Andrew's choice, 2026-11-04.
 const Map<String, Color> kSettingsRowColours = {
-  'settings_resolver_status': Color(0xFF1ABAC8),
-  'settings_dns_routing': Color(0xFF1FAFFC),
   'settings_widget_key': Color(0xFF8B9CFC),
   'settings_secure_startup': Color(0xFFBF84FC),
   'settings_restore_purchase': Color(0xFFFD52E1),

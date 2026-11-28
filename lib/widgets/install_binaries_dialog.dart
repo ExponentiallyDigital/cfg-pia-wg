@@ -35,6 +35,8 @@ import '../app_colors.dart';
 import '../firmware.dart';
 import '../binary_installer.dart';
 import '../session_controller.dart';
+import '../help_anchors.dart';
+import 'help_button.dart';
 
 /// What the user chose.
 enum InstallChoice {
@@ -167,7 +169,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
           ],
         ),
       ),
-      actions: [
+      actions: dialogActions(kHelpBinaries, [
         AppButton(
           keyValue: 'install_binaries_decline',
           label: 'NOT NOW',
@@ -179,7 +181,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
           label: 'INSTALL',
           onPressed: () => Navigator.pop(context, InstallChoice.install),
         ),
-      ],
+      ]),
     );
   }
 }

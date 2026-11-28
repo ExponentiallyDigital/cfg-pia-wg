@@ -1,4 +1,4 @@
-// router_dns.dart - what SETTINGS' ROUTER RESOLVER STATUS and ROUTER DNS ROUTING show (ID-194).
+// router_dns.dart - what DNS's ROUTER RESOLVER STATUS and ROUTER DNS ROUTING show (ID-194).
 //
 // This program is free software: you can redistribute it and/or modify it under the terms
 // of the GNU General Public License as published by the Free Software Foundation, either

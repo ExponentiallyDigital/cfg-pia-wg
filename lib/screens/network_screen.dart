@@ -19,6 +19,8 @@
 // no notice is needed before asking. Free: it only reads. The device's row needs no router; the tunnels'
 // need the session's router login, asked for as ABOUT asks.
 
+import 'dart:async';
+
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,10 +36,12 @@ import '../session_controller.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
 import '../tunnel_status.dart';
 import '../widgets/app_button.dart';
+import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/log_buttons.dart';
 import '../widgets/ssh_creds_dialog.dart';
 import '../widgets/slot_text.dart';
+import '../widgets/help_button.dart';
 
 /// What the tunnels' part of the screen says when there's no router to ask.
 const String kNetworkLoginPrompt = 'login to router for tunnel details';
@@ -51,11 +55,19 @@ const String kNetworkNoRoute = 'Not checked: the router has no route through thi
 /// What a tunnel's speed line says when the test found no route, or no figure.
 const String kSpeedNoRoute = 'Not tested: the router has no route through this tunnel right now. It may be restarting.';
 const String kSpeedFailed = 'The test gave no figure through this tunnel.';
+const String kSpeedFailedWan = 'The test gave no figure over the internet connection.';
 
 /// The confirmation TEST SPEED asks first (ID-604): who is asked, what they see and how much it uses.
 String speedConfirmation(String tunnel, SpeedService s) =>
-    'This runs ${s.name}\'s speed test through $tunnel, down and then up, and takes about 45 seconds. It uses ${speedTestDataUse()}. '
+    'This runs ${s.name}\'s speed test through $tunnel, down and then up, and takes up to 60 seconds. It uses ${speedTestDataUse()}. '
     '${s.name} sees only this tunnel\'s PIA address, never your home address. It measures the router, not your Wi-Fi.';
+
+/// The confirmation for the same test over the internet connection (ID-736). Cloudflare sees the connection's own
+/// address here, and a metered connection, a phone's tether for one, pays for the data.
+String speedConfirmationWan(SpeedService s) =>
+    'This runs ${s.name}\'s speed test over your internet connection, down and then up, and takes up to 60 seconds. '
+    'It uses ${speedTestDataUse(carrier: 'connection')}, which counts against any data limit, such as a phone\'s. '
+    '${s.name} sees your home address. It measures the router\'s connection, not your Wi-Fi.';
 
 class NetworkScreen extends StatefulWidget {
   const NetworkScreen({
@@ -102,12 +114,15 @@ class _NetworkScreenState extends State<NetworkScreen> {
   String? _tunnelError;
   RouterFirmware _firmware = RouterFirmware.merlin;
 
-  /// The router's own identity, for the box above "This device" (ID-706); null when not logged in or unread.
+  /// The router's own identity, for the box below "This device" (ID-706, ID-744); null when not logged in or unread.
   RouterFacts? _router;
 
   /// The latest speed test of each tunnel, when it finished, and the slot being tested (one at a time).
   final Map<int, SpeedResult> _speed = {};
   final Map<int, DateTime> _speedAt = {};
+
+  /// What each running speed test says it is doing, read from the router while it runs (ID-745).
+  final Map<int, String> _speedProgress = {};
   int? _speedBusy;
   late final TapGestureRecognizer _loginRecogniser = TapGestureRecognizer()..onTap = _logInThenLookUp;
 
@@ -225,43 +240,49 @@ class _NetworkScreenState extends State<NetworkScreen> {
     }
   }
 
-  /// TEST SPEED (ID-604): confirms, then runs the speed test through one tunnel and keeps its figures.
-  Future<void> _testSpeed(_TunnelRow t) async {
+  /// TEST SPEED (ID-604, ID-736): confirms, then runs the speed test through one tunnel, or over the internet connection
+  /// for slot 0, and keeps its figures.
+  Future<void> _testSpeed(int slot) async {
     final controller = SessionScope.of(context);
-    final label = 'wgc${t.slot}';
-    if (!await _confirmSpeed(label) || !mounted) return;
-    setState(() => _speedBusy = t.slot);
+    final label = slot == 0 ? 'the internet connection' : 'wgc$slot';
+    if (!await _confirmSpeed(label, wan: slot == 0) || !mounted) return;
+    setState(() {
+      _speedBusy = slot;
+      _speedProgress.remove(slot);
+    });
     controller.logEntry('NETWORK: testing the speed of $label against ${kSpeedService.name}.');
     try {
-      final result = await _runSpeed(controller, t.slot);
+      final result = await _runSpeed(controller, slot);
       controller.logEntry(switch (result.outcome) {
         SpeedOutcome.done => 'NETWORK: $label ${_speedAndTimingText(result)}.',
         SpeedOutcome.noRoute => 'NETWORK: $label was not tested, the router has no route through it.',
         SpeedOutcome.failed => 'NETWORK: the speed test of $label gave no figure.',
         SpeedOutcome.refused => 'NETWORK: the speed test of $label was refused by ${kSpeedService.name}: ${speedRefusedText(result)}.',
       }, isWarning: result.outcome != SpeedOutcome.done);
-      _keepSpeed(t.slot, result);
+      _keepSpeed(slot, result);
     } catch (e) {
       controller.logEntry('NETWORK: the speed test of $label could not be run: $e', isWarning: true);
-      _keepSpeed(t.slot, const SpeedResult(SpeedOutcome.failed));
+      _keepSpeed(slot, const SpeedResult(SpeedOutcome.failed));
     } finally {
       if (mounted) setState(() => _speedBusy = null);
     }
   }
 
   /// TEST SPEED's confirmation (ID-604): who is asked, what they see and how much it uses.
-  Future<bool> _confirmSpeed(String label) async {
+  Future<bool> _confirmSpeed(String label, {bool wan = false}) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: Text('Test the speed of $label?', style: const TextStyle(color: kHighlight, fontSize: 14)),
-        content: Text(speedConfirmation(label, kSpeedService), style: const TextStyle(color: kText, fontSize: 12)),
-        actions: [
+        title: Text(wan ? 'Test the speed of your internet connection?' : 'Test the speed of $label?',
+            style: const TextStyle(color: kHighlight, fontSize: 14)),
+        content: Text(wan ? speedConfirmationWan(kSpeedService) : speedConfirmation(label, kSpeedService),
+            style: const TextStyle(color: kText, fontSize: 12)),
+        actions: dialogActions(kHelpNetwork, [
           AppButton(
               keyValue: 'network_speed_cancel', label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(keyValue: 'network_speed_confirm', label: 'TEST', onPressed: () => Navigator.pop(ctx, true)),
-        ],
+        ]),
       ),
     );
     return confirmed == true;
@@ -276,9 +297,25 @@ class _NetworkScreenState extends State<NetworkScreen> {
         controller.routerSession(() => widget.testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass));
     final address = await (widget.speedAddressLookup ?? () => tunnelLookupAddress(host: service.host, fallback: service.fallbackAddress))();
     if (address == null) throw Exception("couldn't find an address for ${service.name} that a tunnel carries.");
-    final raw = await _run(client, tunnelSpeedCommand(slot, address, stock: _firmware == RouterFirmware.stock))
-        .timeout(const Duration(seconds: 120));
-    return parseSpeedResult(raw);
+    final command = slot == 0 ? wanSpeedCommand(address) : tunnelSpeedCommand(slot, address, stock: _firmware == RouterFirmware.stock);
+    // The script keeps what it has printed in a file on the router; read that every 2 seconds for the stage it is in.
+    final poll = Timer.periodic(const Duration(seconds: 2), (_) => _pollSpeedProgress(client, slot));
+    try {
+      final raw = await _run(client, command).timeout(const Duration(seconds: 120));
+      return parseSpeedResult(raw);
+    } finally {
+      poll.cancel();
+      if (mounted) setState(() => _speedProgress.remove(slot));
+    }
+  }
+
+  /// One reading of the running test's progress (ID-745). A failed or empty read leaves what was shown.
+  Future<void> _pollSpeedProgress(SSHClient client, int slot) async {
+    try {
+      final raw = await _run(client, 'cat $kSpeedProgressFile 2>/dev/null');
+      if (raw.isEmpty) return;
+      if (mounted && _speedBusy == slot) setState(() => _speedProgress[slot] = parseSpeedProgress(raw).text);
+    } catch (_) {}
   }
 
   void _keepSpeed(int slot, SpeedResult result) {
@@ -311,6 +348,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     final entered = await showDialog<(String, String, String)?>(
       context: context,
       builder: (_) => SshCredsDialog(
+        helpAnchor: kHelpNetwork,
         initialIp: controller.routerIpPrefill,
         initialUser: controller.sshUsername.trim(),
         initialPass: controller.sshPassword,
@@ -354,6 +392,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: LogButtonRow(children: [
+              logHelpButton(kHelpNetwork, keyValue: 'network_help'),
               LogButton(keyValue: 'network_refresh', label: 'REFRESH', busy: _busy, onPressed: _busy ? null : _lookUp),
               LogButton(
                 keyValue: 'network_home',
@@ -378,17 +417,21 @@ class _NetworkScreenState extends State<NetworkScreen> {
           _line('Hostname', r.hostname),
           if (r.domain.isNotEmpty) _line('Domain name', r.domain),
           _line('LAN IP', r.lanIp),
+          if (r.reconfigText.isNotEmpty) _line('Reconfigures', r.reconfigText),
+          if (_speed[0] != null) ..._speedLines(_speed[0]!, _speedAt[0], wan: true),
+          _wanSpeedButton(),
         ],
       );
 
   List<Widget> _results(SessionController controller) => [
-        if (_router != null) _routerCard(_router!),
+        // "This device" first (ID-744), then the router, then each tunnel.
         _card(
           key: const Key('network_phone'),
           title: 'This device',
           facts: _phone,
           problem: _phoneError == null ? null : 'No answer from ${_service.name}: $_phoneError',
         ),
+        if (_router != null) _routerCard(_router!),
         if (!controller.canReuseRouterSession && _tunnels == null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -470,29 +513,47 @@ class _NetworkScreenState extends State<NetworkScreen> {
 
   /// A speed test's lines: its figures, then (ID-703) the latency and jitter when the timing gave them, or
   /// the reason there is no figure.
-  List<Widget> _speedLines(SpeedResult speed, DateTime? at) => switch (speed.outcome) {
+  List<Widget> _speedLines(SpeedResult speed, DateTime? at, {bool wan = false}) => switch (speed.outcome) {
         SpeedOutcome.done => [
             _line('Speed', '${_speedText(speed)} (${_clockText(at!)})'),
             if (speed.latencyMs != null) _line('Latency', formatMs(speed.latencyMs!)),
             if (speed.jitterMs != null) _line('Jitter', formatMs(speed.jitterMs!)),
+            if (speed.pingMs != null)
+              _line('Tunnel ping', '${formatMs(speed.pingMs!)}, jitter ${formatMs(speed.pingJitterMs ?? 0)}'),
+            if ((speed.stalledProbes ?? 0) > 0)
+              _line('Stalled probes', '${speed.stalledProbes} of $kSpeedLatencyProbes took over 3x the median'),
           ],
         SpeedOutcome.noRoute => [_warning(kSpeedNoRoute)],
-        SpeedOutcome.failed => [_warning(kSpeedFailed)],
+        SpeedOutcome.failed => [_warning(wan ? kSpeedFailedWan : kSpeedFailed)],
         SpeedOutcome.refused => [_warning(speedRefusedText(speed))],
       };
 
   static Widget _warning(String text) =>
       Padding(padding: const EdgeInsets.only(top: 4), child: Text(text, style: const TextStyle(color: kWarn)));
 
-  Widget _speedButton(_TunnelRow t) => Padding(
+  /// A TEST SPEED button and, while its test runs, the stage the test has reached (ID-745).
+  Widget _speedControl(int slot, String keyValue) => Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: AppButton(
-          keyValue: 'network_speed_wgc${t.slot}',
-          label: 'TEST SPEED',
-          busy: _speedBusy == t.slot,
-          onPressed: _speedBusy == null ? () => _testSpeed(t) : null,
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AppButton(
+            keyValue: keyValue,
+            label: 'TEST SPEED',
+            busy: _speedBusy == slot,
+            onPressed: _speedBusy == null ? () => _testSpeed(slot) : null,
+          ),
+          if (_speedBusy == slot)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_speedProgress[slot] ?? parseSpeedProgress('').text,
+                  key: Key('network_speed_progress_$slot'), style: const TextStyle(color: kHighlight, fontSize: 12)),
+            ),
+        ]),
       );
+
+  Widget _speedButton(_TunnelRow t) => _speedControl(t.slot, 'network_speed_wgc${t.slot}');
+
+  /// The Router card's TEST SPEED (ID-736): the same test over the internet connection, kept as slot 0.
+  Widget _wanSpeedButton() => _speedControl(0, 'network_speed_wan');
 
   Widget _card({
     required Key key,
