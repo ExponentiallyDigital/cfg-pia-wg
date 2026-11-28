@@ -10,6 +10,20 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-29 v0.8.228 build 598 - Build 596's changes, with the one SonarCloud finding build 597 left fixed
+
+```play
+• New DNS menu: see where lookups go and set the router's DNS.
+• Add: a HELP button on every screen and pop-up, opening the guide at that section.
+• Fix: on Merlin, an alert email that arrived was logged as failed.
+• Merlin: DEVICES lists other VPN Director rules, with a switch and delete, and warns if one overrides a pin.
+• Fix: NETWORK's latency and jitter for each tunnel are now more accurate.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-761 FIX: SonarCloud still found one issue on pull request #94 after build 597: a DEVICES rule tile with a cognitive complexity of 16, where 15 is allowed. Raised 2026-11-29 by the release.
+  - Closed 2026-11-29: the tile's DELETE and KEEP button is a method of its own, with no change to what it draws; the same tests pass, and this build, not 597, is the release.
+
 2026-11-29 v0.8.227 build 597 - Build 596's changes with SonarCloud's ten findings on them fixed
 
 ```play

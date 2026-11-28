@@ -1171,20 +1171,22 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         ]),
         Text(_ruleText(f.rule), style: const TextStyle(color: kMuted, fontSize: 12)),
         ..._ruleNotes(f, staged, openVpn: openVpn, flaggedBy: flagged ? overrides : null),
-        if (!openVpn)
-          Align(
-            alignment: Alignment.centerRight,
-            child: AppButton(
-              keyValue: 'rule_delete_${f.index}',
-              label: deleted ? 'KEEP' : 'DELETE',
-              role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
-              fontSize: 11,
-              onPressed: _busy ? null : () => _toggleDeleteRule(f.index),
-            ),
-          ),
+        if (!openVpn) _ruleDeleteButton(f.index, deleted: deleted),
       ]),
     );
   }
+
+  /// DELETE at the right of a rule's tile, or KEEP once it is marked for deletion.
+  Widget _ruleDeleteButton(int index, {required bool deleted}) => Align(
+        alignment: Alignment.centerRight,
+        child: AppButton(
+          keyValue: 'rule_delete_$index',
+          label: deleted ? 'KEEP' : 'DELETE',
+          role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
+          fontSize: 11,
+          onPressed: _busy ? null : () => _toggleDeleteRule(index),
+        ),
+      );
 
   // ── Build ────────────────────────────────────────────────────────────────────────
 
