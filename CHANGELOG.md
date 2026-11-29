@@ -10,6 +10,20 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-30 v0.8.231 build 601 - Stock DNS carrier choice, DEVICES lists devices that are off, a Merlin reboot fix, wider DNS OPTIONS
+
+```play
+• Stock routers: choose what carries the router's own DNS lookups, in ROUTER DNS OPTIONS.
+• Fix: stock routers' DEVICES now lists devices that are switched off.
+• Fix: Merlin routers start normally after a reboot when a tunnel carries their DNS.
+• Stock routers: a failed alert email's diagnosis names the certificate the mail server presented.
+• ROUTER DNS OPTIONS is full width on tablets.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-781 FIX: SonarCloud found two new issues on build 600's pull request: nested ternaries in tunnel_status.dart's speed script, where the stock-only rule lines for the tunnel ping were a ternary inside an interpolation inside another ternary (S3358). Found 2026-11-30 on PR #95; `no_nested_ternary_test.dart` does not see a ternary inside an interpolation.
+  - Closed 2026-11-30: the two rule lines are `gwRuleAdd` and `gwRuleDel`, built before the script; `tunnel_status_test.dart` is unchanged and passes, so the script is the same text; the build 600 block is released with this one as build 601.
+
 2026-11-30 v0.8.230 build 600 - Stock DNS carrier choice, DEVICES lists devices that are off, a Merlin reboot fix, wider DNS OPTIONS
 
 ```play
