@@ -14,7 +14,7 @@
 // Phone shots are drawn at the Pixel 7 Pro's 1440 x 3120 the README's first screenshots were taken at,
 // tablet ones at play-store/screenshots/tablet-source/'s 1600 x 2560. Flutter draws only the app, so the
 // device's status bar and gesture handle are copied from a real screenshot over the top and bottom
-// edges. Roboto is Flutter's own copy, Android's font; Menlo on a Mac, DejaVu Sans Mono on Windows,
+// edges. Roboto is Flutter's own copy, Android's font; Menlo on a Mac, Droid Sans Mono on Windows,
 // stands in for Android's monospace. The README's crops of a single dialog that no colour reaches (the
 // region list, the PIA login, the email settings, the reboot countdown) are left as they were taken.
 import 'dart:convert';
@@ -54,8 +54,9 @@ import '../watchdog_test_utils.dart';
 
 const _wanted = bool.fromEnvironment('README_SHOT');
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
-// Menlo on a Mac; DejaVu Sans Mono on Windows, the nearest there to Android's monospace (ID-517).
-final _mono = Platform.isWindows ? 'C:/Windows/Fonts/DejaVuSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
+// Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
+// A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
+final _mono = Platform.isWindows ? '${Platform.environment['LOCALAPPDATA']}/Microsoft/Windows/Fonts/DroidSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
 var _realShot = 'images/02.0-router-slot-management.png';
 
 /// The phone's own bars in [_realShot], in pixels: the status bar above the header, the gesture handle below.
@@ -170,8 +171,14 @@ class _ShotPia extends PiaService {
       ];
 }
 
+/// Every screenshot is of stock firmware unless its test says otherwise, as 04.8 does (ID-762). Set before each test, not
+/// left to the tests before it: the firmware is global and its default is Merlin, so a shot run alone came out as Merlin.
+/// Outside main, where `setUp` is flutter_test's and not main's own helper of that name.
+void _stockBeforeEachShot() => setUp(useStock);
+
 void main() {
-  final fontsThere = [_mono, '$_flutterFonts/Roboto-Regular.ttf', _realShot].every((p) => File(p).existsSync());
+  _stockBeforeEachShot();
+  final fontsThere =[_mono, '$_flutterFonts/Roboto-Regular.ttf', _realShot].every((p) => File(p).existsSync());
 
   Future<MemoryImage> setUp(WidgetTester tester) async {
     await _load('Roboto', [for (final w in ['Regular', 'Medium', 'Bold']) '$_flutterFonts/Roboto-$w.ttf']);
@@ -848,17 +855,20 @@ void main() {
       await tapKey(tester, 'device_apply');
     });
   }, skip: !_wanted || !fontsThere);
-  for (final (n, mode, selected) in [('04', SlotModalMode.watchdog, 1), ('05', SlotModalMode.manage, 5)]) {
-    testWidgets('tablet $n: the slot list', (tester) async {
-      onTablet();
-      useStock();
-      final c = SessionController(tickInterval: const Duration(hours: 1));
-      await shoot(tester, '$tablet/$n.png', slotScreen(mode, c), controller: c, then: () async {
-        await tester.tap(find.byKey(Key('slot_row_$selected')));
-        await tester.pumpAndSettle();
-      });
-    }, skip: !_wanted || !fontsThere);
-  }
+  testWidgets('tablet 04: the slot list', (tester) async {
+    onTablet();
+    final c = SessionController(tickInterval: const Duration(hours: 1));
+    await shoot(tester, '$tablet/04.png', slotScreen(SlotModalMode.watchdog, c), controller: c, then: () async {
+      await tester.tap(find.byKey(const Key('slot_row_1')));
+      await tester.pumpAndSettle();
+    });
+  }, skip: !_wanted || !fontsThere);
+  // ROUTER DNS OPTIONS in store slot 05, where MANAGE's slot list was (ID-764).
+  testWidgets('tablet 05: ROUTER DNS OPTIONS', (tester) async {
+    onTablet();
+    await shoot(tester, '$tablet/05.png', DnsOptionsScreen(client: RecordingSSHClient(responder: dnsRouter)),
+        controller: connected(), route: AppDestination.dns.routeName);
+  }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 06: ROUTER DNS ROUTING', (tester) async {
     onTablet();
     await dnsShot(tester, '$tablet/06.png', () => tapKey(tester, 'dns_routing'));
@@ -875,30 +885,30 @@ void main() {
   }, skip: !_wanted || !fontsThere);
 }
 
-/// ROUTER DNS OPTIONS' read for the README's picture: invented tunnels, Cloudflare's malware blocking over the internet connection.
+/// ROUTER DNS OPTIONS' read for the README's picture, from a stock router as every README screenshot is (ID-762): invented
+/// tunnels, Cloudflare unfiltered over DNS-over-TLS, and the router's lookups routed through wgc5. Every tunnel lists the
+/// app's default DNS, not the router's addresses, so the screen has no amber note about a tunnel sharing them. No carrier
+/// choice, which only Merlin has, and no DNS Director, which stock is not yet measured to have (ID-751).
 const String kDnsOptionsFixture = '''@@UNIT 0
 dns_fwd_local=0
 dns_norebind=1
 dns_priv_override=0
-dnsfilter_custom1=8.8.8.8
-dnsfilter_enable_x=1
-dnsfilter_mode=11
 dnspriv_enable=1
 dnspriv_profile=1
-dnspriv_rulelist=<1.1.1.2>853>security.cloudflare-dns.com><1.0.0.2>853>security.cloudflare-dns.com>
+dnspriv_rulelist=<1.1.1.1>853>one.one.one.one><1.0.0.1>853>one.one.one.one>
 dnssec_check_unsigned_x=1
 dnssec_enable=1
 ipv6_service=disabled
-wan0_dns1_x=1.1.1.2
-wan0_dns2_x=1.0.0.2
+wan0_dns1_x=1.1.1.1
+wan0_dns2_x=1.0.0.1
 wan0_dnsenable_x=0
 wgc1_desc=pia-nz
 wgc1_dns=9.9.9.9, 149.112.112.112
 wgc1_enable=1
 wgc5_desc=pia-aus_melbourne
-wgc5_dns=1.1.1.1, 1.0.0.1
+wgc5_dns=9.9.9.9, 149.112.112.112
 wgc5_enable=1
 @@RULES 0
-@@ROUTE 1.1.1.2 1.1.1.2 dev wgc5 src 10.116.1.223
-@@CARRIER wgc5
+@@ROUTE 1.1.1.1 1.1.1.1 dev wgc5 src 10.116.1.223
+@@CARRIER
 ''';

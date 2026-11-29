@@ -94,7 +94,7 @@ void main() {
       final macs = _join().map((d) => d.mac).toList();
       expect(macs, isNot(contains('33:44:55:66:77:88')), reason: 'mesh node');
       expect(macs, isNot(contains('AA:BB:CC:DD:EE:FF')), reason: 'router');
-      expect(macs.length, 2);
+      expect(macs.length, 3, reason: 'the laptop, the console, and the reserved device no read of the router lists (ID-771)');
     });
 
     // ID-165, measured 2026-09-27: the web interface and the cache changed within a second of each
@@ -269,7 +269,55 @@ void main() {
     // so it sinks - scrolling past greyed rows to reach a device that is actually there was the
     // common case on a list this long.
     test('the result comes back sorted, online devices first', () {
-      expect(_join().map((d) => d.displayName).toList(), ['laptop', 'Console']);
+      expect(_join().map((d) => d.displayName).toList(), ['laptop', 'Console', '44:55:66:77:88:99']);
+    });
+
+    // ID-771, measured on a stock router after a firmware change: the inventory held the 8 devices seen since, the router
+    // kept its 16 reservations and 12 names, and the 8 others, off and pinned, were missing from DEVICES.
+    group('a device the inventory and the cache do not know (ID-771)', () {
+      test('is listed, off, at its reservation, and a name the user gave it is its name', () {
+        final devices = buildDeviceList(
+          nmpClJson: _nmpClJson,
+          nmpCache: _nmpCache,
+          customClientlist: '$_customClientlist<Printer>77:88:99:AA:BB:CC>0>0>>>>>',
+          dhcpStaticlist: '$_dhcpStaticlist<77:88:99:AA:BB:CC>192.168.1.50>>Printer',
+          cfgDeviceList: _cfgDeviceList,
+        );
+        final printer = devices.singleWhere((d) => d.mac == '77:88:99:AA:BB:CC');
+        expect(printer.online, isFalse);
+        expect(printer.ip, '192.168.1.50');
+        expect(printer.displayName, 'Printer');
+        expect(printer.reserved, isTrue);
+        expect(printer.assignable, isTrue);
+      });
+
+      test('is listed from a name alone, with no address, and is not assignable', () {
+        final devices = buildDeviceList(
+          nmpClJson: '{}',
+          nmpCache: '{}',
+          customClientlist: 'Old phone>77:88:99:AA:BB:CC>0>0>>>>>',
+          dhcpStaticlist: '',
+          cfgDeviceList: '',
+        );
+        expect(devices.single.displayName, 'Old phone');
+        expect(devices.single.online, isFalse);
+        expect(devices.single.ip, isNull);
+        expect(devices.single.assignable, isFalse);
+      });
+
+      test('is not listed twice when the inventory knows it, and the mesh node and the router stay out', () {
+        final macs = _join().map((d) => d.mac).toList();
+        expect(macs.toSet().length, macs.length);
+        final withNode = buildDeviceList(
+          nmpClJson: _nmpClJson,
+          nmpCache: _nmpCache,
+          customClientlist: _customClientlist,
+          dhcpStaticlist: '$_dhcpStaticlist<33:44:55:66:77:88>192.168.1.90>>node<AA:BB:CC:DD:EE:FF>192.168.1.1>>router',
+          cfgDeviceList: _cfgDeviceList,
+        );
+        expect(withNode.map((d) => d.mac), isNot(contains('33:44:55:66:77:88')));
+        expect(withNode.map((d) => d.mac), isNot(contains('AA:BB:CC:DD:EE:FF')));
+      });
     });
 
     test('a device known only to the cache is still listed', () {

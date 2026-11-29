@@ -315,6 +315,10 @@ carrier_wan_table() {
 # firmware's rules or the main table. They come after the watchdog's test lookup at 1000 and NETWORK's at 1003.
 carrier_wanted() {
   case "$(carrier_choice)" in wgc[1-5]) T="$(carrier_choice)" ;; wan) T=201 ;; *) return 0 ;; esac
+  # A tunnel carries nothing until the clock is set: Merlin starts no tunnel before it, so a rule that sends the router's time
+  # lookup into the tunnel's empty table and refuses it at 1011 leaves the router with no clock and no tunnel for good
+  # (measured on 388.13 on 2026-11-29: no clock in half an hour, ID-769). The internet connection's table works at once.
+  if [ -z "${GUARD_CARRIER_ADDRS:-}" ] && [ "$T" != 201 ] && [ "$(nvram get ntp_ready)" != 1 ]; then return 0; fi
   # GUARD_CARRIER_ADDRS names the addresses outright, for check-claims.sh, which then touches no other rule.
   { if [ -n "${GUARD_CARRIER_ADDRS:-}" ]; then echo "$GUARD_CARRIER_ADDRS" | tr ' ' '\n'; else router_dns; fi; } | while read -r A; do
     [ -n "$A" ] || continue

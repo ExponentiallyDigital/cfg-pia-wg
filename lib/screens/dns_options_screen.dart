@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
 import '../dns_options.dart';
+import '../fail_closed_guard.dart';
 import '../firmware.dart';
 import '../plain_error.dart';
 import '../session_controller.dart';
@@ -32,6 +33,10 @@ import '../widgets/app_scaffold.dart';
 import '../widgets/paywall.dart';
 import '../help_anchors.dart';
 import '../widgets/help_button.dart';
+
+/// The end of the amber note about a tunnel that lists the router's DNS addresses: both firmwares have the card that chooses who carries
+/// the router's lookups below it (ID-753; stock had none, and the note named WATCHDOG and MANAGE, ID-763).
+const String kSharedDnsAdvice = 'Choose who carries them below to make it certain.';
 
 class DnsOptionsScreen extends StatefulWidget {
   const DnsOptionsScreen({super.key, required this.client, this.onLoaded});
@@ -84,9 +89,29 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
 
   Future<String> _run(String command) async => String.fromCharCodes(await widget.client.run(command)).trim();
 
+  /// Saves [changes] on the router, and on stock first puts the guard and its boot hook in place when a tunnel or the internet
+  /// connection is chosen to carry the router's lookups, since the guard keeps those rules (ID-753).
+  Future<String> _applyChanges(SessionController c, Map<String, String> changes, DnsSettings s, DnsEdit e) async {
+    final carrier = e.carrierChanged(s) ? e.effectiveCarrier : null;
+    if (isStockFirmware && carrier != null && carrier.isNotEmpty) {
+      await FailClosedGuard(
+        read: (cmd) async {
+          try {
+            return await _run(cmd);
+          } catch (_) {
+            return '';
+          }
+        },
+        run: _run,
+        onLog: (m, {bool isError = false, bool isSuccess = false, bool isWarning = false}) => c.logEntry(m, isWarning: isWarning),
+      ).ensure(quiet: true, carrier: true);
+    }
+    return _run(dnsApplyCommand(changes, s.unit, time: r"$(date '+%Y-%m-%d %H:%M')", carrier: carrier, stock: isStockFirmware));
+  }
+
   Future<void> _load() async {
     try {
-      final s = parseDnsSettings(await _run(kDnsOptionsReadCommand));
+      final s = parseDnsSettings(await _run(dnsOptionsReadCommand(stock: isStockFirmware)), stock: isStockFirmware);
       if (!mounted) return;
       widget.onLoaded?.call();
       _adopt(s);
@@ -213,7 +238,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
                 });
               },
       )),
-      if (e.resolver == kDnsIsp) _note("Your internet provider's resolver is used, with no encryption and not through a tunnel.", colour: kWarn),
+      if (e.resolver == kDnsIsp) _ispNote(),
       if (preset != null) _note(preset.blurb),
       if (e.resolver == kDnsCustom) _note(e.keepList != null ? 'Custom: the router\'s own list is kept as it is.' : 'Custom: change the addresses below.'),
       if (e.resolver == kDnsOther) _note("Type the resolver's addresses and the name on its certificate."),
@@ -226,12 +251,26 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       for (final n in sharing)
         _note(
             '${_slotName(s, n)} lists ${e.servers.firstWhere(s.slotDns(n).contains)} as its DNS as well, so the firmware may send the router\'s '
-            'own lookups through it. Choose who carries them below to make it certain.',
+            'own lookups through it. $kSharedDnsAdvice',
             colour: kWarn),
     ], key: const Key('dns_card_resolver'));
   }
 
   String _slotName(DnsSettings s, int n) => slotName(s, n);
+
+  /// True when saving your ISP's DNS also releases a tunnel that carries the router's lookups (Merlin, ID-768).
+  bool get _releasesCarrier => _s?.carrierChoice.isNotEmpty ?? false;
+
+  /// The end of the ISP confirmation and its note: the tunnel released (Merlin, ID-768), and what stock does with devices' lookups (ID-774).
+  String get _ispExtra => '${_releasesCarrier ? ' $_kReleaseNote' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}';
+
+  static const String _kReleaseNote = "Saving also sets what carries the router's lookups to the firmware's choice, as your provider's resolver doesn't answer from a tunnel.";
+
+  /// The note under the resolver when your ISP's DNS is chosen, kept out of [_resolverCard], which is at the complexity limit.
+  Widget _ispNote() => _note(
+      "Your internet provider's resolver is used, with no encryption and not through a tunnel.$_ispExtra",
+      colour: kWarn);
+
 
   List<DropdownMenuItem<String>> _resolverItems(DnsSettings s, DnsEdit e) {
     final items = <DropdownMenuItem<String>>[
@@ -262,7 +301,13 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         onChanged: (_) => setState(() {}),
         enableIMEPersonalizedLearning: false,
         style: const TextStyle(color: kText, fontSize: 13),
-        decoration: InputDecoration(labelText: label, isDense: true),
+        // The label is the placeholder: the theme gives it no size, so it drew at the platform's 16 beside 13 text (ID-779).
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: kMuted, fontSize: 13),
+          hintStyle: const TextStyle(color: kHint, fontSize: 13),
+          isDense: true,
+        ),
       );
 
   Widget _protectionsCard(DnsSettings s, DnsEdit e) => _card('PROTECTIONS', [
@@ -401,10 +446,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       option('wan', 'Your internet connection', inUse: s.carrierChoice == 'wan'),
       option('', "The firmware's choice",
           help: '${firmwareChoiceText(stock: stock)} $today'.trim(), inUse: s.carrierChoice.isEmpty),
-      _note(
-          "If the chosen tunnel is down, the router's own lookups are refused, and so are lookups from devices that use the router's DNS "
-          "where it shares an address with that tunnel. Rebuilding that tunnel is not refused.",
-          colour: kWarn),
+      _note(stock ? kStockCarrierNote : kMerlinCarrierNote, colour: kWarn),
     ], key: const Key('dns_card_carrier'));
   }
 
@@ -484,7 +526,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     if (e.resolver == kDnsIsp &&
         !await _confirm("Use your ISP's DNS?",
             'The router will ask your internet provider for every name, with no encryption and not through a tunnel. '
-            'Your provider can see every name your router looks up.', 'USE ISP DNS')) {
+            'Your provider can see every name your router looks up.${_releasesCarrier ? ' The tunnel that carries the router\'s lookups is released.' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}',
+            'USE ISP DNS')) {
       return;
     }
     setState(() => _saving = true);
@@ -492,8 +535,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     try {
       final changes = e.changesFrom(s);
       c.logEntry('ROUTER DNS OPTIONS: saving ${changes.keys.join(', ')}${e.carrierChanged(s) ? ' and the carrier of the router\'s lookups' : ''}.');
-      final out = await _run(dnsApplyCommand(changes, s.unit,
-          time: r"$(date '+%Y-%m-%d %H:%M')", carrier: e.carrierChanged(s) && !isStockFirmware ? e.carrier : null));
+      final out = await _applyChanges(c, changes, s, e);
       if (lookupWorked(out)) {
         c.logEntry('ROUTER DNS OPTIONS: saved, and a lookup from the router worked.', isSuccess: true);
       } else {
@@ -548,8 +590,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s, e = _e;
+    // Full width, as ROUTER RESOLVER STATUS and ROUTER DNS ROUTING are, not capped at kFormMaxWidth (ID-779).
     return AppScaffold(
-      maxContentWidth: kFormMaxWidth,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // The window's own title and no other, in its button's colour, as the two reports have; everything else is the house teal.
         const ScreenHeading('ROUTER DNS OPTIONS', colour: kDnsOptionsColour, key: Key('dns_options_heading')),
@@ -571,7 +613,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         _protectionsCard(s, e),
         if (s.has('dnspriv_enable') && e.resolver != kDnsIsp) _encryptionCard(s, e),
         if (s.ipv6On) _ipv6Card(s, e),
-        if (!isStockFirmware) _carrierCard(s, e),
+        if (e.resolver != kDnsIsp) _carrierCard(s, e),
       ];
 
   /// What is wrong with the edit, CANCEL and SAVE on one line (a spinner while it saves), and the undo link.

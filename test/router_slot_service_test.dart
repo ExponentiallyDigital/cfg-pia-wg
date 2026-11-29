@@ -1103,6 +1103,17 @@ void main() {
       expect(await svc(jqOnly).missingStockBinaries(needMailsend: true), [kStockJqPath]);
     });
 
+    // ID-305: a router still on v1.0.12 is offered the pinned v1.0.13 again, in the same dialog.
+    test('an older mailsend-go than the pinned one is reported like a missing one, and the pinned one is not', () async {
+      final older = RecordingSSHClient(responder: (cmd) => cmd.contains(' -V ') ? '0' : '1');
+      expect(await svc(older).missingStockBinaries(needMailsend: true), [kStockMailsendPath]);
+      expect(older.ran("-V 2>&1 | grep -c 'v1.0.13'"), isTrue);
+      final current = RecordingSSHClient(responder: (_) => '1');
+      expect(await svc(current).missingStockBinaries(needMailsend: true), isEmpty);
+      final manage = RecordingSSHClient(responder: (cmd) => cmd.contains(' -V ') ? '0' : '1');
+      expect(await svc(manage).missingStockBinaries(needMailsend: false), isEmpty, reason: 'manage never sends email');
+    });
+
     test('manage mode does not probe for the mail binary', () async {
       final c = RecordingSSHClient(responder: (_) => '1');
       await svc(c).missingStockBinaries(needMailsend: false);

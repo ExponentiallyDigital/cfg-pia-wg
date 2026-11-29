@@ -1641,6 +1641,38 @@ void main() {
           reason: 'a failure must never be logged as anything but an error');
     });
 
+    // ID-305: v1.0.13's `-info -printCerts` prints the TLS version and the chain (read on stock, 2026-11-29), with no mail and no login.
+    test('on stock a failed send also names the certificate the server presented, and sends nothing to get it', () async {
+      useStock();
+      final logs = <(String, bool)>[];
+      final c = RecordingSSHClient(
+        responder: (cmd) {
+          if (cmd.contains('-info')) return 'TLS Version: TLS 1.3|Server Name: smtp.example.test|Subject: CN=smtp.example.test|Issuer: CN=Example CA|';
+          if (cmd.contains('mailsend-go') || cmd.contains('sendmail')) return 'EXITCODE:1';
+          if (cmd.contains('wd_smtp_err')) return 'dial tcp: i/o timeout';
+          if (cmd.contains('openssl s_client')) return 'connect: Connection refused';
+          return '';
+        },
+      );
+      await _wd(c, onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => logs.add((m, isError))).testEmail(cfg(slot: 1, email: true));
+
+      final certLine = logs.firstWhere((l) => l.$1.contains('certificate '), orElse: () => ('', false));
+      expect(certLine.$1, contains('Subject: CN=smtp.example.test'));
+      expect(certLine.$2, isTrue, reason: 'it is part of the failure, so an error line');
+      final probe = c.commands.firstWhere((cmd) => cmd.contains('-info'));
+      expect(probe, contains('-printCerts'));
+      expect(probe, isNot(contains('-pass')), reason: 'no login goes with it');
+      expect(probe, isNot(contains('-user')));
+      expect(probe, isNot(contains('body ')), reason: 'and no message');
+    });
+
+    test('on Merlin a failed send has no certificate layer, as the mailer there is BusyBox sendmail', () async {
+      useMerlin();
+      final c = failingMailer();
+      await _wd(c, onLog: (m, {isError = false, isSuccess = false, isWarning = false}) {}).testEmail(cfg(slot: 1, email: true));
+      expect(c.commands.any((cmd) => cmd.contains('-printCerts')), isFalse);
+    });
+
     test('a successful send returns true and says where it went', () async {
       useStock();
       final logs = <String>[];

@@ -1026,16 +1026,17 @@ if [ "$FW" = merlin ]; then
   fi
 fi
 
-# ---- 6m5. Merlin: the user's choice of what carries the router's own lookups (ID-594) ------------
+# ---- 6m5. Merlin and stock: the user's choice of what carries the router's own lookups (ID-594, ID-753) ------
 # With a tunnel chosen, the router's lookups to its DNS addresses go through it, and with it stopped they are refused and
 # not sent by the WAN: measured by hand on 2026-11-29 (Network is unreachable with wgc5 stopped, answered with it up). This
 # runs it unattended on a stand-in address, so no real lookup is touched: the guard's `carrier` mode, its own choice file
 # and GUARD_CARRIER_ADDRS (it then leaves every other rule alone). Control first: with no choice the address must not go by
 # the tunnel. And the refusing rule deleted by hand must show the leak, or the check could not tell a leak from the guard.
-if [ "$FW" = merlin ] && [ -x "$D/merlin-guard.sh" ]; then
-  CA=203.0.113.9; CG="$D/merlin-guard.sh"; CF=/tmp/check-claims.carrier
+if { [ "$FW" = merlin ] && [ -x "$D/merlin-guard.sh" ]; } || { [ "$FW" = stock ] && [ -x "$D/guard.sh" ]; }; then
+  CA=203.0.113.9; CG="$D/merlin-guard.sh"; [ "$FW" = stock ] && CG="$D/guard.sh"; CF=/tmp/check-claims.carrier
   CN=""; for N in 1 2 3 4 5; do handshake "wgc$N" && { CN=$N; break; }; done
-  carrier_run() { GUARD_CARRIER_FILE=$CF GUARD_CARRIER_ADDRS=$CA "$CG" carrier >/dev/null 2>&1; }
+  # Merlin's guard has a `carrier` mode; stock's is one script run, which keeps the carrier rules with the rest (ID-753).
+  carrier_run() { if [ "$FW" = stock ]; then GUARD_CARRIER_FILE=$CF GUARD_CARRIER_ADDRS=$CA /bin/sh "$CG" >/dev/null 2>&1; else GUARD_CARRIER_FILE=$CF GUARD_CARRIER_ADDRS=$CA "$CG" carrier >/dev/null 2>&1; fi; }
   carrier_route() { ip route get $CA 2>&1 | head -1; }
   if [ -z "$CN" ]; then
     info CARRIER-merlin "no tunnel has a handshake; not checked"
@@ -1083,7 +1084,7 @@ if [ "$FW" = merlin ] && [ -x "$D/merlin-guard.sh" ]; then
     rm -f $CF; carrier_run
     N_LEFT="$(ip rule show | grep -c " to $CA iif lo")"
     [ "$N_LEFT" = 0 ] && pass CARRIER-release "with the firmware's choice no rule is left for the stand-in address" || fail CARRIER-release "with the firmware's choice no rule is left" "$N_LEFT left"
-    ip route flush table 201 2>/dev/null
+    [ "$FW" = merlin ] && ip route flush table 201 2>/dev/null
     # The user's real choice, if there is one, is put back by the guard's own run.
     "$CG" >/dev/null 2>&1
   fi

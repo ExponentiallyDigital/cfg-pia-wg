@@ -26,6 +26,7 @@ import 'router_command.dart';
 import 'router_ops.dart';
 import 'router_service_queue.dart';
 import 'firmware.dart';
+import 'binary_installer.dart' show kMailsendBinary;
 import 'device_assignment.dart';
 import 'merlin_guard.dart';
 import 'merlin_vpn_director.dart';
@@ -628,10 +629,15 @@ class RouterSlotService {
   Future<List<String>> missingStockBinaries({required bool needMailsend}) async {
     final missing = <String>[];
     for (final path in [kStockJqPath, if (needMailsend) kStockMailsendPath]) {
-      if ((await _run("[ -x '$path' ] && echo 1 || echo 0")) != '1') missing.add(path);
+      if ((await _run("[ -x '$path' ] && echo 1 || echo 0")) != '1' || await _isOlderMailsend(path)) missing.add(path);
     }
     return missing;
   }
+
+  /// True for a `mailsend-go` older than the one the app pins (ID-305), which is then offered again as an update: the same dialog,
+  /// the same download, checked against the pinned hash. Its `-V` prints the version (read on stock with v1.0.13).
+  Future<bool> _isOlderMailsend(String path) async =>
+      path == kStockMailsendPath && !(await _run("'$path' -V 2>&1 | grep -c '${kMailsendBinary.version}' || true")).trim().startsWith('1');
 
   /// Reads vpnc_clientlist and indexes it by slot number (stock only).
   Future<Map<int, VpncRecord>> readVpncBySlot() => _readVpncBySlot();

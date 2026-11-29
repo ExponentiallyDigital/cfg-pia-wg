@@ -320,10 +320,16 @@ String _speedCommand(
       '${List.filled(kSpeedLatencyProbes + 1, ping).join(' ')}';
   // The tunnel's own ping, the baseline for the latency below it (ID-749): the tunnel's inside gateway, which on PIA is
   // the first address of the tunnel's own /16 (answered on all five tunnels, measured 2026-11-29). Nothing is printed
-  // where it doesn't answer, and the screen then leaves the line out.
+  // where it doesn't answer, and the screen then leaves the line out. On stock the ping needs a rule into the tunnel's
+  // table, as the test's own address does ($TBL, set below on stock only): without it the gateway did not answer on
+  // 3.0.0.4.388_24386 (measured 2026-11-29, ID-712), and with it the ping was 47 ms against a latency of 48 ms.
+  final gwRuleAdd = stockSlot == null ? '' : '      ip rule add to "\$GWA" iif lo lookup "\$TBL" priority $kSpeedPriority 2>/dev/null\n';
+  final gwRuleDel = stockSlot == null ? '' : '      while ip rule del to "\$GWA" iif lo lookup "\$TBL" priority $kSpeedPriority 2>/dev/null; do :; done\n';
   final pingShell = iface.startsWith('wgc')
       ? '''    GWA=\$(nvram get ${iface}_addr | cut -d, -f1 | cut -d/ -f1 | awk -F. '{print \$1"."\$2".0.1"}')
-    [ -n "\$GWA" ] && ping -c $kSpeedPingCount -W 2 -I $iface "\$GWA" 2>/dev/null | awk '/time=/ { sub(/.*time=/, ""); sub(/ ms.*/, ""); print "T " \$0 + 0 }'
+    if [ -n "\$GWA" ]; then
+$gwRuleAdd      ping -c $kSpeedPingCount -W 2 -I $iface "\$GWA" 2>/dev/null | awk '/time=/ { sub(/.*time=/, ""); sub(/ ms.*/, ""); print "T " \$0 + 0 }'
+$gwRuleDel    fi
 '''
       : '';
   // A first request says whether Cloudflare will take the test at all. A refusal (HTTP 429 for too many tests

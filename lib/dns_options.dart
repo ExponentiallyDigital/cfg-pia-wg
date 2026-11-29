@@ -152,10 +152,14 @@ const String kDnsOptionsReadCommand = r'''U=0; [ "$(nvram get wan1_primary)" = 1
 echo "@@UNIT $U"
 nvram show 2>/dev/null | grep -E '^(wan[01]_dns(enable_x|1_x|2_x)|dnspriv_(enable|profile|rulelist)|dns_(fwd_local|norebind|priv_override)|dnssec_(enable|check_unsigned_x)|ipv6_(service|dnsenable|dns[123])|dnsfilter_(enable_x|mode|custom[123])|wgc[1-5]_(dns|desc|enable))='
 echo "@@RULES $(nvram get dnsfilter_rulelist | tr '<' '\n' | grep -c '>')"
-if [ "$(nvram get dnspriv_enable)" = 1 ]; then A=$(nvram get dnspriv_rulelist | tr '<' '\n' | cut -d'>' -f1 | grep . | head -1); else A=$(nvram get wan${U}_dns1_x); fi
+if [ "$STOCK" != 1 ] && [ "$(nvram get dnspriv_enable)" = 1 ]; then A=$(nvram get dnspriv_rulelist | tr '<' '\n' | cut -d'>' -f1 | grep . | head -1); else A=$(nvram get wan${U}_dns1_x); fi
 echo "@@ROUTE $A $(ip route get "$A" 2>/dev/null | head -1)"
 if [ -f /jffs/cfg-pia-wg/dns-backup ]; then echo "@@BACKUP $(head -1 /jffs/cfg-pia-wg/dns-backup)"; fi
 echo "@@CARRIER $(head -1 /jffs/cfg-pia-wg/dns-carrier 2>/dev/null)"''';
+
+/// [kDnsOptionsReadCommand] for this firmware: on stock the route probed is the DNS Server setting's first address, not the
+/// DNS-over-TLS list's, as the router's own programs ask the DNS Server setting (ID-753).
+String dnsOptionsReadCommand({required bool stock}) => stock ? 'STOCK=1\n$kDnsOptionsReadCommand' : kDnsOptionsReadCommand;
 
 /// Where the router's own lookups go, from the `@@ROUTE` line: a tunnel `wgcN`, the internet connection, or unknown.
 class DnsCarrier {
@@ -172,7 +176,10 @@ class DnsCarrier {
 
 /// The router's DNS settings now, from [kDnsOptionsReadCommand]'s output.
 class DnsSettings {
-  DnsSettings(this.raw, {required this.unit, this.rules = 0, this.route = '', this.backup = '', this.carrierChoice = ''});
+  DnsSettings(this.raw, {required this.unit, this.rules = 0, this.route = '', this.backup = '', this.carrierChoice = '', this.stock = false});
+
+  /// True on stock firmware, where the router's own programs ask the DNS Server setting whether DNS-over-TLS is on or not (ID-753).
+  final bool stock;
 
   /// Every key that was printed, with its value; a key that is not there does not exist on this router.
   final Map<String, String> raw;
@@ -226,7 +233,7 @@ class DnsSettings {
 
   /// The router's own DNS addresses: the DNS-over-TLS list when it is on, otherwise the WAN's servers.
   List<String> get ownAddresses =>
-      dotOn ? [for (final s in dotServers) s.address] : [for (final s in [dns1, dns2]) if (s.isNotEmpty) s];
+      dotOn && !stock ? [for (final s in dotServers) s.address] : [for (final s in [dns1, dns2]) if (s.isNotEmpty) s];
 
   /// Where the router's own lookups leave, by `ip route get`.
   DnsCarrier get carrier {
@@ -247,7 +254,7 @@ class DnsSettings {
 }
 
 /// The reply of [kDnsOptionsReadCommand].
-DnsSettings parseDnsSettings(String raw) {
+DnsSettings parseDnsSettings(String raw, {bool stock = false}) {
   final map = <String, String>{};
   var unit = 0, rules = 0;
   var route = '', backup = '', choice = '';
@@ -268,7 +275,7 @@ DnsSettings parseDnsSettings(String raw) {
       if (i > 0) map[l.substring(0, i)] = l.substring(i + 1);
     }
   }
-  return DnsSettings(map, unit: unit, rules: rules, route: route, backup: backup, carrierChoice: choice);
+  return DnsSettings(map, unit: unit, rules: rules, route: route, backup: backup, carrierChoice: choice, stock: stock);
 }
 
 /// The values the user is editing. [toValues] gives every key it decides, and [changesFrom] only those that differ from
@@ -330,8 +337,13 @@ class DnsEdit {
   /// What carries the router's own lookups: `wgcN`, `wan`, or empty for the firmware's choice.
   String carrier;
 
-  /// True when [carrier] is not what the router has.
-  bool carrierChanged(DnsSettings now) => carrier != now.carrierChoice;
+  /// What carries the router's lookups once this edit is saved. Your ISP's resolver does not answer from a tunnel's address
+  /// (the carrier's rules sent its lookups unreplied through wgc5, measured on Merlin 388.13 on 2026-11-29), so choosing it
+  /// releases the carrier: the firmware's choice, which is empty (ID-768).
+  String get effectiveCarrier => resolver == kDnsIsp ? '' : carrier;
+
+  /// True when [effectiveCarrier] is not what the router has.
+  bool carrierChanged(DnsSettings now) => effectiveCarrier != now.carrierChoice;
 
   String resolver, primary, secondary, hostname, port, spki, autoDoh;
   bool dotOn, strict, forwardLocal, rebind, dnssec, dnssecUnsigned;
@@ -461,7 +473,11 @@ bool isIpAddress(String s) {
 /// `restart_dnsmasq`. The WAN itself is never restarted, which would drop every tunnel.
 List<String> servicesFor(Iterable<String> keys, int unit) {
   final out = <String>[];
-  if (keys.any((k) => RegExp(r'^wan[01]_dns').hasMatch(k))) out.add('restart_wan_dns $unit');
+  // Switching DNS-over-TLS on or off needs it too (ID-773): the WAN's DNS is what rewrites the list dnsmasq forwards to, and
+  // with only stubby and dnsmasq restarted dnsmasq kept forwarding to the stubby that had stopped, so every lookup from the
+  // router failed and the save was undone (measured 2026-11-29 on Merlin 388.13 and on stock 3.0.0.4.388_24386: lookups 0 and 0,
+  // and 1 and 1 with `restart_wan_dns` added).
+  if (keys.any((k) => RegExp(r'^wan[01]_dns').hasMatch(k) || k == _kDotOn)) out.add('restart_wan_dns $unit');
   if (keys.any((k) => k.startsWith('dnspriv_'))) out.add('restart_stubby');
   // Switching DNS-over-TLS on or off also restarts dnsmasq, as the router's page does: with only stubby restarted, dnsmasq
   // kept forwarding to it after it stopped and the router's own lookups failed (ARCHITECTURE 6.8.12, measured 2026-09).
@@ -493,7 +509,7 @@ if [ "$OK" = 1 ]; then echo "@@LOOKUP ok"; else echo "@@LOOKUP failed"; fi''';
 /// writes the values the router has now to [kDnsBackupFile] first, sets and commits the new ones, applies them the way
 /// the router's DNS page does, runs the guard if the router has it, and tests a lookup. Throws for a value the shell
 /// could not take safely.
-String dnsApplyCommand(Map<String, String> changes, int unit, {required String time, String? carrier}) {
+String dnsApplyCommand(Map<String, String> changes, int unit, {required String time, String? carrier, bool stock = false}) {
   for (final e in changes.entries) {
     if (!RegExp(r'^[a-z0-9_]+$').hasMatch(e.key) || !isSafeNvramValue(e.value)) throw ArgumentError.value(e.key, 'key');
   }
@@ -506,9 +522,9 @@ String dnsApplyCommand(Map<String, String> changes, int unit, {required String t
   final sets = [for (final e in changes.entries) "nvram set ${e.key}='${e.value}'"].join('\n');
   // A new carrier changes the route the router's encrypted connections take, so stubby is restarted: its old connections
   // were made by the other route and break (measured 2026-11-29: lookups refused until it was).
-  final services = {...servicesFor(keys, unit), if (carrier != null) 'restart_stubby'};
-  var carrierSet = '';
-  if (carrier != null) carrierSet = carrier.isEmpty ? 'rm -f $kDnsCarrierFile' : 'echo $carrier > $kDnsCarrierFile';
+  // Not on stock, whose own programs do not use stubby (ID-753).
+  final services = {...servicesFor(keys, unit), if (carrier != null && !stock) 'restart_stubby'};
+  final carrierSet = _carrierSetLine(carrier);
   return '''mkdir -p /jffs/cfg-pia-wg
 { echo "# $time"; $backup; } > $kDnsBackupFile.new && mv $kDnsBackupFile.new $kDnsBackupFile
 logger -t cfg-pia-wg "ROUTER DNS OPTIONS: saving ${keys.join(' ')}${carrier == null ? '' : ' and the carrier of the router\'s lookups'}"
@@ -516,9 +532,20 @@ $sets
 nvram commit
 $carrierSet
 [ -x /jffs/cfg-pia-wg/merlin-guard.sh ] && /jffs/cfg-pia-wg/merlin-guard.sh >/dev/null 2>&1
-${[for (final s in services) 'service "$s"'].join('\n')}
+${_stockGuardRun(stock, carrier)}${[for (final s in services) 'service "$s"'].join('\n')}
 $_kLookupShell''';
 }
+
+/// The line that records the chosen carrier: none when the save did not touch it, the file removed for the firmware's choice.
+String _carrierSetLine(String? carrier) {
+  if (carrier == null) return '';
+  return carrier.isEmpty ? 'rm -f $kDnsCarrierFile' : 'echo $carrier > $kDnsCarrierFile';
+}
+
+/// The line that runs stock's guard after a save that chose a carrier (ID-753): it keeps the carrier's rules, as Merlin's
+/// own is run by the line before. Empty otherwise.
+String _stockGuardRun(bool stock, String? carrier) =>
+    stock && carrier != null ? '[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1\n' : '';
 
 /// The router command that puts back what [kDnsBackupFile] holds and applies it, then tests a lookup; the backup is
 /// removed once it has been put back. Prints `@@NOBACKUP` when there is none.
@@ -538,10 +565,11 @@ while IFS= read -r L; do
 done < "\$F"
 nvram commit
 logger -t cfg-pia-wg "ROUTER DNS OPTIONS: the settings saved before the last change are being put back"
-case "\$KEYS" in *wan[01]_dns*) service "restart_wan_dns $unit";; esac
+case "\$KEYS" in *wan[01]_dns*|*dnspriv_enable*) service "restart_wan_dns $unit";; esac
 case "\$KEYS" in *dnspriv_*) service restart_stubby;; esac
 case "\$KEYS" in *dns_*|*dnssec_*) service restart_dnsmasq;; esac
 [ -x /jffs/cfg-pia-wg/merlin-guard.sh ] && /jffs/cfg-pia-wg/merlin-guard.sh >/dev/null 2>&1
+[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1
 rm -f "\$F"
 $_kLookupShell''';
 
@@ -566,11 +594,12 @@ class DnsPathText {
 
 /// The card's text, built from what the router reports (the settings and `ip route get`), never from what the app assumes.
 DnsPathText describeDnsPath(DnsSettings s) {
+  final stock = s.stock;
   final host = s.dotOn && s.dotServers.isNotEmpty ? s.dotServers.first.hostname : null;
   final resolver = presetForServers(s.ownAddresses, hostname: host)?.label ?? (s.ownAddresses.isEmpty ? 'no servers' : s.ownAddresses.join(', '));
   if (s.ispDns) {
-    return const DnsPathText("Your internet provider's DNS", 'Not encrypted, not through a tunnel',
-        ["Your provider can see every name the router looks up."], warn: true);
+    return DnsPathText("Your internet provider's DNS", 'Not encrypted, not through a tunnel',
+        ["Your provider can see every name the router looks up.", if (stock) kStockIspTunnelNote], warn: true);
   }
   final c = s.carrier;
   final slot = c.slot;
@@ -581,16 +610,44 @@ DnsPathText describeDnsPath(DnsSettings s) {
     headline = 'Over your internet connection';
   }
   final profile = s.strict ? 'strict' : 'opportunistic';
-  final tag = s.dotOn ? 'Encrypted, $profile, $resolver' : 'Not encrypted, $resolver';
+  // On stock the router's own programs ask the DNS Server setting directly, as ordinary DNS (`/etc/resolv.conf` lists it first
+  // and stubby last), and DNS-over-TLS is for the lookups devices send to the router (ID-774, measured on stock 3.0.0.4.388_24386
+  // on 2026-11-29), so the card says "Not encrypted" there however DNS-over-TLS is set.
+  final plain = !s.dotOn || stock;
+  final tag = plain ? 'Not encrypted, $resolver' : 'Encrypted, $profile, $resolver';
+  return DnsPathText(headline, tag, _pathNotes(s, profile), warn: plain);
+}
+
+/// The notes under the top card: what devices do on stock (ID-774), and what happens when the chosen tunnel is down.
+List<String> _pathNotes(DnsSettings s, String profile) {
   final choice = s.carrierChoice;
-  final notes = <String>[
+  return [
+    if (s.stock && s.dotOn)
+      "Devices that aren't pinned use DNS-over-TLS ($profile) to the same resolver, through the router. The router's own programs ask it as ordinary DNS.",
     if (RegExp(r'^wgc[1-5]$').hasMatch(choice))
       'If $choice is down, the router\'s own lookups are refused, not sent over the internet. $choice can still be rebuilt: '
           'its watchdog asks its own DoH server, over your internet connection, for PIA\'s addresses, so it does not need the '
           'router\'s lookups.',
   ];
-  return DnsPathText(headline, tag, notes, warn: !s.dotOn);
 }
+
+/// The warning under WHO CARRIES THE ROUTER'S LOOKUPS. On Merlin devices that use the router's DNS are refused too where it
+/// shares an address with the tunnel; on stock the rules (at 1010 and 1011) catch every connection the router itself makes to its
+/// DNS Server addresses, which includes the DNS-over-TLS it sends for devices when it uses the same addresses (ID-753).
+const String kMerlinCarrierNote =
+    "If the chosen tunnel is down, the router's own lookups are refused, and so are lookups from devices that use the router's DNS "
+    'where it shares an address with that tunnel. Rebuilding that tunnel is not refused.';
+const String kStockCarrierNote =
+    "If the chosen tunnel is down, lookups to the router's DNS Server addresses are refused, from the router's own programs and from "
+    'the DNS-over-TLS it sends for your devices when that list uses the same addresses. Rebuilding that tunnel is not refused.';
+
+/// What stock does with your ISP's DNS while a tunnel is the default connection (ID-774, measured on stock 3.0.0.4.388_24386 on
+/// 2026-11-29): the router's own programs ask the provider, but dnsmasq, which devices use, is given the default tunnel's DNS
+/// servers by VPN Fusion and sends their lookups there, through the highest-numbered tunnel that lists them (2026-11-29, with the
+/// default on wgc1 and wgc5 listing the same addresses, they left through wgc5: ID-776).
+const String kStockIspTunnelNote =
+    "When a tunnel is the default connection, the router sends your devices' lookups to that tunnel's DNS servers, and not to your provider. "
+    'They leave through the highest-numbered tunnel that lists those servers, which is the default tunnel unless a higher one shares them.';
 
 /// A tunnel as the screens name it: `wgc5:pia-aus_melbourne`, or `wgc5` when it has no name.
 String slotName(DnsSettings s, int slot) => s.slotDesc(slot).isEmpty ? 'wgc$slot' : 'wgc$slot:${s.slotDesc(slot)}';
