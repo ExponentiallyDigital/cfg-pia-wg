@@ -10,6 +10,20 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-30 v0.8.230 build 600 - Stock DNS carrier choice, DEVICES lists devices that are off, a Merlin reboot fix, wider DNS OPTIONS
+
+```play
+• Stock routers: choose what carries the router's own DNS lookups, in ROUTER DNS OPTIONS.
+• Fix: stock routers' DEVICES now lists devices that are switched off.
+• Fix: Merlin routers start normally after a reboot when a tunnel carries their DNS.
+• Stock routers: a failed alert email's diagnosis names the certificate the mail server presented.
+• ROUTER DNS OPTIONS is full width on tablets.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-780 FIX: build 599's pull request failed its checks: the ID-769 test in merlin_guard_test.dart ran the guard's `boot`, which ends in the watch loop, without bounding it, so on the CI runner, which really sleeps, it waited its 900 two-second steps and timed out after two minutes. Found 2026-11-30 on PR #95; SonarCloud showed 0 new issues.
+  - Closed 2026-11-30: the call sets `GUARD_WATCH_MAX` to 0 as the test at line 262 does; the build 599 block is released with this one as build 600.
+
 2026-11-29 v0.8.229 build 599 - Stock DNS carrier choice, DEVICES lists devices that are off, a Merlin reboot fix, wider DNS OPTIONS
 
 ```play

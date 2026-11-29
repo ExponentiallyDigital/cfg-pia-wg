@@ -850,7 +850,8 @@ exit 0
       nv('ntp_ready', '0');
       await run(['hold'], carrierEnv('wgc5'));
       expect(carrierRules(), isEmpty, reason: 'the time lookup would be refused, and no tunnel starts without the clock');
-      await run(['boot'], carrierEnv('wgc5'));
+      // `boot` ends in the watch loop, which with no clock would run its 900 two-second steps: bounded, as the test at 262 does.
+      await run(['boot'], {...carrierEnv('wgc5'), 'GUARD_WATCH_MAX': '0'});
       expect(carrierRules(), isEmpty);
       nv('ntp_ready', '1');
       await run(['hold'], carrierEnv('wgc5'));
