@@ -614,6 +614,15 @@ String buildMailsendGoCommand(String host, int port, WatchdogConfig c, {required
     'auth -user ${shellSingleQuote(c.smtpUsername)} -pass ${shellSingleQuote(c.smtpPassword)} '
     'body -file /tmp/mail.txt';
 
+/// The command that asks the mailer for the certificate the SMTP server presents (ID-305): `-info` connects, says EHLO and
+/// quits, sending no mail and no login, and `-printCerts` adds the TLS version and the chain, without `-verifyCert` so an untrusted
+/// certificate is shown and not refused (read on stock with v1.0.13, which
+/// prints it for a good connection; a failed login or a failed verification prints none of it). Reduced to the lines that identify
+/// the certificate, one line, so a failed send's diagnosis names who it was talking to.
+String buildMailsendCertProbe(String host, int port) =>
+    '$kStockMailsendPath -info -ssl -printCerts -smtp ${shellSingleQuote(host)} -port $port 2>&1 | '
+    "grep -E '^(TLS Version|Server Name|Subject|Issuer|Not Before|Not After|DNS Names|Status|SHA-256|ERROR)' | head -24 | tr '\\n' '|'";
+
 // The BusyBox sendmail implicit-TLS command for the one-off test email (concrete values).
 String buildSendmailCommand(String host, int port, WatchdogConfig c) => '/usr/sbin/sendmail '
     '-H "exec openssl s_client -quiet -tls1_3 '
@@ -2408,6 +2417,16 @@ class RouterWatchdog {
     final probe = tlsOut.trim();
     await _logRouter('SMTP probe $host:$port: ${probe.isEmpty ? 'no output' : probe}');
     if (probe.isNotEmpty) onLog?.call('  probe $host:$port: $probe', isError: true);
+
+    // Layer 3, stock only (ID-305): the certificate the server presented, from the mailer itself. `-info` sends no mail and
+    // no login; `-printCerts` prints the chain, with the name, the issuer, the dates and the fingerprint.
+    if (isStockFirmware) {
+      final certs = (await _run(buildMailsendCertProbe(host, port))).trim();
+      if (certs.isNotEmpty) {
+        await _logRouter('SMTP certificate $host:$port: $certs');
+        onLog?.call('  certificate $host:$port: $certs', isError: true);
+      }
+    }
   }
 
   int _parseExitCode(String output) {

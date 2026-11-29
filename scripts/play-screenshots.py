@@ -54,7 +54,7 @@ SHOTS = [
     ('04.02-assign-device.png', '02.png', 'Tap a device. Pick a VPN. Done.'),
     ('04.031-assign-stopped-tunnel.png', '03.png', 'A kill switch for stock ASUS:\nno tunnel, no internet'),
     ('03.0-watchdog-configuration.png', '04.png', 'Dead tunnels rebuilt, and an email to say so'),
-    ('02.0-router-slot-management.png', '05.png', 'Fresh PIA configs,\nstraight into your router'),
+    ('04.7-dns-options.png', '05.png', 'Every router DNS option,\nset from your phone'),
     ('06.05-router-dns-routing.png', '06.png', 'See exactly where your DNS goes'),
     ('05.02-router-log-guard.png', '07.png', 'Every check logged: see it working'),
     ('01.0-standalone-config.png', '08.png', 'WireGuard configs for any device'),

@@ -198,6 +198,24 @@ void main() {
       expect(t.warn, isTrue);
     });
 
+    // ID-774, measured on stock 3.0.0.4.388_24386 on 2026-11-29: /etc/resolv.conf lists the DNS Server setting first and stubby last, so
+    // the router's own programs ask it as ordinary DNS, and DNS-over-TLS is for the devices' lookups.
+    test('on stock the router\'s own lookups are not encrypted however DNS-over-TLS is set, and devices use it', () {
+      final t = describeDnsPath(parseDnsSettings(_read, stock: true));
+      expect(t.headline, 'Over your internet connection');
+      expect(t.tag, 'Not encrypted, Cloudflare - Malware blocking');
+      expect(t.warn, isTrue);
+      expect(t.notes.single, startsWith("Devices that aren't pinned use DNS-over-TLS (strict) to the same resolver, through the router."));
+      final off = describeDnsPath(parseDnsSettings(_read.replaceFirst('dnspriv_enable=1', 'dnspriv_enable=0'), stock: true));
+      expect(off.notes, isEmpty, reason: 'with it off devices use the same servers as the router');
+    });
+
+    test('on stock the ISP\'s DNS says what happens to devices\' lookups while a tunnel is the default connection', () {
+      final isp = parseDnsSettings(_read.replaceFirst('wan0_dnsenable_x=0', 'wan0_dnsenable_x=1'));
+      expect(describeDnsPath(parseDnsSettings(_read.replaceFirst('wan0_dnsenable_x=0', 'wan0_dnsenable_x=1'), stock: true)).notes, contains(kStockIspTunnelNote));
+      expect(describeDnsPath(isp).notes, isNot(contains(kStockIspTunnelNote)), reason: 'Merlin was not measured so');
+    });
+
     test('says when it cannot tell', () {
       expect(describeDnsPath(parseDnsSettings('@@UNIT 0\ndnspriv_enable=0\nwan0_dns1_x=1.1.1.1\n')).headline, 'Not known');
     });
@@ -330,6 +348,25 @@ void main() {
       expect(e.carrierChanged(s), isTrue);
       expect(e.changesFrom(s), isEmpty);
     });
+
+    test('choosing your ISP\'s DNS releases a chosen carrier, and choosing a resolver again takes the choice back (ID-768)', () {
+      final withCarrier = parseDnsSettings(_read.replaceFirst('@@CARRIER', '@@CARRIER wgc5'));
+      final e = DnsEdit.from(withCarrier);
+      expect(e.effectiveCarrier, 'wgc5');
+      expect(e.carrierChanged(withCarrier), isFalse);
+      e.choose(kDnsIsp);
+      expect(e.effectiveCarrier, '', reason: 'the ISP\'s resolver does not answer from a tunnel');
+      expect(e.carrierChanged(withCarrier), isTrue);
+      e.choose(kDnsPresets.first.label);
+      expect(e.effectiveCarrier, 'wgc5');
+      expect(e.carrierChanged(withCarrier), isFalse);
+    });
+
+    test('your ISP\'s DNS changes nothing about the carrier when none is chosen (ID-768)', () {
+      final e = DnsEdit.from(s)..choose(kDnsIsp);
+      expect(e.effectiveCarrier, '');
+      expect(e.carrierChanged(s), isFalse);
+    });
   });
 
   group('the commands', () {
@@ -346,6 +383,10 @@ void main() {
       expect(servicesFor(['wan1_dnsenable_x', 'dnspriv_enable'], 1), ['restart_wan_dns 1', 'restart_stubby', 'restart_dnsmasq']);
       expect(servicesFor(['dns_norebind', 'dnssec_enable'], 0), ['restart_dnsmasq']);
       expect(servicesFor(['dnspriv_profile'], 0), ['restart_stubby']);
+      // ID-773: DNS-over-TLS on its own also needs the WAN's DNS applied, before stubby and dnsmasq, or dnsmasq keeps forwarding to a
+      // stubby that has stopped and the router's lookups fail.
+      expect(servicesFor(['dnspriv_enable'], 0), ['restart_wan_dns 0', 'restart_stubby', 'restart_dnsmasq']);
+      expect(servicesFor(['dns_priv_override', 'dnspriv_enable'], 1), ['restart_wan_dns 1', 'restart_stubby', 'restart_dnsmasq']);
       expect(servicesFor(['wan0_dns1_x', 'dnspriv_rulelist', 'dns_fwd_local'], 0).join(' '), isNot(contains('restart_wan_if')));
     });
 
@@ -375,6 +416,27 @@ void main() {
       expect(dnsApplyCommand({'dns_norebind': '0'}, 0, time: 't'), isNot(contains('@carrier')));
     });
 
+    // ID-753. Stock's own programs ask the DNS Server setting and do not use stubby, and the stock guard (guard.sh) keeps the rules.
+    test('on stock a carrier is written and the stock guard run, and stubby is not restarted for it', () {
+      final c = dnsApplyCommand({}, 0, time: 't', carrier: 'wgc5', stock: true);
+      expect(c, contains('echo wgc5 > $kDnsCarrierFile'));
+      expect(c, contains('[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh'));
+      expect(c, isNot(contains('restart_stubby')));
+      expect(dnsApplyCommand({'dns_norebind': '0'}, 0, time: 't', stock: true), isNot(contains('/jffs/cfg-pia-wg/guard.sh')), reason: 'no carrier, no guard run');
+      expect(dnsApplyCommand({}, 0, time: 't', carrier: 'wgc5'), isNot(contains('/jffs/cfg-pia-wg/guard.sh')), reason: 'Merlin runs its own');
+      expect(dnsRestoreCommand(0), contains('[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh'), reason: 'putting the carrier back runs the guard');
+    });
+
+    test('on stock the router\'s own lookups use the DNS Server setting however DNS-over-TLS is set, and the route probed is its first address', () {
+      final stockSettings = parseDnsSettings(_read.replaceFirst('wan0_dns1_x=1.1.1.2', 'wan0_dns1_x=9.9.9.9'), stock: true);
+      expect(stockSettings.ownAddresses.first, '9.9.9.9', reason: 'the DNS Server setting, not the DoT list');
+      final merlinSettings = parseDnsSettings(_read.replaceFirst('wan0_dns1_x=1.1.1.2', 'wan0_dns1_x=9.9.9.9'));
+      expect(merlinSettings.ownAddresses.first, '1.1.1.2', reason: 'on Merlin DNS-over-TLS on means the DoT list');
+      expect(dnsOptionsReadCommand(stock: true), startsWith('STOCK=1\n'));
+      expect(dnsOptionsReadCommand(stock: true), contains(r'[ "$STOCK" != 1 ] && [ "$(nvram get dnspriv_enable)" = 1 ]'));
+      expect(dnsOptionsReadCommand(stock: false), kDnsOptionsReadCommand);
+    });
+
     test('a value or key that the shell could not take safely is refused', () {
       expect(() => dnsApplyCommand({'dns_norebind': "0'; reboot; '"}, 0, time: 't'), throwsArgumentError);
       expect(() => dnsApplyCommand({'dns_norebind;reboot': '0'}, 0, time: 't'), throwsArgumentError);
@@ -389,6 +451,7 @@ void main() {
       expect(c, contains('@@NOBACKUP'));
       expect(c, contains('nvram commit'));
       expect(c, contains('service restart_stubby'));
+      expect(c, contains('*wan[01]_dns*|*dnspriv_enable*) service "restart_wan_dns 0"'), reason: 'putting DNS-over-TLS back needs it too (ID-773)');
       expect(c, contains('@carrier='));
       expect(c, contains('rm -f "\$F"'), reason: 'once it is put back it is not offered again');
       expect(c, contains('@@LOOKUP ok'));

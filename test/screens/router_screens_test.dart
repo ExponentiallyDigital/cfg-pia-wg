@@ -23,6 +23,8 @@ RecordingSSHClient _stockSsh({bool jq = true, bool mailsend = true, String Funct
       responder: (cmd) {
         if (cmd.contains(kStockJqPath) && cmd.contains('-x')) return jq ? '1' : '0';
         if (cmd.contains(kStockMailsendPath) && cmd.contains('-x')) return mailsend ? '1' : '0';
+        // The version probe (ID-305): the pinned version is what a router with the binary installed reports.
+        if (cmd.contains(kStockMailsendPath) && cmd.contains('-V')) return mailsend ? '1' : '0';
         return extra?.call(cmd) ?? '';
       },
     );

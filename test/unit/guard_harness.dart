@@ -95,7 +95,7 @@ shift 2
 case "$op" in
   show) [ -f "$R" ] && sort -s -t: -k1,1n "$R"; exit 0 ;;
 esac
-from=""; to=""; tbl=""; prio=""; bh=0; sup=""
+from=""; to=""; tbl=""; prio=""; bh=0; sup=""; iif=""; pr=0
 while [ $# -gt 0 ]; do
   case "$1" in
     from) from="$2"; shift ;;
@@ -103,6 +103,8 @@ while [ $# -gt 0 ]; do
     lookup) tbl="$2"; shift ;;
     priority) prio="$2"; shift ;;
     suppress_prefixlength) sup="$2"; shift ;;
+    iif) iif="$2"; shift ;;
+    prohibit) pr=1 ;;
     blackhole) bh=1 ;;
   esac
   shift
@@ -111,14 +113,22 @@ case "$op" in
   add)
     [ -f "$STATE/fail_add" ] && exit 2
     [ -f "$STATE/fail_add_$prio" ] && exit 2
-    if [ "$bh" = 1 ]; then
+    if [ -n "$iif" ]; then
+      # The router's own lookups' rules (ID-753), as `ip rule show` prints them.
+      if [ "$pr" = 1 ]; then printf '%s:\tfrom all to %s iif %s prohibit\n' "$prio" "$to" "$iif" >> "$R"
+      else printf '%s:\tfrom all to %s iif %s lookup %s\n' "$prio" "$to" "$iif" "$tbl" >> "$R"; fi
+    elif [ "$bh" = 1 ]; then
       printf '%s:\tfrom %s%s blackhole\n' "$prio" "$from" "${to:+ to $to}" >> "$R"
     else
       printf '%s:\tfrom %s%s lookup %s%s\n' "$prio" "$from" "${to:+ to $to}" "$tbl" "${sup:+ suppress_prefixlength $sup}" >> "$R"
     fi ;;
   del)
     [ -f "$R" ] || exit 2
+    if [ -n "$iif" ]; then
+      awk -v p="$prio:" -v to="$to" '!d && $1 == p && $4 == "to" && $5 == to && $6 == "iif" {d = 1; next} {print} END {exit !d}' "$R" > "$R.new"
+    else
     awk -v p="$prio:" -v f="$from" -v to="$to" '!d && $1 == p && $3 == f && (to == "" || ($4 == "to" && $5 == to)) {d = 1; next} {print} END {exit !d}' "$R" > "$R.new"
+    fi
     rc=$?
     mv "$R.new" "$R"
     exit $rc ;;
@@ -176,9 +186,11 @@ class GuardRouter {
   /// How long `guard.sh soon` waits for a newer request; 10 s on the router.
   int soonSeconds = 1;
 
-  Future<ProcessResult> run([List<String> args = const []]) {
+  Future<ProcessResult> run([List<String> args = const [], Map<String, String> env = const {}]) {
     final sep = Platform.isWindows ? ';' : ':';
     return runSh(shell!, ['-c', _unixToolsFirst, 'sh', script.path, ...args], environment: {
+      'GUARD_CARRIER_FILE': '${state.path}/dns-carrier',
+      ...env,
       'PATH': '${dir.path}/bin$sep${Platform.environment['PATH']}',
       'STATE': state.path,
       'GUARD_LOCK': '${state.path}/lock',

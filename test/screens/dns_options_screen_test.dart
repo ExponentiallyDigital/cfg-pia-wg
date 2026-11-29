@@ -47,7 +47,7 @@ class _Router {
 
   String call(String cmd) {
     sent.add(cmd);
-    if (cmd.startsWith('U=0;')) return read;
+    if (cmd.startsWith('U=0;') || cmd.startsWith('STOCK=1')) return read;
     if (cmd.contains('@@LOOKUP')) return lookupOk ? '@@LOOKUP ok' : '@@LOOKUP failed';
     return '';
   }
@@ -97,8 +97,8 @@ void main() {
     });
 
     // CONTEXT.md 4.1, HOUSE STYLE, which was not read when this screen was built: HOME is on every screen, a picker is a bordered
-    // button and not an underlined field, and a form is capped in width on a tablet.
-    testWidgets('HOME is on the screen, the pickers are bordered, and the form is capped', (tester) async {
+    // button and not an underlined field. (This screen is not capped in width on a tablet, as the next test says.)
+    testWidgets('HOME is on the screen, and the pickers are bordered', (tester) async {
       await _pump(tester, _Router());
       expect(find.text('HOME'), findsOneWidget);
       for (final k in ['dns_resolver', 'dns_hostname', 'dns_auto_doh']) {
@@ -107,7 +107,18 @@ void main() {
         expect(deco.border, isNotNull, reason: '$k is a bordered button');
         expect(deco.borderRadius, BorderRadius.circular(22), reason: k);
       }
-      expect(tester.getSize(find.byKey(const Key('dns_card_path'))).width, lessThanOrEqualTo(kFormMaxWidth));
+    });
+
+    // Andrew, 2026-11-30: this screen is full width on a tablet, as ROUTER RESOLVER STATUS and ROUTER DNS ROUTING are (it was capped
+    // at kFormMaxWidth), and a field's label, which is its placeholder, is 13 like the text typed into it, not the theme's default 16.
+    testWidgets('the screen is full width on a tablet, and a field\'s label is 13', (tester) async {
+      await _pump(tester, _Router());
+      await tester.binding.setSurfaceSize(const Size(1000, 3200));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('dns_card_path'))).width, greaterThan(kFormMaxWidth));
+      final field = tester.widget<TextField>(find.byKey(const Key('dns_primary')));
+      expect(field.decoration!.labelStyle!.fontSize, 13);
+      expect(field.decoration!.hintStyle!.fontSize, 13);
     });
 
     // Found 2026-11-29: a drop-down given a bare TextStyle drew in the platform's proportional face and not the app's monospace.
@@ -182,14 +193,14 @@ void main() {
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('dns_save'))).onPressed, isNull);
     });
 
-    testWidgets('a setting the router does not have is not shown, and stock has no card for who carries', (tester) async {
+    testWidgets('a setting the router does not have is not shown, and stock has the card for who carries', (tester) async {
       final bare = _read.replaceAll(RegExp(r'dns_norebind=1\n|dns_priv_override=0\n|dns_fwd_local=0\n'), '');
       await _pump(tester, _Router(read: bare), stock: true);
       expect(find.byKey(const Key('dns_norebind')), findsNothing);
       expect(find.byKey(const Key('dns_auto_doh')), findsNothing);
       expect(find.byKey(const Key('dns_fwd_local')), findsNothing);
       expect(find.byKey(const Key('dnssec_enable')), findsOneWidget);
-      expect(find.byKey(const Key('dns_card_carrier')), findsNothing, reason: 'the rule is Merlin\'s, until stock is measured (ID-751)');
+      expect(find.byKey(const Key('dns_card_carrier')), findsOneWidget, reason: 'stock has the card too since ID-753');
     });
 
     testWidgets('the help under the TLS hostname names RESOLVER, and the auto DoH help recommends Auto', (tester) async {
@@ -207,6 +218,18 @@ void main() {
       await tester.tap(find.text('Quad9 - Malware blocking').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('wgc1:pia-nz lists 9.9.9.9 as its DNS as well'), findsOneWidget);
+      expect(find.textContaining(kSharedDnsAdvice), findsOneWidget, reason: 'both firmwares have the carrier card below');
+    });
+
+    testWidgets('on stock the same warning points to the carrier card below (ID-753, it named WATCHDOG and MANAGE before, ID-763)', (tester) async {
+      await _pump(tester, _Router(), stock: true);
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quad9 - Malware blocking').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('wgc1:pia-nz lists 9.9.9.9 as its DNS as well'), findsOneWidget);
+      expect(find.textContaining(kSharedDnsAdvice), findsOneWidget);
+      expect(find.byKey(const Key('dns_card_carrier')), findsOneWidget);
     });
 
     testWidgets('the firmware\'s choice says what it is, and what it is today', (tester) async {
@@ -264,6 +287,39 @@ void main() {
       expect(router.writes, isEmpty);
     });
 
+    testWidgets('the ISP\'s DNS releases a chosen carrier, and says so, as its resolver does not answer from a tunnel (ID-768)', (tester) async {
+      final router = _Router(read: _read.replaceFirst('@@CARRIER\n', '@@CARRIER wgc5\n'));
+      await _pump(tester, router);
+      expect(find.byKey(const Key('dns_card_carrier')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining("Your ISP's DNS").last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dns_card_carrier')), findsNothing, reason: 'a tunnel can not carry the ISP\'s lookups');
+      expect(find.textContaining("firmware's choice, as your provider's resolver doesn't answer from a tunnel"), findsOneWidget);
+      await _tapSave(tester);
+      expect(find.textContaining("The tunnel that carries the router's lookups is released."), findsOneWidget);
+      await tester.tap(find.text('USE ISP DNS'));
+      await tester.pumpAndSettle();
+      expect(router.writes.single, contains('rm -f $kDnsCarrierFile'));
+      expect(router.writes.single, contains('echo "@carrier=\$(head -1 $kDnsCarrierFile 2>/dev/null)"'), reason: 'the old carrier is in the backup');
+    });
+
+    testWidgets('the ISP\'s DNS with no carrier chosen says nothing of one and writes none (ID-768)', (tester) async {
+      final router = _Router();
+      await _pump(tester, router);
+      await tester.tap(find.byKey(const Key('dns_resolver')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining("Your ISP's DNS").last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining("firmware's choice, as your provider's resolver"), findsNothing);
+      await _tapSave(tester);
+      expect(find.textContaining('is released.'), findsNothing);
+      await tester.tap(find.text('USE ISP DNS'));
+      await tester.pumpAndSettle();
+      expect(router.writes.single, isNot(contains(kDnsCarrierFile)));
+    });
+
     testWidgets('a carrier chosen is written with the settings, on Merlin', (tester) async {
       final router = _Router();
       await _pump(tester, router);
@@ -272,6 +328,23 @@ void main() {
       await tester.pumpAndSettle();
       await _tapSave(tester);
       expect(router.writes.single, contains('echo wgc5 > $kDnsCarrierFile'));
+    });
+
+    testWidgets('on stock a carrier chosen puts the guard in place first, then is written and the guard run, with no stubby restart (ID-753)', (tester) async {
+      final router = _Router();
+      await _pump(tester, router, stock: true);
+      expect(find.textContaining("lookups to the router's DNS Server addresses are refused"), findsOneWidget, reason: 'stock\'s own warning');
+      await tester.ensureVisible(find.byKey(const Key('dns_carrier_wgc5')));
+      await tester.tap(find.byKey(const Key('dns_carrier_wgc5')));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+      final save = router.writes.firstWhere((c) => c.contains('echo wgc5 > $kDnsCarrierFile'));
+      expect(save, contains('echo wgc5 > $kDnsCarrierFile'));
+      expect(save, contains('/jffs/cfg-pia-wg/guard.sh'));
+      expect(save, isNot(contains('restart_stubby')));
+      final guardAt = router.sent.indexWhere((c) => c.contains('guard.sh'));
+      expect(guardAt, greaterThanOrEqualTo(0), reason: 'the guard was read for and put in place');
+      expect(guardAt, lessThan(router.sent.indexOf(save)), reason: 'before the save');
     });
 
     testWidgets('a problem is said and SAVE stays off', (tester) async {

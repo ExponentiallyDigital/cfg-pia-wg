@@ -604,7 +604,12 @@ List<LanDevice> buildDeviceList({
 
   // Union rather than the inventory alone: the two files agreed on the test router, but a device
   // known to only one of them should still be listed rather than silently dropped.
-  final macs = <String>{...inventory.keys, ...cache.keys}..removeAll(excluded);
+  //
+  // And the router's reservations and the user's names (ID-771): a router whose inventory was just made, after a
+  // firmware change or a reset, has seen only the devices that were on since, so a device that is off, with a
+  // reservation or a name the user gave it, was missing from the list and its rule read "no device has" its address
+  // (measured on stock 2026-11-29: 8 devices in the inventory, 16 reservations, 12 names). Such a device is off.
+  final macs = <String>{...inventory.keys, ...cache.keys, ...reservations.keys, ...customNames.keys}..removeAll(excluded);
 
   String? str(Map<String, dynamic>? m, String key) {
     final v = m?[key];
@@ -617,7 +622,8 @@ List<LanDevice> buildDeviceList({
   for (final mac in macs) {
     final inv = inventory[mac];
     final cac = cache[mac];
-    final online = _isOnline(inv, cac, cacheListsDevices: cache.isNotEmpty);
+    // Known only by a reservation or a name: no read of the router's own says it is on.
+    final online = inv == null && cac == null ? false : _isOnline(inv, cac, cacheListsDevices: cache.isNotEmpty);
     final cachedIp = str(cac, 'ip');
     final reservedIp = reservations[mac];
     devices.add(LanDevice(

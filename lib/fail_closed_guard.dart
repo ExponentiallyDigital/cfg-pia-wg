@@ -388,12 +388,23 @@ done
 # closed, and nothing via the WAN is ever copied. `replace` changes nothing that is already right,
 # so a run with nothing to do leaves the table alone. While the tunnel is down its default has gone
 # with it and the device falls through to 91, so there is nothing to add.
+#
+# The user's choice of what carries the router's own lookups (ID-753), `wgcN`, `wan`, or no file for the firmware's
+# choice, is in /jffs/cfg-pia-wg/dns-carrier. A chosen tunnel's table is kept up to date here as a pinned device's is,
+# since the rules further down send the router's DNS addresses into it and it must never hold a route out of the WAN.
+CARRIERF="${GUARD_CARRIER_FILE:-/jffs/cfg-pia-wg/dns-carrier}"
+CHOICE=""
+CARRIERT=""
+if [ "$1" != "clear" ]; then
+  CHOICE="$(head -1 "$CARRIERF" 2>/dev/null | tr -dc 'a-z0-9')"
+  case "$CHOICE" in wgc[1-5]) CARRIERT=$((200 + ${CHOICE#wgc})) ;; esac
+fi
 KEEP=' dev (br|lo|wgs|tun)[0-9.]*( |$)'
 LOCAL="$(ip route show table main | grep -E "$KEEP")"
 UP="$(ip -o link show up)"
 for N in 1 2 3 4 5; do
   T=$((200 + N))
-  if [ "$1" = "clear" ] || ! echo "$WANT" | grep -q ">$T\$"; then
+  if [ "$1" = "clear" ] || { ! echo "$WANT" | grep -q ">$T\$" && [ "$T" != "$CARRIERT" ]; }; then
     ip route flush table $T 2>/dev/null
     continue
   fi
@@ -404,6 +415,43 @@ for N in 1 2 3 4 5; do
   echo "$UP" | grep -q " wgc$N:" || continue
   echo "$LOCAL" | while read -r R; do [ -n "$R" ] && ip route replace $R table $T 2>/dev/null; done
   ip route replace default dev wgc$N table $T 2>/dev/null
+done
+
+# ---- What carries the router's own lookups (ID-753) -------------------------------------------------
+# For each address the router's own programs use, the DNS Server setting on stock (measured 2026-11-29 on 3.0.0.4.388_24386: /etc/resolv.conf
+# lists it first and stubby last, and the programs' connections to it left from the WAN address), the pair
+#   1010: to <addr> iif lo lookup <the chosen tunnel's guard table, or main for the internet connection>
+#   1011: to <addr> iif lo prohibit
+# so that a stopped tunnel, whose table keeps no route out, refuses the lookup and does not let it fall to the firmware's
+# rules (1016 and up) or to its own tunnel tables, which hold a copy of the WAN default. Measured with the pair made by hand
+# into a guard table: `ip route get` said the tunnel's device, a lookup was answered through it, and with the tunnel stopped
+# the route was "Network is unreachable" and the lookup refused. A tunnel carries nothing until the clock is set: the tunnel
+# cannot start before it, and a refusal in place before it would leave the router with neither (ID-769, on Merlin).
+# GUARD_CARRIER_ADDRS names the addresses outright, for check-claims.sh, which then touches no other rule.
+carrier_wanted() {
+  case "$CHOICE" in wgc[1-5]) TB="$CARRIERT" ;; wan) TB=main ;; *) return 0 ;; esac
+  if [ -z "${GUARD_CARRIER_ADDRS:-}" ] && [ "$TB" != main ] && [ "$(nvram get ntp_ready)" != 1 ]; then return 0; fi
+  { if [ -n "${GUARD_CARRIER_ADDRS:-}" ]; then echo "$GUARD_CARRIER_ADDRS" | tr ' ' '\n'
+    else CU=0; [ "$(nvram get wan1_primary)" = 1 ] && CU=1; nvram get wan${CU}_dns | tr ' ' '\n'; fi
+  } | grep -E '^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$' | awk '!seen[$0]++' | while read -r A; do
+    echo "1010 $A lookup $TB"
+    echo "1011 $A prohibit"
+  done
+}
+carrier_held() {
+  ip rule show | awk -v only="${GUARD_CARRIER_ADDRS:-}" '$2 == "from" && $3 == "all" && $4 == "to" && $6 == "iif" && $7 == "lo" && $1 ~ /^101[01]:$/ && (only == "" || index(" " only " ", " " $5 " ")) { p = $1; sub(":", "", p); if ($8 == "lookup") print p, $5, "lookup", $9; else print p, $5, $8 }'
+}
+CW="$(carrier_wanted)"
+CHD="$(carrier_held)"
+echo "$CW" | while read -r P A K T; do
+  [ -n "$P" ] || continue
+  echo "$CHD" | grep -qxF "$P $A $K${T:+ $T}" && continue
+  ip rule add to "$A" iif lo priority "$P" $K $T 2>/dev/null && say "carrier: the router's lookups to $A: $K $T"
+done
+echo "$CHD" | while read -r P A K T; do
+  [ -n "$P" ] || continue
+  echo "$CW" | grep -qxF "$P $A $K${T:+ $T}" && continue
+  ip rule del to "$A" iif lo priority "$P" $K $T 2>/dev/null
 done
 
 ''' + kFilterSyncFunctions + r'''
@@ -442,13 +490,14 @@ class FailClosedGuard {
   final GuardLog? onLog;
 
   /// Puts the script in place if it is missing or out of date, runs it, and returns how many
-  /// devices it now guards.
+  /// devices it now guards. [carrier] is true while the user has chosen what carries the router's own lookups (ID-753), which
+  /// keeps the boot hook in place with no device pinned.
   ///
   /// Never throws: a guard that could not be put in place must not stop the action it follows,
   /// whether that is an assignment, a DISABLE or a DELETE. It returns null instead, after saying
   /// plainly in the app log what that means. [quiet] leaves out the line reporting success, for
   /// callers that run it on every screen refresh.
-  Future<int?> ensure({bool quiet = false}) async {
+  Future<int?> ensure({bool quiet = false, bool carrier = false}) async {
     try {
       await install();
       final out = await run("'$kGuardScriptPath'");
@@ -470,7 +519,8 @@ class FailClosedGuard {
       // No count means the run's output was lost, not that nothing is pinned: leave the boot hook as
       // it is rather than change it from under pinned devices.
       if (total == null) return count;
-      await _persist(total);
+      // A chosen carrier needs the boot hook as a pinned device does, so it counts as one here (ID-753).
+      await _persist(carrier && total == 0 ? 1 : total);
       return count;
     } catch (e) {
       onLog?.call(

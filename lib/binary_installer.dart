@@ -124,25 +124,25 @@ const HelperBinary kJqBinary = HelperBinary(
   },
 );
 
-/// `mailsend-go` v1.0.12. Archives, so each hash is of the `.tar.gz` and is checked before the
+/// `mailsend-go` v1.0.13 (ID-305; v1.0.12 verified the certificate too, and 1.0.13 adds `-printCerts`). Archives, so each hash is of the `.tar.gz` and is checked before the
 /// archive is opened - see the header.
 const HelperBinary kMailsendBinary = HelperBinary(
   name: 'mailsend-go',
-  version: 'v1.0.12',
+  version: 'v1.0.13',
   destination: kStockMailsendPath,
   versionFlag: '--help',
   assets: {
     'aarch64': HelperAsset(
-      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.12/mailsend-go-v1.0.12-linux-arm64.d.tar.gz',
-      sha256: '408bedba0cfbcb5cdc94d4b4575d43c3d40d9fbb0b62c766da3f057987acd731',
-      bytes: 2205850,
-      memberName: 'mailsend-go-v1.0.12-linux-arm64',
+      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.13/mailsend-go-v1.0.13-linux-arm64.d.tar.gz',
+      sha256: 'f282d54afe544348d348f68831caa0b4b7f5fba67c20b51cd6fadb6476cb2b64',
+      bytes: 2282307,
+      memberName: 'mailsend-go-v1.0.13-linux-arm64',
     ),
     'armv7l': HelperAsset(
-      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.12/mailsend-go-v1.0.12-linux-arm.d.tar.gz',
-      sha256: '5a35d15b1fa54b5e0da769327c635d9ea6db124df34c5656f61c71af5bc942af',
-      bytes: 2376027,
-      memberName: 'mailsend-go-v1.0.12-linux-arm',
+      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.13/mailsend-go-v1.0.13-linux-arm.d.tar.gz',
+      sha256: '0ff89bc977ecd8159773e50500bb1eb6b7feae48a4dd10793232b199b98acec3',
+      bytes: 2473466,
+      memberName: 'mailsend-go-v1.0.13-linux-arm',
     ),
   },
 );
@@ -406,34 +406,45 @@ class BinaryInstaller {
     // without find's `-type` support, and with stderr discarded a find that ERRORS looks exactly
     // like one that matched nothing. `ls` is always present and its output needs no options.
     //
-    // This assumes a flat archive, which every asset pinned here is. A nested one would show its
-    // directory in the listing below rather than failing silently.
-    final entries = (await run('ls -1 $d 2>&1'))
-        .split('\n')
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty && l != archive.split('/').last)
-        .toList();
+    // A flat archive is the usual case (mailsend-go up to v1.0.12). One that wraps everything in a single directory, as
+    // mailsend-go's did from v1.0.13 (ID-305, read from the release on 2026-11-29), is opened one level down; any other
+    // layout shows what it holds in the failure rather than failing silently.
+    var where = dir;
+    var entries = await _entries(dir, archive);
     if (entries.isEmpty) {
       return (path: null, problem: 'the archive unpacked nothing into $dir');
     }
-
-    const docs = {'.txt', '.md', '.html', '.pdf', '.1'};
-    bool isDoc(String n) => docs.any((e) => n.toLowerCase().endsWith(e));
-
-    // Exact name first. Falling back to a prefix match covers an archive that decorates the
-    // binary with its version, which is what get-bins.sh's `mailsend-go*` glob was really for -
-    // but unlike that glob plus `head -1`, an ambiguous result fails instead of picking one.
-    var matches = entries.where((n) => n == memberName).toList();
-    if (matches.isEmpty) {
-      matches = entries.where((n) => n.startsWith(memberName) && !isDoc(n)).toList();
+    // Looked at before the match: the directory is named after the binary (`mailsend-go-v1.0.13-linux-arm64.d`), so the
+    // prefix match would take it for the binary.
+    if (entries.length == 1 && (await run("[ -d '$dir/${entries.first}' ] && echo __DIR__")).contains('__DIR__')) {
+      where = '$dir/${entries.first}';
+      entries = await _entries(where, archive);
     }
+    final matches = _memberMatches(entries, memberName);
 
-    if (matches.length == 1) return (path: '$dir/${matches.first}', problem: null);
+    if (matches.length == 1) return (path: '$where/${matches.first}', problem: null);
     return (
       path: null,
       problem: matches.isEmpty
           ? 'no "$memberName" in the archive (it holds: ${entries.join(', ')})'
           : 'more than one "$memberName" in the archive (${matches.join(', ')})',
     );
+  }
+
+  /// What is in [dir], minus the archive itself. `ls -1`, not `find`: this BusyBox is built without find's `-type`.
+  Future<List<String>> _entries(String dir, String archive) async => (await run('ls -1 ${shellSingleQuote(dir)} 2>&1'))
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty && l != archive.split('/').last)
+      .toList();
+
+  /// Exact name first. Falling back to a prefix match covers an archive that decorates the binary with its version, which is
+  /// what get-bins.sh's `mailsend-go*` glob was really for - but unlike that glob plus `head -1`, an ambiguous result fails
+  /// instead of picking one.
+  List<String> _memberMatches(List<String> entries, String memberName) {
+    const docs = {'.txt', '.md', '.html', '.pdf', '.1'};
+    bool isDoc(String n) => docs.any((e) => n.toLowerCase().endsWith(e));
+    final exact = entries.where((n) => n == memberName).toList();
+    return exact.isNotEmpty ? exact : entries.where((n) => n.startsWith(memberName) && !isDoc(n)).toList();
   }
 }

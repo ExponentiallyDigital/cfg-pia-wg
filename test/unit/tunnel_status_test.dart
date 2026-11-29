@@ -122,8 +122,21 @@ void main() {
       expect(c, contains('@@NOROUTE'));
       expect(c, contains(' dev wgc5( |\\\$)'));
       expect(c, isNot(contains('--interface')));
-      expect(RegExp(r'ip rule del').allMatches(c).length, 2, reason: 'cleared before adding and again after');
+      expect(RegExp(r'ip rule del').allMatches(c).length, 3, reason: 'the test address cleared before adding and again after, and the gateway ping\'s');
       expect(c.lastIndexOf('ip rule del'), greaterThan(c.lastIndexOf('curl')), reason: 'the rule is removed after the last curl');
+    });
+
+    // ID-712, measured on stock 3.0.0.4.388_24386 on 2026-11-29: the tunnel's inside gateway did not answer a ping until a rule
+    // sent it into the tunnel's table, so the "Tunnel ping" line, the baseline for the latency, was missing.
+    test('stock gives the gateway ping its own rule into the tunnel\'s table, before the ping and removed after it', () {
+      final c = tunnelSpeedCommand(1, '104.18.40.93', stock: true);
+      final add = c.indexOf('ip rule add to "\$GWA" iif lo lookup "\$TBL" priority $kSpeedPriority');
+      final ping = c.indexOf('ping -c');
+      final del = c.indexOf('ip rule del to "\$GWA"');
+      expect(add, greaterThan(0));
+      expect(ping, greaterThan(add));
+      expect(del, greaterThan(ping));
+      expect(tunnelSpeedCommand(1, '104.18.40.93', stock: false), isNot(contains('\$GWA" iif lo')), reason: 'Merlin needs none');
     });
 
     test('Merlin binds to the tunnel and adds no rule', () {

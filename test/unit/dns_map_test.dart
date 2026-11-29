@@ -39,7 +39,8 @@ void main() {
   });
 
   test('ID-641 points at the hub, and the older DNS plans link up to it', () {
-    expect(backlog, contains('[plan_dns.md](.claude/plans/plan_dns.md)'));
+    // In BACKLOG.md while an item that carries the link is open, and in CHANGELOG.md once the last one is closed (ID-639, 2026-11-29).
+    expect('$backlog\n$changelog', contains('[plan_dns.md](.claude/plans/plan_dns.md)'));
     for (final f in ['plan_dns-modes.md']) {
       expect(File('.claude/plans/$f').readAsStringSync(), contains('[plan_dns.md](plan_dns.md)'), reason: '$f links to the map');
     }

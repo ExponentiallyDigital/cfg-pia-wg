@@ -839,7 +839,31 @@ exit 0
     void dotCloudflare() {
       nv('dnspriv_enable', '1');
       nv('dnspriv_rulelist', '<1.1.1.2>853>a><1.0.0.2>853>a>');
+      nv('ntp_ready', '1');
     }
+
+    // ID-769: after a reboot with a tunnel as the carrier, the rules at 1010 and 1011 were in before the clock, the router's
+    // time lookup was refused (the tunnel cannot start without the clock), and the router had no clock for over half an hour.
+    test('a tunnel carries nothing before the clock is set, and takes the lookups once it is (ID-769)', () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      dotCloudflare();
+      nv('ntp_ready', '0');
+      await run(['hold'], carrierEnv('wgc5'));
+      expect(carrierRules(), isEmpty, reason: 'the time lookup would be refused, and no tunnel starts without the clock');
+      await run(['boot'], carrierEnv('wgc5'));
+      expect(carrierRules(), isEmpty);
+      nv('ntp_ready', '1');
+      await run(['hold'], carrierEnv('wgc5'));
+      expect(carrierRules(), hasLength(4));
+    });
+
+    test('the internet connection carries the lookups before the clock is set, as its table works at once (ID-769)', () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      dotCloudflare();
+      nv('ntp_ready', '0');
+      await run(['hold'], carrierEnv('wan'));
+      expect(carrierRules().where((r) => r.contains('lookup 201')), hasLength(2));
+    });
 
     test('a tunnel: each address of the router goes to its table at 1010 and is refused at 1011', () async {
       if (shell == null) return markTestSkipped(_noShell);
