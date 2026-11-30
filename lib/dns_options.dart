@@ -1,4 +1,4 @@
-// dns_options.dart - ROUTER DNS OPTIONS (ID-594): the resolver presets, what the router's DNS settings are now, the
+// dns_options.dart - DNS SETTINGS (ID-594): the resolver presets, what the router's DNS settings are now, the
 // change the user asked for, and the router commands that save it, test it and put it back.
 //
 // This program is free software: you can redistribute it and/or modify it under the terms
@@ -120,6 +120,24 @@ DnsPreset? presetForServers(List<String> servers, {String? hostname}) {
   return same.where((p) => p.hostname == hostname).firstOrNull ?? same.firstOrNull;
 }
 
+/// The hostname the app knows for [address]: the router's own DNS-over-TLS list first ([dotHostnames], address to hostname), then the
+/// presets; null when it knows none (ID-789).
+String? hostnameForAddress(String address, {Map<String, String> dotHostnames = const {}}) {
+  final fromRouter = dotHostnames[address];
+  if (fromRouter != null && fromRouter.isNotEmpty) return fromRouter;
+  return kDnsPresets.where((p) => p.servers.contains(address)).firstOrNull?.hostname;
+}
+
+/// Resolvers as the three DNS screens name them: each hostname, then its addresses in parentheses, and addresses with no known
+/// hostname alone, with no parentheses (ID-789).
+String resolversText(Iterable<String> addresses, {Map<String, String> dotHostnames = const {}}) {
+  final byHost = <String, List<String>>{};
+  for (final a in addresses) {
+    (byHost[hostnameForAddress(a, dotHostnames: dotHostnames) ?? ''] ??= []).add(a);
+  }
+  return [for (final e in byHost.entries) e.key.isEmpty ? e.value.join(', ') : '${e.key} (${e.value.join(', ')})'].join(', ');
+}
+
 /// The names the certificates of these [servers] carry, from every preset that lists one of them; empty when no preset does.
 Set<String> acceptedHostnamesFor(List<String> servers) =>
     {for (final p in kDnsPresets) if (p.servers.any(servers.contains)) ...p.acceptedHostnames};
@@ -145,7 +163,7 @@ List<DotServer> parseDotList(String raw) {
 /// `dnspriv_rulelist`'s text for [servers].
 String formatDotList(List<DotServer> servers) => servers.map((s) => s.record).join();
 
-/// The settings ROUTER DNS OPTIONS reads, in one round trip, and nothing else: no password or key can be among them
+/// The settings DNS SETTINGS reads, in one round trip, and nothing else: no password or key can be among them
 /// (the pattern names every key). The WAN is the one in use (`wan1_primary`), the route is the first of the router's own
 /// DNS addresses by `ip route get`, and DNS Director's device rules are only counted.
 const String kDnsOptionsReadCommand = r'''U=0; [ "$(nvram get wan1_primary)" = 1 ] && U=1
@@ -527,7 +545,7 @@ String dnsApplyCommand(Map<String, String> changes, int unit, {required String t
   final carrierSet = _carrierSetLine(carrier);
   return '''mkdir -p /jffs/cfg-pia-wg
 { echo "# $time"; $backup; } > $kDnsBackupFile.new && mv $kDnsBackupFile.new $kDnsBackupFile
-logger -t cfg-pia-wg "ROUTER DNS OPTIONS: saving ${keys.join(' ')}${carrier == null ? '' : ' and the carrier of the router\'s lookups'}"
+logger -t cfg-pia-wg "DNS SETTINGS: saving ${keys.join(' ')}${carrier == null ? '' : ' and the carrier of the router\'s lookups'}"
 $sets
 nvram commit
 $carrierSet
@@ -564,7 +582,7 @@ while IFS= read -r L; do
   KEYS="\$KEYS \$K"
 done < "\$F"
 nvram commit
-logger -t cfg-pia-wg "ROUTER DNS OPTIONS: the settings saved before the last change are being put back"
+logger -t cfg-pia-wg "DNS SETTINGS: the settings saved before the last change are being put back"
 case "\$KEYS" in *wan[01]_dns*|*dnspriv_enable*) service "restart_wan_dns $unit";; esac
 case "\$KEYS" in *dnspriv_*) service restart_stubby;; esac
 case "\$KEYS" in *dns_*|*dnssec_*) service restart_dnsmasq;; esac
@@ -582,64 +600,10 @@ bool noBackup(String raw) => raw.contains('@@NOBACKUP');
 /// The backup's first line, `# <time>`, as the time it was made; empty when there is none.
 String backupTime(String line) => line.startsWith('#') ? line.substring(1).trim() : line.trim();
 
-/// What the top card of ROUTER DNS OPTIONS says: where the router's own lookups go, how, and what follows.
-class DnsPathText {
-  const DnsPathText(this.headline, this.tag, this.notes, {this.warn = false});
-  final String headline, tag;
-  final List<String> notes;
-
-  /// True for a path that is not private, which the card shows in amber.
-  final bool warn;
-}
-
-/// The card's text, built from what the router reports (the settings and `ip route get`), never from what the app assumes.
-DnsPathText describeDnsPath(DnsSettings s) {
-  final stock = s.stock;
-  final host = s.dotOn && s.dotServers.isNotEmpty ? s.dotServers.first.hostname : null;
-  final resolver = presetForServers(s.ownAddresses, hostname: host)?.label ?? (s.ownAddresses.isEmpty ? 'no servers' : s.ownAddresses.join(', '));
-  if (s.ispDns) {
-    return DnsPathText("Your internet provider's DNS", 'Not encrypted, not through a tunnel',
-        ["Your provider can see every name the router looks up.", if (stock) kStockIspTunnelNote], warn: true);
-  }
-  final c = s.carrier;
-  final slot = c.slot;
-  var headline = 'Not known';
-  if (slot != null) {
-    headline = 'Through ${slotName(s, slot)}';
-  } else if (c.known) {
-    headline = 'Over your internet connection';
-  }
-  final profile = s.strict ? 'strict' : 'opportunistic';
-  // On stock the router's own programs ask the DNS Server setting directly, as ordinary DNS (`/etc/resolv.conf` lists it first
-  // and stubby last), and DNS-over-TLS is for the lookups devices send to the router (ID-774, measured on stock 3.0.0.4.388_24386
-  // on 2026-11-29), so the card says "Not encrypted" there however DNS-over-TLS is set.
-  final plain = !s.dotOn || stock;
-  final tag = plain ? 'Not encrypted, $resolver' : 'Encrypted, $profile, $resolver';
-  return DnsPathText(headline, tag, _pathNotes(s, profile), warn: plain);
-}
-
-/// The notes under the top card: what devices do on stock (ID-774), and what happens when the chosen tunnel is down.
-List<String> _pathNotes(DnsSettings s, String profile) {
-  final choice = s.carrierChoice;
-  return [
-    if (s.stock && s.dotOn)
-      "Devices that aren't pinned use DNS-over-TLS ($profile) to the same resolver, through the router. The router's own programs ask it as ordinary DNS.",
-    if (RegExp(r'^wgc[1-5]$').hasMatch(choice))
-      'If $choice is down, the router\'s own lookups are refused, not sent over the internet. $choice can still be rebuilt: '
-          'its watchdog asks its own DoH server, over your internet connection, for PIA\'s addresses, so it does not need the '
-          'router\'s lookups.',
-  ];
-}
-
-/// The warning under WHO CARRIES THE ROUTER'S LOOKUPS. On Merlin devices that use the router's DNS are refused too where it
-/// shares an address with the tunnel; on stock the rules (at 1010 and 1011) catch every connection the router itself makes to its
-/// DNS Server addresses, which includes the DNS-over-TLS it sends for devices when it uses the same addresses (ID-753).
-const String kMerlinCarrierNote =
-    "If the chosen tunnel is down, the router's own lookups are refused, and so are lookups from devices that use the router's DNS "
-    'where it shares an address with that tunnel. Rebuilding that tunnel is not refused.';
-const String kStockCarrierNote =
-    "If the chosen tunnel is down, lookups to the router's DNS Server addresses are refused, from the router's own programs and from "
-    'the DNS-over-TLS it sends for your devices when that list uses the same addresses. Rebuilding that tunnel is not refused.';
+/// The amber note under WHAT CARRIES THE ROUTER'S LOOKUPS (ID-786), for both firmwares: lookups through the tunnel are refused while it is
+/// down, and the tunnel itself is not (on stock the rules at 1010 and 1011 catch every connection the router makes to its DNS Server
+/// addresses, which includes the DNS-over-TLS it sends for devices when that list uses the same addresses: ID-753).
+const String kCarrierDownNote = 'If the chosen tunnel is down, DNS lookups through it are refused. The tunnel itself can still be rebuilt.';
 
 /// What stock does with your ISP's DNS while a tunnel is the default connection (ID-774, measured on stock 3.0.0.4.388_24386 on
 /// 2026-11-29): the router's own programs ask the provider, but dnsmasq, which devices use, is given the default tunnel's DNS

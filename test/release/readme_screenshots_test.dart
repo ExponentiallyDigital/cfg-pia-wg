@@ -23,6 +23,7 @@ import 'dart:io';
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/app_shell.dart';
 import 'package:cfg_pia_wg/build_info_service.dart' show buildInfoChannel;
+import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand;
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart' show appVersionLabel, kStockBootDir, kStockJqPath;
 import 'package:cfg_pia_wg/network_lookup.dart';
@@ -56,6 +57,7 @@ const _wanted = bool.fromEnvironment('README_SHOT');
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
+final _symbols = Platform.isWindows ? 'C:/Windows/Fonts/seguisym.ttf' : '/System/Library/Fonts/Apple Symbols.ttf';
 final _mono = Platform.isWindows ? '${Platform.environment['LOCALAPPDATA']}/Microsoft/Windows/Fonts/DroidSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
 var _realShot = 'images/02.0-router-slot-management.png';
 
@@ -178,7 +180,7 @@ void _stockBeforeEachShot() => setUp(useStock);
 
 void main() {
   _stockBeforeEachShot();
-  final fontsThere =[_mono, '$_flutterFonts/Roboto-Regular.ttf', _realShot].every((p) => File(p).existsSync());
+  final fontsThere =[_mono, _symbols, '$_flutterFonts/Roboto-Regular.ttf', _realShot].every((p) => File(p).existsSync());
 
   Future<MemoryImage> setUp(WidgetTester tester) async {
     await _load('Roboto', [for (final w in ['Regular', 'Medium', 'Bold']) '$_flutterFonts/Roboto-$w.ttf']);
@@ -188,6 +190,9 @@ void main() {
       await _load(family, [for (final w in ['Regular', 'Medium', 'Bold']) '$_flutterFonts/Roboto-$w.ttf']);
     }
     await _load('monospace', [_mono]);
+    // Droid Sans Mono has no arrow or badge symbols (the arrows of DNS PATHS, the dot, diamond, envelope and flag of the slot badges), which a
+    // phone takes from its own fallback fonts: Segoe UI Symbol here, Apple Symbols on a Mac.
+    await _load('SymbolsFallback', [_symbols]);
     await _load('MaterialIcons', ['$_flutterFonts/MaterialIcons-Regular.otf']);
     final version = RegExp(r'^version:\s*([\d.]+)\+(\d+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!;
     PackageInfo.setMockInitialValues(
@@ -210,7 +215,7 @@ void main() {
     final real = await setUp(tester);
     final c = SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
     await settle(tester, real);
     await expectLater(find.byType(Stack).first, matchesGoldenFile('../../images/00.0-main-menu.png'));
     await tester.pumpWidget(const SizedBox());
@@ -226,7 +231,7 @@ void main() {
       ..sshPassword = 'x'
       ..routerConnected = true;
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
     await settle(tester, real);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
     navigator.push(MaterialPageRoute<void>(
@@ -261,13 +266,33 @@ void main() {
 
   // ── ID-517: the rest of the README's screens, redrawn for the new colours and this build's version ──
 
+  // The stand-in monospace font has none of the arrows or badge symbols, so a picture drawn without the fallback shows a box or nothing where
+  // DNS PATHS has its arrows and the slot badges have their dot, diamond, envelope and flag (reported 2026-11-30, ID-782). A symbol the fallback
+  // font also lacks would measure the same with and without it.
+  testWidgets('the fallback font draws every arrow and badge symbol the screens use', (tester) async {
+    await setUp(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle(); // the fonts just loaded ask for a frame
+    double width(String glyph, List<String> fallback) => (TextPainter(
+            text: TextSpan(text: glyph, style: TextStyle(fontFamily: 'monospace', fontSize: 40, fontFamilyFallback: fallback)),
+            textDirection: TextDirection.ltr)
+          ..layout())
+        .width;
+    for (final glyph in ['\u2192', '\u25CF', '\u2691', '\u25C6', '\u2709', '\u23F8']) {
+      expect(width(glyph, const ['SymbolsFallback']), isNot(width(glyph, const [])), reason: 'U+${glyph.codeUnitAt(0).toRadixString(16)} has no glyph in the fallback font');
+    }
+    // The engine tells the framework the fonts changed, a moment after they load, and that asks for a frame: let it, before the test ends.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+  }, skip: !_wanted || !fontsThere);
+
   /// [screen] pushed over the app, as the menu would push it, then drawn to images/[name].
   Future<void> shoot(WidgetTester tester, String name, Widget screen,
       {SessionController? controller, String? route, Future<void> Function()? then}) async {
     final real = await setUp(tester);
     final c = controller ?? SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
     await settle(tester, real);
     tester.state<NavigatorState>(find.byType(Navigator).last).push(MaterialPageRoute<void>(
           settings: RouteSettings(name: route),
@@ -308,8 +333,9 @@ void main() {
         quietRefreshInterval: null,
       );
 
-  // DEVICES (images/04.x): wgc5 and wgc1 up with watchdogs, wgc3 stopped; every name, address and MAC invented.
-  const devTunnels = {5: ('pia-aus_melbourne', true), 1: ('pia-nz', true), 3: ('pia-au_brisbane-pf', false)};
+  // DEVICES (images/04.x): the five tunnels up, wgc5 and wgc1 with watchdogs; every name, address and MAC invented. The picker lists the tunnels that are
+  // running first and a stopped one last, so only the pictures about a stopped tunnel stop wgc3: with it up the picker reads 5 4 3 2 1 (ID-782).
+  const devTunnels = {5: ('pia-aus_melbourne', true), 4: ('pia-in', true), 3: ('pia-sg', true), 2: ('pia-italy', true), 1: ('pia-uk', true)};
   // name, ip, mac, slot (0 Internet, null the default), online
   const devices = [
     ('GamesConsole', '192.168.1.30', '00:1B:44:9C:5E:71', 0, true),
@@ -321,10 +347,11 @@ void main() {
     ('GuestPhone-5G', '192.168.1.99', 'EE:4A:31:D8:6C:92', null, false),
   ];
   const sep = '@@CFGPIAWG@@';
-  RecordingSSHClient devRouter() {
+  RecordingSSHClient devRouter({bool stopped = false}) {
+    bool running(int slot) => !(stopped && slot == 3);
     final clientlist = [
       for (final e in devTunnels.entries)
-        '${e.value.$1}>WireGuard>${e.key}>>password>${e.value.$2 ? 1 : 0}>${10 - e.key}>>>0>0>cfg-pia-wg'
+        '${e.value.$1}>WireGuard>${e.key}>>password>${running(e.key) ? 1 : 0}>${10 - e.key}>>>0>0>cfg-pia-wg'
     ].join('<');
     final policy = [
       for (final d in devices)
@@ -334,7 +361,7 @@ void main() {
     final inventory = '{${[for (final d in devices) '"${d.$3}":{"name":"${d.$1}","online":${d.$5 ? 1 : 0}}'].join(',')}}';
     final cache = '{"maclist":[${[for (final d in devices) if (d.$5) '"${d.$3}"'].join(',')}],"ClientAPILevel":"5",'
         '${[for (final d in devices) if (d.$5) '"${d.$3}":{"nickName":"${d.$1}","ip":"${d.$2}","isOnline":"1"}'].join(',')}}';
-    final up = [for (final e in devTunnels.entries) if (e.value.$2) '3: wgc${e.key}: <POINTOPOINT,NOARP,UP,LOWER_UP>'].join('\n');
+    final up = [for (final e in devTunnels.entries) if (running(e.key)) '3: wgc${e.key}: <POINTOPOINT,NOARP,UP,LOWER_UP>'].join('\n');
     return RecordingSSHClient(responder: (cmd) {
       if (cmd.contains('cfg_device_list')) {
         return ['', clientlist, policy, '5', reserved, '', '<RT-ABCD>192.168.1.1>00:BB:CC:DD:EE:FF>1', inventory, cache, '']
@@ -346,7 +373,7 @@ void main() {
           up,
           '10000',
           for (final m in RegExp(r'wg show wgc(\d) latest-handshakes').allMatches(cmd))
-            devTunnels[int.parse(m.group(1)!)]?.$2 == true ? 'peerkey=\t9950' : '',
+            running(int.parse(m.group(1)!)) ? 'peerkey=\t9950' : '',
           '',
         ].join('\n$sep\n');
       }
@@ -362,9 +389,19 @@ void main() {
   // The picker of each device the shots open: TABLET, moved to the stopped wgc3, and KitchenTablet.
   const tabletRow = 'row_00:4C:8E:21:7A:09', kitchenRow = 'row_00:3D:A2:18:4F:C0';
 
-  Future<void> devicesShot(WidgetTester tester, String name, Future<void> Function() steps) async {
+  /// The picker lists the tunnels as image 4 does, wgc5 down to wgc1: pick_5 is wgc5's, down to pick_9 for wgc1 (ID-782, reported 2026-11-30).
+  Future<void> openPickerAndCheckOrder(WidgetTester tester, String row) async {
+    await tester.ensureVisible(find.byKey(Key(row)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(row)));
+    await tester.pumpAndSettle();
+    final tops = [for (final i in [5, 6, 7, 8, 9]) tester.getTopLeft(find.byKey(Key('pick_$i'))).dy];
+    expect(tops, orderedEquals(List.of(tops)..sort()), reason: 'the tunnels in the picker run wgc5, wgc4, wgc3, wgc2, wgc1');
+  }
+
+  Future<void> devicesShot(WidgetTester tester, String name, Future<void> Function() steps, {bool stopped = false}) async {
     useStock(); // the firmware is global; every README screenshot is of stock
-    final ssh = devRouter();
+    final ssh = devRouter(stopped: stopped);
     await shoot(tester, name, DeviceAssignmentScreen(testClientFactory: (_, _, _) async => ssh),
         route: AppDestination.deviceAssignment.routeName, then: () async {
       // The connect form, unless an earlier shot's session is still there to reuse.
@@ -399,7 +436,7 @@ void main() {
     const sepMerlin = '@@CFGPIAWG@@';
     const rulelist = '<1>Laptop>192.168.1.50>>WGC1<1>wanpin>192.168.1.48/28>>WAN<1>work-vpn>192.168.1.200/29>>OVPN1'
         '<0>old>192.168.1.9/32>>WGC2<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5';
-    const slotsOut = '1>pia-aus_melbourne>1\n2>>\n3>>\n4>>\n5>pia-aus_perth>1';
+    const slotsOut = '1>pia-uk>1\n2>pia-italy>1\n3>pia-sg>1\n4>pia-in>1\n5>pia-aus_melbourne>1';
     const names = '{"44:55:66:77:88:99":{"name":"laptop","online":1},"11:22:33:44:55:66":{"name":"box","online":1}}';
     const cache = '{"maclist":["11:22:33:44:55:66"],"ClientAPILevel":"5",'
         '"11:22:33:44:55:66":{"nickName":"Box","ip":"192.168.1.20","isOnline":"1"},'
@@ -438,11 +475,11 @@ void main() {
   }, skip: !_wanted || !fontsThere);
 
   testWidgets('04.02-assign-device.png', (tester) async {
-    await devicesShot(tester, '04.02-assign-device.png', () => tapKey(tester, kitchenRow));
+    await devicesShot(tester, '04.02-assign-device.png', () => openPickerAndCheckOrder(tester, kitchenRow));
   }, skip: !_wanted || !fontsThere);
 
   testWidgets('04.03-assign-stopped-tunnel.png', (tester) async {
-    await devicesShot(tester, '04.03-assign-stopped-tunnel.png', () => tapKey(tester, tabletRow));
+    await devicesShot(tester, '04.03-assign-stopped-tunnel.png', () => tapKey(tester, tabletRow), stopped: true);
   }, skip: !_wanted || !fontsThere);
 
   testWidgets('04.031-assign-stopped-tunnel.png', (tester) async {
@@ -451,7 +488,7 @@ void main() {
       await tester.tap(find.byKey(const Key('pick_7')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'device_apply');
-    });
+    }, stopped: true);
   }, skip: !_wanted || !fontsThere);
 
   SessionController connected() => SessionController(tickInterval: const Duration(hours: 1))
@@ -462,17 +499,17 @@ void main() {
 
   // ROUTER LOG: images/05.02's own lines, already invented (documentation addresses, made-up names).
   const guardLog = 'Sep 29 21:04:11 dropbear[3112]: Password auth succeeded for router-admin from 192.168.1.20\n'
-      'Sep 29 21:04:15 cfg-pia-wg: TABLET: default - wgc5:pia-aus_melbourne -> wgc1:pia-nz reassigned\n'
-      'Sep 29 21:04:15 cfg-pia-wg: LAPTOP: Internet -> wgc1:pia-nz reassigned\n'
+      'Sep 29 21:04:15 cfg-pia-wg: TABLET: default - wgc5:pia-aus_melbourne -> wgc1:pia-uk reassigned\n'
+      'Sep 29 21:04:15 cfg-pia-wg: LAPTOP: Internet -> wgc1:pia-uk reassigned\n'
       'Sep 29 21:04:16 rc_service: service 20417:notify_rc restart_dnsmasq\n'
       'Sep 29 21:04:17 cfg-pia-wg: Fail-closed guard on for TABLET 192.168.1.21 (wgc1)\n'
       'Sep 29 21:04:17 cfg-pia-wg: Fail-closed guard on for LAPTOP 192.168.1.22 (wgc1)\n'
       'Sep 29 21:05:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 29 21:05:00 cfg-pia-wg: wgc1: Checking wgc1 pia-nz connectivity\n'
+      'Sep 29 21:05:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
       'Sep 29 21:05:00 cfg-pia-wg: wgc1: Handshake 52s ago\n'
       'Sep 29 21:05:01 cfg-pia-wg: wgc1: Router resolver OK\n'
       'Sep 30 03:40:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 30 03:40:00 cfg-pia-wg: wgc1: Checking wgc1 pia-nz connectivity\n'
+      'Sep 30 03:40:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
       'Sep 30 03:40:12 cfg-pia-wg: wgc1: No handshake and both pings failed (8.8.8.8, 1.1.1.1)\n'
       'Sep 30 03:40:13 cfg-pia-wg: wgc1: WAN has internet connectivity\n'
       'Sep 30 03:40:13 cfg-pia-wg: wgc1: Connectivity lost; reconfiguring (attempt #1) [script v0.8.194 build 564]\n'
@@ -486,7 +523,7 @@ void main() {
       'Sep 30 03:40:19 rc_service: service 20981:notify_rc restart_vpnc\n'
       'Sep 30 03:40:25 cfg-pia-wg: wgc1: Interface wgc1 is up\n'
       'Sep 30 03:40:29 cfg-pia-wg: wgc1: Handshake 2s ago after 4s\n'
-      'Sep 30 03:40:29 cfg-pia-wg: wgc1: Reconfig SUCCESS: region pia-nz via 192.0.2.52:1337\n'
+      'Sep 30 03:40:29 cfg-pia-wg: wgc1: Reconfig SUCCESS: region pia-uk via 192.0.2.52:1337\n'
       'Sep 30 03:40:33 cfg-pia-wg: wgc1: Alert email sent (SUCCESS)\n'
       'Sep 30 03:45:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
       'Sep 30 03:45:00 cfg-pia-wg: wgc1: Handshake 31s ago';
@@ -497,7 +534,7 @@ void main() {
       'Sep 30 08:00:00 cfg-pia-wg: wgc5: Handshake 14s ago\n'
       'Sep 30 08:00:01 cfg-pia-wg: wgc5: Router resolver OK\n'
       'Sep 30 08:00:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc1: Checking wgc1 pia-nz connectivity\n'
+      'Sep 30 08:00:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
       'Sep 30 08:00:00 cfg-pia-wg: wgc1: Handshake 47s ago\n'
       'Sep 30 08:00:01 cfg-pia-wg: wgc1: Router resolver OK\n'
       'Sep 30 08:02:37 dropbear[4120]: Password auth succeeded for router-admin from 192.168.1.20\n'
@@ -517,13 +554,48 @@ void main() {
     }, skip: !_wanted || !fontsThere);
   }
 
+  // The names DNS PATHS shows for the devices assigned to a tunnel or to the internet: the same devices DEVICES shows, not bare addresses.
+  final deviceSources = [
+    '',
+    [for (final d in devices) '<${d.$3}>${d.$2}>>${d.$1}'].join(),
+    '',
+    '',
+    '{${[for (final d in devices) '"${d.$3}":{"name":"${d.$1}","online":${d.$5 ? 1 : 0}}'].join(',')}}',
+    '',
+    '',
+  ].join('\n$sep\n');
+
+  // DNS PATHS for the same router as the other pictures: the five tunnels, the devices of DEVICES (two to wgc1, two to wgc5, one assigned to
+  // the plain internet), the router's own lookups carried by wgc5, and the wgc5 watchdog's DoH server reached by the internet connection.
+  final readmeRouting = kRoutingFixture
+      .replaceAll('pia-aus_perth', 'pia-uk')
+      .replaceAll('pia-au_adelaide-pf', 'pia-italy')
+      .replaceAll('pia-au_brisbane-pf', 'pia-sg')
+      .replaceFirst('vpnc_clientlist=', 'vpnc_clientlist=pia-in>WireGuard>4>>password>1>6>>>0>0>cfg-pia-wg<')
+      .replaceFirst('wgc3_wd_doh_ip=1.1.1.2\n',
+          'wgc3_wd_doh_ip=1.1.1.2\nwgc4_desc=pia-in\nwgc4_dns=9.9.9.9, 149.112.112.112\nwgc4_wd_check_interval=5\n'
+              'wgc4_wd_doh_url=https://security.cloudflare-dns.com/dns-query\nwgc4_wd_doh_ip=1.1.1.2\n')
+      .replaceFirst('<1>192.168.1.55>>9>', '<1>192.168.1.66>>9><1>192.168.1.64>>9><1>192.168.1.20>>5><1>192.168.1.112>>5><1>192.168.1.30>>0>')
+      .replaceFirst(
+          '-A VPN_FUSION -s 192.168.1.55/32 -d 192.168.1.254/32 -p udp -m udp --dport 53 -j DNAT --to-destination 9.9.9.9',
+          [for (final ip in ['192.168.1.66', '192.168.1.64', '192.168.1.20', '192.168.1.112'])
+            '-A VPN_FUSION -s $ip/32 -d 192.168.1.254/32 -p udp -m udp --dport 53 -j DNAT --to-destination 9.9.9.9'].join('\n'))
+      .replaceFirst('192.168.1.55 9.9.9.9 9.9.9.9 from 192.168.1.55 dev wgc1 table 9 uid 0',
+          '192.168.1.66 9.9.9.9 9.9.9.9 from 192.168.1.66 dev wgc1 table 9 uid 0\n192.168.1.64 9.9.9.9 9.9.9.9 from 192.168.1.64 dev wgc1 table 9 uid 0\n'
+              '192.168.1.20 9.9.9.9 9.9.9.9 from 192.168.1.20 dev wgc5 table 5 uid 0\n192.168.1.112 9.9.9.9 9.9.9.9 from 192.168.1.112 dev wgc5 table 5 uid 0')
+      .replaceFirst('@@UP\nwgc1\nbr0\neth0', '@@UP\nwgc1\nwgc2\nwgc4\nwgc5\nbr0\neth0')
+      .replaceFirst('@@ROUTES\n',
+          '@@ROUTES\n1.1.1.2 1.1.1.2 dev wgc5 src 10.116.1.223\n1.0.0.2 1.0.0.2 dev wgc5 src 10.116.1.223\n76.76.2.1 76.76.2.1 via 192.0.2.1 dev eth0 src 192.0.2.9\n')
+      .replaceFirst('@@RULES\n', '@@RULES\n1010:   from all to 1.1.1.2 iif lo lookup 5\n1010:   from all to 1.0.0.2 iif lo lookup 5\n');
+
   // SETTINGS, and DNS with its windows, answered from the DNS tests' fixtures.
   String dnsRouter(String cmd) {
-    if (cmd.startsWith('U=0;')) return kDnsOptionsFixture;
+    if (cmd.startsWith('U=0;') || cmd.startsWith('STOCK=1')) return kDnsOptionsFixture;
+    if (cmd == kDeviceSourcesCommand) return deviceSources;
     if (cmd.contains('pidof')) return kFactsFixture;
     if (cmd.contains('@@FILE')) return kFilesFixture;
     if (cmd.contains('nslookup')) return '@@CHECK a\n$kNslookupOkFixture\n@@CHECK b\n$kNslookupOkFixture';
-    if (cmd.contains('@@RESOLV')) return kRoutingFixture;
+    if (cmd.contains('@@RESOLV')) return readmeRouting;
     return '';
   }
 
@@ -569,10 +641,10 @@ void main() {
       ('Connected to the router at 192.168.1.1, stock firmware.', false, false, false),
       ('wgc5:pia-aus_melbourne enabled. Traffic confirmed through the tunnel.', true, false, false),
       ('Watchdog for wgc5:pia-aus_melbourne deployed, checking every 5 minutes.', true, false, false),
-      ('wgc1:pia-nz: the PIA server took 4 seconds to answer.', false, true, false),
-      ('Devices: TABLET default -> wgc1:pia-nz, LAPTOP Internet -> wgc1:pia-nz.', false, false, false),
+      ('wgc1:pia-uk: the PIA server took 4 seconds to answer.', false, true, false),
+      ('Devices: TABLET default -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.', false, false, false),
       ('Fail-closed guard on for 2 devices on wgc1.', true, false, false),
-      ('wgc3:pia-au_brisbane-pf did not come up within 10 seconds, so it was turned off again.', false, false, true),
+      ('wgc3:pia-sg did not come up within 10 seconds, so it was turned off again.', false, false, true),
     ]) {
       c.logEntry(m, isSuccess: ok, isWarning: warn, isError: err);
     }
@@ -618,7 +690,7 @@ void main() {
     final real = await setUp(tester);
     final c = SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
     await settle(tester, real);
     await tester.tap(find.byIcon(Icons.menu).first);
     await tester.pumpAndSettle();
@@ -844,7 +916,7 @@ void main() {
   }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 02: a device picked', (tester) async {
     onTablet();
-    await devicesShot(tester, '$tablet/02.png', () => tapKey(tester, kitchenRow));
+    await devicesShot(tester, '$tablet/02.png', () => openPickerAndCheckOrder(tester, kitchenRow));
   }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 03: APPLY to a stopped tunnel', (tester) async {
     onTablet();
@@ -853,7 +925,7 @@ void main() {
       await tester.tap(find.byKey(const Key('pick_7')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'device_apply');
-    });
+    }, stopped: true);
   }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 04: the slot list', (tester) async {
     onTablet();
@@ -863,15 +935,21 @@ void main() {
       await tester.pumpAndSettle();
     });
   }, skip: !_wanted || !fontsThere);
-  // ROUTER DNS OPTIONS in store slot 05, where MANAGE's slot list was (ID-764).
-  testWidgets('tablet 05: ROUTER DNS OPTIONS', (tester) async {
+  // DNS SETTINGS in store slot 05, where MANAGE's slot list was (ID-764).
+  testWidgets('tablet 05: DNS SETTINGS', (tester) async {
     onTablet();
     await shoot(tester, '$tablet/05.png', DnsOptionsScreen(client: RecordingSSHClient(responder: dnsRouter)),
         controller: connected(), route: AppDestination.dns.routeName);
   }, skip: !_wanted || !fontsThere);
-  testWidgets('tablet 06: ROUTER DNS ROUTING', (tester) async {
+  testWidgets('tablet 06: DNS PATHS', (tester) async {
     onTablet();
-    await dnsShot(tester, '$tablet/06.png', () => tapKey(tester, 'dns_routing'));
+    await dnsShot(tester, '$tablet/06.png', () async {
+      await tapKey(tester, 'dns_routing');
+      // The first sentence and the key take the top of the page, and the watchdogs' lines, one for each tunnel, would fall below the picture. Scrolled
+      // to the devices, it shows them, the tunnels' DNS servers and every watchdog (ID-782).
+      await tester.drag(find.byKey(const Key('dns_routing_body')), const Offset(0, -430));
+      await tester.pumpAndSettle();
+    });
   }, skip: !_wanted || !fontsThere);
   testWidgets('tablet 07: ROUTER LOG with the guard', (tester) async {
     onTablet();
@@ -885,7 +963,7 @@ void main() {
   }, skip: !_wanted || !fontsThere);
 }
 
-/// ROUTER DNS OPTIONS' read for the README's picture, from a stock router as every README screenshot is (ID-762): invented
+/// DNS SETTINGS' read for the README's picture, from a stock router as every README screenshot is (ID-762): invented
 /// tunnels, Cloudflare unfiltered over DNS-over-TLS, and the router's lookups routed through wgc5. Every tunnel lists the
 /// app's default DNS, not the router's addresses, so the screen has no amber note about a tunnel sharing them. No carrier
 /// choice, which only Merlin has, and no DNS Director, which stock is not yet measured to have (ID-751).
@@ -902,9 +980,18 @@ ipv6_service=disabled
 wan0_dns1_x=1.1.1.1
 wan0_dns2_x=1.0.0.1
 wan0_dnsenable_x=0
-wgc1_desc=pia-nz
+wgc1_desc=pia-uk
 wgc1_dns=9.9.9.9, 149.112.112.112
 wgc1_enable=1
+wgc2_desc=pia-italy
+wgc2_dns=9.9.9.9, 149.112.112.112
+wgc2_enable=1
+wgc3_desc=pia-sg
+wgc3_dns=9.9.9.9, 149.112.112.112
+wgc3_enable=1
+wgc4_desc=pia-in
+wgc4_dns=9.9.9.9, 149.112.112.112
+wgc4_enable=1
 wgc5_desc=pia-aus_melbourne
 wgc5_dns=9.9.9.9, 149.112.112.112
 wgc5_enable=1

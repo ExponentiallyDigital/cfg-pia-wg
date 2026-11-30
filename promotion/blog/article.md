@@ -70,9 +70,9 @@ That is stock firmware. Asuswrt-Merlin differs: with a tunnel as the default con
 
 Pinning fixes that: a pinned device's lookups follow its tunnel, so its traffic and its DNS leave from the same place. The watchdog's own lookups, for PIA's servers and your mail server, go over encrypted DNS to a server you choose.
 
-The bigger fix was making it visible. ROUTER DNS ROUTING shows every path a lookup can take, yours, the router's and each watchdog's, each tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it. The router's own web interface shows none of this.
+The bigger fix was making it visible. DNS PATHS shows every path a lookup can take, yours, the router's and each watchdog's, each tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it. The router's own web interface shows none of this.
 
-![See exactly where your DNS goes: the ROUTER DNS ROUTING screen](../../app-store/screenshots/iphone/06.png)
+![See exactly where your DNS goes: the DNS PATHS screen](../../app-store/screenshots/iphone/06.png)
 
 ## Measure, don't guess
 

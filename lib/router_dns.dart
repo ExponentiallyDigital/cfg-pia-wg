@@ -1,4 +1,4 @@
-// router_dns.dart - what DNS's ROUTER RESOLVER STATUS and ROUTER DNS ROUTING show (ID-194).
+// router_dns.dart - what DNS's DNS STATUS and DNS PATHS show (ID-194).
 //
 // This program is free software: you can redistribute it and/or modify it under the terms
 // of the GNU General Public License as published by the Free Software Foundation, either
@@ -22,6 +22,7 @@ import 'package:dartssh2/dartssh2.dart';
 
 import 'device_assignment.dart'
     show DevicePolicy, deviceNamesByIp, kDeviceSourcesCommand, parseDeviceSources, parseDevicePolicyList;
+import 'dns_options.dart' show parseDotList, resolversText;
 import 'dns_wording.dart';
 import 'firmware.dart' show RouterFirmware, classifyFirmwareTag;
 import 'input_checks.dart' show addressesIn;
@@ -71,9 +72,11 @@ class DnsFile extends DnsBlock {
 
 /// The live check, one row per resolver, and what to do when a row failed.
 class DnsCheck extends DnsBlock {
-  const DnsCheck({required this.rows, required this.checkedAt, this.advice});
+  const DnsCheck({required this.rows, this.resolvers = '', this.advice});
   final List<DnsCheckRow> rows;
-  final String checkedAt;
+
+  /// The router's own resolvers, as the screens name them: the hostname, then the addresses in parentheses (ID-789).
+  final String resolvers;
   final String? advice;
 }
 
@@ -125,6 +128,13 @@ class DnsFlow extends DnsBlock {
   final List<DnsFlowLine> lines;
 }
 
+/// The key: each tag the lines carry, and who can read the names under it, then what the two tags on a line are (ID-786).
+class DnsKey extends DnsBlock {
+  const DnsKey(this.rows, this.note);
+  final List<(DnsTag, String)> rows;
+  final String note;
+}
+
 /// The report as plain text, for COPY: what the screen says, in the order it says it.
 ///
 /// One function per kind of block since build 509 (ID-041 step 2); test/unit/router_dns_golden_test.dart
@@ -138,13 +148,15 @@ String _blockText(DnsBlock b) => switch (b) {
       DnsFile() => _fileText(b),
       DnsCheck() => _checkText(b),
       DnsFlow(:final lines) => lines.map(_flowLineText).join(),
+      DnsKey() => _keyText(b),
     };
+
+String _keyText(DnsKey k) => '${k.rows.map((r) => '${r.$1.label}: ${r.$2}\n').join()}${k.note}\n';
 
 String _fileText(DnsFile f) =>
     '\n${f.name}${f.written == null ? '' : ' (written ${f.written})'}\n${f.role}\n${f.caution == null ? '' : '${f.caution}\n'}${f.content}\n';
 
-String _checkText(DnsCheck c) =>
-    '${c.rows.map(_checkRowText).join()}${c.advice == null ? '' : '${c.advice}\n'}${c.checkedAt}\n';
+String _checkText(DnsCheck c) => '${c.rows.map(_checkRowText).join()}${c.advice == null ? '' : '${c.advice}\n'}';
 
 String _checkRowText(DnsCheckRow r) {
   final state = switch (r.state) {
@@ -169,13 +181,19 @@ String _flowLineText(DnsFlowLine l) {
 
 // ── Reading the router ────────────────────────────────────────────────────────────────
 
-/// ROUTER DNS ROUTING's section headings. The screen colours any of them named in a box's text as it
+/// DNS PATHS's section headings. The screen colours any of them named in a box's text as it
 /// colours the heading itself, so a pointer to a section reads as one (ID-581).
 const String kDnsDevicesHeading = "YOUR DEVICES' LOOKUPS";
 const String kDnsRouterHeading = "THE ROUTER'S OWN LOOKUPS";
 const String kDnsWatchdogsHeading = "THE WATCHDOGS' LOOKUPS";
-const String kDnsSlotsHeading = "THE SLOTS' DNS SERVERS";
+const String kDnsSlotsHeading = "THE TUNNELS' DNS SERVERS";
 const String kDnsEvidenceHeading = 'EVIDENCE';
+
+/// The key at the top of DNS PATHS, and the two quiet sentences that say what a section is (ID-786).
+const String kDnsKeyHeading = 'WHO CAN SEE THE NAMES';
+const String kDnsRouterOwnNote = 'Lookups made by the router itself eg. set the clock or check for firmware updates.';
+const String kDnsWatchdogsNote =
+    'A watchdog with its own DNS server reaches it via your internet connection unless a tunnel carries that address, so it can rebuild a down tunnel.';
 const List<String> kDnsSectionHeadings = [
   kDnsDevicesHeading,
   kDnsRouterHeading,
@@ -203,6 +221,16 @@ const String kDnsmasqAddress = '127.0.0.1';
 
 /// Where stubby listens, on stock and Merlin alike. A resolver line naming it means DNS-over-TLS is on.
 const String kStubbyAddress = '127.0.1.1';
+
+/// The router's DNS-over-TLS list, in NVRAM.
+const String _kDotListKey = 'dnspriv_rulelist';
+
+/// What the screens call the two programs, with the program's own name after it: the same words on DNS PATHS and DNS STATUS (ID-789).
+const String kRouterDnsName = "the router's DNS (dnsmasq)";
+const String kForwarderName = "the router's encrypted forwarder (stubby)";
+
+/// [s] with its first letter in capitals, for the start of a line.
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 /// dnsmasq's configuration: the router's DNS and DHCP server.
 const String kDnsmasqConf = '/etc/dnsmasq.conf';
@@ -258,7 +286,7 @@ String dnsCheckCommand({required bool withStubby}) {
   ].join('; ');
 }
 
-/// What ROUTER DNS ROUTING reads, in one round trip.
+/// What DNS PATHS reads, in one round trip.
 const String kDnsRoutingCommand = 'echo "@@RESOLV"; cat /etc/resolv.conf 2>/dev/null; '
     'echo "@@DNSMASQ"; cat /tmp/resolv.dnsmasq 2>/dev/null; '
     'echo "@@RULES"; ip rule show | grep "iif lo"; '
@@ -431,21 +459,21 @@ List<String> parseDotAddresses(String rulelist) => [
         if (record.split('>').first.trim().isNotEmpty) record.split('>').first.trim(),
     ];
 
-// ── ROUTER RESOLVER STATUS ─────────────────────────────────────────────────────────────
+// ── DNS STATUS ─────────────────────────────────────────────────────────────
 
 String _role(String path, DnsWording wording) => switch (path) {
       kDnsmasqConf =>
-        "The router's DNS and DHCP server: how it answers ${wording.askedLookups}, and which address each device gets.",
+        "The router's DNS (dnsmasq): how it answers ${wording.askedLookups}, and which address each device gets.",
       '/etc/hosts' =>
-        'Names dnsmasq answers without asking anyone. The watchdog adds your mail server here for a moment while it sends an alert.',
-      kResolvDnsmasq => "Where dnsmasq sends ${wording.askedLookups} it can't answer itself.",
-      '/etc/stubby/stubby.yml' => 'stubby, the DNS-over-TLS client: the encrypted servers it forwards lookups to.',
-      kResolvConf => "The router's own lookups: your DNS Server setting, then stubby when DNS-over-TLS is on.",
+        "Names the router's DNS (dnsmasq) answers without asking anyone. The watchdog adds your mail server here for a moment while it sends an alert.",
+      kResolvDnsmasq => "Where the router's DNS (dnsmasq) sends ${wording.askedLookups} it can't answer itself.",
+      '/etc/stubby/stubby.yml' => "The router's encrypted forwarder (stubby): the encrypted servers it forwards lookups to.",
+      kResolvConf => "The router's own lookups: your DNS Server setting, then the router's encrypted forwarder (stubby) when DNS-over-TLS is on.",
       _ => '',
     };
 
 String _group(String path, DnsWording wording) =>
-    path == kResolvConf ? "THE ROUTER'S OWN LOOKUPS" : wording.resolverGroup;
+    path == kResolvConf ? "FILES BEHIND THE ROUTER'S OWN LOOKUPS" : wording.resolverGroup;
 
 /// A slot that lists an address the router uses for its own lookups, and whether it is up (ID-665). When the
 /// router's resolver fails, that slot is the likeliest cause: the lookups go through it, or are refused while
@@ -556,22 +584,22 @@ String? resolverAdvice({
   // A slot that shares an address the router uses is named in place of "check the list or reboot": neither helps
   // when the cause is that slot (ID-665).
   final cause = sharedCause(sharing, wording);
-  if (!dnsmasqRunning) return "dnsmasq, the router's DNS server, isn't running, so $unpinned. Reboot the router.";
+  if (!dnsmasqRunning) return "${_cap(kRouterDnsName)} isn't running, so $unpinned. Reboot the router.";
   if (dotOn && !stubbyRunning) {
-    return "stubby, the DNS-over-TLS client, isn't running, so $unpinned. Reboot the router.";
+    return "${_cap(kForwarderName)} isn't running, so $unpinned. Reboot the router.";
   }
   final stubbyFailed = dotOn && stubby != null && !stubby.ok;
   if (!dnsmasq.ok && stubbyFailed) {
-    return "stubby is running but can't reach your DNS-over-TLS servers, so $unpinned. "
+    return "${_cap(kForwarderName)} is running but can't reach your DNS-over-TLS servers, so $unpinned. "
         '${cause ?? 'Check the DoT Server List in the web interface, or reboot the router.'}';
   }
-  if (!dnsmasq.ok && dotOn) return "dnsmasq isn't answering, though stubby is, so $unpinned. Reboot the router.";
+  if (!dnsmasq.ok && dotOn) return "${_cap(kRouterDnsName)} isn't answering, though $kForwarderName is, so $unpinned. Reboot the router.";
   if (!dnsmasq.ok) {
-    return "dnsmasq is running but can't get an answer from your DNS servers, so $unpinned. "
+    return "${_cap(kRouterDnsName)} is running but can't get an answer from your DNS servers, so $unpinned. "
         '${cause ?? 'Check the WAN DNS settings in the web interface, or reboot the router.'}';
   }
   if (stubbyFailed) {
-    return "stubby can't reach your DNS-over-TLS servers. dnsmasq answered from what it remembers, "
+    return "${_cap(kForwarderName)} can't reach your DNS-over-TLS servers. $kRouterDnsName answered from what it remembers, "
         'so lookups will start to fail as that runs out. '
         '${cause ?? 'Check the DoT Server List in the web interface, or reboot the router.'}';
   }
@@ -594,7 +622,14 @@ DnsCheckRow _row(String who, NslookupResult r, bool running) => DnsCheckRow(
       ms: r.ok ? r.ms : null,
     );
 
-/// The whole ROUTER RESOLVER STATUS screen, from the three commands' output.
+/// The sentence that opens DNS STATUS, before the detail (ID-789).
+String _statusLead({required bool answering, required bool dnsmasqOk}) {
+  if (answering) return 'The router is answering DNS lookups.';
+  if (dnsmasqOk) return 'The router is answering DNS lookups, but its encrypted forwarder is not.';
+  return 'The router is not answering DNS lookups.';
+}
+
+/// The whole DNS STATUS screen, from the three commands' output.
 List<DnsBlock> buildResolverStatus({
   required String facts,
   required String checks,
@@ -615,17 +650,24 @@ List<DnsBlock> buildResolverStatus({
   final b = dotOn ? parseNslookup(c['b'] ?? '') : null;
   final sharing = _sharingSlots(f['SLOTS'] ?? '', routerOwnAddresses(f['NVRAM'] ?? '', dotOn: dotOn));
 
+  final nv = parseNvramLines(f['NVRAM'] ?? '');
+  final resolvers = resolversText(routerOwnAddresses(f['NVRAM'] ?? '', dotOn: dotOn),
+      dotHostnames: {for (final s in parseDotList(nv[_kDotListKey] ?? '')) s.address: s.hostname});
+  // The answer first, as DNS PATHS gives its own, then when the router was read (ID-789).
+  final answering = a.ok && (b == null || b.ok);
   final blocks = <DnsBlock>[
+    DnsVerdict(_statusLead(answering: answering, dnsmasqOk: a.ok), lead: true),
+    DnsStamp('read $checkedAt'),
     DnsCheck(
       rows: [
-        _row('dnsmasq', a, dnsmasqRunning),
+        _row(_cap(kRouterDnsName), a, dnsmasqRunning),
         if (b != null)
-          _row('stubby', b, stubbyRunning)
+          _row(_cap(kForwarderName), b, stubbyRunning)
         else
           DnsCheckRow(
-              who: 'stubby', state: DnsCheckState.notUsed, detail: 'DNS-over-TLS is off', running: stubbyRunning),
+              who: _cap(kForwarderName), state: DnsCheckState.notUsed, detail: 'DNS-over-TLS is off', running: stubbyRunning),
       ],
-      checkedAt: 'checked $checkedAt',
+      resolvers: resolvers,
       advice: resolverAdvice(
           dnsmasq: a,
           dnsmasqRunning: dnsmasqRunning,
@@ -661,15 +703,16 @@ List<DnsBlock> buildResolverStatus({
   return blocks;
 }
 
-// ── ROUTER DNS ROUTING ─────────────────────────────────────────────────────────────────
+// ── DNS PATHS ─────────────────────────────────────────────────────────────────
 
 const _internet = DnsTag('Internet', DnsTagKind.internet);
 const _dot = DnsTag('encrypted (DoT)', DnsTagKind.encrypted);
 const _doh = DnsTag('encrypted (DoH)', DnsTagKind.encrypted);
-const _pia = DnsTag('encrypted to PIA', DnsTagKind.encrypted);
-const _plain = DnsTag('not encrypted', DnsTagKind.plain);
+const _pia = DnsTag('plain, inside the tunnel', DnsTagKind.neutral);
+const _encrypted = DnsTag('encrypted', DnsTagKind.encrypted);
+const _plain = DnsTag('plain, over the internet', DnsTagKind.plain);
 
-/// Everything ROUTER DNS ROUTING knows about the router, parsed once.
+/// Everything DNS PATHS knows about the router, parsed once.
 class DnsRouting {
   DnsRouting({
     required this.nameservers,
@@ -795,7 +838,13 @@ class DnsRouting {
     return DnsTag(tags.join(' / '), DnsTagKind.tunnel);
   }
 
-  List<String> get dotServers => parseDotAddresses(nvram['dnspriv_rulelist'] ?? '');
+  List<String> get dotServers => parseDotAddresses(nvram[_kDotListKey] ?? '');
+
+  /// The DNS-over-TLS addresses with their hostnames, from `dnspriv_rulelist`.
+  Map<String, String> get dotHostnames => {for (final s in parseDotList(nvram[_kDotListKey] ?? '')) s.address: s.hostname};
+
+  /// [addresses] as the screens name resolvers: the hostname, then the addresses in parentheses (ID-789).
+  String resolverText(Iterable<String> addresses) => resolversText(addresses, dotHostnames: dotHostnames);
 
   /// The addresses the router's own lookups are sent to: its DNS-over-TLS servers when that is on,
   /// otherwise the servers its resolver and dnsmasq hold, without the router's own loopback
@@ -847,13 +896,14 @@ DnsTag? _encryptionOver(DnsTag where) => switch (where.kind) {
       _ => null,
     };
 
-/// The whole ROUTER DNS ROUTING screen.
+/// The whole DNS PATHS screen.
 ///
 /// One function per section since build 509 (ID-041 step 2); test/unit/router_dns_golden_test.dart
 /// holds the screen to what it was before the split.
 List<DnsBlock> buildDnsRouting(DnsRouting r, {required String readAt}) {
   final pinned = _pinnedLines(r);
   final everyone = _everyoneLine(r);
+  final devices = [...pinned, ..._internetAssignedLines(r, everyone), everyone];
   final routerOwn = _routerOwnLines(r);
   final watchdogs = _watchdogLines(r);
   final slotDns = _slotDnsLines(r);
@@ -865,20 +915,49 @@ List<DnsBlock> buildDnsRouting(DnsRouting r, {required String readAt}) {
         r.networkRedirect != null &&
                 everyone.where.kind == DnsTagKind.tunnel &&
                 ![...routerOwn, ...watchdogs].any((l) => l.where.kind == DnsTagKind.tunnel)
-            ? "Every device's lookups go through a tunnel: pinned devices' through their own, every other device's through "
+            ? "Every device's lookups go through a tunnel: assigned devices' through their own, every other device's through "
                 "VPN Director's rule for the whole network."
-            : _routingVerdict(pinned: pinned, others: [...routerOwn, everyone, ...watchdogs]),
+            : _routingVerdict(pinned: pinned, devices: devices, routerOwn: routerOwn, watchdogs: watchdogs),
         lead: true),
     DnsStamp('read $readAt'),
+    const DnsGroup(kDnsKeyHeading),
+    _keyBlock(),
     const DnsGroup(kDnsDevicesHeading),
-    DnsFlow([...pinned, everyone]),
-    const DnsGroup(kDnsRouterHeading),
-    DnsFlow(routerOwn),
-    const DnsGroup(kDnsWatchdogsHeading),
-    DnsFlow(watchdogs),
+    DnsFlow(devices),
     const DnsGroup(kDnsSlotsHeading),
-    if (slotDns.isEmpty) const DnsVerdict('No slot has DNS servers set.') else DnsFlow(slotDns),
+    if (slotDns.isEmpty) const DnsVerdict('No tunnel has DNS servers set.') else DnsFlow(slotDns),
+    const DnsGroup(kDnsWatchdogsHeading),
+    const DnsVerdict(kDnsWatchdogsNote),
+    DnsFlow(watchdogs),
+    const DnsGroup(kDnsRouterHeading),
+    const DnsVerdict(kDnsRouterOwnNote),
+    DnsFlow(routerOwn),
     ..._routingEvidence(r),
+  ];
+}
+
+/// The key under the first sentence: who can read the names under each tag, and what the two tags on a line are (ID-786).
+DnsKey _keyBlock() => const DnsKey([
+      (_encrypted, 'Only the resolver.'),
+      (_pia, 'PIA and the resolver.'),
+      (_plain, 'Your internet provider and the resolver.'),
+    ], 'First tag: the path a lookup takes.\nSecond tag: who can read it.');
+
+/// Devices assigned to the plain internet, named, on their own line (ID-786). They still ask the router, so their lookups take the road
+/// of everyone else's, which may be a tunnel, and without this line they were on the screen nowhere. Stock only: Merlin's VPN Director
+/// has no rule for a device that is not sent to a tunnel.
+List<DnsFlowLine> _internetAssignedLines(DnsRouting r, DnsFlowLine everyone) {
+  if (r.merlin) return const [];
+  final names = [for (final p in r.policies) if (p.enabled && p.vpncIndex == 0 && p.ip.isNotEmpty) r.names[p.ip] ?? p.ip]..sort();
+  if (names.isEmpty) return const [];
+  return [
+    DnsFlowLine(
+      head: 'Devices assigned to your internet connection',
+      rest: everyone.rest,
+      note: 'Devices: ${names.join(', ')}\nTheir other traffic leaves by your internet connection.',
+      where: everyone.where,
+      encryption: everyone.encryption,
+    ),
   ];
 }
 
@@ -913,9 +992,9 @@ List<DnsFlowLine> _pinnedLines(DnsRouting r) {
       () {
         final where = pinnedWhere(e.key);
         return DnsFlowLine(
-          head: e.key,
-          rest: ' → ${dnsFor[e.key]!.join(', ')}',
-          note: e.value.join(', '),
+          head: 'Devices assigned to ${e.key}',
+          rest: ' → $kRouterDnsName → ${r.resolverText(dnsFor[e.key]!)}',
+          note: 'Devices: ${e.value.join(', ')}',
           where: where,
           encryption: _encryptionOver(where),
         );
@@ -926,7 +1005,7 @@ List<DnsFlowLine> _pinnedLines(DnsRouting r) {
 /// Every device's lookups that aren't pinned: through stubby when DNS-over-TLS is on, otherwise
 /// straight to dnsmasq's servers.
 /// The head of the line for every device not pinned.
-const String _kEverythingElse = 'Everything else';
+const String _kEverythingElse = 'All other devices';
 
 DnsFlowLine _everyoneLine(DnsRouting r) {
   // On Merlin, a whole-network VPN Director rule redirects every other device's lookups too (ID-581).
@@ -947,15 +1026,15 @@ DnsFlowLine _everyoneLine(DnsRouting r) {
   return r.dotOn
       ? DnsFlowLine(
           head: _kEverythingElse,
-          rest: ' → dnsmasq → stubby → ${dot.join(', ')}',
-          note: 'DNS-over-TLS',
+          rest: ' → $kRouterDnsName → ${r.resolverText(dot)}',
+          note: 'The router asks the resolver with DNS-over-TLS.',
           where: r.whereForAll(dot),
           encryption: _dot,
         )
       : DnsFlowLine(
           head: _kEverythingElse,
-          rest: ' → dnsmasq → ${r.dnsmasqServers.join(', ')}',
-          note: 'ordinary DNS',
+          rest: ' → $kRouterDnsName → ${r.resolverText(r.dnsmasqServers)}',
+          note: 'The router asks the resolver with plain DNS.',
           where: r.whereForAll(r.dnsmasqServers),
           encryption: _encryptionOver(r.whereForAll(r.dnsmasqServers)),
         );
@@ -975,9 +1054,9 @@ List<DnsFlowLine> _routerOwnLines(DnsRouting r) {
         _localCacheLine(r)
       else if (n == kStubbyAddress)
         DnsFlowLine(
-          head: n,
-          rest: ' stubby',
-          note: 'to ${_join(dot)}, ${switch (ordinary.length) {
+          head: _cap("the router's encrypted forwarder"),
+          rest: ' (stubby, $n)',
+          note: 'to ${r.resolverText(dot)}, ${switch (ordinary.length) {
             2 => 'only if both of the above fail',
             1 => 'only if the one above fails',
             _ => 'only if all of the above fail',
@@ -987,8 +1066,8 @@ List<DnsFlowLine> _routerOwnLines(DnsRouting r) {
         )
       else
         DnsFlowLine(
-          head: n,
-          note: '${dnsSettingSource(r.nvram)}, ordinary DNS',
+          head: r.resolverText([n]),
+          note: dnsSettingSource(r.nvram),
           where: r.whereFor(n),
           encryption: _encryptionOver(r.whereFor(n)),
         ),
@@ -1002,16 +1081,16 @@ DnsFlowLine _localCacheLine(DnsRouting r) {
   final dot = r.dotServers;
   return r.dotOn
       ? DnsFlowLine(
-          head: kDnsmasqAddress,
-          rest: ' dnsmasq → stubby → ${dot.join(', ')}',
+          head: _cap("the router's DNS"),
+          rest: ' (dnsmasq, $kDnsmasqAddress) → ${r.resolverText(dot)}',
           note: 'local caching DNS server, DNS-over-TLS',
           where: r.whereForAll(dot),
           encryption: _dot,
         )
       : DnsFlowLine(
-          head: kDnsmasqAddress,
-          rest: ' dnsmasq → ${r.dnsmasqServers.join(', ')}',
-          note: 'local caching DNS server, ordinary DNS',
+          head: _cap("the router's DNS"),
+          rest: ' (dnsmasq, $kDnsmasqAddress) → ${r.resolverText(r.dnsmasqServers)}',
+          note: 'local caching DNS server',
           where: r.whereForAll(r.dnsmasqServers),
           encryption: _encryptionOver(r.whereForAll(r.dnsmasqServers)),
         );
@@ -1054,7 +1133,7 @@ DnsFlowLine _watchdogViaLocalCache(DnsRouting r, int slot) {
   final line = _localCacheLine(r);
   return DnsFlowLine(
     head: r.label(slot),
-    note: "no encrypted DNS set: the router's own resolver, ${r.dotOn ? 'dnsmasq to stubby' : 'dnsmasq'}",
+    note: "no encrypted DNS set: the router's own resolver, ${r.dotOn ? '$kRouterDnsName to $kForwarderName' : kRouterDnsName}",
     where: line.where,
     encryption: line.encryption,
   );
@@ -1077,9 +1156,9 @@ DnsFlowLine _slotDnsLine(DnsRouting r, String servers, List<int> slots) {
   final winners = [for (final a in servers.split(', ')) r.ruleFor(a)].whereType<DnsRule>().toList();
   final via = _slotDnsVia(r, servers, winners);
   return DnsFlowLine(
-    head: servers,
+    head: r.resolverText(servers.split(', ')),
     note: 'used by ${_join([for (final s in slots) r.label(s)])}.$via',
-    where: DnsTag(slots.length == 1 ? '1 slot' : 'shared by ${slots.length}', DnsTagKind.neutral),
+    where: DnsTag(slots.length == 1 ? '1 tunnel' : 'shared by ${slots.length}', DnsTagKind.neutral),
   );
 }
 
@@ -1093,8 +1172,7 @@ String _slotDnsVia(DnsRouting r, String servers, List<DnsRule> winners) {
   // the watchdogs' own test lookups, each through its own slot).
   final own = r.ownServers;
   if (!servers.split(', ').any(own.contains)) {
-    return " The router's own lookups don't use these servers${own.isEmpty ? '' : ': they go to ${own.join(', ')}'}. "
-        "Each watchdog's test lookup goes through its own slot.";
+    return " The router's own lookups don't use these servers${own.isEmpty ? '' : ': they go to ${r.resolverText(own)}'}.";
   }
   if (r.merlin) {
     final via = r.whereForAll(servers.split(', '));
@@ -1110,15 +1188,49 @@ String _noRulesContent(DnsRouting r) => r.merlin ? '(none)' : '(none: every addr
 
 /// The redirects box when there are none.
 String _noRedirectsContent(DnsRouting r) => r.merlin
-    ? '(none: VPN Director sends no device to a slot with DNS servers)'
-    : '(none: no device is pinned to a slot with DNS servers)';
+    ? '(none: VPN Director sends no device to a tunnel with DNS servers)'
+    : '(none: no device is assigned to a tunnel with DNS servers)';
 
-/// The screen's first line: whether anything but pinned devices goes through a tunnel.
-String _routingVerdict({required List<DnsFlowLine> pinned, required List<DnsFlowLine> others}) {
-  if (others.any((l) => l.where.kind == DnsTagKind.tunnel)) {
-    return "Some of the router's own lookups go through a tunnel: the lines tagged with one.";
+/// One kind of lookup the first sentence speaks of, and whether its lines, taken together, use a tunnel (ID-786).
+class _LookupGroup {
+  _LookupGroup(this.name, this.some, List<DnsFlowLine> lines)
+      : tunnel = lines.where((l) => l.where.kind == DnsTagKind.tunnel).length,
+        internet = lines.where((l) => l.where.kind == DnsTagKind.internet).length;
+
+  /// How the group starts a sentence about all of it, and how it does about some of it.
+  final String name, some;
+  final int tunnel, internet;
+  bool get allTunnel => tunnel > 0 && internet == 0;
+  bool get noTunnel => tunnel == 0 && internet > 0;
+  bool get mixed => tunnel > 0 && internet > 0;
+}
+
+/// The screen's first sentence: which lookups go through a tunnel, and which use the internet connection (ID-786). When only devices
+/// assigned to a tunnel use one, it says so, and when nothing does it says that.
+String _routingVerdict({
+  required List<DnsFlowLine> pinned,
+  required List<DnsFlowLine> devices,
+  required List<DnsFlowLine> routerOwn,
+  required List<DnsFlowLine> watchdogs,
+}) {
+  final others = [...routerOwn, ...watchdogs, ...devices.where((l) => !pinned.contains(l))];
+  if (!others.any((l) => l.where.kind == DnsTagKind.tunnel)) {
+    return pinned.isNotEmpty ? "Only assigned devices' lookups go through a tunnel." : 'No lookups go through a tunnel.';
   }
-  return pinned.isNotEmpty ? "Only pinned devices' lookups go through a tunnel." : 'No lookups go through a tunnel.';
+  final groups = [
+    _LookupGroup("your devices'", "devices'", devices),
+    _LookupGroup("the router's own", "of the router's own", routerOwn),
+    _LookupGroup("the watchdogs'", "watchdogs'", watchdogs),
+  ];
+  if (groups.every((g) => g.allTunnel || (g.tunnel == 0 && g.internet == 0))) return 'All lookups go through a tunnel.';
+  final tunnel = [for (final g in groups) if (g.allTunnel) g.name];
+  final internet = [for (final g in groups) if (g.noTunnel) g.name];
+  return [
+    if (tunnel.isNotEmpty) '${_cap(_join(tunnel))} lookups go through a tunnel.',
+    if (internet.isNotEmpty) '${_cap(_join(internet))} lookups go out your internet connection.',
+    for (final g in groups)
+      if (g.mixed) 'Some ${g.some} lookups use a tunnel, and some use your internet connection.',
+  ].join(' ');
 }
 
 /// What the screen was read from: the rules, the redirects and each slot's DNS setting, as the router has them.
@@ -1135,22 +1247,22 @@ List<DnsBlock> _routingEvidence(DnsRouting r) {
       // On Merlin the reason there are none goes above the box, which wraps; the box scrolls sideways,
       // as config does (ID-581).
       role: r.merlin && r.rules.isEmpty
-          ? "Merlin adds no such rules itself: it sends the router's own lookups to a slot's DNS servers by its main table, "
-              "through the first slot to start. The app's guard adds one for each running slot that shares an address with "
-              'the router, and none is needed here. $kDnsSlotsHeading says which slot carries them.'
+          ? "Merlin adds no such rules itself: it sends the router's own lookups to a tunnel's DNS servers by its main table, "
+              "through the first tunnel to start. The app's guard adds one for each running tunnel that shares an address with "
+              'the router, and none is needed here. $kDnsSlotsHeading says which tunnel carries them.'
           : "Which tunnel carries the router's own lookups to each address. The lowest rule number wins.",
       content: r.rules.isNotEmpty ? r.rules.map(annotateRule).join('\n') : _noRulesContent(r),
     ),
     DnsFile(
       name: r.merlin ? "DNS redirects (VPN Director's DNSVPN chains)" : 'DNS redirects (VPN_FUSION)',
       role: r.merlin
-          ? "Lookups to the router from each device VPN Director sends to a tunnel, sent on to that slot's DNS servers."
-          : "Pinned devices' lookups to the router, sent on to their slot's first DNS server.",
+          ? "Lookups to the router from each device VPN Director sends to a tunnel, sent on to that tunnel's DNS servers."
+          : "Assigned devices' lookups to the router, sent on to their tunnel's first DNS server.",
       content: r.redirects.isNotEmpty || r.networkRedirect != null ? r.fusionRaw : _noRedirectsContent(r),
     ),
     DnsFile(
-      name: 'Slot DNS settings (nvram)',
-      role: "Each slot's DNS servers, as set in MANAGE or the web interface.",
+      name: 'Tunnel DNS settings (nvram)',
+      role: "Each tunnel's DNS servers, as set in MANAGE or the web interface.",
       content: slotDnsLines.join('\n'),
     ),
   ];
@@ -1171,7 +1283,7 @@ const String kDnsWordingCommand = 'echo "@@FW"; nvram get 3rd-party 2>/dev/null;
 
 /// The wording for [output] of [kDnsWordingCommand]. Stock, or a firmware the app doesn't support, is stock's; on
 /// Merlin a whole-network rule to a WireGuard slot that is switched on is a tunnel as the default, and none is the
-/// internet, the same reading ROUTER DNS ROUTING uses ([DnsRouting.networkSlot]).
+/// internet, the same reading DNS PATHS uses ([DnsRouting.networkSlot]).
 DnsWording parseDnsWording(String output) {
   final m = splitMarked(output);
   if (classifyFirmwareTag(m['FW'] ?? '') != RouterFirmware.merlin) return DnsWording.stock;
@@ -1184,7 +1296,7 @@ DnsWording parseDnsWording(String output) {
   return DnsWording(RouterFirmware.merlin, tunnel ? DefaultConnection.tunnel : DefaultConnection.internet);
 }
 
-/// Reads the router and builds ROUTER RESOLVER STATUS. Only reads.
+/// Reads the router and builds DNS STATUS. Only reads.
 Future<List<DnsBlock>> loadResolverStatus(SSHClient client, {DateTime Function()? now}) async {
   final wording = parseDnsWording(await _read(client, kDnsWordingCommand));
   final facts = await _read(client, kResolverFactsCommand);
@@ -1197,7 +1309,7 @@ Future<List<DnsBlock>> loadResolverStatus(SSHClient client, {DateTime Function()
       facts: facts, checks: checks, files: files, checkedAt: _clock((now ?? DateTime.now)()), wording: wording);
 }
 
-/// Reads the router and builds ROUTER DNS ROUTING. Only reads.
+/// Reads the router and builds DNS PATHS. Only reads.
 Future<List<DnsBlock>> loadDnsRouting(SSHClient client, {DateTime Function()? now}) async {
   final merlin = classifyFirmwareTag(await _read(client, 'nvram get 3rd-party')) == RouterFirmware.merlin;
   final output = await _read(client, kDnsRoutingCommand);

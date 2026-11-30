@@ -2285,6 +2285,8 @@ Sizes are in logical pixels. Nothing uses Flutter's text theme; every style is w
 | 10 | normal | The "by Exponentially Digital" line; licence text (`height: 1.4`) |
 | 9 | normal | One thing only: the SHA-256 under a binary in the install dialog |
 
+**Explanation text is grey on the screens where you set things, and teal on the two that only report** (Andrew, 2026-11-30, ID-789). DNS SETTINGS keeps the helper text of the rest of the app, `kMuted` at 12. DNS PATHS and DNS STATUS draw their notes, read times, file notes and section headings in the house teal (`kHighlight`), the notes at 12 (they were 11), the headings at 12 bold, and the lead sentence in `kText` at 13 with the teal rule at its left. The config and log boxes on DNS STATUS stay at 11, as log text does.
+
 ### 13.3. Controls
 
 **Buttons are bordered and unfilled** (`widgets/app_button.dart`). One shape, three roles, and the colour is the role:
@@ -2326,7 +2328,7 @@ Padding is 14 vertical, 16 horizontal; the border is 1px in the role colour; `bu
 | HOME button | 20/0/20/20 | Pinned below the scroll view, full width |
 | header | 8 horizontal, 8 vertical | Inside the safe area |
 
-The three DNS screens, ROUTER DNS OPTIONS, ROUTER RESOLVER STATUS and ROUTER DNS ROUTING, are not capped by `kFormMaxWidth`: they are full width on a tablet, as each other (Andrew, 2026-11-30, after OPTIONS was built as a capped form). A field's label is its placeholder and is 13 like the text typed into it; the theme sets it no size, so a field written without one draws at the platform's 16.
+The three DNS screens, DNS SETTINGS, DNS STATUS and DNS PATHS, are not capped by `kFormMaxWidth`: they are full width on a tablet, as each other (Andrew, 2026-11-30, after OPTIONS was built as a capped form). A field's label is its placeholder and is 13 like the text typed into it; the theme sets it no size, so a field written without one draws at the platform's 16. DNS SETTINGS' heading is `AppScaffold`'s `header`, so it stays put while the cards scroll under it (ID-787). DNS PATHS says who can see the names with three tags, `encrypted`, `plain, inside the tunnel` and `plain, over the internet`, explained by a key under its first sentence, and the same words are used for your internet provider's DNS on DNS SETTINGS (ID-786).
 
 ### 13.6. Which file does what
 
@@ -2353,7 +2355,7 @@ The three DNS screens, ROUTER DNS OPTIONS, ROUTER RESOLVER STATUS and ROUTER DNS
 | Paywall, pitches | `widgets/paywall.dart` | Every gated action |
 | Build info rows, links | `screens/about_screen.dart` | ABOUT |
 | Action rows | `screens/settings_screen.dart` | SETTINGS |
-| ROUTER RESOLVER STATUS and ROUTER DNS ROUTING: reading, parsing and analysis | `router_dns.dart` | The two windows below |
+| DNS STATUS and DNS PATHS: reading, parsing and analysis | `router_dns.dart` | The two windows below |
 | Those two windows, tags and check rows | `screens/router_dns_screen.dart` | SETTINGS |
 
 ### 13.7. Editing a screenshot

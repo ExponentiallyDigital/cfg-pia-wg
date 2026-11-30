@@ -40,7 +40,7 @@ void main() {
     });
 
     test('the heading over the resolver files', () {
-      expect(w.resolverGroup, "YOUR DEVICES' LOOKUPS");
+      expect(w.resolverGroup, "FILES BEHIND YOUR DEVICES' LOOKUPS");
     });
 
     test("the watchdog's log lines end as they always did", () {
@@ -65,14 +65,14 @@ void main() {
 
     test('the advice, as before', () {
       expect(_advice(w, running: false),
-          "dnsmasq, the router's DNS server, isn't running, so devices that aren't pinned to a VPN can't look names up. Reboot the router.");
+          "The router's DNS (dnsmasq) isn't running, so devices that aren't pinned to a VPN can't look names up. Reboot the router.");
     });
   });
 
   group('Merlin with a tunnel as the default: devices that aren\'t pinned do not use the resolver', () {
     test('the advice says the router\'s own lookups fail and that those devices are not affected', () {
       expect(_advice(_tunnel, running: false),
-          "dnsmasq, the router's DNS server, isn't running, so the router's own lookups fail, though devices that "
+          "The router's DNS (dnsmasq) isn't running, so the router's own lookups fail, though devices that "
           "aren't pinned use the default tunnel's DNS servers and still look names up. Reboot the router.");
     });
 
@@ -92,12 +92,12 @@ void main() {
   group('Merlin with the internet as the default: devices that aren\'t pinned use the resolver', () {
     test('the advice names them, and the router\'s own lookups', () {
       expect(_advice(_internet, running: false),
-          "dnsmasq, the router's DNS server, isn't running, so the router's own lookups fail, and so do those of "
+          "The router's DNS (dnsmasq) isn't running, so the router's own lookups fail, and so do those of "
           "devices that aren't pinned, which use its resolver while the default connection is the internet. Reboot the router.");
     });
 
     test("the heading is stock's, since those devices use it", () {
-      expect(_internet.resolverGroup, "YOUR DEVICES' LOOKUPS");
+      expect(_internet.resolverGroup, "FILES BEHIND YOUR DEVICES' LOOKUPS");
     });
   });
 
@@ -179,28 +179,28 @@ void main() {
 
     test('on stock and with the internet as the default, the headings are as ever', () {
       for (final w in [DnsWording.stock, _internet]) {
-        expect(build(w).whereType<DnsGroup>().map((g) => g.title), ["YOUR DEVICES' LOOKUPS", "THE ROUTER'S OWN LOOKUPS", 'SETTINGS']);
+        expect(build(w).whereType<DnsGroup>().map((g) => g.title), ["FILES BEHIND YOUR DEVICES' LOOKUPS", "FILES BEHIND THE ROUTER'S OWN LOOKUPS", 'SETTINGS']);
       }
     });
 
     test('with a tunnel as the default, the files that serve the router are headed as the router\'s', () {
-      expect(build(_tunnel).whereType<DnsGroup>().map((g) => g.title), ["THE ROUTER'S RESOLVER", "THE ROUTER'S OWN LOOKUPS", 'SETTINGS']);
+      expect(build(_tunnel).whereType<DnsGroup>().map((g) => g.title), ["THE ROUTER'S RESOLVER", "FILES BEHIND THE ROUTER'S OWN LOOKUPS", 'SETTINGS']);
     });
 
     test("dnsmasq's files are described as answering your devices on stock, and 'the lookups it is asked' with a tunnel", () {
       String role(DnsWording w, String name) => build(w).whereType<DnsFile>().firstWhere((f) => f.name == name).role;
       expect(role(DnsWording.stock, '/etc/dnsmasq.conf'), contains("how it answers your devices' lookups"));
-      expect(role(DnsWording.stock, '/tmp/resolv.dnsmasq'), "Where dnsmasq sends your devices' lookups it can't answer itself.");
+      expect(role(DnsWording.stock, '/tmp/resolv.dnsmasq'), "Where the router's DNS (dnsmasq) sends your devices' lookups it can't answer itself.");
       expect(role(_tunnel, '/etc/dnsmasq.conf'), contains('how it answers the lookups it is asked'));
-      expect(role(_tunnel, '/tmp/resolv.dnsmasq'), "Where dnsmasq sends the lookups it is asked it can't answer itself.");
+      expect(role(_tunnel, '/tmp/resolv.dnsmasq'), "Where the router's DNS (dnsmasq) sends the lookups it is asked it can't answer itself.");
       expect(role(_unknown, '/tmp/resolv.dnsmasq'), contains('the lookups it is asked'));
       expect(role(_internet, '/tmp/resolv.dnsmasq'), contains("your devices' lookups"));
     });
 
     test('the advice on the screen is the model\'s', () {
-      final advice = (build(_tunnel).first as DnsCheck).advice!;
+      final advice = build(_tunnel).whereType<DnsCheck>().first.advice!;
       expect(advice, contains("devices that aren't pinned use the default tunnel's DNS servers and still look names up"));
-      final stock = (build(DnsWording.stock).first as DnsCheck).advice!;
+      final stock = build(DnsWording.stock).whereType<DnsCheck>().first.advice!;
       expect(stock, contains("devices that aren't pinned to a VPN can't look names up"));
     });
   });

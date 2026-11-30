@@ -13,7 +13,7 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 //
-// One place finds and colours slot labels, so MANAGE, WATCHDOG, DEVICES, NETWORK, ROUTER DNS ROUTING
+// One place finds and colours slot labels, so MANAGE, WATCHDOG, DEVICES, NETWORK, DNS PATHS
 // and both logs can't drift apart. The whole `wgc5:pia-aus_melbourne` takes wgc5's colour, region
 // included; a bare `wgc5` is coloured on its own. Everything else in the text keeps the style it
 // was given, so a red error line stays red around the label.

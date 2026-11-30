@@ -1,9 +1,10 @@
-// test/screens/dns_options_screen_test.dart - ROUTER DNS OPTIONS (ID-594): the cards, the save, the paywall and the undo.
+// test/screens/dns_options_screen_test.dart - DNS SETTINGS (ID-594): the cards, the save, the paywall and the undo.
 
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/dns_options.dart';
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:cfg_pia_wg/screens/dns_options_screen.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_scaffold.dart' show ScreenHeading, kFormMaxWidth;
@@ -90,10 +91,10 @@ void main() {
       double gap(String title, Finder firstLine) =>
           tester.getTopLeft(firstLine.first).dy - tester.getBottomLeft(find.text(title).first).dy;
       final resolver = gap('RESOLVER', find.byKey(const Key('dns_resolver_box')));
-      final protections = gap('PROTECTIONS', find.text('Forward local domain queries upstream'));
+      final protections = gap('PROTECTION', find.text('Forward local domain queries upstream'));
       final director = gap('DNS DIRECTOR (ON)', find.textContaining('Global filter mode'));
-      expect((resolver - protections).abs(), lessThan(8), reason: 'RESOLVER $resolver, PROTECTIONS $protections');
-      expect((director - protections).abs(), lessThan(8), reason: 'DNS DIRECTOR $director, PROTECTIONS $protections');
+      expect((resolver - protections).abs(), lessThan(8), reason: 'RESOLVER $resolver, PROTECTION $protections');
+      expect((director - protections).abs(), lessThan(8), reason: 'DNS DIRECTOR $director, PROTECTION $protections');
     });
 
     // CONTEXT.md 4.1, HOUSE STYLE, which was not read when this screen was built: HOME is on every screen, a picker is a bordered
@@ -109,13 +110,13 @@ void main() {
       }
     });
 
-    // Andrew, 2026-11-30: this screen is full width on a tablet, as ROUTER RESOLVER STATUS and ROUTER DNS ROUTING are (it was capped
+    // Andrew, 2026-11-30: this screen is full width on a tablet, as DNS STATUS and DNS PATHS are (it was capped
     // at kFormMaxWidth), and a field's label, which is its placeholder, is 13 like the text typed into it, not the theme's default 16.
     testWidgets('the screen is full width on a tablet, and a field\'s label is 13', (tester) async {
       await _pump(tester, _Router());
       await tester.binding.setSurfaceSize(const Size(1000, 3200));
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byKey(const Key('dns_card_path'))).width, greaterThan(kFormMaxWidth));
+      expect(tester.getSize(find.byKey(const Key('dns_card_resolver'))).width, greaterThan(kFormMaxWidth));
       final field = tester.widget<TextField>(find.byKey(const Key('dns_primary')));
       expect(field.decoration!.labelStyle!.fontSize, 13);
       expect(field.decoration!.hintStyle!.fontSize, 13);
@@ -130,28 +131,85 @@ void main() {
     });
 
     // Corrected 2026-11-29: every card title is the house teal, and the window has one title, its own, in its button's colour.
-    testWidgets('every card title is teal, and there is one title, ROUTER DNS OPTIONS, with no DNS above it', (tester) async {
+    testWidgets('every card title is teal, and there is one title, DNS SETTINGS, with no DNS above it', (tester) async {
       await _pump(tester, _Router());
-      for (final t in ['WHERE YOUR ROUTER\'S LOOKUPS GO', 'RESOLVER', 'PROTECTIONS', 'ENCRYPTION', 'WHO CARRIES THE ROUTER\'S LOOKUPS']) {
+      for (final t in ['RESOLVER', 'PROTECTION', 'ENCRYPTION', 'WHAT CARRIES THE ROUTER\'S LOOKUPS']) {
         expect(tester.widget<Text>(find.text(t).first).style?.color, kHighlight, reason: t);
       }
-      expect(find.text('ROUTER DNS OPTIONS'), findsOneWidget);
+      expect(find.text('DNS SETTINGS'), findsOneWidget);
       expect(find.text('DNS'), findsNothing, reason: 'the title is not repeated under a DNS heading');
       expect(tester.widget<ScreenHeading>(find.byKey(const Key('dns_options_heading'))).colour, kDnsRowColours['dns_options']);
     });
 
+    // ID-787, found 2026-11-30: the heading was inside the scrolling body and went off the top with it. DNS PATHS and DNS STATUS keep theirs.
+    testWidgets('the heading stays where it is while the cards scroll under it', (tester) async {
+      await _pump(tester, _Router());
+      await tester.binding.setSurfaceSize(const Size(500, 600));
+      await tester.pumpAndSettle();
+      final heading = find.byKey(const Key('dns_options_heading'));
+      final before = tester.getTopLeft(heading);
+      final cardBefore = tester.getTopLeft(find.byKey(const Key('dns_card_resolver'))).dy;
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(const Key('dns_card_resolver'))).dy, lessThan(cardBefore), reason: 'the cards did scroll');
+      expect(tester.getTopLeft(heading), before, reason: 'and the heading did not');
+    });
+
+    // ID-789, Andrew 2026-11-30: DNS SETTINGS is where things are set, so its help text stays the app's grey at 12; DNS PATHS and DNS STATUS
+    // only report, and theirs is the house teal (router_dns_screen_test.dart).
+    testWidgets('help text is grey at 12', (tester) async {
+      await _pump(tester, _Router());
+      final help = tester.widget<Text>(find.text('Encrypts lookups to the resolver.'));
+      expect(help.style?.color, kMuted);
+      expect(help.style?.fontSize, 12);
+    });
+
     testWidgets('are in the order of the router\'s own page, with the two new ones at the ends', (tester) async {
       await _pump(tester, _Router());
-      final keys = ['dns_card_path', 'dns_card_director', 'dns_card_resolver', 'dns_card_protections', 'dns_card_encryption', 'dns_card_carrier'];
+      final keys = ['dns_card_director', 'dns_card_resolver', 'dns_card_protections', 'dns_card_encryption', 'dns_card_carrier'];
       final tops = [for (final k in keys) tester.getTopLeft(find.byKey(Key(k))).dy];
       expect(tops, orderedEquals(List.of(tops)..sort()));
       expect(find.byKey(const Key('dns_card_ipv6')), findsNothing, reason: 'IPv6 is off');
     });
 
-    testWidgets('the top card says where the lookups go and how, from what the router reports', (tester) async {
+    // ID-786: the card that said where the router's own lookups go is gone. A lead sentence points to DNS PATHS, which says it, and who can see the names.
+    testWidgets('the lead sentence links to DNS PATHS, which opens on the same connection', (tester) async {
       await _pump(tester, _Router());
-      expect(tester.widget<Text>(find.byKey(const Key('dns_path_headline'))).data, 'Over your internet connection');
-      expect(tester.widget<Text>(find.byKey(const Key('dns_path_tag'))).data, 'Encrypted, strict, Cloudflare - Malware blocking');
+      expect(find.byKey(const Key('dns_card_path')), findsNothing, reason: 'the card is gone');
+      final lead = tester.widget<Text>(find.byKey(const Key('dns_lead')));
+      final span = lead.textSpan! as TextSpan;
+      expect(span.style?.color, kText);
+      expect(span.style?.fontSize, 13);
+      expect(span.toPlainText(), 'To see where DNS lookups go, and who can see them, open DNS PATHS.');
+      final link = span.children!.whereType<TextSpan>().firstWhere((c) => c.text == 'DNS PATHS');
+      expect(link.style?.color, kHighlight);
+      expect(link.style?.decoration, TextDecoration.underline);
+      (link.recognizer! as TapGestureRecognizer).onTap!();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dns_routing_heading')), findsOneWidget, reason: 'DNS PATHS is open');
+      expect(find.text('DNS PATHS'), findsWidgets);
+    });
+
+    testWidgets('the resolver card shows the hostname with the addresses in parentheses, boxed', (tester) async {
+      await _pump(tester, _Router());
+      expect(tester.widget<Text>(find.descendant(of: find.byKey(const Key('dns_resolver_host')), matching: find.byType(Text))).data,
+          'security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)');
+    });
+
+    testWidgets('the DNS-over-TLS switch says who it covers on stock, where the router\'s own lookups are plain', (tester) async {
+      await _pump(tester, _Router(), stock: true);
+      expect(find.text(kStockEncryptionHelp), findsOneWidget);
+      await _pump(tester, _Router());
+      expect(find.text(kStockEncryptionHelp), findsNothing, reason: 'Merlin is not measured: its help is as it was (ID-790)');
+      expect(find.text('Encrypts lookups to the resolver.'), findsOneWidget);
+    });
+
+    testWidgets('the carrier card is explained, and says what happens when the tunnel is down', (tester) async {
+      await _pump(tester, _Router());
+      expect(find.text("Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and your devices' DNS-over-TLS."), findsOneWidget);
+      expect(find.text('Let the router choose'), findsOneWidget);
+      expect(find.text(kCarrierDownNote), findsOneWidget);
+      expect(tester.widget<Text>(find.text(kCarrierDownNote)).style?.color, kWarn);
     });
 
     testWidgets('DNS Director is shown when it is on, with its mode, and an amber note', (tester) async {
@@ -235,7 +293,8 @@ void main() {
     testWidgets('the firmware\'s choice says what it is, and what it is today', (tester) async {
       await _pump(tester, _Router());
       expect(find.textContaining('The first tunnel to start that lists the router\'s DNS addresses'), findsOneWidget);
-      expect(find.textContaining('Today that is your internet connection.'), findsOneWidget);
+      expect(find.textContaining('Today that is'), findsOneWidget);
+      expect(find.text('your internet connection'), findsOneWidget, reason: 'what it is today is a looked-up value, in a box');
     });
   });
 
@@ -296,7 +355,7 @@ void main() {
       await tester.tap(find.textContaining("Your ISP's DNS").last);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('dns_card_carrier')), findsNothing, reason: 'a tunnel can not carry the ISP\'s lookups');
-      expect(find.textContaining("firmware's choice, as your provider's resolver doesn't answer from a tunnel"), findsOneWidget);
+      expect(find.textContaining("'Let the router choose', as your provider's resolver doesn't answer from a tunnel"), findsOneWidget);
       await _tapSave(tester);
       expect(find.textContaining("The tunnel that carries the router's lookups is released."), findsOneWidget);
       await tester.tap(find.text('USE ISP DNS'));
@@ -312,7 +371,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining("Your ISP's DNS").last);
       await tester.pumpAndSettle();
-      expect(find.textContaining("firmware's choice, as your provider's resolver"), findsNothing);
+      expect(find.textContaining("'Let the router choose', as your provider's resolver"), findsNothing);
       await _tapSave(tester);
       expect(find.textContaining('is released.'), findsNothing);
       await tester.tap(find.text('USE ISP DNS'));
@@ -333,7 +392,7 @@ void main() {
     testWidgets('on stock a carrier chosen puts the guard in place first, then is written and the guard run, with no stubby restart (ID-753)', (tester) async {
       final router = _Router();
       await _pump(tester, router, stock: true);
-      expect(find.textContaining("lookups to the router's DNS Server addresses are refused"), findsOneWidget, reason: 'stock\'s own warning');
+      expect(find.text(kCarrierDownNote), findsOneWidget, reason: 'the note under the carrier card');
       await tester.ensureVisible(find.byKey(const Key('dns_carrier_wgc5')));
       await tester.tap(find.byKey(const Key('dns_carrier_wgc5')));
       await tester.pumpAndSettle();
@@ -385,7 +444,7 @@ void main() {
     testWidgets('looking is free: the screen reads the router with no purchase', (tester) async {
       Entitlement.debugSetUnlocked(false);
       await _pump(tester, _Router());
-      expect(find.byKey(const Key('dns_card_path')), findsOneWidget);
+      expect(find.byKey(const Key('dns_card_resolver')), findsOneWidget);
     });
   });
 
@@ -412,6 +471,6 @@ void main() {
 
   testWidgets('a router that cannot be read says so', (tester) async {
     await _pump(tester, _Router(read: ''));
-    expect(find.byKey(const Key('dns_card_path')), findsOneWidget, reason: 'an empty read is a router with nothing set');
+    expect(find.byKey(const Key('dns_card_resolver')), findsOneWidget, reason: 'an empty read is a router with nothing set');
   });
 }

@@ -1,6 +1,7 @@
 // test/screens/router_dns_screen_test.dart - the two DNS windows on the router's name lookups (ID-194), opened from DNS (ID-594).
 import 'package:cfg_pia_wg/app_colors.dart';
-import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand;
+import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator;
+import 'package:cfg_pia_wg/widgets/common_fields.dart' show SlotBadge;
 import 'package:cfg_pia_wg/screens/router_dns_screen.dart';
 import 'package:cfg_pia_wg/screens/dns_screen.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
@@ -83,14 +84,14 @@ void main() {
       expect(find.byIcon(Icons.tune), findsOneWidget);
       expect(find.byIcon(Icons.troubleshoot_outlined), findsOneWidget);
       expect(find.byIcon(Icons.alt_route_outlined), findsOneWidget);
-      final label = tester.widget<Text>(find.text('ROUTER RESOLVER STATUS'));
+      final label = tester.widget<Text>(find.text('DNS STATUS'));
       expect(label.style?.color, kDnsRowColours['dns_resolver_status']);
       expect(find.textContaining('Changes nothing.'), findsNWidgets(2));
       expect(find.textContaining('Saving is paid; looking is free.'), findsOneWidget);
     });
   });
 
-  group('ROUTER RESOLVER STATUS', () {
+  group('DNS STATUS', () {
     testWidgets('a heading in its button\'s colour, the live check with every address, and the files', (tester) async {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_resolver_status');
@@ -117,7 +118,7 @@ void main() {
       await _open(tester, 'dns_resolver_status');
 
       // Inside the selectable area, to give it the keyboard.
-      await tester.tap(find.text('dnsmasq '));
+      await tester.tap(find.textContaining("The router's DNS (dnsmasq)").first);
       await tester.pump();
       await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -126,7 +127,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(clipboard, isNotNull, reason: 'select all and copy reached the clipboard');
-      expect(clipboard, contains('dnsmasq OK 172.66.147.243\n104.20.23.154'));
+      expect(clipboard, contains("The router's DNS (dnsmasq)\nOK\n172.66.147.243\n104.20.23.154"));
       expect(clipboard, contains('2606:4700:10::6814:179a\nrunning · 40 ms'));
       expect(clipboard, isNot(contains('179arunning')));
       expect(clipboard, contains('/etc/hosts written 12:10'));
@@ -139,7 +140,7 @@ void main() {
       await tester.tap(find.byKey(const Key('resolver_copy')));
       await tester.pumpAndSettle();
 
-      expect(copied.single, startsWith('ROUTER RESOLVER STATUS'));
+      expect(copied.single, startsWith('DNS STATUS'));
       expect(copied.single, contains('nameserver 127.0.1.1'));
     });
 
@@ -153,11 +154,11 @@ void main() {
     });
   });
 
-  group('ROUTER DNS ROUTING', () {
+  group('DNS PATHS', () {
     // Found 2026-11-29: the title was teal and its button was not, so the window did not look like the button that opened it.
     testWidgets('its title is the colour of its button', (tester) async {
       await _pumpDns(tester, _connected());
-      final button = tester.widget<Text>(find.text('ROUTER DNS ROUTING')).style?.color;
+      final button = tester.widget<Text>(find.text('DNS PATHS')).style?.color;
       await _open(tester, 'dns_routing');
       expect(tester.widget<ScreenHeading>(find.byKey(const Key('dns_routing_heading'))).colour, button);
       expect(button, kDnsRowColours['dns_routing']);
@@ -166,10 +167,10 @@ void main() {
     testWidgets('a selection copies each line with its tags, separated', (tester) async {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_routing');
-      final copied = await _selectAllAndCopy(tester, 'Only pinned devices');
+      final copied = await _selectAllAndCopy(tester, 'Only assigned devices');
 
       expect(copied, contains('Internet, encrypted (DoT)'));
-      expect(copied, contains('wgc1:pia-aus_perth → 9.9.9.9\n'));
+      expect(copied, contains("Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9)\n"));
       expect(copied, isNot(contains('Internetencrypted')));
     });
 
@@ -177,9 +178,9 @@ void main() {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_routing');
 
-      expect(find.textContaining("Only pinned devices' lookups go through a tunnel."), findsOneWidget);
-      expect(find.text('encrypted to PIA'), findsOneWidget);
-      expect(find.text('not encrypted'), findsNWidgets(2), reason: "the router's own two DNS servers");
+      expect(find.textContaining("Only assigned devices' lookups go through a tunnel."), findsOneWidget);
+      expect(find.text('plain, inside the tunnel'), findsNWidgets(2), reason: 'the key, and the assigned devices');
+      expect(find.text('plain, over the internet'), findsNWidgets(3), reason: "the key, and the router's own two DNS servers");
       expect(find.text('encrypted (DoH)'), findsNWidgets(4), reason: 'the four watchdogs');
       expect(find.text('not configured'), findsOneWidget, reason: 'wgc4');
     });
@@ -188,7 +189,7 @@ void main() {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_routing');
 
-      // THE SLOTS' DNS SERVERS: "used by wgc1:... and wgc5:... Rules ... through wgc5:...".
+      // THE TUNNELS' DNS SERVERS: "used by wgc1:... and wgc5:... Rules ... through wgc5:...".
       final notes = tester
           .widgetList<RichText>(find.byType(RichText))
           .where((t) => t.text.toPlainText().startsWith('used by wgc'))
@@ -211,8 +212,131 @@ void main() {
     });
   });
 
+  // ID-789: the three DNS screens read as one set. DNS SETTINGS is checked in dns_options_screen_test.dart.
+  group('DNS PATHS and DNS STATUS read as one set (ID-789)', () {
+    TextStyle? styleOf(WidgetTester tester, Pattern text) => tester.widget<Text>(find.textContaining(text).first).textSpan?.style;
+
+    testWidgets('both open with the answer, then when the router was read, then the detail', (tester) async {
+      for (final (key, lead) in [('dns_resolver_status', 'The router is answering DNS lookups.'), ('dns_routing', "Only assigned devices' lookups go through a tunnel.")]) {
+        await tester.pumpWidget(const SizedBox()); // a fresh navigator, so the next window is opened from DNS again
+        await _pumpDns(tester, _connected());
+        await _open(tester, key);
+        final top = tester.getTopLeft(find.textContaining(lead)).dy;
+        final read = tester.getTopLeft(find.textContaining('read ').first).dy;
+        expect(top < read, isTrue, reason: '$key: the answer is first');
+        expect(styleOf(tester, lead)?.color, kText, reason: '$key: the lead sentence is white');
+        expect(styleOf(tester, lead)?.fontSize, 13, reason: '$key');
+        expect(styleOf(tester, 'read ')?.color, kHighlight, reason: '$key: explanations are the house teal');
+        expect(styleOf(tester, 'read ')?.fontSize, 12, reason: '$key: at 12, as the house style has notes');
+      }
+    });
+
+    testWidgets("a note under a line and a file's note are teal at 12, and a section heading is teal, bold and 12", (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      for (final t in ["The router's DNS (dnsmasq): how it answers", "FILES BEHIND YOUR DEVICES' LOOKUPS"]) {
+        expect(styleOf(tester, t)?.color, kHighlight, reason: t);
+        expect(styleOf(tester, t)?.fontSize, 12, reason: t);
+      }
+      expect(styleOf(tester, "FILES BEHIND YOUR DEVICES' LOOKUPS")?.fontWeight, FontWeight.w700);
+      await tester.pumpWidget(const SizedBox()); // a fresh navigator, so the next window is opened from DNS again
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      expect(styleOf(tester, 'DNS-over-TLS')?.color, kHighlight);
+      expect(styleOf(tester, 'DNS-over-TLS')?.fontSize, 12);
+    });
+
+    testWidgets('both name the two programs in the same words, with the program in parentheses', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      expect(find.textContaining("The router's DNS (dnsmasq)"), findsWidgets);
+      expect(find.textContaining("The router's encrypted forwarder (stubby)"), findsWidgets);
+      await tester.pumpWidget(const SizedBox()); // a fresh navigator, so the next window is opened from DNS again
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      expect(find.textContaining("the router's DNS (dnsmasq)"), findsWidgets);
+      expect(find.textContaining("The router's encrypted forwarder"), findsWidgets);
+    });
+
+    testWidgets("DNS STATUS's live check names the router's resolvers, the hostname first and the addresses in parentheses", (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      expect(find.textContaining('security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)'), findsWidgets);
+    });
+  });
+
+  // ID-786: who can see the names, said the same way on both screens, with the key and the devices assigned to the plain internet.
+  group('DNS PATHS says who can see the names (ID-786)', () {
+    const sep = kSourceSeparator;
+    // One device, with the name the router's inventory gives it, assigned to the plain internet.
+    final sources = ['', '<AA:BB:CC:00:00:01>192.168.1.9>>', '', '', '{"AA:BB:CC:00:00:01":{"name":"invented-dev","online":1}}', '', ''].join('\n$sep\n');
+    String router(String cmd) {
+      if (cmd == kDeviceSourcesCommand) return sources;
+      if (cmd.contains('@@RESOLV')) return kRoutingFixture.replaceFirst('<1>192.168.1.55>>9>', '<1>192.168.1.55>>9><1>192.168.1.9>>0>');
+      return _router(cmd);
+    }
+
+    testWidgets('a device assigned to the plain internet is named on its own line', (tester) async {
+      await _pumpDns(tester, _connected(), router: router);
+      await _open(tester, 'dns_routing');
+      expect(find.textContaining('Devices assigned to your internet connection'), findsOneWidget);
+      expect(find.textContaining('Devices: invented-dev'), findsOneWidget);
+      expect(find.textContaining('Their other traffic leaves by your internet connection.'), findsOneWidget);
+      expect(find.textContaining('All other devices'), findsOneWidget);
+    });
+
+    testWidgets('the key shows the three tags, and who can read the names under each', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      expect(find.text('WHO CAN SEE THE NAMES'), findsNothing, reason: 'a heading is a Text.rich, found by its text below');
+      expect(find.textContaining('WHO CAN SEE THE NAMES'), findsOneWidget);
+      for (final t in ['Only the resolver.', 'PIA and the resolver.', 'Your internet provider and the resolver.', 'First tag: the path a lookup takes.', 'Second tag: who can read it.']) {
+        expect(find.textContaining(t), findsOneWidget, reason: t);
+      }
+    });
+
+    // Reported 2026-11-30 from the emulator: the key's tags sat at different heights from what they mean.
+    testWidgets("the key's tags start at one left edge, and each is level with its explanation", (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      Offset tag(String label) => tester.getTopLeft(find.byWidgetPredicate((w) => w is SlotBadge && w.label == label).first);
+      final rows = [
+        ('encrypted', 'Only the resolver.'),
+        ('plain, inside the tunnel', 'PIA and the resolver.'),
+        ('plain, over the internet', 'Your internet provider and the resolver.'),
+      ];
+      for (final (label, who) in rows) {
+        expect(tag(label).dx, tag('encrypted').dx, reason: '$label starts where the first tag does');
+        expect((tag(label).dy - tester.getTopLeft(find.textContaining(who)).dy).abs(), lessThan(4), reason: '$label is level with "$who"');
+      }
+    });
+
+    // Reported 2026-11-30: too much space between a heading and the card under it, on DNS PATHS and DNS STATUS.
+    testWidgets('a heading sits close to the card under it', (tester) async {
+      for (final (key, heading, next) in [
+        ('dns_routing', "YOUR DEVICES' LOOKUPS", 'Devices assigned to'),
+        ('dns_resolver_status', "FILES BEHIND YOUR DEVICES' LOOKUPS", '/etc/dnsmasq.conf'),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await _pumpDns(tester, _connected());
+        await _open(tester, key);
+        final gap = tester.getTopLeft(find.textContaining(next).first).dy - tester.getBottomLeft(find.textContaining(heading).first).dy;
+        expect(gap, lessThan(16), reason: '$key: $heading to $next is $gap');
+      }
+    });
+
+    testWidgets('plain inside the tunnel is the quiet grey tag, plain over the internet the amber one, encrypted the teal one', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      SlotBadge badge(String label) => tester.widgetList<SlotBadge>(find.byType(SlotBadge)).firstWhere((b) => b.label == label);
+      expect((badge('plain, inside the tunnel').text, badge('plain, inside the tunnel').bg), (kMuted, kTagNeutralBg), reason: 'not a warning: it is how the firmware works');
+      expect((badge('plain, over the internet').text, badge('plain, over the internet').bg), (kWarn, kTagPlainBg));
+      expect((badge('encrypted').text, badge('encrypted').bg), (kHighlight, kTagTunnelBg));
+    });
+  });
+
   test('the two windows are named after their buttons', () {
-    expect(DnsReportScreen.resolver(client: RecordingSSHClient(responder: (_) => '')).title, 'ROUTER RESOLVER STATUS');
-    expect(DnsReportScreen.routing(client: RecordingSSHClient(responder: (_) => '')).title, 'ROUTER DNS ROUTING');
+    expect(DnsReportScreen.resolver(client: RecordingSSHClient(responder: (_) => '')).title, 'DNS STATUS');
+    expect(DnsReportScreen.routing(client: RecordingSSHClient(responder: (_) => '')).title, 'DNS PATHS');
   });
 }

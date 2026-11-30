@@ -54,8 +54,8 @@ const kAssignColour = Color(0xFFA288FC); // DEVICES, and the DISABLE verb
 const kNetworkColour = Color(0xFFE550FC); // NETWORK (ID-458)
 // DNS (ID-594, ID-756) took ROUTER LOG's pink (hue 329), after NETWORK (292), and every item below it moved up the run one
 // place: ROUTER LOG is APP LOG's orange, APP LOG SETTINGS' yellow, SETTINGS ABOUT's green, and ABOUT a new electric cyan.
-// Its three windows step down from the title's pink, 30 degrees each: ROUTER DNS OPTIONS is the DNS colour itself, ROUTER
-// RESOLVER STATUS 299 and ROUTER DNS ROUTING 269, none of them near red. A window's title is the colour of its button.
+// Its three windows step down from the title's pink, 30 degrees each: DNS SETTINGS is the DNS colour itself, ROUTER
+// RESOLVER STATUS 299 and DNS PATHS 269, none of them near red. A window's title is the colour of its button.
 const kDnsColour = Color(0xFFFD55AC);
 const kDnsOptionsColour = kDnsColour;
 const kDnsStatusColour = Color(0xFFFA54FC);
@@ -148,7 +148,7 @@ Color? slotColour(int slot) => kSlotColours[slot];
 
 // ── The DNS screens' tags (ID-194) ───────────────────────────────────────────────────────────
 //
-// ROUTER DNS ROUTING tags each lookup with where it goes and whether it is encrypted. Blue for the
+// DNS PATHS tags each lookup with where it goes and whether it is encrypted. Blue for the
 // open internet sets it apart from the teal of a tunnel; amber for "not encrypted" is the app's
 // caution colour. Each background is the tint the slot badges use for the same colour.
 const kTagTunnelBg = Color(0xFF0F3D2E); // teal on this: tunnel, encrypted, OK

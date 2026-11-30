@@ -1,4 +1,4 @@
-// ROUTER RESOLVER STATUS names the slot when a slot that shares the router's DNS addresses is why the router's
+// DNS STATUS names the slot when a slot that shares the router's DNS addresses is why the router's
 // resolver fails (ID-665).
 //
 // The advice said "Check the DoT Server List in the web interface, or reboot the router." Seen on the emulator on
@@ -38,7 +38,7 @@ void main() {
       expect(a, contains('may be answering nothing'));
       expect(a, isNot(contains('Check the DoT Server List')));
       expect(a, isNot(contains('reboot')));
-      expect(a, startsWith("stubby is running but can't reach your DNS-over-TLS servers, so"), reason: 'the symptom is still said first');
+      expect(a, startsWith("The router's encrypted forwarder (stubby) is running but can't reach your DNS-over-TLS servers, so"), reason: 'the symptom is still said first');
     });
 
     test('and two of them are named together', () {

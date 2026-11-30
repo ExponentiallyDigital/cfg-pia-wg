@@ -13,11 +13,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - planned work
 
----
-
-- ID-765 REL: publish ID-764's new slot 05 screenshot to both stores: Google Play's phone, 7-inch and 10-inch sets, and the App Store's iPhone and iPad sets with the next App Store version, not the one now with App Review. Raised 2026-11-29 by Andrew, who chose to wait for Apple, as changing the version in review would mean removing it from review.
-  - Now: Play waits for the images to be committed, as "Update Play listing" uploads what is pushed; the App Store waits for Apple to finish the review in progress.
-  - DoD: "Update Play listing" runs on the commit carrying the images and Play's listing shows the new slot 05 in all three sets; and once the next App Store version is in Prepare for Submission, "Update App Store listing" uploads `iphone/05.png` and `ipad/05.png` before it is submitted.
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
@@ -44,6 +39,14 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
   - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
   - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
+
+- ID-784 BUG: DEVICES warns of "Rules for addresses no device has" but offers no way to remove one, so a rule for an address nothing holds keeps routing whatever device is given that address through its tunnel, and can be cleared only by editing the router by hand. Found 2026-11-30 on stock firmware: two enabled rules for addresses in neither the DHCP table nor the device list. Caused by using both the app and the webUI within a short space of time to add static DCHP entries and pin/unpin devices in the app.
+  - Now: not confirmed how the rules came to be left, or whether the same happens on Merlin.
+  - DoD: each ownerless rule in the warning has a control that removes it, the policy list and `ip rule` read back without it on stock and Merlin, and a test fails when the warning has no control.
+
+- ID-785 BUG: UNINSTALL FEATURES DEPLOYED TO ROUTER on stock removed the router's original `S50downloadmaster` script from `/opt/etc/init.d/`, which the app did not put there. Raised 2026-11-30 by Andrew.
+  - Now: not confirmed which step of the uninstall removes it, or whether the app's own boot hook shares that name or folder.
+  - DoD: after UNINSTALL on stock, `/opt/etc/init.d/S50downloadmaster` is as it was before the install, seen on the router, and a test fails when the uninstall deletes a file the app did not write.
 
 ### 3.2. FTR - future implementation
 
@@ -79,6 +82,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Now: not started, and not scheduled: it starts only if users ask. Adding ranges needs the guard's `prohibit` for a range sent to a tunnel measured on the router first, and Andrew's decision on a pinned device's remote address (refused, or allowed with a warning).
   - DoD: as the plan's "ID-755" sections say: the view, the editor, and a range sent to a tunnel failing closed with the tunnel stopped, through a reboot, seen to fail with its rule deleted by hand in `check-claims.sh`.
   - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
+
+- ID-790 TST: check DNS SETTINGS, DNS PATHS and DNS STATUS on a Merlin router the next time one is loaded, since their wording was measured on stock only. Raised 2026-11-30 by Andrew.
+  - DoD: each line, tag, sentence and help text of the three screens is read against the Merlin router, including the ENCRYPTION help (Merlin's own lookups can go through dnsmasq and stubby), the lines for devices assigned under VPN Director, and WHAT CARRIES; every one that does not hold is fixed or filed as an item, and the result is added to the plan's dated log.
+  - Plan: [plan_dns-screens.md](.claude/plans/plan_dns-screens.md)
 
 ---
 
