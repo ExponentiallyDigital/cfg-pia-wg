@@ -10,6 +10,21 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-30 v0.8.234 build 604 - Clearer DNS screens that say who can see the names, new names, and an uninstall that resets limit
+
+```play
+• DNS SETTINGS and DNS PATHS reorganised, clarified, display who can see each lookup, and name devices assigned to the plain internet
+• Screens renamed to DNS SETTINGS, DNS PATHS and DNS STATUS
+• FIX: stock router uninstall sets the VPN limit back to 2
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-797 CHG: lessons of the DNS screens' build go into CONTEXT.md section 1, and a commit, a branch push and a release dry run are refused until the whole project's `flutter analyze --fatal-infos` has shown no issue since the last change, which is what CI runs. Raised 2026-11-30 by Andrew, who asked for the session review's lessons to be recorded, after build 602's pull request failed on one info in a test that `dart analyze` on the files changed had not shown.
+  - Closed 2026-11-30: five lessons in CONTEXT.md section 1 (the emulator, the pictures, what a record says it saw, a wording into the plan the same turn, the project's analyze). `scripts/check-bash-rules.sh` records `.claude/analyze-passed`, which is ignored by git, when `flutter analyze --fatal-infos` over the whole project prints `No issues found!`, and `pre` denies the three commands while a file has changed since, as it does for the full tests. Four new tests in `bash_rules_hook_test.dart` cover it, and three of them failed against the old script and pass with the new one.
+
+- ID-798 FIX: SonarCloud found one new issue on build 603's pull request: `_routingVerdict` in `router_dns.dart` had a cognitive complexity of 17, over the 15 allowed (S3776). My local screen had not shown it. Found 2026-11-30 on PR #98.
+  - Closed 2026-11-30: the function is split into `_routingVerdict` and `_groupsSentence`, with the same sentences; the DNS PATHS tests, the golden fixtures and `flutter analyze --fatal-infos` over the project are unchanged and pass, and the build 603 block is released with this one as build 604.
+
 2026-11-30 v0.8.233 build 603 - Clearer DNS screens that say who can see the names, new names, and an uninstall that resets limit
 
 ```play

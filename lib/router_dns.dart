@@ -1203,7 +1203,10 @@ class _LookupGroup {
   bool get allTunnel => tunnel > 0 && internet == 0;
   bool get noTunnel => tunnel == 0 && internet > 0;
   bool get mixed => tunnel > 0 && internet > 0;
+  bool get empty => tunnel == 0 && internet == 0;
 }
+
+bool _usesTunnel(DnsFlowLine l) => l.where.kind == DnsTagKind.tunnel;
 
 /// The screen's first sentence: which lookups go through a tunnel, and which use the internet connection (ID-786). When only devices
 /// assigned to a tunnel use one, it says so, and when nothing does it says that.
@@ -1214,22 +1217,25 @@ String _routingVerdict({
   required List<DnsFlowLine> watchdogs,
 }) {
   final others = [...routerOwn, ...watchdogs, ...devices.where((l) => !pinned.contains(l))];
-  if (!others.any((l) => l.where.kind == DnsTagKind.tunnel)) {
+  if (!others.any(_usesTunnel)) {
     return pinned.isNotEmpty ? "Only assigned devices' lookups go through a tunnel." : 'No lookups go through a tunnel.';
   }
-  final groups = [
+  return _groupsSentence([
     _LookupGroup("your devices'", "devices'", devices),
     _LookupGroup("the router's own", "of the router's own", routerOwn),
     _LookupGroup("the watchdogs'", "watchdogs'", watchdogs),
-  ];
-  if (groups.every((g) => g.allTunnel || (g.tunnel == 0 && g.internet == 0))) return 'All lookups go through a tunnel.';
-  final tunnel = [for (final g in groups) if (g.allTunnel) g.name];
-  final internet = [for (final g in groups) if (g.noTunnel) g.name];
+  ]);
+}
+
+/// What the three groups, taken one by one, say about tunnels: all through one, out the internet, or some of each (ID-786).
+String _groupsSentence(List<_LookupGroup> groups) {
+  if (groups.every((g) => g.allTunnel || g.empty)) return 'All lookups go through a tunnel.';
+  final tunnel = [for (final g in groups.where((g) => g.allTunnel)) g.name];
+  final internet = [for (final g in groups.where((g) => g.noTunnel)) g.name];
   return [
     if (tunnel.isNotEmpty) '${_cap(_join(tunnel))} lookups go through a tunnel.',
     if (internet.isNotEmpty) '${_cap(_join(internet))} lookups go out your internet connection.',
-    for (final g in groups)
-      if (g.mixed) 'Some ${g.some} lookups use a tunnel, and some use your internet connection.',
+    for (final g in groups.where((g) => g.mixed)) 'Some ${g.some} lookups use a tunnel, and some use your internet connection.',
   ].join(' ');
 }
 

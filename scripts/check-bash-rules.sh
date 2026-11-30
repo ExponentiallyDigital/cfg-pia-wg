@@ -11,11 +11,13 @@
 #             - is `git commit` while CHANGELOG's top block still reads "in progress", has no ```play fence, or
 #               differs from the commit subject (CHANGE-PROCESS.md section 8, steps 1 and 2);
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
-#               since the last full `flutter test` passed.
+#               since the last full `flutter test` passed, or since `flutter analyze --fatal-infos` over the whole
+#               project last showed no issue, which is what CI runs (build 602's pull request failed on one info).
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
 #   post    PostToolUse on Bash. Records `.claude/full-test-passed` when a full `flutter test` (no test path)
-#           prints "All tests passed!", which is what `pre` compares file times with.
+#           prints "All tests passed!", and `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
+#           prints "No issues found!", which is what `pre` compares file times with.
 #   prompt  UserPromptSubmit. Puts the rules that no machine can see in front of Claude with every request.
 #
 # Output is the hook's JSON on stdout, or nothing. It always exits 0, so a fault here never stops work:
@@ -34,8 +36,8 @@ deny() {
 # Whether the full tests have passed since the last change: exit 0 when they have. A change is a file git
 # reports as changed (the working tree and the index), or one in a commit not yet pushed to origin/dev,
 # outside .claude/.
-tests_fresh() {
-  marker=".claude/full-test-passed"
+fresh_since() {
+  marker="$1"
   [ -f "$marker" ] || return 1
   {
     git status --porcelain 2> /dev/null | cut -c4- | sed 's/^.* -> //' | tr -d '"'
@@ -52,6 +54,9 @@ tests_fresh() {
   done | grep -q . && return 1
   return 0
 }
+
+tests_fresh() { fresh_since .claude/full-test-passed; }
+analyze_fresh() { fresh_since .claude/analyze-passed; }
 
 case "$mode" in
   pre)
@@ -89,6 +94,7 @@ case "$mode" in
             fi
           fi
           tests_fresh || deny "CLAUDE.md: run the full flutter test before committing: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
+          analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before committing, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
           ;;
       esac
     fi
@@ -97,25 +103,34 @@ case "$mode" in
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)' &&
       ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
       tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
+      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
     fi
 
     # A release dry run.
     if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
       tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a dry run, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
+      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a dry run, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
     fi
     ;;
   post)
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2> /dev/null)
     [ -n "$cmd" ] || exit 0
-    printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[>|;&])' || exit 0
     out=$(printf '%s' "$input" | jq -r '.tool_response | tostring' 2> /dev/null)
-    case "$out" in
-      *'Some tests failed'*) exit 0 ;;
-      *'All tests passed!'*) ;;
-      *) exit 0 ;;
-    esac
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
-    mkdir -p "$root/.claude" && : > "$root/.claude/full-test-passed"
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[>|;&])'; then
+      case "$out" in
+        *'Some tests failed'*) exit 0 ;;
+        *'All tests passed!'*) ;;
+        *) exit 0 ;;
+      esac
+      mkdir -p "$root/.claude" && : > "$root/.claude/full-test-passed"
+    elif printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+analyze([[:space:]]+--[A-Za-z-]+)*[[:space:]]*($|[>|;&])' &&
+      printf '%s' "$cmd" | grep -q -- '--fatal-infos'; then
+      case "$out" in
+        *'No issues found!'*) mkdir -p "$root/.claude" && : > "$root/.claude/analyze-passed" ;;
+        *) ;;
+      esac
+    fi
     ;;
   prompt)
     jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for."}}'
