@@ -1,4 +1,4 @@
-// router_dns_screen.dart - DNS's ROUTER RESOLVER STATUS and ROUTER DNS ROUTING windows (ID-194).
+// router_dns_screen.dart - DNS's DNS STATUS and DNS PATHS windows (ID-194).
 //
 // This program is free software: you can redistribute it and/or modify it under the terms
 // of the GNU General Public License as published by the Free Software Foundation, either
@@ -42,10 +42,10 @@ class DnsReportScreen extends StatefulWidget {
     this.headingColour = kHighlight,
   });
 
-  /// ROUTER RESOLVER STATUS: is the router's DNS working, and the files behind it.
+  /// DNS STATUS: is the router's DNS working, and the files behind it.
   factory DnsReportScreen.resolver({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
-        title: 'ROUTER RESOLVER STATUS',
+        title: 'DNS STATUS',
         headingColour: kDnsRowColours['dns_resolver_status']!,
         keyPrefix: 'resolver',
         client: client,
@@ -53,10 +53,10 @@ class DnsReportScreen extends StatefulWidget {
         onLoaded: onLoaded,
       );
 
-  /// ROUTER DNS ROUTING: where each lookup goes, and whether anyone can read it.
+  /// DNS PATHS: where each lookup goes, and whether anyone can read it.
   factory DnsReportScreen.routing({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
-        title: 'ROUTER DNS ROUTING',
+        title: 'DNS PATHS',
         headingColour: kDnsRowColours['dns_routing']!,
         keyPrefix: 'dns_routing',
         client: client,
@@ -154,7 +154,8 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: Text(_error!, style: const TextStyle(color: kError, fontSize: 12)),
                               ),
-                            for (final b in blocks) Padding(padding: const EdgeInsets.only(bottom: 12), child: _block(b)),
+                            // A heading sits close to what it heads, 2 above it and not 12 (ID-786).
+                            for (final b in blocks) Padding(padding: EdgeInsets.only(bottom: b is DnsGroup ? 2 : 12), child: _block(b)),
                           ]),
                         ),
                       ),
@@ -184,7 +185,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
     );
   }
 
-  static const _note = TextStyle(color: kHighlight, fontSize: 11, height: 1.45);
+  static const _note = TextStyle(color: kHighlight, fontSize: 12, height: 1.45);
   static const _data = TextStyle(color: kText, fontSize: 11, height: 1.6);
 
   // Separators that are part of the text, so a selection copies as lines rather than one run.
@@ -210,7 +211,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             padding: const EdgeInsets.only(top: 4, bottom: 4),
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kBorder))),
             child: _t(title,
-                const TextStyle(color: kHighlight, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                const TextStyle(color: kHighlight, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
           ),
         DnsVerdict(:final text, :final lead) => Container(
             padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
@@ -230,18 +231,43 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
               for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 6), child: _line(l)),
             ],
           ),
+        DnsKey(:final rows, :final note) => _key(rows, note),
       };
+
+  /// The key: the real tags, each with who can read the names under it, in a box like the lookup lines (ID-786).
+  Widget _key(List<(DnsTag, String)> rows, String note) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(color: kField, border: Border.all(color: kBorder), borderRadius: BorderRadius.circular(6)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (tag, who) in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              // Tops aligned, so a tag sits level with the first line of what it means however far that wraps, and every tag starts at the same
+              // left edge and the same distance from its row's top.
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 176, child: Align(alignment: Alignment.topLeft, child: _tag(tag))),
+                // The tag's line ends here when copied, so the tag and what it means are separate pieces.
+                const Text.rich(_br),
+                Expanded(
+                    child: Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.4), children: [TextSpan(text: who), _br])))),
+              ]),
+            ),
+          _t(note, _note),
+        ]),
+      );
 
   Widget _file(DnsFile f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
               child: Text('${f.name} ', style: const TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w700))),
-          if (f.written != null) Text('written ${f.written}', style: const TextStyle(color: kHighlight, fontSize: 10)),
+          if (f.written != null) Text('written ${f.written}', style: const TextStyle(color: kHighlight, fontSize: 12)),
           const Text.rich(_br),
         ]),
         const SizedBox(height: 4),
         _withHeadings(f.role, _note),
-        if (f.caution != null) _t(f.caution!, const TextStyle(color: kWarn, fontSize: 11, height: 1.45)),
+        if (f.caution != null) _t(f.caution!, const TextStyle(color: kWarn, fontSize: 12, height: 1.45)),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(10),
@@ -262,10 +288,12 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         decoration:
             BoxDecoration(color: kField, border: Border.all(color: kBorder), borderRadius: BorderRadius.circular(8)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text.rich(TextSpan(style: TextStyle(color: kHighlight, fontSize: 12, height: 1.5), children: [
-            TextSpan(text: 'Live check: looks up '),
-            TextSpan(text: 'example.com', style: TextStyle(color: kText)),
-            TextSpan(text: " through the router's own resolvers, the way your devices do."),
+          Text.rich(TextSpan(style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5), children: [
+            const TextSpan(text: 'Live check: looks up '),
+            const TextSpan(text: 'example.com', style: TextStyle(color: kText)),
+            const TextSpan(text: " through the router's own resolvers, "),
+            if (c.resolvers.isNotEmpty) ...[TextSpan(text: c.resolvers, style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
+            const TextSpan(text: 'the way your devices do.'),
             _br,
           ])),
           for (final r in c.rows) ...[
@@ -276,32 +304,32 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             const SizedBox(height: 8),
             _t(c.advice!, const TextStyle(color: kWarn, fontSize: 12, height: 1.5)),
           ],
-          const SizedBox(height: 8),
-          _t(c.checkedAt, _note),
         ]),
       );
 
-  Widget _checkRow(DnsCheckRow r) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 64, child: SlotText('${r.who} ', style: const TextStyle(color: kText, fontSize: 12))),
-        _pill(r.state),
-        _space,
+  Widget _checkRow(DnsCheckRow r) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12), children: [TextSpan(text: r.who), _br])),
+          _pill(r.state),
+          // The row ends here when copied, so the name, the pill and the answer are separate lines.
+          const Text.rich(_br),
+        ]),
+        const SizedBox(height: 2),
         // One text per row: the addresses, why it failed, and the running line, each on its own
         // line when copied.
-        Expanded(
-          child: Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.5), children: [
-            if (r.addresses.isNotEmpty) TextSpan(text: '${r.addresses.join('\n')}\n'),
-            if (r.detail.isNotEmpty) TextSpan(text: '${r.detail}\n'),
-            if (r.running != null || r.ms != null)
-              TextSpan(
-                text: [
-                  if (r.running != null) r.running! ? 'running' : 'not running',
-                  if (r.ms != null) '${r.ms} ms',
-                ].join(' · '),
-                style: TextStyle(color: r.running == false ? kError : kHighlight, fontSize: 11),
-              ),
-            _br,
-          ])),
-        ),
+        Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.5), children: [
+          if (r.addresses.isNotEmpty) TextSpan(text: '${r.addresses.join('\n')}\n'),
+          if (r.detail.isNotEmpty) TextSpan(text: '${r.detail}\n'),
+          if (r.running != null || r.ms != null)
+            TextSpan(
+              text: [
+                if (r.running != null) r.running! ? 'running' : 'not running',
+                if (r.ms != null) '${r.ms} ms',
+              ].join(' · '),
+              style: TextStyle(color: r.running == false ? kError : kHighlight, fontSize: 12),
+            ),
+          _br,
+        ])),
       ]);
 
   // A tunnel tag naming a slot takes that slot's colour, as everywhere else (ID-515).

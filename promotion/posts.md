@@ -13,7 +13,7 @@ Every post, message and thread about the app: where it went, when, where it stan
 | 2026-11-21 | SNBForums, Asus-Merlin Addon Software Catalog, post #90 by Viktor Jaep (not Andrew's post) | The catalog's maintainer lists cfg-pia-wg among the scripts "added or modified to the Asus-Merlin Addon Software Catalog": "cfg-pia-wg - Github - Dev: @Exponentially Digital", with a welcome to the add-ons section. Seen by Andrew at 1:10 PM on the day, as the forum showed it | Listed by a third party, so Merlin users can now find the app from the catalog; the thread's address isn't recorded | - |
 | 2026-11-21 | LinkedIn, comment on his post that links the "Tunnel or nothing" blog | Why anyone should care: the data retention laws of Australia (two years of connection records) and the UK (up to 12 months, including connection records), the US having no such mandate, and why he runs a VPN on his router; text [below](#linkedin-comment-posted-2026-11-21) | Posted on 2026-11-21 | - |
 | 2026-11-21 | XDA Forums, new thread | "[app] [cfg-pia-wg] Self-healing always-on PIA WireGuard, ASUS routers stock and Merlin": the long-form post with four images, text [below](#xda-forums-post-posted-2026-11-21) | Posted on 2026-11-21, after he read the forum's rules, with the Merlin bullet already corrected (the kill switch gap and "next release" wording removed before posting) | [thread 4809593](https://xdaforums.com/t/app-cfg-pia-wg-self-healing-always-on-pia-wireguard-asus-routers-stock-and-merlin.4809593/) |
-| 2026-11-20 | r/PrivateInternetAccess, comment | His own reply on DNS: on stock ASUS firmware a router VPN carries your traffic but not necessarily your DNS lookups, told with the hotel taxi and concierge, with the Merlin clause, why DEVICES and ROUTER DNS ROUTING exist, and a link to ROUTER-DNS.md | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
+| 2026-11-20 | r/PrivateInternetAccess, comment | His own reply on DNS: on stock ASUS firmware a router VPN carries your traffic but not necessarily your DNS lookups, told with the hotel taxi and concierge, with the Merlin clause, why DEVICES and DNS PATHS exist, and a link to ROUTER-DNS.md | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-20 | r/PrivateInternetAccess, comment | Reply to "if your router supports such speeds over WG": speed is a bonus, the benefit is privacy across the LAN, which holds only while tunnels stay up (renewal, a kill switch that holds, seeing where traffic and DNS go), all from a phone app, with one screenshot | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-19 | r/PrivateInternetAccess, comment | Reply to a commenter who said protecting traffic from the ISP only moves the trust to PIA: the data retention laws of Australia (two years), the UK (up to 12 months) and the US (none), checked against the legislation | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-19 | r/PrivateInternetAccess, comment | Reply to a commenter whose router has no VPN support (Linksys): the app is ASUS only, why other routers aren't supported, and that not every ASUS router runs WireGuard | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
@@ -65,7 +65,7 @@ NETWORK screen. It shows your router's WAN address, DDNS name, hostname, domain 
 
 TEST SPEED per tunnel. It runs Cloudflare's speed test through the tunnel you pick, 20 seconds down and 20 seconds up, and reports Mbps. This is the speed of the router through that PIA server, not your Wi-Fi. Latency and jitter are included too, but I'm reviewing how those two are calculated, so treat them as indicative.
 
-Second WAN support. If your main WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and ROUTER DNS ROUTING now show the connection in use and mark it as secondary. I tested the fail-closed guard through the failover, the failback and a reboot. A pinned device never answered from a WAN address, so it got its tunnel or nothing.
+Second WAN support. If your main WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and DNS PATHS now show the connection in use and mark it as secondary. I tested the fail-closed guard through the failover, the failback and a reboot. A pinned device never answered from a WAN address, so it got its tunnel or nothing.
 
 DEVICES. Fixed a bug where a device that had left still showed as online. The router's own list can still lag, which is ASUS behaviour and not something the app can correct.
 
@@ -85,7 +85,7 @@ Claude drafted it from the release notes, and Andrew posted this text on both fo
 Six builds released between v0.8.220 and v0.8.225. Most important first:
 A new NETWORK screen - it shows your router's WAN address, DDNS name, hostname, domain and LAN address. It also shows where the app itself is exiting from. For each tunnel it also shows the PIA region, handshake age, server, data transferred and watchdog restarts since midnight.
 TEST SPEED for each tunnel - runs Cloudflare's speed test through the selected tunnel, 20 seconds down and 20 seconds up. Reports Mbps, plus latency and jitter, download and upload figures use a 90th percentile.
-Added support for a second WAN - if your primary WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and ROUTER DNS ROUTING now report the connection in use, and show it is as secondary. Fail-closed guard verified: a pinned device never answered from a WAN address through the failover, the failback or a reboot.
+Added support for a second WAN - if your primary WAN fails and a second one takes over, such as a phone on USB tethering, NETWORK and DNS PATHS now report the connection in use, and show it is as secondary. Fail-closed guard verified: a pinned device never answered from a WAN address through the failover, the failback or a reboot.
 DEVICES reads the router's device list correctly - fixed a bug where a device that had left could still show as online. The router's self generated list can still lag (offline devices showing as online), this is ASUS's behaviour and not something the app corrects.
 Reboot timing in the app log - after a router reboot the log now says how long the router took to answer, including for slow reboots of over 100 seconds.
 The app says when it updates the fail-closed guard - after an update, the app log and the router's log both record when the app replaces the fail-closed guard on your router, on stock and Merlin.
@@ -209,8 +209,8 @@ cfg-pia-wg handles both halves:
 
 A pinned device's lookups follow its tunnel, so its traffic and its DNS leave from the same place.
 The watchdog looks up PIA's servers and your mail server over encrypted DNS, using a DNS-over-HTTPS server you choose, so neither goes out in the clear.
-It tells you where your DNS goes. ROUTER DNS ROUTING lists every path: your devices', the router's own, and each watchdog's. Each one is tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it.
-ROUTER RESOLVER STATUS checks, live, that the router is answering lookups at all.
+It tells you where your DNS goes. DNS PATHS lists every path: your devices', the router's own, and each watchdog's. Each one is tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it.
+DNS STATUS checks, live, that the router is answering lookups at all.
 It warns you when a tunnel shares the router's DNS address, a setting that can quietly break name lookups for every unpinned device.
 It never changes your router's DNS settings. That's your call, and ROUTER-DNS.md explains the options, with flow charts.
 
@@ -369,7 +369,7 @@ Assign a device to a tunnel and its lookups follow it. Merlin does this differen
 
 TBH assigning devices in the ASUS WebUI is painful and counter-intuitive, and it's hard to see which devices go where, never mind where their DNS goes.
 
-That's why I added a ROUTER DNS ROUTING screen showing where each lookup actually goes, and whether anyone along the way can read it. Worth checking on yours, and a DNS leak test site will show it from any device.
+That's why I added a DNS PATHS screen showing where each lookup actually goes, and whether anyone along the way can read it. Worth checking on yours, and a DNS leak test site will show it from any device.
 
 The detailed write-up: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ROUTER-DNS.md
 ```
@@ -537,7 +537,7 @@ It also closes the gaps Merlin's kill switch leaves. I measured each of these on
 
 scripts/check-claims.sh tests the first, second and fourth on the router by doing them on purpose and watching where a device's traffic goes. Each check failed before the app's rules and passed after.
 
-Two smaller things came with it. SETTINGS > ROUTER DNS ROUTING now reads Merlin: each device's DNS, which tunnel it goes through, and VPN Director's DNS rules behind it, with DNS Director on or off. And the home screen widget names the devices VPN Director sends to each tunnel.
+Two smaller things came with it. SETTINGS > DNS PATHS now reads Merlin: each device's DNS, which tunnel it goes through, and VPN Director's DNS rules behind it, with DNS Director on or off. And the home screen widget names the devices VPN Director sends to each tunnel.
 
 If you try it on Merlin, I'd welcome a note on GitHub saying how it went, good or bad.
 
@@ -592,8 +592,8 @@ On stock firmware, the connection a device uses decides where its traffic goes, 
 cfg-pia-wg handles both halves:
 - A pinned device's lookups follow its tunnel, so its traffic and its DNS leave from the same place.
 - The watchdog looks up PIA's servers and your mail server over encrypted DNS, using a DNS-over-HTTPS server you choose, so neither goes out in the clear.
-- It tells you where your DNS goes. ROUTER DNS ROUTING lists every path: your devices', the router's own, and each watchdog's. Each one is tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it.
-- ROUTER RESOLVER STATUS checks, live, that the router is answering lookups at all.
+- It tells you where your DNS goes. DNS PATHS lists every path: your devices', the router's own, and each watchdog's. Each one is tagged with whether it goes through a tunnel or straight out, and whether anyone along the way can read it.
+- DNS STATUS checks, live, that the router is answering lookups at all.
 - It warns you when a tunnel shares the router's DNS address, a setting that can quietly break name lookups for every unpinned device.
 - It never changes your router's DNS settings. That's your call, and ROUTER-DNS.md explains the options, with flow charts.
 

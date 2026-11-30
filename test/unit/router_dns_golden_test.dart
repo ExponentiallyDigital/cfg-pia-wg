@@ -1,4 +1,4 @@
-// test/unit/router_dns_golden_test.dart - ROUTER DNS ROUTING and ROUTER RESOLVER STATUS, word for word
+// test/unit/router_dns_golden_test.dart - DNS PATHS and DNS STATUS, word for word
 // (ID-041 step 2).
 //
 // buildDnsRouting and dnsReportText were split into smaller functions in build 509, with the rule that
@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../router_dns_fixtures.dart';
 
 String _routing(String output, {bool merlin = false}) => dnsReportText(
-    'ROUTER DNS ROUTING', buildDnsRouting(parseDnsRouting(output, names: {'192.168.1.55': 'TABLET'}, merlin: merlin), readAt: '04:09:30'));
+    'DNS PATHS', buildDnsRouting(parseDnsRouting(output, names: {'192.168.1.55': 'TABLET'}, merlin: merlin), readAt: '04:09:30'));
 
 String _replace(String s, List<(Pattern, String)> edits) {
   for (final (from, to) in edits) {
@@ -85,21 +85,21 @@ final _cases = <String, String Function()>{
         ('wgc1\nbr0', 'br0'),
       ])),
   'resolver_status': () => dnsReportText(
-      'ROUTER RESOLVER STATUS',
+      'DNS STATUS',
       buildResolverStatus(
           facts: kFactsFixture,
           checks: '@@CHECK a\n$kNslookupOkFixture\n@@CHECK b\n$kNslookupOkFixture',
           files: kFilesFixture,
           checkedAt: '04:08:12')),
   'resolver_status_failed': () => dnsReportText(
-      'ROUTER RESOLVER STATUS',
+      'DNS STATUS',
       buildResolverStatus(
           facts: kFactsFixture.replaceFirst('@@stubby 4750\n', ''),
           checks: '@@CHECK a\n$kNslookupOkFixture',
           files: kFilesFixture,
           checkedAt: '04:08:12')),
   'resolver_status_dot_off': () => dnsReportText(
-      'ROUTER RESOLVER STATUS',
+      'DNS STATUS',
       buildResolverStatus(
           facts: kFactsFixture.replaceFirst('dnspriv_enable=1', 'dnspriv_enable=0'),
           checks: '@@CHECK a\n$kNslookupOkFixture',

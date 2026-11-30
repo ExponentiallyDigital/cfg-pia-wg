@@ -1,7 +1,7 @@
 // test/unit/house_type_scale_test.dart - every screen and widget draws text only at the sizes of the house type scale (ID-757).
 //
 // ARCHITECTURE.md 13.2 gives the scale: 28, 16, 15, 14, 13, 12, 11, 10 and 9, with body text at 13. Found 2026-11-29 by Andrew:
-// ROUTER DNS OPTIONS' white text was 14 and its notes 12.5, which no other screen uses. This reads every `fontSize:` in
+// DNS SETTINGS' white text was 14 and its notes 12.5, which no other screen uses. This reads every `fontSize:` in
 // `lib/screens/` and `lib/widgets/`, and a size outside the scale is listed here with its reason or it fails.
 
 import 'dart:io';
@@ -31,7 +31,7 @@ void main() {
     });
   }
 
-  test('ROUTER DNS OPTIONS\' white text, the text of kText, is body text at 13, or 15 for the one opening line', () {
+  test('DNS SETTINGS\' white text, the text of kText, is body text at 13, or 15 for the one opening line', () {
     final src = File('lib/screens/dns_options_screen.dart').readAsStringSync();
     final white = [for (final m in RegExp(r'color: kText, fontSize: ([0-9.]+)').allMatches(src)) double.parse(m.group(1)!)];
     expect(white, isNotEmpty);

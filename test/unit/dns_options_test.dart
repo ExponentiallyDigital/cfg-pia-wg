@@ -1,4 +1,4 @@
-// test/unit/dns_options_test.dart - ROUTER DNS OPTIONS (ID-594): the presets, the settings read, the edit and the commands.
+// test/unit/dns_options_test.dart - DNS SETTINGS (ID-594): the presets, the settings read, the edit and the commands.
 //
 // The read is the router's own output of 2026-11-29 (Merlin 388.13, DNS Director on, IPv6 off, the carrier chosen by the
 // firmware). The commands were run on that router: a setting changed, applied, a lookup tested, and put back.
@@ -173,52 +173,9 @@ void main() {
     });
   });
 
-  group('the top card', () {
+  // The card that said where the router's own lookups go is gone (ID-786): DNS PATHS says it, and says who can see the names.
+  group("what carries the router's lookups", () {
     final s = parseDnsSettings(_read);
-
-    test('says it plainly: how it is encrypted, and by what', () {
-      final t = describeDnsPath(s);
-      expect(t.headline, 'Over your internet connection');
-      expect(t.tag, 'Encrypted, strict, Cloudflare - Malware blocking');
-      expect(t.warn, isFalse);
-      expect(t.notes, isEmpty, reason: 'no tunnel was chosen to carry them');
-    });
-
-    test('through a tunnel the user chose, says what happens when it is down, and that it can still be rebuilt', () {
-      final t = describeDnsPath(parseDnsSettings('$_read\n@@ROUTE 1.1.1.2 1.1.1.2 dev wgc5 src 10.1.1.1\n@@CARRIER wgc5\n'));
-      expect(t.headline, 'Through wgc5:pia-aus_melbourne');
-      expect(t.notes.single, startsWith("If wgc5 is down, the router's own lookups are refused, not sent over the internet."));
-      expect(t.notes.single, contains('its watchdog asks its own DoH server, over your internet connection'));
-    });
-
-    test('the ISP\'s DNS is not encrypted and not through a tunnel, in amber', () {
-      final t = describeDnsPath(parseDnsSettings(_read.replaceFirst('wan0_dnsenable_x=0', 'wan0_dnsenable_x=1')));
-      expect(t.headline, "Your internet provider's DNS");
-      expect(t.tag, 'Not encrypted, not through a tunnel');
-      expect(t.warn, isTrue);
-    });
-
-    // ID-774, measured on stock 3.0.0.4.388_24386 on 2026-11-29: /etc/resolv.conf lists the DNS Server setting first and stubby last, so
-    // the router's own programs ask it as ordinary DNS, and DNS-over-TLS is for the devices' lookups.
-    test('on stock the router\'s own lookups are not encrypted however DNS-over-TLS is set, and devices use it', () {
-      final t = describeDnsPath(parseDnsSettings(_read, stock: true));
-      expect(t.headline, 'Over your internet connection');
-      expect(t.tag, 'Not encrypted, Cloudflare - Malware blocking');
-      expect(t.warn, isTrue);
-      expect(t.notes.single, startsWith("Devices that aren't pinned use DNS-over-TLS (strict) to the same resolver, through the router."));
-      final off = describeDnsPath(parseDnsSettings(_read.replaceFirst('dnspriv_enable=1', 'dnspriv_enable=0'), stock: true));
-      expect(off.notes, isEmpty, reason: 'with it off devices use the same servers as the router');
-    });
-
-    test('on stock the ISP\'s DNS says what happens to devices\' lookups while a tunnel is the default connection', () {
-      final isp = parseDnsSettings(_read.replaceFirst('wan0_dnsenable_x=0', 'wan0_dnsenable_x=1'));
-      expect(describeDnsPath(parseDnsSettings(_read.replaceFirst('wan0_dnsenable_x=0', 'wan0_dnsenable_x=1'), stock: true)).notes, contains(kStockIspTunnelNote));
-      expect(describeDnsPath(isp).notes, isNot(contains(kStockIspTunnelNote)), reason: 'Merlin was not measured so');
-    });
-
-    test('says when it cannot tell', () {
-      expect(describeDnsPath(parseDnsSettings('@@UNIT 0\ndnspriv_enable=0\nwan0_dns1_x=1.1.1.1\n')).headline, 'Not known');
-    });
 
     test('the tunnels that also list the router\'s addresses are the ones to warn about', () {
       expect(slotsSharing(s, ['9.9.9.9']), [1]);
@@ -402,7 +359,7 @@ void main() {
       ].map(c.indexOf).toList();
       expect(order.every((i) => i >= 0), isTrue, reason: c);
       expect([...order]..sort(), orderedEquals(order), reason: 'in this order');
-      expect(c, contains('logger -t cfg-pia-wg "ROUTER DNS OPTIONS: saving dns_norebind dnspriv_profile'));
+      expect(c, contains('logger -t cfg-pia-wg "DNS SETTINGS: saving dns_norebind dnspriv_profile'));
       expect(c, contains('killall -HUP dnsmasq'), reason: 'an answer from the cache would pass for one from the new setting');
       expect(c, contains('$kDnsBackupFile.new && mv'), reason: 'a backup that is half written is never the backup');
     });
@@ -508,7 +465,7 @@ nslookup() { ${lookupOk ? "echo 'Name:      x'" : 'return 1'}; }
       expect(File('${dir.path}/jffs/dns-backup').readAsStringSync().replaceAll('\r', ''), '# T0\ndns_norebind=1\n');
       expect(log(), contains('service restart_dnsmasq'));
       expect(log(), contains('commit'));
-      expect(log(), contains('logger -t cfg-pia-wg ROUTER DNS OPTIONS: saving dns_norebind'));
+      expect(log(), contains('logger -t cfg-pia-wg DNS SETTINGS: saving dns_norebind'));
     });
 
     test('a restore puts the backup back, applies it, and removes it', () async {
@@ -532,5 +489,27 @@ nslookup() { ${lookupOk ? "echo 'Name:      x'" : 'return 1'}; }
       expect(lookupWorked(out), isFalse, reason: out);
       expect(out, contains('@@LOOKUP failed'));
     });
+  });
+
+  // ID-789: a resolver is its hostname, then its addresses in parentheses; the addresses alone when no hostname is known.
+  group('resolversText', () {
+    test('a known hostname comes first, with the addresses in parentheses', () {
+      expect(resolversText(['9.9.9.9', '149.112.112.112']), 'dns.quad9.net (9.9.9.9, 149.112.112.112)');
+    });
+
+    test("the router's own DNS-over-TLS list names an address before the presets do", () {
+      expect(resolversText(['1.1.1.2'], dotHostnames: {'1.1.1.2': 'security.cloudflare-dns.com'}), 'security.cloudflare-dns.com (1.1.1.2)');
+    });
+
+    test('an address with no hostname is written alone, with no parentheses', () {
+      expect(resolversText(['192.0.2.53']), '192.0.2.53');
+      expect(resolversText(['192.0.2.53', '192.0.2.54']), '192.0.2.53, 192.0.2.54');
+    });
+
+    test('addresses are grouped by hostname, in the order they come', () {
+      expect(resolversText(['9.9.9.9', '192.0.2.53', '149.112.112.112']), 'dns.quad9.net (9.9.9.9, 149.112.112.112), 192.0.2.53');
+    });
+
+    test('no addresses is no text', () => expect(resolversText([]), ''));
   });
 }

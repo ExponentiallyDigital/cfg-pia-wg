@@ -1,24 +1,33 @@
-ROUTER DNS ROUTING
+DNS PATHS
 No lookups go through a tunnel.
 read 04:09:30
 
-== YOUR DEVICES' LOOKUPS ==
-Everything else → dnsmasq → stubby → 1.1.1.2, 1.0.0.2 [Internet, encrypted (DoT)] - DNS-over-TLS
+== WHO CAN SEE THE NAMES ==
+encrypted: Only the resolver.
+plain, inside the tunnel: PIA and the resolver.
+plain, over the internet: Your internet provider and the resolver.
+First tag: the path a lookup takes.
+Second tag: who can read it.
 
-== THE ROUTER'S OWN LOOKUPS ==
-1.1.1.2 [Internet, not encrypted] - from your internet provider, ordinary DNS
-127.0.1.1 stubby [Internet, encrypted (DoT)] - to 1.1.1.2 and 1.0.0.2, only if the one above fails
+== YOUR DEVICES' LOOKUPS ==
+All other devices → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2) [Internet, encrypted (DoT)] - The router asks the resolver with DNS-over-TLS.
+
+== THE TUNNELS' DNS SERVERS ==
+dns.quad9.net (9.9.9.9) [1 tunnel] - used by wgc1:pia-aus_perth. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).
+dns.quad9.net (9.9.9.9, 149.112.112.112) [shared by 3] - used by wgc2:pia-au_adelaide-pf, wgc3:pia-au_brisbane-pf and wgc5:pia-aus_melbourne. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).
 
 == THE WATCHDOGS' LOOKUPS ==
+A watchdog with its own DNS server reaches it via your internet connection unless a tunnel carries that address, so it can rebuild a down tunnel.
 wgc1:pia-aus_perth [Internet, encrypted (DoH)] - freedns.controld.com (76.76.2.1)
 wgc2:pia-au_adelaide-pf [no watchdog]
-wgc3:pia-au_brisbane-pf [Internet, not encrypted] - no encrypted DNS set: the router's DNS Server setting
+wgc3:pia-au_brisbane-pf [Internet, plain, over the internet] - no encrypted DNS set: the router's DNS Server setting
 wgc4 [not configured]
 wgc5:pia-aus_melbourne [Internet, encrypted (DoH)] - freedns.controld.com (76.76.2.1)
 
-== THE SLOTS' DNS SERVERS ==
-9.9.9.9 [1 slot] - used by wgc1:pia-aus_perth. The router's own lookups don't use these servers: they go to 1.1.1.2, 1.0.0.2. Each watchdog's test lookup goes through its own slot.
-9.9.9.9, 149.112.112.112 [shared by 3] - used by wgc2:pia-au_adelaide-pf, wgc3:pia-au_brisbane-pf and wgc5:pia-aus_melbourne. The router's own lookups don't use these servers: they go to 1.1.1.2, 1.0.0.2. Each watchdog's test lookup goes through its own slot.
+== THE ROUTER'S OWN LOOKUPS ==
+Lookups made by the router itself eg. set the clock or check for firmware updates.
+security.cloudflare-dns.com (1.1.1.2) [Internet, plain, over the internet] - from your internet provider
+The router's encrypted forwarder (stubby, 127.0.1.1) [Internet, encrypted (DoT)] - to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2), only if the one above fails
 
 == EVIDENCE ==
 
@@ -34,11 +43,11 @@ Which tunnel carries the router's own lookups to each address. The lowest rule n
 1029:   from all to 149.112.112.112 iif lo lookup 9  # wgc1:pia-aus_perth
 
 DNS redirects (VPN_FUSION)
-Pinned devices' lookups to the router, sent on to their slot's first DNS server.
-(none: no device is pinned to a slot with DNS servers)
+Assigned devices' lookups to the router, sent on to their tunnel's first DNS server.
+(none: no device is assigned to a tunnel with DNS servers)
 
-Slot DNS settings (nvram)
-Each slot's DNS servers, as set in MANAGE or the web interface.
+Tunnel DNS settings (nvram)
+Each tunnel's DNS servers, as set in MANAGE or the web interface.
 wgc1_dns=9.9.9.9  # wgc1:pia-aus_perth
 wgc2_dns=9.9.9.9, 149.112.112.112  # wgc2:pia-au_adelaide-pf
 wgc3_dns=9.9.9.9, 149.112.112.112  # wgc3:pia-au_brisbane-pf

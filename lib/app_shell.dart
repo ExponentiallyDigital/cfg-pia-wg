@@ -82,7 +82,9 @@ class DestinationObserver extends NavigatorObserver {
   }
 }
 
-ThemeData buildAppTheme() => ThemeData(
+/// The app's theme. [fontFamilyFallback] is for the README pictures, drawn on a machine whose monospace stand-in has no arrow or badge
+/// symbols: it names the font that has them. The app itself leaves it empty, since a phone has its own fallbacks.
+ThemeData buildAppTheme({List<String>? fontFamilyFallback}) => ThemeData(
       colorScheme: const ColorScheme.dark(
         primary: kHighlight,
         secondary: kSecondary,
@@ -93,6 +95,7 @@ ThemeData buildAppTheme() => ThemeData(
       ),
       useMaterial3: true,
       fontFamily: 'monospace',
+      fontFamilyFallback: fontFamilyFallback,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: kField,
@@ -130,7 +133,10 @@ class PiaWgApp extends StatefulWidget {
   /// test does not have to wait five minutes to prove the timer fires.
   final Duration sessionGrace;
 
-  const PiaWgApp({super.key, this.controller, this.sessionGrace = kBackgroundSessionGrace});
+  /// Fonts to try for a symbol the monospace font lacks (see [buildAppTheme]); null on a phone.
+  final List<String>? fontFamilyFallback;
+
+  const PiaWgApp({super.key, this.controller, this.sessionGrace = kBackgroundSessionGrace, this.fontFamilyFallback});
 
   @override
   State<PiaWgApp> createState() => _PiaWgAppState();
@@ -228,7 +234,7 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
       child: MaterialApp(
         title: 'cfg-pia-wg',
         debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
+        theme: buildAppTheme(fontFamilyFallback: widget.fontFamilyFallback),
         navigatorKey: _navigatorKey,
         scaffoldMessengerKey: _messengerKey,
         navigatorObservers: [_observer],

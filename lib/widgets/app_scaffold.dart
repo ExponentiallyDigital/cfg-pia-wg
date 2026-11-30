@@ -277,7 +277,12 @@ class AppScaffold extends StatelessWidget {
     this.maxContentWidth,
     this.onRefresh,
     this.helpAnchor,
+    this.header,
   });
+
+  /// A heading that stays where it is while the body scrolls, as DNS PATHS and DNS STATUS have theirs (ID-787). Null puts nothing
+  /// above the body, and the screen draws its heading inside it, scrolling with it.
+  final Widget? header;
 
   /// The README section HELP opens, above HOME. Null takes the one for the screen that is open (ID-739).
   final String? helpAnchor;
@@ -292,7 +297,8 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bodyPadding = EdgeInsets.all(20);
+    // With a header above it, the body starts under the header's own space, not 20 below it.
+    final bodyPadding = header == null ? const EdgeInsets.all(20) : const EdgeInsets.fromLTRB(20, 0, 20, 20);
 
     // Material, not a ColoredBox. It paints the same background, and it gives the page a Material
     // ancestor of its own - which a ColoredBox actively prevents: anything inking below it (a
@@ -303,6 +309,7 @@ class AppScaffold extends StatelessWidget {
       color: kBg,
       child: Column(
         children: [
+          if (header != null) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 12), child: _capped(header!)),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {

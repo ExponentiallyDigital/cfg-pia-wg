@@ -30,8 +30,8 @@ import 'firmware.dart';
 import 'router_slot_service.dart'
     show
         RouterSlotService,
+        kDefaultStockMaxActiveSlots,
         fetchSlotLabel,
-        kMaxActiveVpnsPreviousKey,
         kUpInterfacesCommand,
         parseVpncClientlist,
         slotDescFor,
@@ -2003,17 +2003,17 @@ class RouterWatchdog {
     return done;
   }
 
-  /// UNINSTALL: the VPN cap, if the app raised it.
+  /// UNINSTALL: stock's cap on simultaneous VPNs back to ASUS's default of 2 (ID-783).
+  ///
+  /// Whatever it is now, and whether or not the app raised it: it was put back only to the value recorded before the app's first raise
+  /// (ID-098), so a cap that was unset, or changed some other way, stayed where it was, and an uninstalled router kept the raised limit.
+  /// Merlin has no such key and no cap, so nothing is written there.
   Future<String> _uninstallVpnCap() async {
-    // The VPN cap, if the app is what raised it (ID-098). The key records what the router had
-    // before, so a user who set 3 themselves keeps 3 - this puts back a change the app made, it
-    // does not impose a default.
-    final previousCap = int.tryParse((await _read('nvram get $kMaxActiveVpnsPreviousKey')).trim());
-    if (previousCap != null && previousCap >= 1 && previousCap <= 5) {
-      await _read('nvram set vpnc_max_conn=$previousCap');
-      return 'Put the maximum active VPNs back to $previousCap';
-    }
-    return 'Left the maximum active VPNs alone - the app never changed it';
+    if (!isStockFirmware) return 'Left the maximum active VPNs alone - this router has no such limit';
+    final now = int.tryParse((await _read('nvram get vpnc_max_conn')).trim());
+    if (now == kDefaultStockMaxActiveSlots) return 'The maximum active VPNs is already $kDefaultStockMaxActiveSlots';
+    await _read('nvram set vpnc_max_conn=$kDefaultStockMaxActiveSlots; nvram commit');
+    return 'Put the maximum active VPNs back to $kDefaultStockMaxActiveSlots';
   }
 
   /// UNINSTALL: every setting the app wrote to NVRAM.

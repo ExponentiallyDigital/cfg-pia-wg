@@ -78,8 +78,19 @@ String _result(String command, String output) => jsonEncode({
 String _pre(Directory repo, String command) => _run(repo, 'pre', stdin: _command(command));
 
 /// Records the full tests as passed, as the `post` hook does.
-void _recordTestsPassed(Directory repo) {
+void _recordTestsOnly(Directory repo) {
   _run(repo, 'post', stdin: _result('flutter test --coverage > out.txt 2>&1; tail -3 out.txt', '00:12 +2600: All tests passed!'));
+}
+
+/// Records the whole project's `flutter analyze --fatal-infos` as clean, as the `post` hook does.
+void _recordAnalyzePassed(Directory repo) {
+  _run(repo, 'post', stdin: _result('flutter analyze --fatal-infos', 'Analyzing cfg-pia-wg...\n\nNo issues found! (ran in 4.8s)'));
+}
+
+/// Both, the checks CI runs before a pull request can merge.
+void _recordTestsPassed(Directory repo) {
+  _recordTestsOnly(repo);
+  _recordAnalyzePassed(repo);
 }
 
 /// Changes a source file after the tests were recorded, in a later second.
@@ -177,6 +188,46 @@ void main() {
     }, skip: skip);
   });
 
+  // Build 602's pull request failed on one info in a test that `dart analyze` on the changed files did not show (ID-797).
+  group("the whole project's analyze before a commit, a push and a dry run", () {
+    test('with the tests recorded and no analyze, all three are denied, and the denial names the command', () {
+      _recordTestsOnly(repo);
+      for (final cmd in ['git commit -m "$kSubject"', 'git push origin dev', 'gh workflow run release.yml --ref dev -f dry_run=true']) {
+        expect(_pre(repo, cmd), allOf(contains(kDeny), contains('flutter analyze --fatal-infos')), reason: cmd);
+      }
+    }, skip: skip);
+
+    test('a file changed after the analyze ran makes it stale, the tests being fresh', () async {
+      _recordAnalyzePassed(repo);
+      await _changeAfterTests(repo);
+      _recordTestsOnly(repo);
+      expect(_pre(repo, 'git push origin dev'), allOf(contains(kDeny), contains('flutter analyze --fatal-infos')));
+      _recordAnalyzePassed(repo);
+      expect(_pre(repo, 'git push origin dev'), isEmpty);
+    }, skip: skip);
+
+    test('an analyze of some files, without --fatal-infos, or that shows an issue does not count', () {
+      final marker = File('${repo.path}/.claude/analyze-passed');
+      _run(repo, 'post', stdin: _result('flutter analyze lib/a.dart', 'No issues found!'));
+      expect(marker.existsSync(), isFalse, reason: 'a path is not the project');
+      _run(repo, 'post', stdin: _result('flutter analyze', 'No issues found!'));
+      expect(marker.existsSync(), isFalse, reason: 'CI runs it with --fatal-infos');
+      _run(repo, 'post', stdin: _result('flutter analyze --fatal-infos', '1 issue found.'));
+      expect(marker.existsSync(), isFalse);
+      _run(repo, 'post', stdin: _result('dart analyze --fatal-infos', 'No issues found!'));
+      expect(marker.existsSync(), isFalse, reason: 'dart analyze on files is what missed it');
+    }, skip: skip);
+
+    test('a clean run is recorded, with or without other flags and redirection', () {
+      for (final cmd in ['flutter analyze --fatal-infos', 'flutter analyze --fatal-infos --no-pub', 'flutter analyze --fatal-infos > out.txt 2>&1; tail -2 out.txt']) {
+        final marker = File('${repo.path}/.claude/analyze-passed');
+        if (marker.existsSync()) marker.deleteSync();
+        _run(repo, 'post', stdin: _result(cmd, 'No issues found! (ran in 2.1s)'));
+        expect(marker.existsSync(), isTrue, reason: cmd);
+      }
+    }, skip: skip);
+  });
+
   group('the commit: CHANGE-PROCESS.md section 8, steps 1 and 2', () {
     test('a header that still says in progress is denied', () {
       repo.deleteSync(recursive: true);
@@ -244,5 +295,6 @@ void main() {
 
   test('the marker the hook writes is not committed', () {
     expect(File('.gitignore').readAsStringSync(), contains('.claude/full-test-passed'));
+    expect(File('.gitignore').readAsStringSync(), contains('.claude/analyze-passed'));
   });
 }

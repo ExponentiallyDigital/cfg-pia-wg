@@ -77,7 +77,7 @@ void main() {
       'kAppLogColour': kAppLogColour,
       'kSettingsColour': kSettingsColour,
       'kAboutColour': kAboutColour,
-      'kDnsOptionsColour': kDnsOptionsColour, // the DNS colour, as ROUTER DNS OPTIONS' title
+      'kDnsOptionsColour': kDnsOptionsColour, // the DNS colour, as DNS SETTINGS' title
     };
     final calls = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {

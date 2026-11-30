@@ -1,0 +1,441 @@
+<title>DNS Wording Mock-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: two phone-width screens side by side, wrapping to one column on a phone. Every colour, size and block below is read from lib/ (app_colors.dart, dns_options_screen.dart, router_dns_screen.dart); the app is dark only, so this page is too. */
+:root {
+  color-scheme: dark;
+  --bg: #12141A;          /* kBg */
+  --surface: #1A1D23;     /* kSurface */
+  --field: #1E2128;       /* kField */
+  --border: #2E3240;      /* kBorder */
+  --text: #E8EAF0;        /* kText */
+  --muted: #8892A4;       /* kMuted */
+  --hint: #4A5268;        /* kHint */
+  --teal: #00D4AA;        /* kHighlight */
+  --warn: #EF9F27;        /* kWarn */
+  --on-primary: #12141A;  /* kOnPrimary */
+  --config: #0E1016;      /* kConfigBg */
+  --help: #FFC9A3;        /* kHelpColour */
+  --dns-options: #FD55AC; /* kDnsOptionsColour */
+  --dns-routing: #A554FC; /* kDnsRoutingColour */
+  --tag-tunnel-bg: #0F3D2E;
+  --tag-internet: #64B5F6;
+  --tag-internet-bg: #0F2438;
+  --tag-neutral-bg: #1F242D;
+  --s1: #19D7F9; --s2: #80B3FD; --s3: #AC88FD; --s4: #FE7CE8; --s5: #BBDC17;
+  --page: #0A0B0F;
+  --mono: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.4;
+  padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.intro { max-width: 900px; margin: 0 auto 24px; color: var(--muted); font-size: 12px; }
+.intro h1 { font-size: 14px; color: var(--text); margin: 0 0 6px; letter-spacing: 0.5px; }
+.intro p { margin: 0 0 6px; }
+.switch { max-width: 900px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.switch button { font-family: var(--mono); font-size: 12px; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; cursor: pointer; text-align: left; }
+.switch button.on { color: var(--teal); border-color: var(--teal); background: var(--tag-tunnel-bg); }
+.scn-b { display: none; }
+body.b .scn-a { display: none; }
+body.b .r-scroll.scn-b { display: block; }
+body.b .card.scn-b { display: block; }
+.stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+.col { display: flex; flex-direction: column; width: 100%; max-width: 440px; }
+.cap { color: var(--muted); font-size: 11px; margin: 0 0 8px; letter-spacing: 1px; text-transform: uppercase; }
+.screen { height: 820px; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.bar { background: var(--surface); padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex: none; }
+.bar .burger { width: 18px; height: 12px; border-top: 2px solid var(--muted); border-bottom: 2px solid var(--muted); position: relative; }
+.bar .burger::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; border-top: 2px solid var(--muted); }
+.bar .name { font-size: 16px; font-weight: 600; }
+.bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.chg { }
+.s1 { color: var(--s1); } .s2 { color: var(--s2); } .s3 { color: var(--s3); } .s4 { color: var(--s4); } .s5 { color: var(--s5); }
+
+/* DNS SETTINGS: AppScaffold, a 20 px body, HELP and HOME full width below */
+.o-head { flex: none; padding: 20px 20px 10px; }
+.o-title { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--dns-options); margin: 0; }
+.o-scroll { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+.o-note { color: var(--muted); font-size: 12px; line-height: 1.4; margin: 0 0 12px; }
+.o-link { color: var(--teal); text-decoration: underline; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 14px; margin-bottom: 12px; }
+.card h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--teal); }
+.nt { color: var(--muted); font-size: 12px; line-height: 1.4; padding-top: 6px; margin: 0; }
+.nt.warn { color: var(--warn); }
+.picker { border: 1px solid var(--muted); border-radius: 22px; padding: 0 14px; height: 48px; display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 13px; }
+.fld { background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px 8px; margin-top: 8px; }
+.fld.first { margin-top: 10px; }
+.fld .lab { color: var(--muted); font-size: 11px; line-height: 1.2; }
+.fld .val { color: var(--text); font-size: 13px; min-height: 18px; }
+.sw { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 10px; }
+.sw .t { flex: 1; } .sw .t b { display: block; font-weight: 400; color: var(--text); font-size: 13px; } .sw .t span { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.tog { flex: none; width: 40px; height: 22px; border-radius: 11px; position: relative; }
+.tog.on { background: var(--teal); } .tog.on::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-primary); }
+.tog.off { border: 2px solid var(--muted); } .tog.off::after { content: ""; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.row2 { display: flex; align-items: center; gap: 8px; }
+.row2 .grow { flex: 1; color: var(--text); font-size: 13px; }
+.mini { border: 1px solid var(--muted); border-radius: 22px; padding: 6px 14px; color: var(--text); font-size: 13px; }
+.seg { display: flex; border: 1px solid var(--muted); border-radius: 20px; overflow: hidden; font-size: 12px; }
+.seg span { flex: 1; text-align: center; padding: 8px 0; color: var(--muted); }
+.seg span.sel { background: var(--tag-tunnel-bg); color: var(--teal); }
+.opt { display: flex; gap: 10px; padding: 6px 0; align-items: flex-start; }
+.opt .ic { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--hint); margin-top: 1px; }
+.opt .ic.on { border-color: var(--teal); background: radial-gradient(circle, var(--teal) 0 38%, transparent 42%); }
+.opt .lb { color: var(--text); font-size: 13px; }
+.opt .hp { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.pill { display: inline-block; margin-left: 8px; background: var(--tag-tunnel-bg); color: var(--teal); border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600; }
+.acts { display: flex; gap: 10px; margin-top: 4px; }
+.btn { flex: 1; border: 1px solid; border-radius: 8px; padding: 14px 16px; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; }
+.btn.dis { color: var(--hint); border-color: var(--hint); } .btn.dismiss { color: var(--muted); border-color: var(--muted); }
+.restore { text-align: center; padding-top: 14px; color: var(--teal); font-size: 12px; text-decoration: underline; }
+.o-foot { flex: none; padding: 0 20px 10px; background: var(--bg); }
+.o-foot.last { padding-bottom: 20px; }
+.full { display: block; border: 1px solid var(--teal); color: var(--teal); border-radius: 4px; padding: 14px 0; text-align: center; font-size: 14px; font-weight: 500; letter-spacing: 0.4px; }
+.full.help { color: var(--help); border-color: var(--help); }
+
+/* DNS PATHS: Column in a 16 px body, heading fixed, one scroll area, four buttons below */
+.r-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 16px 8px; }
+.r-title { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--dns-routing); margin: 0 0 8px; }
+.r-scroll { flex: 1; overflow-y: auto; }
+.blk { margin-bottom: 12px; }
+.verdict { padding: 2px 0 2px 10px; border-left: 2px solid var(--teal); color: var(--teal); font-size: 12px; line-height: 1.45; }
+.verdict.lead { border-left-width: 3px; color: var(--text); font-size: 13px; }
+.stamp { color: var(--teal); font-size: 12px; line-height: 1.45; }
+.grp { padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: 1.2px; }
+.flow { display: flex; flex-direction: column; gap: 6px; }
+.fl { display: flex; gap: 6px; padding: 7px 9px; background: var(--field); border: 1px solid var(--border); border-radius: 6px; }
+.fl .tx { flex: 1; min-width: 0; }
+.fl .hd { color: var(--text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.fl .hd b { font-weight: 600; }
+.fl .nn { color: var(--teal); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.fl .tg { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.b-ok { color: var(--teal); background: var(--tag-tunnel-bg); }
+.badge { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; padding: 2px 7px; border-radius: 4px; border: 0.5px solid currentColor; white-space: nowrap; line-height: 1.4; }
+.b-enc { color: var(--teal); background: var(--tag-tunnel-bg); }
+.b-net { color: var(--tag-internet); background: var(--tag-internet-bg); }
+.b-warn { color: var(--warn); background: #2A1F0E; }
+.b-neu { color: var(--muted); background: var(--tag-neutral-bg); }
+.b-s1 { color: var(--s1); background: var(--tag-neutral-bg); } .b-s5 { color: var(--s5); background: var(--tag-neutral-bg); }
+.chk { background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.chk .ln { color: var(--teal); font-size: 12px; line-height: 1.5; }
+.chk .ln b { color: var(--text); font-weight: 400; }
+.crow2 { display: flex; flex-direction: column; gap: 2px; }
+.crow2 .cn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.crow2 .who2 { color: var(--text); font-size: 12px; }
+.crow2 .adr { color: var(--text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.crow2 .run { color: var(--teal); font-size: 12px; }
+.crow { display: flex; gap: 8px; align-items: flex-start; }
+.crow .who { width: 64px; flex: none; color: var(--text); font-size: 12px; }
+.crow .adr { color: var(--text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.crow .run { color: var(--teal); font-size: 12px; }
+.fhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fhead .nm { color: var(--text); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.fhead .wr { color: var(--teal); font-size: 12px; white-space: nowrap; }
+.fnote { color: var(--teal); font-size: 12px; line-height: 1.45; margin: 4px 0 0; }
+.fnote.caut { color: var(--warn); }
+.fbox { margin-top: 6px; background: var(--config); border-radius: 6px; padding: 10px; color: var(--text); font-size: 11px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+.keybox { flex-direction: column; gap: 8px; }
+.kr { display: grid; grid-template-columns: 178px 1fr; gap: 8px; align-items: center; }
+.kr .badge { justify-self: start; }
+.inline { display: inline-block; background: var(--config); border: 1px solid var(--teal); border-radius: 4px; padding: 0 6px; color: var(--teal); font-size: 12px; line-height: 1.5; }
+.kn { color: var(--teal); font-size: 12px; line-height: 1.45; }
+.kr .kt { color: var(--text); font-size: 12px; line-height: 1.4; }
+@media (max-width: 420px) { .kr { grid-template-columns: 1fr; gap: 3px; } }
+.r-foot { flex: none; display: flex; gap: 12px; padding: 0 16px 20px; }
+.lb { flex: 1; border: 1px solid var(--teal); color: var(--teal); border-radius: 4px; padding: 14px 0; text-align: center; font-size: 14px; font-weight: 500; letter-spacing: 0.4px; }
+.lb.help { color: var(--help); border-color: var(--help); }
+.facts { max-width: 900px; margin: 28px auto 0; color: var(--muted); font-size: 12px; }
+.facts ul { margin: 6px 0 0; padding-left: 18px; } .facts li { margin-bottom: 4px; }
+</style>
+
+<div class="intro">
+  <h1>ID-786 and ID-787 · version 30, your router's settings as read on 2026-11-30</h1>
+  <p>Rebuilt from the code: the colours, sizes, cards and blocks are the ones in <code>lib/</code>, and the values are your router's. Scroll inside either screen.</p>
+</div>
+
+<div class="switch">
+  <button id="sa" class="on" type="button">Your router today</button>
+  <button id="sb" type="button">Scenario: invented-dev assigned to the plain internet, and WHO CARRIES set to your internet connection</button>
+</div>
+
+<div class="stage">
+
+  <div class="col">
+    <p class="cap">DNS SETTINGS</p>
+    <div class="screen">
+      <div class="bar"><span class="burger"></span><span class="name">cfg-pia-wg</span><span class="dot"></span></div>
+      <div class="o-head chg"><p class="o-title">DNS SETTINGS</p></div>
+      <div class="o-scroll">
+        <div class="verdict lead" style="margin-bottom:14px">To see where DNS lookups go, and who can see them, open <span class="o-link">DNS PATHS</span>.</div>
+
+        <div class="card">
+          <h3>RESOLVER</h3>
+          <div class="picker"><span>Cloudflare - Malware blocking</span><span style="color:var(--muted)">▾</span></div>
+          <p class="nt">Refuses known malware, phishing and command-and-control domains.</p>
+          <p class="nt"><span class="inline">security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</span></p>
+          <div class="fld first"><div class="lab">Primary</div><div class="val">1.1.1.2</div></div>
+          <div class="fld"><div class="lab">Secondary</div><div class="val">1.0.0.2</div></div>
+        </div>
+
+        <div class="card">
+          <h3>PROTECTION</h3>
+          <div class="sw"><div class="t"><b>Forward local domain queries upstream</b><span>Off - lookups for local hostnames eg. nas.lan stay inside your network.</span></div><div class="tog off"></div></div>
+          <div class="sw"><div class="t"><b>DNS rebind protection</b><span>On - stops malicious websites from reaching your router's admin page or other devices on your LAN through your browser.</span></div><div class="tog on"></div></div>
+          <div class="sw"><div class="t"><b>DNSSEC support</b><span>Rejects forged or poisoned answers.</span></div><div class="tog on"></div></div>
+          <div class="sw"><div class="t"><b>Validate unsigned DNSSEC replies</b><span>Stops attacks that strip the signatures.</span></div><div class="tog on"></div></div>
+          <div class="row2"><div class="grow">Prevent client auto DoH</div><div class="mini">Auto ▾</div></div>
+          <p class="nt">Recommended: Auto. Browsers like Firefox and Chrome keep using the router, so its filtering and DNSSEC checks still apply to them.</p>
+        </div>
+
+        <div class="card">
+          <h3>ENCRYPTION</h3>
+          <div class="sw"><div class="t"><b>DNS-over-TLS</b><span>Encrypts your devices' lookups to the resolver. The router's own lookups use plain DNS on this router.</span></div><div class="tog on"></div></div>
+          <div class="seg"><span class="sel">Strict</span><span>Opportunistic</span></div>
+          <p class="nt">Strict never falls back to plain DNS. Lookups stop if port 853 is blocked.</p>
+          <div class="picker" style="margin-top:10px"><span>security.cloudflare-dns.com</span><span style="color:var(--muted)">▾</span></div>
+          <p class="nt">The name on the resolver's certificate. The router checks this to ensure that it is talking to the real resolver. It must match the servers listed in <b style="color:var(--teal)">RESOLVER</b> above.</p>
+          <div class="fld first"><div class="lab">Port</div><div class="val">853</div></div>
+          <div class="fld"><div class="lab">SPKI fingerprint (optional)</div><div class="val"></div></div>
+          <p class="nt">Pins the resolver's key. Leave empty unless the provider publishes one.</p>
+        </div>
+
+        <div class="card scn scn-a">
+          <h3>WHAT CARRIES THE ROUTER'S LOOKUPS</h3>
+          <p class="nt" style="padding-top:0;margin-bottom:6px">Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and your devices' DNS-over-TLS.</p>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc1:pia-uk</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc2:pia-italy</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc3:pia-sg</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc4:pia-in</div></div>
+          <div class="opt"><span class="ic on"></span><div class="lb">wgc5:pia-aus_melbourne<span class="pill">In use now</span></div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">Your internet connection</div></div>
+          <div class="opt"><span class="ic"></span><div><div class="lb">Let the router choose</div><div class="hp">The highest-numbered tunnel that lists the router's DNS addresses. If none does, your internet connection. Today that is <span class="inline">wgc5:pia-aus_melbourne</span>.</div></div></div>
+          <p class="nt warn chg">If the chosen tunnel is down, DNS lookups through it are refused. The tunnel itself can still be rebuilt.</p>
+        </div>
+
+        <div class="card scn scn-b">
+          <h3>WHAT CARRIES THE ROUTER'S LOOKUPS</h3>
+          <p class="nt" style="padding-top:0;margin-bottom:6px">Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and your devices' DNS-over-TLS.</p>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc1:pia-uk</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc2:pia-italy</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc3:pia-sg</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc4:pia-in</div></div>
+          <div class="opt"><span class="ic"></span><div class="lb">wgc5:pia-aus_melbourne</div></div>
+          <div class="opt"><span class="ic on"></span><div class="lb">Your internet connection<span class="pill">In use now</span></div></div>
+          <div class="opt"><span class="ic"></span><div><div class="lb">Let the router choose</div><div class="hp">The highest-numbered tunnel that lists the router's DNS addresses. If none does, your internet connection. Today that is <span class="inline">your internet connection</span>.</div></div></div>
+          <p class="nt warn chg">If the chosen tunnel is down, DNS lookups through it are refused. The tunnel itself can still be rebuilt.</p>
+        </div>
+
+        <div class="acts"><div class="btn dismiss">CANCEL</div><div class="btn dis">SAVE</div></div>
+        <div class="restore">Restore the settings saved before the app's last change (2026-11-30 12:41)</div>
+      </div>
+      <div class="o-foot"><span class="full help">HELP</span></div>
+      <div class="o-foot last"><span class="full">HOME</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap">DNS PATHS</p>
+    <div class="screen">
+      <div class="bar"><span class="burger"></span><span class="name">cfg-pia-wg</span><span class="dot"></span></div>
+      <div class="r-body">
+        <p class="r-title">DNS PATHS</p>
+        <div class="r-scroll scn scn-a">
+          <div class="blk verdict lead">Your devices' and the router's own lookups go through a tunnel. Some watchdogs' lookups use a tunnel, and some use your internet connection.</div>
+          <div class="blk stamp">read 13:11:00</div>
+          <div class="blk grp chg">WHO CAN SEE THE NAMES</div>
+          <div class="blk flow chg">
+            <div class="fl keybox">
+              <div class="kr"><span class="badge b-enc">encrypted</span><span class="kt">Only the resolver.</span></div>
+              <div class="kr"><span class="badge b-neu">plain, inside the tunnel</span><span class="kt">PIA and the resolver.</span></div>
+              <div class="kr"><span class="badge b-warn">plain, over the internet</span><span class="kt">Your internet provider and the resolver.</span></div>
+              <div class="kn">First tag: the path a lookup takes.<br>Second tag: who can read it.</div>
+            </div>
+          </div>
+
+          <div class="blk grp">YOUR DEVICES' LOOKUPS</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>Devices assigned to <span class="s1">wgc1:pia-uk</span></b> → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9)</div><div class="nn">Devices: invented-dev-3</div></div>
+              <div class="tg"><span class="badge b-s1">wgc1:pia-uk</span><span class="badge b-neu">plain, inside the tunnel</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>Devices assigned to your internet connection</b> → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</div><div class="nn">Devices: invented-dev, invented-dev-2</div><div class="nn">Their other traffic leaves by your internet connection.</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>All other devices</b> → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</div><div class="nn">The router asks the resolver with DNS-over-TLS.</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+          </div>
+
+          
+
+          <div class="blk grp">THE TUNNELS' DNS SERVERS</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>dns.quad9.net</b> (9.9.9.9, 149.112.112.112)</div><div class="nn">used by <span class="s1">wgc1:pia-uk</span>, <span class="s3">wgc3:pia-sg</span>, <span class="s4">wgc4:pia-in</span> and <span class="s5">wgc5:pia-aus_melbourne</span>. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).</div></div>
+              <div class="tg"><span class="badge b-neu">shared by 4</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>dns.opendns.com</b> (208.67.222.222, 208.67.220.220)</div><div class="nn">used by <span class="s2">wgc2:pia-italy</span>. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).</div></div>
+              <div class="tg"><span class="badge b-neu">1 tunnel</span></div></div>
+          </div>
+
+          <div class="blk grp">THE WATCHDOGS' LOOKUPS</div>
+          <div class="blk verdict chg">A watchdog with its own DNS server reaches it via your internet connection unless a tunnel carries that address, so it can rebuild a down tunnel.</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b class="s1">wgc1:pia-uk</b></div><div class="nn">security.cloudflare-dns.com (1.1.1.2)</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-enc">encrypted (DoH)</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s2">wgc2:pia-italy</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s3">wgc3:pia-sg</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s4">wgc4:pia-in</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s5">wgc5:pia-aus_melbourne</b></div><div class="nn">dns.adguard-dns.com (94.140.14.14)</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoH)</span></div></div>
+          </div>
+
+          
+
+          <div class="blk grp">THE ROUTER'S OWN LOOKUPS</div>
+          <div class="blk verdict">Lookups made by the router itself eg. set the clock or check for firmware updates.</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>security.cloudflare-dns.com</b> (1.1.1.2)</div><div class="nn">DNS Server setting</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-neu chg">plain, inside the tunnel</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>security.cloudflare-dns.com</b> (1.0.0.2)</div><div class="nn">DNS Server setting</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-neu chg">plain, inside the tunnel</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>The router's encrypted forwarder</b> (stubby, 127.0.1.1)</div><div class="nn">to security.cloudflare-dns.com (1.1.1.2 and 1.0.0.2), only if both of the above fail</div></div>
+              <div class="tg"><span class="badge b-s5">wgc5:pia-aus_melbourne</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+          </div>
+
+          
+
+          <div class="blk grp">EVIDENCE</div>
+          <div class="blk stamp">(the evidence files are not drawn here)</div>
+        </div>
+        <div class="r-scroll scn scn-b">
+          <div class="blk verdict lead">No lookups go through a tunnel.</div>
+          <div class="blk stamp">read 13:11:00</div>
+          <div class="blk grp chg">WHO CAN SEE THE NAMES</div>
+          <div class="blk flow chg">
+            <div class="fl keybox">
+              <div class="kr"><span class="badge b-enc">encrypted</span><span class="kt">Only the resolver.</span></div>
+              <div class="kr"><span class="badge b-neu">plain, inside the tunnel</span><span class="kt">PIA and the resolver.</span></div>
+              <div class="kr"><span class="badge b-warn">plain, over the internet</span><span class="kt">Your internet provider and the resolver.</span></div>
+              <div class="kn">First tag: the path a lookup takes.<br>Second tag: who can read it.</div>
+            </div>
+          </div>
+
+          <div class="blk grp">YOUR DEVICES' LOOKUPS</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>Devices assigned to your internet connection</b> → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</div><div class="nn">Devices: invented-dev</div><div class="nn">Their other traffic leaves by your internet connection.</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>All other devices</b> → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</div><div class="nn">The router asks the resolver with DNS-over-TLS.</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+          </div>
+
+          <div class="blk grp">THE TUNNELS' DNS SERVERS</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>dns.quad9.net</b> (9.9.9.9, 149.112.112.112)</div><div class="nn">used by <span class="s1">wgc1:pia-uk</span>, <span class="s3">wgc3:pia-sg</span>, <span class="s4">wgc4:pia-in</span> and <span class="s5">wgc5:pia-aus_melbourne</span>. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).</div></div>
+              <div class="tg"><span class="badge b-neu">shared by 4</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>dns.opendns.com</b> (208.67.222.222, 208.67.220.220)</div><div class="nn">used by <span class="s2">wgc2:pia-italy</span>. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).</div></div>
+              <div class="tg"><span class="badge b-neu">1 tunnel</span></div></div>
+          </div>
+
+          <div class="blk grp">THE WATCHDOGS' LOOKUPS</div>
+          <div class="blk verdict chg">A watchdog with its own DNS server reaches it via your internet connection unless a tunnel carries that address, so it can rebuild a down tunnel.</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b class="s1">wgc1:pia-uk</b></div><div class="nn">security.cloudflare-dns.com (1.1.1.2)</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoH)</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s2">wgc2:pia-italy</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s3">wgc3:pia-sg</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s4">wgc4:pia-in</b></div></div><div class="tg"><span class="badge b-neu">no watchdog</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b class="s5">wgc5:pia-aus_melbourne</b></div><div class="nn">dns.adguard-dns.com (94.140.14.14)</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoH)</span></div></div>
+          </div>
+
+          
+
+          <div class="blk grp">THE ROUTER'S OWN LOOKUPS</div>
+          <div class="blk verdict">Lookups made by the router itself eg. set the clock or check for firmware updates.</div>
+          <div class="blk flow">
+            <div class="fl"><div class="tx"><div class="hd"><b>security.cloudflare-dns.com</b> (1.1.1.2)</div><div class="nn">DNS Server setting</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-warn">plain, over the internet</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>security.cloudflare-dns.com</b> (1.0.0.2)</div><div class="nn">DNS Server setting</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-warn">plain, over the internet</span></div></div>
+            <div class="fl"><div class="tx"><div class="hd"><b>The router's encrypted forwarder</b> (stubby, 127.0.1.1)</div><div class="nn">to security.cloudflare-dns.com (1.1.1.2 and 1.0.0.2), only if both of the above fail</div></div>
+              <div class="tg"><span class="badge b-net">Internet</span><span class="badge b-enc">encrypted (DoT)</span></div></div>
+          </div>
+
+          
+
+          <div class="blk grp">EVIDENCE</div>
+          <div class="blk stamp">(the evidence files are not drawn here)</div>
+        </div>
+      </div>
+      <div class="r-foot"><span class="lb help">HELP</span><span class="lb">COPY</span><span class="lb">REFRESH</span><span class="lb">HOME</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap">DNS STATUS</p>
+    <div class="screen">
+      <div class="bar"><span class="burger"></span><span class="name">cfg-pia-wg</span><span class="dot"></span></div>
+      <div class="r-body">
+        <p class="r-title" style="color:#FA54FC">DNS STATUS</p>
+        <div class="r-scroll">
+          <div class="blk verdict lead">The router is answering DNS lookups.</div>
+          <div class="blk stamp">read 16:35:42</div>
+
+          <div class="blk chk">
+            <div class="ln">Live check: looks up <b>example.com</b> through the router's own resolvers, <b>security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)</b>, the way your devices do.</div>
+            <div class="crow2"><div class="cn"><span class="who2">The router's DNS (dnsmasq)</span><span class="badge b-ok">OK</span></div><div class="adr">172.66.147.243<br>104.20.23.154<br>2606:4700:10::ac42:93f3<br>2606:4700:10::6814:179a</div><div class="run">running · 230 ms</div></div>
+            <div class="crow2"><div class="cn"><span class="who2">The router's encrypted forwarder (stubby)</span><span class="badge b-ok">OK</span></div><div class="adr">172.66.147.243<br>104.20.23.154<br>2606:4700:10::6814:179a<br>2606:4700:10::ac42:93f3</div><div class="run">running · 270 ms</div></div>
+          </div>
+
+          <div class="blk grp">FILES BEHIND YOUR DEVICES' LOOKUPS</div>
+          <div class="blk">
+            <div class="fhead"><span class="nm">/etc/dnsmasq.conf</span><span class="wr">written 15:33</span></div>
+            <p class="fnote">The router's DNS (dnsmasq): how it answers your devices' lookups, and which address each device gets.</p>
+            <p class="fnote caut">Lists every reserved device's MAC and address: review before sharing.</p>
+            <div class="fbox">pid-file=/var/run/dnsmasq.pid
+user=nobody
+bind-dynamic
+interface=br0
+no-resolv
+servers-file=/tmp/resolv.dnsmasq
+server=127.0.1.1</div>
+          </div>
+          <div class="blk">
+            <div class="fhead"><span class="nm">/tmp/resolv.dnsmasq</span><span class="wr">written 16:00</span></div>
+            <p class="fnote">Where the router's DNS (dnsmasq) sends your devices' lookups it can't answer itself.</p>
+            <div class="fbox">server=127.0.1.1</div>
+          </div>
+          <div class="blk">
+            <div class="fhead"><span class="nm">/etc/stubby/stubby.yml</span><span class="wr">written 15:33</span></div>
+            <p class="fnote">The router's encrypted forwarder (stubby): the encrypted servers it forwards lookups to.</p>
+            <div class="fbox">resolution_type: GETDNS_RESOLUTION_STUB
+dns_transport_list:
+  - GETDNS_TRANSPORT_TLS
+tls_authentication: GETDNS_AUTHENTICATION_REQUIRED</div>
+          </div>
+          <div class="blk stamp">(the other files are not drawn here)</div>
+        </div>
+      </div>
+      <div class="r-foot"><span class="lb help">HELP</span><span class="lb">COPY</span><span class="lb">REFRESH</span><span class="lb">HOME</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var a = document.getElementById('sa'), b = document.getElementById('sb');
+  function show(isB) {
+    document.body.classList.toggle('b', isB);
+    a.classList.toggle('on', !isB);
+    b.classList.toggle('on', isB);
+  }
+  a.addEventListener('click', function () { show(false); });
+  b.addEventListener('click', function () { show(true); });
+})();
+</script>
+
+<div class="facts">
+  For you to check:
+  <ul>
+    <li>Explanation text on DNS PATHS and DNS STATUS is the house teal (kHighlight) at 12, as DNS STATUS had it. DNS SETTINGS keeps its grey help text at 12, as the rest of the app has it. Headings stay teal and bold; the lead sentences are white. The config boxes on DNS STATUS stay at 11.</li>
+    <li>DNS PATHS: the line "Devices assigned to your internet connection" is new, and names the devices (here invented ones). Today's line is tagged with the wgc5 tunnel, because the router's DNS carries those lookups through it. The third group is now "All other devices", since devices assigned to the internet are not assigned to a tunnel either. In the scenario the same line shows the Internet tag.</li>
+    <li>"plain, over the internet" is the amber tag, as agreed, and so is its row in the key.</li>
+    <li>I drew DNS PATHS and DNS STATUS from what the emulator showed (the text on the left, the tags stacked on the right). Spacing, the switch shapes and the top bar are approximate. DNS STATUS's file contents are shortened and leave out lines that carry device addresses and names.</li>
+  </ul>
+</div>

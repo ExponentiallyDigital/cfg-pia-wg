@@ -2,7 +2,7 @@
 //
 // Measured 2026-11-25 with the first WAN down and a phone on USB taking over: `wan1_primary` was 1, `wan0_dns` held
 // the setting made by hand (1.1.1.2 1.0.0.2, `wan0_dnsenable_x` 0) and `/tmp/resolv.conf` the phone's DNS, which the
-// second WAN took from its carrier (`wan1_dnsenable_x` 1). ROUTER DNS ROUTING read only wan0's, so it described a
+// second WAN took from its carrier (`wan1_dnsenable_x` 1). DNS PATHS read only wan0's, so it described a
 // setting nothing was using.
 @Timeout(Duration(minutes: 1))
 library;
@@ -85,12 +85,12 @@ void main() {
     test('the screen\'s line and its COPY text carry it, for an ordinary resolver of the router', () {
       const output = '@@RESOLV\nnameserver 10.193.0.108\n@@NVRAM\nwan1_primary=1\nwans_dualwan=wan usb\nwan1_dnsenable_x=1\n';
       final r = parseDnsRouting(output, names: const {}, merlin: true);
-      final text = dnsReportText('ROUTER DNS ROUTING', buildDnsRouting(r, readAt: '10:00'));
+      final text = dnsReportText('DNS PATHS', buildDnsRouting(r, readAt: '10:00'));
       expect(text, contains('10.193.0.108'));
-      expect(text, contains('from your internet provider (secondary WAN, USB), ordinary DNS'));
+      expect(text, contains('from your internet provider (secondary WAN, USB)'));
       final first = parseDnsRouting('@@RESOLV\nnameserver 10.193.0.108\n@@NVRAM\nwan0_dnsenable_x=1\n', names: const {}, merlin: true);
-      final plain = dnsReportText('ROUTER DNS ROUTING', buildDnsRouting(first, readAt: '10:00'));
-      expect(plain, contains('from your internet provider, ordinary DNS'), reason: 'unchanged for the first WAN');
+      final plain = dnsReportText('DNS PATHS', buildDnsRouting(first, readAt: '10:00'));
+      expect(plain, contains('from your internet provider'), reason: 'unchanged for the first WAN');
       expect(plain, isNot(contains('secondary WAN')));
     });
   });

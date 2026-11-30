@@ -1634,7 +1634,7 @@ logger "**GRD-10 END** A damaged guard says so"
 
 **SET-1** Rows [hand]
 
-- See, in this order: REBOOT ROUTER, ROUTER RESOLVER STATUS, ROUTER DNS ROUTING, HOME SCREEN WIDGET KEY, FORGET ROUTER IP, REMOVE CACHED PIA CERT, REMOVE CACHED PIA SERVERS, MAX ACTIVE VPNS, SECURE STARTUP, RESTORE PURCHASE (store build only), UNINSTALL FEATURES DEPLOYED TO ROUTER. ROUTER RESOLVER STATUS and ROUTER DNS ROUTING are teal, with icons used nowhere else in the app.
+- See, in this order: REBOOT ROUTER, DNS STATUS, DNS PATHS, HOME SCREEN WIDGET KEY, FORGET ROUTER IP, REMOVE CACHED PIA CERT, REMOVE CACHED PIA SERVERS, MAX ACTIVE VPNS, SECURE STARTUP, RESTORE PURCHASE (store build only), UNINSTALL FEATURES DEPLOYED TO ROUTER. DNS STATUS and DNS PATHS are teal, with icons used nowhere else in the app.
 
 **SET-2** One login covers the screen [hand]
 
@@ -1693,9 +1693,9 @@ logger "**GRD-10 END** A damaged guard says so"
 - Pass if: APP LOG has "Deleted cached PIA certificate" (SET-4), "Maximum active VPNs set to 3" (SET-5) and "Router reboot requested" (SET-6), and ROUTER LOG has "Cached PIA certificate deleted from the app", "Maximum active VPNs set to 3" and "reboot requested from the app".
 - Pass if: each action really happened, so the trail isn't just words: SET-4's `ls` found no certificate, `nvram get vpnc_max_conn` prints `3`, and `cat /proc/sys/kernel/random/boot_id` changed across SET-6.
 
-**SET-9** Router resolver status [hand]
+**SET-9** DNS status [hand]
 
-- Do: ROUTER RESOLVER STATUS.
+- Do: DNS STATUS.
 - See: the heading in teal, then the live check: dnsmasq and stubby each OK, `running`, a time in ms, and every address example.com returned. With DNS-over-TLS off, stubby reads NOT USED.
 - See: `/etc/dnsmasq.conf`, `/etc/hosts`, `/tmp/resolv.dnsmasq`, `/etc/stubby/stubby.yml` and `/etc/resolv.conf`, each with when it was written, then Active DNS settings (nvram). dnsmasq.conf carries the amber "review before sharing" line.
 - Pass if: the files match `cat` on the router, and a long press selects text anywhere in the window.
@@ -1705,17 +1705,17 @@ logger "**GRD-10 END** A damaged guard says so"
 - See: stubby FAILED, `not running`, and the amber advice naming stubby. If it already reads `running`, the router restarted it first: note that, which is worth knowing too.
 - Do: `pidof stubby`; if it prints nothing, `service restart_dnsmasq`, or reboot if that does not bring it back. REFRESH shows both OK again.
 
-**SET-10** Router DNS routing [hand]
+**SET-10** DNS paths [hand]
 
-- Do: ROUTER DNS ROUTING, with TABLET pinned to wgc1.
-- See: the top line, "Only pinned devices' lookups go through a tunnel." on the recommended setup.
-- See: YOUR DEVICES' LOOKUPS names TABLET under `wgc1:<region>`, tagged `tunnel` and `encrypted to PIA`; "Everything else" goes through stubby, tagged `Internet` and `encrypted (DoT)`.
-- See: THE ROUTER'S OWN LOOKUPS lists each `/etc/resolv.conf` server: the DNS Server addresses tagged `not encrypted`, stubby tagged `encrypted (DoT)`, "only if both of the above fail".
-- See: THE WATCHDOGS' LOOKUPS, one line per slot with its region, and `encrypted (DoH)` for each watchdog; an empty slot reads `not configured`.
+- Do: DNS PATHS, with TABLET pinned to wgc1.
+- See: the top line, "Only assigned devices' lookups go through a tunnel." on the recommended setup, then the key, WHO CAN SEE THE NAMES.
+- See: YOUR DEVICES' LOOKUPS names TABLET on "Devices assigned to wgc1:<region>", tagged `wgc1:<region>` and `plain, inside the tunnel`; "All other devices" go through the router's DNS (dnsmasq), tagged `Internet` and `encrypted (DoT)`.
+- See: THE ROUTER'S OWN LOOKUPS lists each `/etc/resolv.conf` server: the DNS Server addresses tagged `plain, over the internet`, the router's encrypted forwarder (stubby) tagged `encrypted (DoT)`, "only if both of the above fail".
+- See: THE WATCHDOGS' LOOKUPS, one line per tunnel with its region, and `encrypted (DoH)` for each watchdog; an empty slot reads `not configured`.
 - Pass if: EVIDENCE matches `ip rule show | grep 'iif lo'` and `iptables -t nat -S VPN_FUSION` on the router.
 - Pass if: `/bin/sh /jffs/cfg-pia-wg/check-claims.sh quick` on the router shows PASS for `DNS-pinned` and `DNS-DoT`. The tags are the app's word; those two measure what they claim.
 - Run on stock 3.0.0.4.388_24386 on 2026-11-29 (build 599), with wgc1 stopped and TABLET pinned to it: YOUR DEVICES' LOOKUPS named wgc5 and its devices (`→ 9.9.9.9`, `encrypted to PIA`) and wgc1 `→ 9.9.9.9` with "nowhere: blocked" for TABLET; THE ROUTER'S OWN LOOKUPS listed 1.1.1.2 and 1.0.0.2 as "DNS Server setting, ordinary DNS" tagged Internet and `not encrypted`, and 127.0.1.1 stubby "to 1.1.1.2 and 1.0.0.2, only if both of the above fail" tagged `encrypted (DoT)`; THE SLOTS' DNS SERVERS said "used by wgc1:pia-nz and wgc5:pia-aus_melbourne. The router's own lookups don't use these servers: they go to 1.1.1.2, 1.0.0.2" (ID-610's sentence), and EVIDENCE showed rules 1016 and 1017. Passed.
-- Do: unpin TABLET, APPLY, back to SETTINGS, ROUTER DNS ROUTING.
+- Do: unpin TABLET, APPLY, back to SETTINGS, DNS PATHS.
 - See: TABLET gone from YOUR DEVICES' LOOKUPS. With no device pinned anywhere, the top line reads "No lookups go through a tunnel." and the redirects section says no device is pinned; with others still pinned, it keeps "Only pinned devices' lookups go through a tunnel."
 
 **SET-11** Remove cached PIA servers [hand]
@@ -1908,15 +1908,15 @@ Until build 584 the app log said nothing when a key was installed, and the route
 
 ### <a name='dns'></a>DNS. DNS
 
-**DNS-1** The menu, and ROUTER DNS OPTIONS reads the router (ID-594) [hand]
+**DNS-1** The menu, and DNS SETTINGS reads the router (ID-594) [hand]
 
-- Do on Merlin and on stock, logged in, with the app unlocked. Open the main menu. PASS if **DNS** is between NETWORK and ROUTER LOG, and SETTINGS no longer has ROUTER RESOLVER STATUS or ROUTER DNS ROUTING. Open DNS, then **ROUTER DNS OPTIONS**. PASS if the first card names where the router's own lookups go and how, and it agrees with `ip route get <the first address of the router's DNS Server or DoT list>` on the router; **DNS DIRECTOR** appears only when `nvram get dnsfilter_enable_x` is 1; **IPV6** only when `nvram get ipv6_service` is not `disabled`, and then saving a typed address writes `ipv6_dnsenable`, `ipv6_dns1`, `ipv6_dns2` and `ipv6_dns3` and nothing restarts (an IPv6 router, which the maintainer's is not, is needed to see them used after a restart); and every switch matches its key (`dns_fwd_local`, `dns_norebind`, `dnssec_enable`, `dnssec_check_unsigned_x`, `dns_priv_override`, `dnspriv_enable`, `dnspriv_profile`). On stock, PASS if a setting the router has no key for is not shown, and there is no **WHO CARRIES** card.
+- Do on Merlin and on stock, logged in, with the app unlocked. Open the main menu. PASS if **DNS** is between NETWORK and ROUTER LOG, and SETTINGS no longer has DNS STATUS or DNS PATHS. Open DNS, then **DNS SETTINGS**. PASS if the first card names where the router's own lookups go and how, and it agrees with `ip route get <the first address of the router's DNS Server or DoT list>` on the router; **DNS DIRECTOR** appears only when `nvram get dnsfilter_enable_x` is 1; **IPV6** only when `nvram get ipv6_service` is not `disabled`, and then saving a typed address writes `ipv6_dnsenable`, `ipv6_dns1`, `ipv6_dns2` and `ipv6_dns3` and nothing restarts (an IPv6 router, which the maintainer's is not, is needed to see them used after a restart); and every switch matches its key (`dns_fwd_local`, `dns_norebind`, `dnssec_enable`, `dnssec_check_unsigned_x`, `dns_priv_override`, `dnspriv_enable`, `dnspriv_profile`). On stock, PASS if a setting the router has no key for is not shown, and there is no **WHO CARRIES** card.
 - Passed on Merlin 388.13_0 on 2026-11-29 (build 599): DNS sits between NETWORK and ROUTER LOG, SETTINGS has neither screen, the first card said "Through wgc5" where `ip route get 1.1.1.2` said `dev wgc5`, DNS DIRECTOR and IPV6 were absent with `dnsfilter_enable_x=0` and `ipv6_service=disabled`, and every switch matched its key (`dns_fwd_local` 0, `dns_norebind` 1, `dnssec_enable` 1, `dnssec_check_unsigned_x` 1, `dns_priv_override` 0, `dnspriv_enable` 1, `dnspriv_profile` 1). The IPv6 save was not run (no IPv6 on the router). Run on stock the same day (below).
 - Passed on stock 3.0.0.4.388_24386 on 2026-11-29 (build 599): the first card said "Over your internet connection" where `ip route get 1.1.1.2` was `dev eth0`, DNS DIRECTOR and IPV6 and WHO CARRIES were absent (`dnsfilter_enable_x` 0, `ipv6_service` disabled, no carrier on stock yet, ID-753), and every switch matched its key (`dns_fwd_local` 0, `dns_norebind` 1, `dnssec_enable` 1, `dnssec_check_unsigned_x` 1, `dns_priv_override` 0, `dnspriv_enable` 1, `dnspriv_profile` 1). It also found that the card said "Encrypted, strict" for the router's own lookups, which stock asks as ordinary DNS (`/etc/resolv.conf` lists 1.1.1.2 and 1.0.0.2 first and stubby last): fixed by ID-774, to be seen with the next build.
 
 **DNS-2** A save is backed up, applied, tested and can be undone (ID-594) [hand]
 
-- Do on Merlin and on stock, with the app unlocked. Note `nvram get dns_norebind`. Switch **DNS rebind protection** off and press **SAVE**. PASS if a spinner shows until it ends, `nvram get dns_norebind` is 0, `/jffs/cfg-pia-wg/dns-backup` holds `dns_norebind=1`, the router's log has a `ROUTER DNS OPTIONS: saving dns_norebind` line, and the restore link shows with the time. Press the link, **RESTORE**: PASS if the value is 1 again and the backup is gone. Then choose a resolver and a **TLS hostname** that do not belong together (Cloudflare - Malware blocking with `dns.quad9.net`), with Strict: PASS if the amber warning shows before SAVE, SAVE then says **Previous settings put back**, and the router's settings are as they were. Choose **Your ISP's DNS**: PASS if it asks first, then `wan0_dnsenable_x` is 1 and `dnspriv_enable` is 0 and a lookup from the router works; choose the resolver again to put it back. Where this restarts anything but DNS (the tunnels' handshakes stop growing, or the router's uptime resets), it fails.
+- Do on Merlin and on stock, with the app unlocked. Note `nvram get dns_norebind`. Switch **DNS rebind protection** off and press **SAVE**. PASS if a spinner shows until it ends, `nvram get dns_norebind` is 0, `/jffs/cfg-pia-wg/dns-backup` holds `dns_norebind=1`, the router's log has a `DNS SETTINGS: saving dns_norebind` line, and the restore link shows with the time. Press the link, **RESTORE**: PASS if the value is 1 again and the backup is gone. Then choose a resolver and a **TLS hostname** that do not belong together (Cloudflare - Malware blocking with `dns.quad9.net`), with Strict: PASS if the amber warning shows before SAVE, SAVE then says **Previous settings put back**, and the router's settings are as they were. Choose **Your ISP's DNS**: PASS if it asks first, then `wan0_dnsenable_x` is 1 and `dnspriv_enable` is 0 and a lookup from the router works; choose the resolver again to put it back. Where this restarts anything but DNS (the tunnels' handshakes stop growing, or the router's uptime resets), it fails.
 - Run on Merlin 388.13_0 on 2026-11-29 (build 599). Passed: rebind off wrote `dns_norebind=0`, the backup held `dns_norebind=1` with the time, the router's log had the saving line, the restore link showed, RESTORE put back 1 and removed the backup; Cloudflare's resolver with `dns.quad9.net` under Strict showed the amber warning ("not a name the certificate of 1.1.1.2 carries"), SAVE said "Previous settings put back" and the list, the switches and the backup were as before; handshakes kept growing and uptime did not reset. Not passed: **Your ISP's DNS** asked first, but the router's lookups failed and the app undid it, three times (the undo worked). Cause (ID-768): the carrier was wgc5, and the app's guard run after the save put the rules at 1010 and 1011 on the ISP's resolver addresses, so `ip route get` for them said `dev wgc5` and the lookups left from the tunnel's address, where the ISP's resolver does not answer (the connection table showed them unreplied); with no carrier chosen the same addresses answered from the router. With ID-768's fix (a debug build on the emulator, the same day) the step passed: the confirmation said the tunnel is released, SAVE kept `wan0_dnsenable_x` 1 and `dnspriv_enable` 0, removed the carrier file and the rules at 1010 and 1011, `ip route get` for the resolver was the WAN, a lookup from the router worked, and the restore link put back the carrier, the rules and DoT. The spinner was not watched. Run on stock the same day (below).
 - Run on stock 3.0.0.4.388_24386 on 2026-11-29 (build 599). Passed: rebind off wrote `dns_norebind=0`, the backup held `dns_norebind=1` with the time, the log had the saving line, the restore link showed, RESTORE put back 1 and removed the backup; Cloudflare's resolver with `dns.quad9.net` under Strict showed the amber warning and SAVE said "Previous settings put back"; all four protection switches, Opportunistic, the Quad9 preset (`wan0_dns1_x` 9.9.9.9, the rulelist with `dns.quad9.net`, and the amber note naming WATCHDOG and MANAGE) and the ISP's DNS each read back in `nvram get`, with the backup and the restore link; the tunnels' handshakes kept growing and the uptime did not reset; every preset's certificate verified on port 853 from the router. **Your ISP's DNS** saved with `/etc/resolv.conf` on the ISP's resolvers, but dnsmasq was given the default tunnel's (wgc5's) servers and sent devices' lookups through the tunnel: ID-774. DNS-over-TLS off, with Prevent client auto DoH on Yes, failed and was undone, as on Merlin: ID-773, fixed in the code and shown with the app's own generated commands run on the router.
 
@@ -1928,7 +1928,23 @@ Until build 584 the app log said nothing when a key was installed, and the route
 
 **DNS-4** The paywall (ID-594) [hand]
 
-- Do on a store build with no purchase. Open DNS, ROUTER DNS OPTIONS. PASS if it reads and shows everything, and SAVE, choosing the ISP's DNS and the restore link each meet the paywall with the DNS sentence, and nothing is sent to the router before it. A build you made yourself has no paywall.
+- Do on a store build with no purchase. Open DNS, DNS SETTINGS. PASS if it reads and shows everything, and SAVE, choosing the ISP's DNS and the restore link each meet the paywall with the DNS sentence, and nothing is sent to the router before it. A build you made yourself has no paywall.
+
+**DNS-5** The lead sentence on DNS SETTINGS opens DNS PATHS (ID-786) [hand]
+
+- Do: DNS, DNS SETTINGS. Type something in a field without saving it, then tap **DNS PATHS** in the first line.
+- Pass if: DNS PATHS opens and reads the router without asking for the login again, and back returns to DNS SETTINGS with what was typed still there. The heading of DNS SETTINGS stays at the top while its cards scroll (ID-787).
+
+**DNS-6** A device assigned to the plain internet is named on DNS PATHS (ID-786) [hand]
+
+- Do on stock, with one device assigned to **Internet** in DEVICES and applied: open DNS PATHS.
+- Pass if: a line "Devices assigned to your internet connection" names it, tagged with the path a lookup from it really takes (`ip route get 1.1.1.2` on the router, which is the carrier tunnel with a tunnel chosen), and a leak test on the device names the router's resolver. A device that only follows the default is not on that line.
+
+**DNS-7** The carrier setting carries the devices' DNS-over-TLS as well as the router's own lookups (ID-786) [hand]
+
+- Do on stock, by the emulator or over SSH, which Claude runs: with a tunnel as the carrier, read `ip route get 1.1.1.2` and the address that port 853 connections leave from (`netstat -tn | grep :853`); choose a different tunnel in DNS SETTINGS, SAVE, and read both again; put the carrier back.
+- Pass if: both follow the choice, to the new tunnel's address, and the first measurement is restored. The card says the setting carries "the router's own lookups, and your devices' DNS-over-TLS", so this is what that claim rests on.
+- Run on stock 3.0.0.4.388_24386 on 2026-11-30 (build 602, ID-786), over SSH the way the app does it (the carrier file, then `guard.sh`), carrier wgc3 and then wgc5 again. With wgc3 the rules at 1010 pointed at table 203, `ip route get 1.1.1.2` was `dev wgc3 src 10.187.4.245`, and the new ESTABLISHED port 853 connections left from 10.187.4.245 while the old ones, from wgc5's 10.52.1.218, closed. Put back, the rules were at table 205, `dev wgc5`, and the new connections left from 10.52.1.218. Passed, and the router is as it was.
 
 ---
 

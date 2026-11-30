@@ -13,8 +13,8 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 //
-// Three buttons: ROUTER DNS OPTIONS, which reads the router's DNS settings and can change them, and the two read-only
-// windows that used to be on SETTINGS, ROUTER RESOLVER STATUS and ROUTER DNS ROUTING. Reading is free; the options
+// Three buttons: DNS SETTINGS, which reads the router's DNS settings and can change them, and the two read-only
+// windows that used to be on SETTINGS, DNS STATUS and DNS PATHS. Reading is free; the options
 // screen's writes are paywalled. Each button has a line under it saying what it does, as SETTINGS does.
 
 import 'package:dartssh2/dartssh2.dart';
@@ -96,22 +96,22 @@ class _DnsScreenState extends State<DnsScreen> {
         const SizedBox(height: 8),
         _row(
           'dns_options',
-          'ROUTER DNS OPTIONS',
-          'Shows where the router\'s own lookups go, and sets the resolver, the encryption, the protections and who carries them. '
+          'DNS SETTINGS',
+          'Sets the resolver, the encryption, the protection and what carries the router\'s lookups. '
               'Saving is paid; looking is free.',
           Icons.tune,
           () => _open((client, onLoaded) => DnsOptionsScreen(client: client, onLoaded: onLoaded)),
         ),
         _row(
           'dns_resolver_status',
-          'ROUTER RESOLVER STATUS',
+          'DNS STATUS',
           'Checks the router is answering name lookups, and shows the files and settings behind them. Changes nothing.',
           Icons.troubleshoot_outlined,
           () => _open((client, onLoaded) => DnsReportScreen.resolver(client: client, onLoaded: onLoaded)),
         ),
         _row(
           'dns_routing',
-          'ROUTER DNS ROUTING',
+          'DNS PATHS',
           "Shows where each device's, the router's and the watchdogs' lookups go: through a tunnel, or to the Internet. Changes nothing.",
           Icons.alt_route_outlined,
           () => _open((client, onLoaded) => DnsReportScreen.routing(client: client, onLoaded: onLoaded)),

@@ -121,7 +121,7 @@ abstract class Pitch {
         Pitch.assign => 'DEVICES APPLY',
         Pitch.redeploy => 'watchdog REDEPLOY',
         Pitch.maxVpns => 'settings MAX ACTIVE VPNS',
-        Pitch.dnsOptions => 'ROUTER DNS OPTIONS',
+        Pitch.dnsOptions => 'DNS SETTINGS',
         _ => 'a paid feature',
       };
 }

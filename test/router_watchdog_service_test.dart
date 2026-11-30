@@ -2,7 +2,6 @@
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
-import 'package:cfg_pia_wg/router_slot_service.dart' show kMaxActiveVpnsPreviousKey;
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/s50_template.dart';
@@ -428,22 +427,25 @@ void main() {
       expect(c.commands.any((x) => x.contains('nvram unset cfg_pia_wg_password')), isTrue);
     });
 
-    // ID-098: raising the VPN cap is a change the app makes to a router-wide setting, so an
-    // uninstall puts it back - and only when the app is what moved it.
-    test('uninstall puts the VPN cap back to what the app found', () async {
-      final c = RecordingSSHClient(responder: (cmd) => cmd.contains(kMaxActiveVpnsPreviousKey) ? '2' : 'ABSENT');
+    // ID-098 put the cap back to what the app found; ID-783 puts it to ASUS's default of 2 on stock whatever it is, and leaves Merlin alone.
+    test('uninstall puts the VPN cap on stock back to 2, whatever it is', () async {
+      setRouterFirmware(RouterFirmware.stock);
+      addTearDown(resetRouterFirmware);
+      final c = RecordingSSHClient(responder: (cmd) => cmd.contains('nvram get vpnc_max_conn') ? '5' : 'ABSENT');
       final done = await _wd(c).uninstallFromRouter();
 
       expect(c.ran('nvram set vpnc_max_conn=2'), isTrue);
       expect(done, contains('Put the maximum active VPNs back to 2'));
     });
 
-    test('uninstall leaves a cap the app never raised alone', () async {
+    test('uninstall leaves the cap alone on Merlin, which has no such key', () async {
+      setRouterFirmware(RouterFirmware.merlin);
+      addTearDown(resetRouterFirmware);
       final c = RecordingSSHClient(responder: (_) => '');
       final done = await _wd(c).uninstallFromRouter();
 
       expect(c.commands.any((x) => x.contains('nvram set vpnc_max_conn')), isFalse);
-      expect(done, contains('Left the maximum active VPNs alone - the app never changed it'));
+      expect(done, contains('Left the maximum active VPNs alone - this router has no such limit'));
     });
 
     // Reported 2026-09-10: run twice, the second run deleted the ROUTER'S OWN scripts. The first

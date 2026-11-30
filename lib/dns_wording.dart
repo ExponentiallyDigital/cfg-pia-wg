@@ -71,7 +71,7 @@ class DnsWording {
     };
   }
 
-  /// The heading over the files that make up the router's resolver, on ROUTER RESOLVER STATUS.
+  /// The heading over the files that make up the router's resolver, on DNS STATUS.
   String get resolverGroup {
     if (!_merlin || defaultConnection == DefaultConnection.internet) return _stockGroup;
     return _merlinGroup;
@@ -100,7 +100,7 @@ const String _merlinUnknownUnpinned = "the router's own lookups fail, and so do 
 const String _stockWatchdogTail = "so devices that aren't pinned can't look names up";
 const String _merlinWatchdogTail = "so the router's own lookups fail, and so do those of any device that relies on its resolver";
 
-const String _stockGroup = "YOUR DEVICES' LOOKUPS";
+const String _stockGroup = "FILES BEHIND YOUR DEVICES' LOOKUPS";
 const String _merlinGroup = "THE ROUTER'S RESOLVER";
 
 const String _stockOverlap = 'Your router uses this address for its own encrypted DNS. While this slot is running, the '
