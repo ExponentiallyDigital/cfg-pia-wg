@@ -10,6 +10,18 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-30 v0.8.233 build 603 - Clearer DNS screens that say who can see the names, new names, and an uninstall that resets limit
+
+```play
+• DNS SETTINGS and DNS PATHS reorganised, clarified, display who can see each lookup, and name devices assigned to the plain internet
+• Screens renamed to DNS SETTINGS, DNS PATHS and DNS STATUS
+• FIX: stock router uninstall sets the VPN limit back to 2
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-796 FIX: build 602's pull request failed `flutter analyze --fatal-infos` on one info, an unnecessary string interpolation in `router_dns_screen_test.dart` (`reason: '$key'`), which `dart analyze` on the files I had changed did not show because I had not run the whole project's analyze that CI runs. Found 2026-11-30 on PR #98; SonarCloud and every other check passed.
+  - Closed 2026-11-30: the reason is `key`, `flutter analyze --fatal-infos` over the whole project shows no issue, and the build 602 block is released with this one as build 603.
+
 2026-11-30 v0.8.232 build 602 - Clearer DNS screens that say who can see the names, new names, and an uninstall that resets limit
 
 ```play

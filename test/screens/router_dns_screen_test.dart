@@ -225,7 +225,7 @@ void main() {
         final read = tester.getTopLeft(find.textContaining('read ').first).dy;
         expect(top < read, isTrue, reason: '$key: the answer is first');
         expect(styleOf(tester, lead)?.color, kText, reason: '$key: the lead sentence is white');
-        expect(styleOf(tester, lead)?.fontSize, 13, reason: '$key');
+        expect(styleOf(tester, lead)?.fontSize, 13, reason: key);
         expect(styleOf(tester, 'read ')?.color, kHighlight, reason: '$key: explanations are the house teal');
         expect(styleOf(tester, 'read ')?.fontSize, 12, reason: '$key: at 12, as the house style has notes');
       }
