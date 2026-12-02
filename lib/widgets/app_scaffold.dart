@@ -309,7 +309,13 @@ class AppScaffold extends StatelessWidget {
       color: kBg,
       child: Column(
         children: [
-          if (header != null) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 12), child: _capped(header!)),
+          // At the left, as every screen's heading is: the column centres what it holds, and a heading is only as wide as its
+          // text, so DNS SETTINGS' sat in the middle (ID-799).
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: _capped(Align(alignment: Alignment.centerLeft, child: header!)),
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -333,16 +339,8 @@ class AppScaffold extends StatelessWidget {
               },
             ),
           ),
-          // HELP is the second last of the full-width buttons, HOME the last (ID-739).
-          if (showClose)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: HelpButton(
-                keyValue: 'screen_help',
-                anchor: helpAnchor ?? kDestinationHelp[SessionScope.of(context).currentDestination] ?? kHelpPrerequisites,
-                fullWidth: true,
-              ),
-            ),
+          // HELP and HOME on one row, HELP at the left, each half the width, 12 apart as the log screens' buttons are (ID-808,
+          // Andrew 2026-12-03): HELP was a line of its own above HOME (ID-739), and the row gives the screen that line back.
           if (showClose)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -350,19 +348,28 @@ class AppScaffold extends StatelessWidget {
               // reads as one only if it is the same size on every screen - a 480-wide HOME under a
               // 480-wide column looked deliberate in isolation and inconsistent beside ABOUT and
               // DEVICE ASSIGNMENT, which have no cap. Reported from a tablet, 425.
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  key: const Key('screen_close'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kHighlight,
-                    side: const BorderSide(color: kHighlight),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(children: [
+                Expanded(
+                  child: HelpButton(
+                    keyValue: 'screen_help',
+                    anchor: helpAnchor ?? kDestinationHelp[SessionScope.of(context).currentDestination] ?? kHelpPrerequisites,
+                    fullWidth: true,
                   ),
-                  onPressed: () => navigateToDestination(context, SessionScope.of(context), AppDestination.menu),
-                  child: const Text('HOME'),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('screen_close'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: kHighlight,
+                      side: const BorderSide(color: kHighlight),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: () => navigateToDestination(context, SessionScope.of(context), AppDestination.menu),
+                    child: const Text('HOME'),
+                  ),
+                ),
+              ]),
             ),
         ],
       ),

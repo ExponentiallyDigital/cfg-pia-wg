@@ -361,7 +361,12 @@ class LanDevice {
     this.reserved = false,
     this.reservedIp,
     this.type,
+    this.reservationAppShaped = false,
   });
+
+  /// Its reservation is in exactly the form the app writes, `<MAC>IP>>`, with no DNS and no name (ARCHITECTURE 6.8.9), so it
+  /// was probably made by a pin rather than by the user (ID-811). One made in the router's web page usually has a name.
+  final bool reservationAppShaped;
 
   final String mac; // uppercase
   final String? ip; // null when no source knows it - see [assignable]
@@ -494,6 +499,28 @@ Map<String, String> parseDhcpStaticlist(String raw) {
   return out;
 }
 
+/// The MACs whose reservation is in exactly the form the app writes when it pins a device: `<MAC>IP>>`, every field after the
+/// address empty (ARCHITECTURE 6.8.9, ID-811).
+Set<String> appShapedReservationMacs(String raw) => {
+      for (final chunk in raw.trim().split('<'))
+        if (chunk.isNotEmpty)
+          if (chunk.split('>') case [final mac, final ip, ...final rest] when mac.isNotEmpty && ip.isNotEmpty && rest.every((f) => f.isEmpty))
+            mac.toUpperCase(),
+    };
+
+/// [raw] `dhcp_staticlist` without the reservations of [macs], every other record byte for byte (ID-811).
+String withoutReservations(String raw, Set<String> macs) {
+  final drop = {for (final m in macs) m.toUpperCase()};
+  return [
+    for (final chunk in raw.trim().split('<'))
+      if (chunk.isNotEmpty && !drop.contains(chunk.split('>').first.toUpperCase())) '<$chunk',
+  ].join();
+}
+
+/// True when a device moves from a pin to a tunnel to the default connection ([to] null) or to Internet (0): its reservation
+/// then holds an address no pin needs (ID-811). A move between tunnels keeps it, since the new pin needs it too.
+bool leavesATunnel(int? from, int? to) => from != null && from != 0 && (to == null || to == 0);
+
 /// MAC to the user's chosen name, from `custom_clientlist`: `Name>MAC>Group>Type>...`.
 ///
 /// Only needed when `/tmp/nmp_cache.js` is absent - that file already carries the same value as
@@ -523,6 +550,42 @@ Set<String> parseCfgDeviceListMacs(String raw) {
   return out;
 }
 
+/// Every MAC in `cfg_relist`, the router's AiMesh nodes, paired whether or not they are on, as `<MAC>MAC>MAC>time`
+/// (ID-807). `cfg_device_list` names a node only while it is connected, so a node that was off showed in DEVICES
+/// as an offline device (measured on stock 3.0.0.4.388_24386, 2026-12-03: the node in `cfg_relist` and in the
+/// inventory as type 24, and not in `cfg_device_list`).
+Set<String> parseCfgRelistMacs(String raw) => {
+      for (final f in raw.trim().split(RegExp('[<>]')))
+        if (_macKey.hasMatch(f.toUpperCase())) f.toUpperCase(),
+    };
+
+/// MAC to address for each device connected now, from stock's `/tmp/clientlist.json`, the AiMesh client list
+/// (ID-807): node MAC, then band (`2G`, `5G`, `wired_mac`), then the device's MAC with its `ip`. Measured on stock
+/// 3.0.0.4.388_24386, 2026-12-03: it held the 10 devices the router's inventory counted as on, each with its
+/// address, while `/tmp/nmp_cache.js` held 8 and left out every 5 GHz device. An address it doesn't give is ''.
+Map<String, String> parseMeshClientlist(String raw) {
+  if (raw.trim().isEmpty) return {};
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } catch (_) {
+    return {};
+  }
+  final out = <String, String>{};
+  if (decoded is! Map) return out;
+  for (final node in decoded.values) {
+    if (node is! Map) continue;
+    for (final band in node.values) {
+      if (band is! Map) continue;
+      band.forEach((k, v) {
+        final mac = '$k'.toUpperCase();
+        if (_macKey.hasMatch(mac)) out[mac] = v is Map ? '${v['ip'] ?? ''}'.trim() : '';
+      });
+    }
+  }
+  return out;
+}
+
 /// Separates the outputs of several reads sent as one command.
 const String kSourceSeparator = '@@CFGPIAWG@@';
 
@@ -535,18 +598,28 @@ const String kDeviceSourcesCommand = 'echo "$kSourceSeparator"; nvram get dhcp_s
     'echo "$kSourceSeparator"; nvram get cfg_device_list; '
     'echo "$kSourceSeparator"; cat /jffs/nmp_cl_json.js 2>/dev/null; '
     'echo "$kSourceSeparator"; cat /tmp/nmp_cache.js 2>/dev/null; '
+    'echo "$kSourceSeparator"; nvram get 3rd-party; '
+    'echo "$kSourceSeparator"; $kStockDeviceSourcesCommand; '
     'echo "$kSourceSeparator"';
 
-/// The device list from the output of [kDeviceSourcesCommand].
+/// Stock's two extra reads (ID-807): the AiMesh client list, then the paired nodes, separated by [kSourceSeparator].
+const String kStockDeviceSourcesCommand =
+    'cat /tmp/clientlist.json 2>/dev/null; echo "$kSourceSeparator"; nvram get cfg_relist';
+
+/// The device list from the output of [kDeviceSourcesCommand]. Stock's own reads are used on stock only, by the
+/// firmware the output names: Merlin's list is right without them (ID-807).
 List<LanDevice> parseDeviceSources(String output) {
   final parts = output.split(kSourceSeparator);
   String at(int i) => i + 1 < parts.length ? parts[i + 1].trim() : '';
+  final stock = at(5) != 'merlin';
   return buildDeviceList(
     dhcpStaticlist: at(0),
     customClientlist: at(1),
     cfgDeviceList: at(2),
     nmpClJson: at(3),
     nmpCache: at(4),
+    meshClientlist: stock ? at(6) : '',
+    meshNodes: stock ? at(7) : '',
   );
 }
 
@@ -573,6 +646,15 @@ bool _isOnline(Map<String, dynamic>? inv, Map<String, dynamic>? cac, {required b
   return inv == null || '${inv['online']}' != '0';
 }
 
+/// Whether [mac] is on. With stock's AiMesh list naming devices ([live], ID-807), on when that list has it or the
+/// cache says it is on; otherwise [_isOnline]'s reading, and off for a device known to neither file.
+bool _deviceOnline(String mac, Map<String, dynamic>? inv, Map<String, dynamic>? cac,
+    {required Map<String, String> live, required bool cacheListsDevices}) {
+  if (live.isNotEmpty) return live.containsKey(mac) || '${cac?['isOnline'] ?? ''}'.trim() == '1';
+  if (inv == null && cac == null) return false;
+  return _isOnline(inv, cac, cacheListsDevices: cacheListsDevices);
+}
+
 /// Joins the four sources into the list the screen shows, sorted and with the router and any mesh
 /// node removed.
 ///
@@ -589,18 +671,28 @@ bool _isOnline(Map<String, dynamic>? inv, Map<String, dynamic>? cac, {required b
 ///     cache's last-seen address is all there is.
 ///   - **the user's name** - `custom_clientlist`, else `nickName` from `nmp_cache.js`.
 ///   - **the detected name** - `name` from `nmp_cl_json.js`, else `nmp_cache.js`.
+///
+/// Stock's callers also pass [meshClientlist], `/tmp/clientlist.json`, and [meshNodes], `cfg_relist` (ID-807). On
+/// stock `nmp_cache.js` leaves out devices that are on, so ID-715's rule (not in the cache, so off) showed them off;
+/// when the AiMesh list names devices, a device is on when it is in that list or the cache says so, at the list's
+/// address, and off otherwise, which keeps ID-715's departed device off. Paired AiMesh nodes are left out whether on
+/// or not. Merlin's callers pass neither, and its list is built as it was.
 List<LanDevice> buildDeviceList({
   required String nmpClJson,
   required String nmpCache,
   required String customClientlist,
   required String dhcpStaticlist,
   required String cfgDeviceList,
+  String meshClientlist = '',
+  String meshNodes = '',
 }) {
   final inventory = parseDeviceJson(nmpClJson);
   final cache = parseDeviceJson(nmpCache);
   final reservations = parseDhcpStaticlist(dhcpStaticlist);
   final customNames = parseCustomClientlistNames(customClientlist);
-  final excluded = parseCfgDeviceListMacs(cfgDeviceList);
+  final live = parseMeshClientlist(meshClientlist);
+  final appShaped = appShapedReservationMacs(dhcpStaticlist);
+  final excluded = {...parseCfgDeviceListMacs(cfgDeviceList), ...parseCfgRelistMacs(meshNodes)};
 
   // Union rather than the inventory alone: the two files agreed on the test router, but a device
   // known to only one of them should still be listed rather than silently dropped.
@@ -609,7 +701,8 @@ List<LanDevice> buildDeviceList({
   // firmware change or a reset, has seen only the devices that were on since, so a device that is off, with a
   // reservation or a name the user gave it, was missing from the list and its rule read "no device has" its address
   // (measured on stock 2026-11-29: 8 devices in the inventory, 16 reservations, 12 names). Such a device is off.
-  final macs = <String>{...inventory.keys, ...cache.keys, ...reservations.keys, ...customNames.keys}..removeAll(excluded);
+  final macs = <String>{...inventory.keys, ...cache.keys, ...reservations.keys, ...customNames.keys, ...live.keys}
+    ..removeAll(excluded);
 
   String? str(Map<String, dynamic>? m, String key) {
     final v = m?[key];
@@ -623,8 +716,9 @@ List<LanDevice> buildDeviceList({
     final inv = inventory[mac];
     final cac = cache[mac];
     // Known only by a reservation or a name: no read of the router's own says it is on.
-    final online = inv == null && cac == null ? false : _isOnline(inv, cac, cacheListsDevices: cache.isNotEmpty);
-    final cachedIp = str(cac, 'ip');
+    final online = _deviceOnline(mac, inv, cac, live: live, cacheListsDevices: cache.isNotEmpty);
+    final liveIp = live[mac];
+    final cachedIp = (liveIp == null || liveIp.isEmpty) ? str(cac, 'ip') : liveIp;
     final reservedIp = reservations[mac];
     devices.add(LanDevice(
       mac: mac,
@@ -638,6 +732,7 @@ List<LanDevice> buildDeviceList({
       reserved: reservations.containsKey(mac),
       reservedIp: reservedIp,
       type: str(cac, 'type') ?? str(inv, 'type'),
+      reservationAppShaped: appShaped.contains(mac),
     ));
   }
   return sortDevicesForDisplay(devices);

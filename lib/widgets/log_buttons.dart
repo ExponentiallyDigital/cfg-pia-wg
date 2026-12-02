@@ -54,6 +54,7 @@ class LogButton extends StatelessWidget {
     this.destructive = false,
     this.busy = false,
     this.colour,
+    this.borderColour,
   });
 
   final String keyValue, label;
@@ -62,6 +63,9 @@ class LogButton extends StatelessWidget {
 
   /// A colour of its own, for the one button whose colour is not its role's: HELP (ID-739).
   final Color? colour;
+
+  /// HELP's border, the house teal, while its label keeps [colour] (ID-808).
+  final Color? borderColour;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +76,7 @@ class LogButton extends StatelessWidget {
       key: Key(keyValue),
       style: OutlinedButton.styleFrom(
         foregroundColor: tint,
-        side: BorderSide(color: tint),
+        side: BorderSide(color: onPressed != null ? (borderColour ?? tint) : tint),
         padding: const EdgeInsets.symmetric(vertical: 14),
       ),
       onPressed: onPressed,
@@ -86,4 +90,4 @@ class LogButton extends StatelessWidget {
 /// HELP at the left of a [LogButtonRow], opening the README at [anchor] (ID-739). The row's buttons are not full width, so HELP
 /// takes the left, and the rest keep their order.
 LogButton logHelpButton(String anchor, {String keyValue = 'log_help'}) =>
-    LogButton(keyValue: keyValue, label: 'HELP', colour: kHelpColour, onPressed: () => openHelp(anchor));
+    LogButton(keyValue: keyValue, label: 'HELP', colour: kHelpColour, borderColour: kHighlight, onPressed: () => openHelp(anchor));

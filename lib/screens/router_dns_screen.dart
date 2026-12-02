@@ -27,7 +27,7 @@ import '../session_controller.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
 import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
-import '../widgets/common_fields.dart' show SlotBadge;
+import '../widgets/common_fields.dart' show SlotBadge, VisualLineSelectionDelegate;
 import '../widgets/log_buttons.dart';
 import '../widgets/slot_text.dart';
 
@@ -83,6 +83,15 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
   List<DnsBlock>? _blocks;
   String? _error;
   bool _loading = false, _started = false, _reported = false;
+
+  /// Copies a selection by where its pieces sit (ID-800), so no text needs a line break of its own to copy as a line.
+  final _selection = VisualLineSelectionDelegate();
+
+  @override
+  void dispose() {
+    _selection.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -148,15 +157,24 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
                     : SelectionArea(
                         child: SingleChildScrollView(
                           key: Key('${widget.keyPrefix}_body'),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            if (_error != null)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: Text(_error!, style: const TextStyle(color: kError, fontSize: 12)),
-                              ),
-                            // A heading sits close to what it heads, 2 above it and not 12 (ID-786).
-                            for (final b in blocks) Padding(padding: EdgeInsets.only(bottom: b is DnsGroup ? 2 : 12), child: _block(b)),
-                          ]),
+                          // Inside the scroll view: a scroll view is a selection container of its own, so outside it the
+                          // delegate would see the whole report as one piece.
+                          child: SelectionContainer(
+                            delegate: _selection,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              if (_error != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(_error!, style: const TextStyle(color: kError, fontSize: 12)),
+                                ),
+                              // A heading sits close to what it heads, 1 above it and not 12 (ID-786, ID-800).
+                              for (var i = 0; i < blocks.length; i++)
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: blocks[i] is DnsGroup ? 1 : 12),
+                                  child: _block(blocks[i], next: i + 1 < blocks.length ? blocks[i + 1] : null),
+                                ),
+                            ]),
+                          ),
                         ),
                       ),
               ),
@@ -188,28 +206,29 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
   static const _note = TextStyle(color: kHighlight, fontSize: 12, height: 1.45);
   static const _data = TextStyle(color: kText, fontSize: 11, height: 1.6);
 
-  // Separators that are part of the text, so a selection copies as lines rather than one run.
-  // Selecting across separate pieces of text joins them with nothing between: "dnsmasqOK172.66..."
-  // (found 2026-09-27). The line break is one pixel high, and the space as wide as a character,
-  // so the screen looks the same.
-  static const _br = TextSpan(text: '\n', style: TextStyle(fontSize: 1, height: 1));
+  // Selecting across separate pieces of text joined them with nothing between: "dnsmasqOK172.66..." (found 2026-09-27).
+  // Every text here ended in a line break for that, which was meant to be one pixel high and was a whole blank line
+  // (ID-800, measured 2026-12-03); [VisualLineSelectionDelegate] now puts the line breaks in by where the pieces sit. The
+  // space, as wide as a character, still separates a line from its tags.
   static const _space = Text(' ', style: TextStyle(fontSize: 12));
 
-  /// [text] as its own line when selected.
-  static Widget _t(String text, TextStyle style) => Text.rich(TextSpan(style: style, children: [TextSpan(text: text), _br]));
+  static Widget _t(String text, TextStyle style) => Text(text, style: style);
 
   /// [text] with any section heading it names in the headings' own teal, so a pointer to a section
   /// reads as one (ID-581).
   static Widget _withHeadings(String text, TextStyle style) => Text.rich(TextSpan(style: style, children: [
         for (final (piece, heading) in splitOnHeadings(text))
           TextSpan(text: piece, style: heading ? const TextStyle(color: kHighlight, fontWeight: FontWeight.w700) : null),
-        _br,
       ]));
 
-  Widget _block(DnsBlock b) => switch (b) {
+  /// A heading over a box has no line under it, since the box's own border is there (ID-804); over text it keeps it.
+  static bool _boxed(DnsBlock? b) => b is DnsFlow || b is DnsKey || b is DnsCheck;
+
+  Widget _block(DnsBlock b, {DnsBlock? next}) => switch (b) {
         DnsGroup(:final title) => Container(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kBorder))),
+            // Nothing under the heading's text but its line, and 1 to what it heads: a quarter of the gap it had (ID-800).
+            padding: const EdgeInsets.only(top: 4),
+            decoration: _boxed(next) ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: kBorder))),
             child: _t(title,
                 const TextStyle(color: kHighlight, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
           ),
@@ -246,12 +265,10 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
               // left edge and the same distance from its row's top.
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(width: 176, child: Align(alignment: Alignment.topLeft, child: _tag(tag))),
-                // The tag's line ends here when copied, so the tag and what it means are separate pieces.
-                const Text.rich(_br),
                 Expanded(
                     child: Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.4), children: [TextSpan(text: who), _br])))),
+                        child: Text(who, style: const TextStyle(color: kText, fontSize: 12, height: 1.4)))),
               ]),
             ),
           _t(note, _note),
@@ -263,7 +280,6 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
           Expanded(
               child: Text('${f.name} ', style: const TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w700))),
           if (f.written != null) Text('written ${f.written}', style: const TextStyle(color: kHighlight, fontSize: 12)),
-          const Text.rich(_br),
         ]),
         const SizedBox(height: 4),
         _withHeadings(f.role, _note),
@@ -294,7 +310,6 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             const TextSpan(text: " through the router's own resolvers, "),
             if (c.resolvers.isNotEmpty) ...[TextSpan(text: c.resolvers, style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
             const TextSpan(text: 'the way your devices do.'),
-            _br,
           ])),
           for (final r in c.rows) ...[
             const SizedBox(height: 8),
@@ -307,12 +322,12 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         ]),
       );
 
+  // The tag beside its label, level with it, and never wrapped under it: a long label wraps itself (ID-803).
   Widget _checkRow(DnsCheckRow r) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12), children: [TextSpan(text: r.who), _br])),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Flexible(child: Text(r.who, style: const TextStyle(color: kText, fontSize: 12))),
+          const SizedBox(width: 8),
           _pill(r.state),
-          // The row ends here when copied, so the name, the pill and the answer are separate lines.
-          const Text.rich(_br),
         ]),
         const SizedBox(height: 2),
         // One text per row: the addresses, why it failed, and the running line, each on its own
@@ -328,7 +343,6 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
               ].join(' · '),
               style: TextStyle(color: r.running == false ? kError : kHighlight, fontSize: 12),
             ),
-          _br,
         ])),
       ]);
 
@@ -356,10 +370,9 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
                 // A slot named in the line takes its own colour, as everywhere else (ID-515).
                 TextSpan(style: const TextStyle(fontWeight: FontWeight.w600), children: slotSpans(l.head, const TextStyle())),
                 ...slotSpans(l.rest, const TextStyle()),
-                _br,
               ])),
               // The note names slots too ("used by wgc1:pia-nz and wgc5:..."), and they take their colours (ID-561).
-              if (l.note.isNotEmpty) Text.rich(TextSpan(style: _note, children: [...slotSpans(l.note, const TextStyle()), _br])),
+              if (l.note.isNotEmpty) Text.rich(TextSpan(style: _note, children: slotSpans(l.note, const TextStyle()))),
             ]),
           ),
           _space,
@@ -370,7 +383,6 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
               const Text(', ', style: TextStyle(fontSize: 3, height: 1)),
               _tag(l.encryption!),
             ],
-            const Text.rich(_br),
           ]),
         ]),
       );

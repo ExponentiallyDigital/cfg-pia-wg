@@ -38,24 +38,34 @@ void main() {
     final button = tester.widget<OutlinedButton>(find.byKey(const Key('dialog_help')));
     expect(button.style!.foregroundColor!.resolve(<WidgetState>{}), kHelpColour);
     expect(kHelpColour, const Color(0xFFFFC9A3), reason: 'peach, Andrew\'s choice D of 2026-11-29');
+    // ID-808 (Andrew, 2026-12-03): the border is the house teal, as HOME's is, the label still peach.
+    expect(button.style!.side!.resolve(<WidgetState>{})!.color, kHighlight);
     await tester.tap(find.byKey(const Key('dialog_help')));
     await tester.pump();
     expect(launched, ['$kReadmeUrl#$kHelpDns']);
   });
 
-  testWidgets('a dialog\'s row has HELP at the left and the other buttons at the right', (tester) async {
-    await tester.pumpWidget(_host(SizedBox(
-      width: 400,
-      child: dialogButtons(kHelpSettings, [
-        AppButton(label: 'CANCEL', keyValue: 'c', role: ButtonRole.dismiss, onPressed: () {}),
-        AppButton(label: 'SAVE', keyValue: 's', onPressed: () {}),
-      ]),
+  // ID-810 (Andrew, 2026-12-03): HELP first, then the others, with the same space between each and at both ends, centred. HELP sat
+  // at the left with the others pushed right, so the gaps were uneven.
+  testWidgets('a dialog\'s row has HELP first, and every button evenly spaced and centred', (tester) async {
+    await tester.pumpWidget(_host(Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 400,
+        child: dialogButtons(kHelpSettings, [
+          AppButton(label: 'CANCEL', keyValue: 'c', role: ButtonRole.dismiss, onPressed: () {}),
+          AppButton(label: 'SAVE', keyValue: 's', onPressed: () {}),
+        ]),
+      ),
     )));
     final help = tester.getRect(find.byKey(const Key('dialog_help')));
     final cancel = tester.getRect(find.byKey(const Key('c'))), save = tester.getRect(find.byKey(const Key('s')));
+    expect(help.top, cancel.top, reason: 'one row');
     expect(help.left, lessThan(cancel.left));
-    expect(cancel.right, lessThan(save.left));
-    expect(save.right, moreOrLessEquals(tester.getRect(find.byType(SizedBox).first).right, epsilon: 1), reason: 'the action sits at the right');
+    final gaps = [help.left, cancel.left - help.right, save.left - cancel.right, 400 - save.right];
+    for (final g in gaps) {
+      expect(g, closeTo(gaps.first, 1), reason: 'gaps $gaps');
+    }
   });
 
   testWidgets('too narrow for all the buttons, they wrap and nothing overflows', (tester) async {
@@ -78,6 +88,9 @@ void main() {
       LogButton(keyValue: 'b', label: 'HOME', onPressed: () {}),
     ])));
     expect(tester.getRect(find.byKey(const Key('h'))).left, lessThan(tester.getRect(find.byKey(const Key('a'))).left));
+    final help = tester.widget<OutlinedButton>(find.byKey(const Key('h')));
+    expect(help.style!.side!.resolve(<WidgetState>{})!.color, kHighlight, reason: 'the house teal round it (ID-808)');
+    expect(help.style!.foregroundColor!.resolve(<WidgetState>{}), kHelpColour, reason: 'its label still peach');
     await tester.tap(find.byKey(const Key('h')));
     await tester.pump();
     expect(launched, ['$kReadmeUrl#$kHelpRouterLog']);
@@ -87,7 +100,9 @@ void main() {
     SessionController quiet() =>
         SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {});
 
-    testWidgets('has HELP, full width, directly above HOME, opening its own section', (tester) async {
+    // ID-808 (Andrew, 2026-12-03): HELP and HOME share the bottom row, each half the width, HELP at the left. HELP was a line of
+    // its own above HOME (ID-739).
+    testWidgets('has HELP beside HOME, each half the row, HELP at the left, opening its own section', (tester) async {
       final launched = _mockLauncher(tester);
       final c = quiet();
       await tester.pumpWidget(PiaWgApp(controller: c));
@@ -98,9 +113,9 @@ void main() {
 
       final help = tester.getRect(find.byKey(const Key('screen_help')));
       final home = tester.getRect(find.byKey(const Key('screen_close')));
-      expect(help.width, home.width, reason: 'full width, as HOME is');
-      expect(help.left, home.left);
-      expect(help.bottom, lessThan(home.top), reason: 'second last, HOME last');
+      expect(help.top, home.top, reason: 'one row');
+      expect(help.right, lessThan(home.left), reason: 'HELP at the left');
+      expect(help.width, closeTo(home.width, 0.5), reason: 'equal halves');
       await tester.tap(find.byKey(const Key('screen_help')));
       await tester.pump();
       expect(launched, ['$kReadmeUrl#$kHelpAbout']);

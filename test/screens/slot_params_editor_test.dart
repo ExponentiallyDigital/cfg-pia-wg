@@ -46,20 +46,9 @@ Map<String, String> _initial() => {
 
 void main() {
   // ID-750: CANCEL was at the right and as wide as its label, under a SAVE that fills the dialog.
-  testWidgets('CANCEL is as wide as SAVE, directly under it', (tester) async {
-    await tester.pumpWidget(_editor(desc: 'aus_melbourne'));
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('slot_params_cancel')));
-    final save = tester.getRect(find.byKey(const Key('slot_params_save'))), cancel = tester.getRect(find.byKey(const Key('slot_params_cancel')));
-    expect(cancel.width, save.width);
-    expect(cancel.left, save.left);
-    expect(cancel.top, greaterThan(save.bottom));
-    expect(find.text('CLOSE'), findsNothing);
-  });
-
-  // ID-739: the buttons are full width, so SAVE is first, HELP second last and CANCEL last.
-  testWidgets('HELP is full width between SAVE and CANCEL', (tester) async {
+  // ID-808 (Andrew, 2026-12-03): HELP and CANCEL share the row under SAVE, each half the width, HELP at the left; together as
+  // wide as SAVE (ID-750). They were each full width, one above the other (ID-739).
+  testWidgets('HELP and CANCEL share the row under SAVE, HELP at the left, together as wide as SAVE', (tester) async {
     await tester.pumpWidget(_editor(desc: 'aus_melbourne'));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -67,10 +56,12 @@ void main() {
     final save = tester.getRect(find.byKey(const Key('slot_params_save')));
     final help = tester.getRect(find.byKey(const Key('slot_params_help')));
     final cancel = tester.getRect(find.byKey(const Key('slot_params_cancel')));
-    expect(help.width, save.width);
-    expect(help.left, save.left);
+    expect(help.top, cancel.top, reason: 'one row');
     expect(help.top, greaterThan(save.bottom));
-    expect(cancel.top, greaterThan(help.bottom));
+    expect(help.left, save.left);
+    expect(cancel.right, save.right);
+    expect(help.width, closeTo(cancel.width, 0.5), reason: 'equal halves');
+    expect(find.text('CLOSE'), findsNothing);
   });
 
   // Reported from a device: the keyboard covered the editor. The dialog must fit the height the

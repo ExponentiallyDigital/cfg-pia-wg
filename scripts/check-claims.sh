@@ -100,6 +100,16 @@ guarded() { [ -x "$D/guard.sh" ] && "$D/guard.sh" 2>/dev/null | grep -o 'guarded
 RESTORED=""
 # ASUS's curl writes every command line it runs to /jffs/curllst, rotating it to curllst.1 and on;
 # ours leave nothing in any of them (ID-400).
+# What SRV-broken took out (ID-815): the client routes back into the default connection's table, and a guard run for the
+# rules at 80. On any exit, so a run stopped in between leaves nothing broken.
+SRVDT=""; SRVSAVED=""
+srv_restore() {
+  [ -n "$SRVDT" ] || return 0
+  echo "$SRVSAVED" | while read -r R; do [ -n "$R" ] && ip route replace $R table "$SRVDT"; done
+  [ -x "$D/guard.sh" ] && "$D/guard.sh" >/dev/null 2>&1
+  SRVDT=""
+  return 0
+}
 curllst_clear() { for F in /jffs/curllst /jffs/curllst.[0-9]*; do [ -f "$F" ] && : > "$F"; done; return 0; }
 # The throwaway slots of the takeover check (7m), whichever way the run ends.
 takeover_clean() {
@@ -116,6 +126,7 @@ takeover_clean() {
 restore() {
   takeover_clean
   curllst_clear
+  srv_restore
   [ -n "$RESTORED" ] || [ "$MODE" = dry ] && return 0
   RESTORED=1
   echo "== restoring"
@@ -193,6 +204,8 @@ hold_source_verdict() { case " $2 " in *" $1 "*) echo tunnel; return ;; esac; ca
 # exactly `dev <the chosen tunnel>`; refused is the kernel's own refusal; a route by any other interface, the WAN's, is a leak.
 carrier_via_verdict() { case "$1" in *" dev $2 "*|*" dev $2") echo carried ;; *) echo other ;; esac; }
 carrier_down_verdict() { case "$1" in *nreachable*|*rohibit*|*denied*) echo refused ;; *" dev wgc"*) echo tunnel ;; *" dev "*) echo leaked ;; *) echo other ;; esac; }
+# SRV-*: where a LAN device's reply to a VPN server's client goes (ID-815). Only that server's own device is right.
+srv_verdict() { case "$1" in *" dev $2 "*|*" dev $2") echo server ;; *) echo other ;; esac; }
 hold_seen_verdict() { case "$1" in ''|*[!0-9]*|0) echo blind ;; *) echo leak ;; esac; }
 # TAKEOVER-merlin (ID-652): $1 `ip route get` for the held address, $2 the interface it must use. Only that one:
 # the WAN, another tunnel, or a refusal is each named, never read as the right one.
@@ -543,6 +556,33 @@ done < /tmp/check-claims.dnat
 rm -f /tmp/check-claims.dnat
 [ "$FW" = merlin ] || { [ -z "$LEAK" ] && pass DNS-pinned "pinned devices' redirected DNS goes through their tunnel, or nowhere" || fail DNS-pinned "pinned devices' DNS" "$LEAK"; }
 
+# ---- 3s. Stock: the router's VPN servers' clients, from the LAN (ID-815) --------------------------
+# The guard sends each server's client range through main at 80 (lookup main suppress_prefixlength 0), so a LAN
+# device's reply to a client goes by the server's own device even when a tunnel's table lost the client routes, as
+# it does at boot and at every server restart (measured on stock 388_24386, 2026-12-03). Asked of the kernel for the
+# first device on the LAN: nothing is sent. Every client route main holds on a server's device is checked: wgs for
+# WireGuard, tun2 for OpenVPN, ppp other than the WAN for PPTP.
+srv_clients() { ip route show table main | awk -v w="$WAN" '$1 != "default" {for (i = 2; i < NF; i++) if ($i == "dev" && $(i + 1) != w && $(i + 1) ~ /^(wgs|tun2|ppp)[0-9]/) {print $1 ">" $(i + 1); break}}'; }
+srv_check() {
+  SBAD=""; SN=0
+  SSRC="$(ip neigh show dev br0 | awk '$1 ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/ {print $1; exit}')"
+  [ -n "$SSRC" ] || SSRC="$(nvram get lan_ipaddr | sed 's/[.][0-9]*$/.2/')"
+  for SE in $(srv_clients); do
+    SD="${SE%>*}"; SV="${SE#*>}"; SN=$((SN + 1))
+    # A subnet's own address is answered from the local table before any rule: ask about a host in it.
+    case "$SD" in */*) SD1="${SD%/*}"; SD="${SD1%.*}.$((${SD1##*.} + 2))" ;; esac
+    SR="$(ip route get "$SD" from "$SSRC" iif br0 2>&1 | head -1)"
+    [ "$(srv_verdict "$SR" "$SV")" = server ] || SBAD="$SBAD $SD:$(echo "$SR" | tr ' ' '_')"
+  done
+}
+SN=0
+if [ "$FW" = stock ]; then
+  srv_check
+  if [ "$SN" = 0 ]; then info SRV-1 "no VPN server has a client route in main; not checked"
+  elif [ -z "$SBAD" ]; then pass SRV-1 "$SN VPN server client route(s): a LAN device's reply goes by the server's own device"
+  else fail SRV-1 "a LAN device's reply to a VPN server's client goes by the server's own device" "$(echo "$SBAD" | cut -c1-300)"; fi
+fi
+
 # ---- 3m. Merlin: the kill switch, as the kernel has it ---------------------------------------
 # VPN Director's rules send a device to a tunnel's table: `from <ip> lookup wgcN`. The claim the
 # watchdog makes is only that the setting is on (ID-326); this measures what it does.
@@ -593,6 +633,29 @@ PW=""
 [ -n "$U" ] && { [ "$(grep -cF -- "Requesting PIA token for user $U" /tmp/syslog.log 2>/dev/null)" = 0 ] && pass SECRET-syslog "the watchdog logs no PIA user" || info SECRET-syslog "an older watchdog run logged the PIA user"; }
 
 [ "$MODE" = dry ] && { info DRY "stopping before anything is changed: quick breaks the guard on purpose and stops a tunnel, full adds the DNS setups"; exit "$FAILN"; }
+
+# ---- 3s2. Stock: the VPN servers' rule taken out, as a server restart leaves a tunnel's table (ID-815) --------
+# The guard's rules at 80 taken out, and the client routes taken out of the default connection's table, as a boot or a
+# server restart leaves it: the check must see the replies go elsewhere, and the guard's next run must put it right.
+# Taken out only while the default connection is a tunnel; with the internet as the default nothing changes.
+if [ "$FW" = stock ] && [ "$SN" != 0 ]; then
+  case "$(nvram get vpnc_default_wan)" in
+    ''|0) info SRV-broken "the default connection is the internet, so taking the rule out changes nothing; the check can't be seen to fail here" ;;
+    *)
+      SRVDT="$(nvram get vpnc_default_wan)"
+      SRVSAVED="$(ip route show table "$SRVDT" | grep -E ' dev (wgs|tun2|ppp)[0-9]+( |$)')"
+      for C in $(ip rule show | awk '$1 == "80:" && $4 == "to" {print $5}'); do ip rule del from all to "$C" priority 80; done
+      echo "$SRVSAVED" | while read -r R; do [ -n "$R" ] && ip route del $R table "$SRVDT"; done
+      srv_check
+      [ -n "$SBAD" ] && pass SRV-broken "with the rule out and table $SRVDT short of the client routes, the check sees it:$(echo "$SBAD" | cut -c1-120)" ||
+        fail SRV-broken "the check sees the rule taken out" "it saw nothing wrong"
+      srv_restore
+      srv_check
+      [ -z "$SBAD" ] && pass SRV-back "a guard run puts the rule back, and the replies go by the server's device again" ||
+        fail SRV-back "a guard run puts the rule back" "$(echo "$SBAD" | cut -c1-300)"
+      ;;
+  esac
+fi
 
 # From here on the router is changed, and put back by the trap.
 while read -r L; do X="${L%#}"; cru d "${X##*#}"; done < "$CRUSAVE"

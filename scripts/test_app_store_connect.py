@@ -47,6 +47,8 @@ def version_answers(state, attached):
         '/v1/reviewSubmissions/new-reviewSubmissions/items': {'data': []},
         '/v1/appStoreVersions/v1/appStoreVersionLocalizations': {
             'data': [{'id': 'vl1', 'attributes': {'locale': 'en-AU', 'whatsNew': 'Notes.'}}]},
+        # The build's TestFlight notes, the same as the version's here, so nothing needs writing (ID-813).
+        '/v1/builds/b534/betaBuildLocalizations': {'data': [{'attributes': {'locale': 'en-AU', 'whatsNew': 'Notes.'}}]},
     }
 
 
@@ -342,9 +344,32 @@ class WhatsNewOnAVersionMadeElsewhere(unittest.TestCase):
         self.assertEqual(api.sent[0], ('PATCH', 'appStoreVersionLocalizations', {'whatsNew': '• Fixed: something.'}))
         self.assertEqual(api.sent[-1], ('PATCH', 'reviewSubmissions', {'submitted': True}))
 
-    def test_one_already_written_is_kept(self):
-        api = self.run_it('Written by hand.', '• Fixed: something.')
+    def test_one_copied_from_an_earlier_version_is_replaced_by_this_builds(self):
+        """ID-813: Apple copies the last version's note into a new version; 0.8.234 went out with 0.8.225's."""
+        api = self.run_it("• 0.8.225's note.", '• Fixed: something.')
+        self.assertEqual(api.sent[0], ('PATCH', 'appStoreVersionLocalizations', {'whatsNew': '• Fixed: something.'}))
+        self.assertEqual(api.sent[-1], ('PATCH', 'reviewSubmissions', {'submitted': True}))
+
+    def test_one_that_already_matches_is_not_written_again(self):
+        api = self.run_it('• Fixed: something.', '• Fixed: something.')
         self.assertNotIn('appStoreVersionLocalizations', [s[1] for s in api.sent])
+
+    def test_a_dry_run_says_it_would_replace_it_and_sends_nothing(self):
+        answers = version_answers('PREPARE_FOR_SUBMISSION', None)
+        answers['/v1/builds/b534/betaBuildLocalizations'] = {
+            'data': [{'attributes': {'locale': 'en-AU', 'whatsNew': '• Fixed: something.'}}]}
+        api = FakeApi(answers)
+        lines = asc.promote_production(api, 'app', BUILD, '534', '0.8.164', dry_run=True)
+        self.assertEqual(api.sent, [])
+        self.assertTrue(any('would set it' in l and 'carried over' in l for l in lines), lines)
+
+    def test_a_version_with_app_review_is_not_touched_even_when_its_note_differs(self):
+        answers = version_answers('WAITING_FOR_REVIEW', 'b534')
+        answers['/v1/builds/b534/betaBuildLocalizations'] = {
+            'data': [{'attributes': {'locale': 'en-AU', 'whatsNew': '• Something else.'}}]}
+        api = FakeApi(answers)
+        asc.promote_production(api, 'app', BUILD, '534', '0.8.164', dry_run=False)
+        self.assertEqual(api.sent, [])
 
     def test_no_notes_anywhere_stops_before_anything_is_sent(self):
         with self.assertRaises(SystemExit):

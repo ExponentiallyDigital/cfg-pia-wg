@@ -240,15 +240,20 @@ class _PaywallScreenState extends State<_PaywallScreen> {
             onPressed: offer == null ? null : () => _restore(offer),
             child: const Text('Already purchased? Restore', style: TextStyle(color: kHighlight, fontSize: 13)),
           ),
-          // Second last, NOT NOW last (ID-739).
+          // HELP and NOT NOW on one row, each half the width, HELP at the left (ID-808). NOT NOW stays a link, the paywall's own
+          // style (CONTEXT 4.1).
           const SizedBox(height: 8),
-          const HelpButton(keyValue: 'paywall_help', anchor: kHelpSettings, fullWidth: true),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('paywall_close'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('NOT NOW', style: TextStyle(color: kMuted)),
-          ),
+          Row(children: [
+            const Expanded(child: HelpButton(keyValue: 'paywall_help', anchor: kHelpSettings, fullWidth: true)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextButton(
+                key: const Key('paywall_close'),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('NOT NOW', style: TextStyle(color: kMuted)),
+              ),
+            ),
+          ]),
         ],
 
         const SizedBox(height: 28),

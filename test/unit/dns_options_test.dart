@@ -40,7 +40,7 @@ wgc5_desc=pia-aus_melbourne
 wgc5_dns=1.1.1.1, 1.0.0.1
 wgc5_enable=1
 @@RULES 0
-@@ROUTE 1.1.1.2 1.1.1.2 via 175.37.32.1 dev eth0 src 175.37.39.118
+@@ROUTE 1.1.1.2 1.1.1.2 via 198.51.100.1 dev eth0 src 198.51.100.36
 @@CARRIER
 ''';
 

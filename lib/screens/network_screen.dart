@@ -38,6 +38,7 @@ import '../tunnel_status.dart';
 import '../widgets/app_button.dart';
 import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/common_fields.dart' show LineJoiningSelectionDelegate;
 import '../widgets/log_buttons.dart';
 import '../widgets/ssh_creds_dialog.dart';
 import '../widgets/slot_text.dart';
@@ -136,9 +137,13 @@ class _NetworkScreenState extends State<NetworkScreen> {
     });
   }
 
+  /// Puts a line break between lines in a copied selection (ID-805): `SelectionArea` alone joins separate widgets with nothing.
+  final _selection = LineJoiningSelectionDelegate();
+
   @override
   void dispose() {
     _loginRecogniser.dispose();
+    _selection.dispose();
     super.dispose();
   }
 
@@ -373,18 +378,21 @@ class _NetworkScreenState extends State<NetworkScreen> {
             child: AppScaffold(
               showClose: false,
               child: SelectionArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    destinationHeading(AppDestination.network, key: const Key('network_heading')),
-                    if (firstLookup)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 32),
-                        child: Center(child: CircularProgressIndicator(color: kHighlight)),
-                      )
-                    else
-                      ..._results(controller),
-                  ],
+                child: SelectionContainer(
+                  delegate: _selection,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      destinationHeading(AppDestination.network, key: const Key('network_heading')),
+                      if (firstLookup)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 32),
+                          child: Center(child: CircularProgressIndicator(color: kHighlight)),
+                        )
+                      else
+                        ..._results(controller),
+                    ],
+                  ),
                 ),
               ),
             ),

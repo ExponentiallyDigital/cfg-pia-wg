@@ -280,7 +280,8 @@ void main() {
         await _svc(c).apply(base: s, request: ApplyRequest(changes: {'192.168.1.20': null}, reservationsToCreate: {}));
 
         expect(c.commands, contains('ip rule del from 192.168.1.20 lookup 9 priority 100'));
-        expect(c.commands.any((x) => x.contains('from all')), isFalse);
+        // A rule command, not any text: installing guard.sh writes a script that holds `from all` rules of its own (ID-815).
+        expect(c.commands.any((x) => x.startsWith('ip rule') && x.contains('from all')), isFalse);
       });
 
       test('nothing is deleted when the rules are already right', () async {

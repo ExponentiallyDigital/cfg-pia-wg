@@ -14,6 +14,10 @@ Pinned means pinned
 
 A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. No settings required; it just comes with the pin.
 
+Your DNS, set and seen
+
+Choose the router's resolver, encryption and malware protection, and whether its own lookups use a tunnel. Then see where each device's lookups go, and who can read them: the resolver, PIA or your ISP.
+
 Faster than what you have now
 
 If you're on OpenVPN, your router's CPU is the bottleneck. On a 500 Mbps plan, the same mid-range hardware went from 136 Mbps under OpenVPN to 499 Mbps under WireGuard.

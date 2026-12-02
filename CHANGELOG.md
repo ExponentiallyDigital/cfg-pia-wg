@@ -10,6 +10,59 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-11-30 v0.8.235 build 605 - VPN server clients reach the home network, a right stock device list, and tidier screens
+
+```play
+• FIX: on stock firmware, phones and laptops connected to the router's own VPN server reach devices on your home network while a tunnel is the default connection
+• FIX: on stock firmware, device inventory matches the WebUI 
+• UI tweaks and updates
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-815 FIX: on stock, a client of the router's own VPN server (WireGuard, OpenVPN, PPTP or IPSec) reaches nothing on the LAN while the default connection is a tunnel, because the firmware copies the server's routes into that tunnel's table only if the server was up when the tunnel started. The guard now sends traffic to each server's client range through the main table, at priority 80 ahead of every tunnel rule, falling through to the tunnel when no client route exists, so nothing leaves by the WAN.
+  - DoD: with table 5 missing the peer routes, a LAN device's route to a WireGuard client is its server's device; `check-claims.sh` SRV-broken sees the replies go into the tunnel with the rule taken out; the router log says `VPN server clients: <range> through the main table`, and the app log says when a range is left out.
+  - Closed 2026-12-03: on stock 388_24386 with wgc5 the default, `restart_wgs` left table 5 without the peer routes and a LAN reply to the phone went by wgc5; with this guard it went by wgs1 through two more server restarts, and `check-claims.sh quick` passed 64 of 64 with SRV-1, SRV-broken and SRV-back; `guard_servers_test.dart` and the full suite pass.
+- ID-816 BLD: `softprops/action-gh-release` pinned at 3.0.5 in place of 3.0.4, its hash updated by `scripts/build.ps1`.
+  - Closed 2026-12-03: the change is the pin line alone, and the release dry run on `dev` exercises the workflow before the tag.
+- ID-817 TST: the DNS test fixtures and the check-claims verdict tests use documentation addresses in place of real ones.
+  - Closed 2026-12-03: `git grep` finds none left outside `.claude/testing/`, and the three test files pass.
+- ID-807 BUG: on stock, DEVICES showed devices that were on as offline and listed a switched-off AiMesh node as a device, since ID-715 read a device missing from `nmp_cache.js` as off and stock's cache leaves out devices that are on. On stock a device is now on when the AiMesh client list (`/tmp/clientlist.json`) or the cache says so, at the list's address, and paired nodes in `cfg_relist` are left out; Merlin's list is built as before.
+  - Plan: [plan_devices-stock-list.md](.claude/plans/plan_devices-stock-list.md)
+  - Closed 2026-12-03: on the router's live reads the new list put 10 devices on, the number the ASUS app shows, and `device_list_stock_mesh_test.dart` and the full suite pass. Seen correct in the app on 2026-12-03.
+- ID-809 REL: update (unpin?) package cli_util which shows as "! cli_util 0.6.1 (overridden) (0.6.2 available)" as at 2026-12-01.
+  - Closed 2026-12-03: locked at 0.6.2, inside the `^0.6.0` override, which stays because flutter_launcher_icons 0.14.4, still the latest, asks for `^0.4.1`; 0.6.2 only adds `flutterExecutable`. The notices tool ran unchanged, and `tool/launcher_icons.dart` wrote identical icons and left the Xcode project as it was.
+- ID-813 BUG: the App Store showed 0.8.225's "What's New" for 0.8.232 and 0.8.234, because Apple copies the last version's note into a new one and promotion kept any note that wasn't empty. Promotion now writes this build's TestFlight notes, the release's Play note, whenever the version's differs, while the version can still be edited.
+  - Plan: [plan_app-store-whats-new.md](.claude/plans/plan_app-store-whats-new.md)
+  - Closed 2026-12-03: promote run 46402960710 showed 0.8.234 found ready and no note written; `scripts/test_app_store_connect.py` passes 29 of 29, and its two tests of a copied note fail on the script as it was. It is seen working at this release's promotion.
+- ID-811 FIX: when an APPLY moves devices off a tunnel, to the default connection or Internet, and any of them holds a DHCP reservation, one popup lists them with a tick box each, pre-ticked where the reservation is in the app's own form, and OK removes the ticked ones while CANCEL cancels the APPLY. Devices pinned and then unpinned no longer leave their reservation behind unasked.
+  - DoD: the app log and the router log each say `Removed N DHCP reservation(s): <devices>`, and the reservation is gone from `dhcp_staticlist` read back after the APPLY.
+  - Plan: [plan_devices-reservation-removal.md](.claude/plans/plan_devices-reservation-removal.md)
+  - Closed 2026-12-03: the popup, the removal with its read-back and both log lines are built, on stock and Merlin, and `device_reservation_removal_test.dart` and the full suite pass. Seen correct in the app on 2026-12-03.
+- ID-805 UI: when copying text from the NETWORK screen, pasting strips out line feeds.
+  - Closed 2026-12-03: NETWORK's selection now joins its lines with a line break, as the app log's does (`LineJoiningSelectionDelegate`); the new test in `network_screen_test.dart` passes, and on the screen as it was it copied `NETWORKThis deviceAddress: ...` with every line run together.
+- ID-812 ADD: alert emails to include a link to the Apple App Store, currently they only show the Google Play Store link.
+  - Closed 2026-12-03: `emailReviewLine()` gives both stores' links whichever phone deployed the script, in the watchdog script and the test email; `router_watchdog_unit_test.dart` checks both from iOS and Android, and the email tests pass. The router's scripts take it when the app next updates them.
+- ID-800 UI: reduce the gap between card titles and their contents by 75% in DNS STATUS and DNS PATHS.
+  - Closed 2026-12-03: the gap was a blank line each text ended in, a whole line high (17 to 34); the texts end without it, `VisualLineSelectionDelegate` puts the line breaks into a copy, and in the test font the gap went from 29 to 6, 79% less. Seen correct in the app on 2026-12-03.
+- ID-801 UI: alter padding at the bottom of cards in DNS PATHS and DNS STATUS to match the padding at the top of each card.
+  - Closed 2026-12-03: the same blank line was at the foot of every card: a lookup card measured 8 over its first line and 27.7 under its last, and now 11 and 10.7 (`router_dns_screen_test.dart`). Seen correct in the app on 2026-12-03.
+- ID-803 UI: fix location of "OK' in top card of DNS STATUS, caused by the new length of the two lines 'The router's DNS (dnsmasq)" and "The router's encrypted forwarder (stubby)" causing the OK tag to line break, it also looks misaligned vertically.
+  - Closed 2026-12-03: the label beside the tag was two lines high with the blank line, and the tag was centred on both, 11 low; the row is now a `Row`, with a long label wrapping itself, and the tag sits level and beside it in the test. Seen correct in the app on 2026-12-03.
+- ID-804 UI: remove the horizontal line at the top of the first three cards in DNS PATHS (caused by not having text under the card headings).
+  - Closed 2026-12-03: a heading over a box (a key, a lookup line, a live check) has no line under it, the box's border being there, and over text, as DNS STATUS' files are, it keeps it; tested both ways. Seen correct in the app on 2026-12-03.
+- ID-802 UI: fix DNS PATHS key in the WHO CAN SEE THE NAMES card, the boxed surround to the right of "plain inside the tunnel" and "plain over the internet" is too wide. This is caused by the text for the key wrapping but the box displaying full width inside its container. Use the emulator to see this UI bug.
+  - Closed 2026-12-03: a wrapped tag took the whole width it was given, and `SlotBadge` now lays its text out at its longest line (`TextWidthBasis.longestLine`); `slot_badge_test.dart` measured a 150-wide box round a 115.5-wide line before, and passes now. Seen correct in the app on 2026-12-03.
+- ID-799 UI: fix DNS SETTINGS title, currently centred, should be left aligned.
+  - Closed 2026-12-03: the scaffold's column centred its header, which is as wide as its text, and it is now at the left; the new test in `dns_options_screen_test.dart` has it level with the cards, where before the fix it sat at 169 against their 20. Seen correct in the app on 2026-12-03.
+- ID-808 UI: HELP sits beside HOME on one row, HELP at the left, each half the width, wherever HELP was a line of its own above HOME or another bottom button, so the screens have more room. Every HELP button, in screens and pop-ups, has the house teal border with its peach label.
+  - Plan: [plan_help-home-row.md](.claude/plans/plan_help-home-row.md)
+  - Closed 2026-12-03: `help_button_test.dart` checks HELP beside HOME in equal halves and HELP's teal border with its peach label, on screens, dialogs and the log rows, and the house style in CONTEXT.md 4.1 and ARCHITECTURE 13 is the new standard. Seen correct in the app on 2026-12-03.
+- ID-810 UI: a pop-up's buttons, HELP among them, are spaced evenly and centred across the row, wrapping to a second centred row where they don't fit.
+  - Plan: [plan_help-home-row.md](.claude/plans/plan_help-home-row.md)
+  - Closed 2026-12-03: `help_button_test.dart` measures every gap equal, ends included, and the slot editor and watchdog form tests have HELP and CANCEL on one row as wide as SAVE; the README and store pictures are redrawn by `readme_screenshots_test.dart` and the three crop scripts. Seen correct in the app on 2026-12-03.
+- ID-814 REL: update the Play and App store descriptions. Include the new DNS functionality, and that reading is free, writing requires purchase.
+  - Closed 2026-12-03: both descriptions gain "Your DNS, set and seen", on DNS SETTINGS and DNS PATHS in the screens' own terms, and "Looking is free" names DNS beside the one-time purchase to write; Play's is 3991 characters and the App Store's 3669, under both stores' 4000.
+
 2026-11-30 v0.8.234 build 604 - Clearer DNS screens that say who can see the names, new names, and an uninstall that resets limit
 
 ```play

@@ -99,6 +99,32 @@ void main() {
       await r.guard.ensure();
       expect(_wroteHook(r.ran), isTrue);
     });
+
+    // ID-815: with nothing pinned, a VPN server's range still needs the rule back after a reboot while a tunnel is the
+    // default connection, and only then.
+    test("with nothing pinned, a VPN server's range and a tunnel as the default put the app's hook in place", () async {
+      final r = _router('servers 1\ndefault vpn\nguarded 0 of 0',
+          hook: '#!/bin/sh\n# the stock Download Master script\n', writes: buildS50Script(const []));
+      await r.guard.ensure();
+      expect(_wroteHook(r.ran), isTrue);
+    });
+
+    test("with nothing pinned and the internet as the default, a VPN server's range leaves the router's own script alone", () async {
+      final r = _router('servers 1\nguarded 0 of 0', hook: '#!/bin/sh\n# the stock Download Master script\n');
+      await r.guard.ensure();
+      expect(_wroteHook(r.ran), isFalse);
+    });
+  });
+
+  // ID-815: a range the guard can't exempt without sending it out of the WAN is said, even on a quiet run.
+  test("a VPN server's range left out for overlapping the internet connection is a warning, even when quiet", () async {
+    final logs = <(String, bool)>[];
+    await _router('servers skipped 198.51.100.0/24\nservers 0\nguarded 0 of 0', hook: buildS50Script(const []), logs: logs)
+        .guard
+        .ensure(quiet: true);
+    final l = [for (final x in logs) if (x.$1.contains('VPN server')) x];
+    expect(l.single.$2, isTrue);
+    expect(l.single.$1, allOf(contains('198.51.100.0/24'), contains('range of its own')));
   });
 
   // ID-348: what the script says about the router's Network Services Filter reaches the app log.

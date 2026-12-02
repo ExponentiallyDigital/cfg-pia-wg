@@ -109,23 +109,9 @@ String _stockReady(String cmd) =>
 
 void main() {
   // ID-750: the way out was CLOSE, at the right, as wide as its label; it is CANCEL and as wide as SAVE & DEPLOY above it.
-  testWidgets('CANCEL, not CLOSE, is as wide as SAVE & DEPLOY, directly under it', (tester) async {
-    final c = _controller();
-    addTearDown(c.dispose);
-    final ssh = RecordingSSHClient(responder: (cmd) => cmd.contains('which jq') ? '/opt/bin/jq' : '');
-    await tester.pumpWidget(_host(ssh, c));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('wd_cancel')));
-    final save = tester.getRect(find.byKey(const Key('wd_save'))), cancel = tester.getRect(find.byKey(const Key('wd_cancel')));
-    expect(cancel.width, save.width);
-    expect(cancel.left, save.left);
-    expect(cancel.top, greaterThan(save.bottom));
-    expect(find.text('CLOSE'), findsNothing);
-    expect(find.text('CANCEL'), findsOneWidget);
-  });
-
-  // ID-739: SAVE & DEPLOY first, HELP second last, CANCEL last, all one width.
-  testWidgets('HELP is full width between SAVE & DEPLOY and CANCEL', (tester) async {
+  // ID-808 (Andrew, 2026-12-03): HELP and CANCEL, not CLOSE, share the row under SAVE & DEPLOY, each half the width, HELP at the
+  // left; together as wide as SAVE & DEPLOY (ID-750). They were each full width, one above the other (ID-739).
+  testWidgets('HELP and CANCEL, not CLOSE, share the row under SAVE & DEPLOY, together as wide as it', (tester) async {
     final c = _controller();
     addTearDown(c.dispose);
     final ssh = RecordingSSHClient(responder: (cmd) => cmd.contains('which jq') ? '/opt/bin/jq' : '');
@@ -135,10 +121,13 @@ void main() {
     final save = tester.getRect(find.byKey(const Key('wd_save')));
     final help = tester.getRect(find.byKey(const Key('wd_help')));
     final cancel = tester.getRect(find.byKey(const Key('wd_cancel')));
-    expect(help.width, save.width);
-    expect(help.left, save.left);
+    expect(help.top, cancel.top, reason: 'one row');
     expect(help.top, greaterThan(save.bottom));
-    expect(cancel.top, greaterThan(help.bottom));
+    expect(help.left, save.left);
+    expect(cancel.right, save.right);
+    expect(help.width, closeTo(cancel.width, 0.5), reason: 'equal halves');
+    expect(find.text('CLOSE'), findsNothing);
+    expect(find.text('CANCEL'), findsOneWidget);
   });
 
   // ID-279: SAVE & DEPLOY asked PIA about the region with nothing on screen, for up to ten seconds,

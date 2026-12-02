@@ -146,6 +146,7 @@ class ApplyRequest {
   const ApplyRequest({
     required this.changes,
     required this.reservationsToCreate,
+    this.reservationsToRemove = const {},
     this.newDefaultIndex,
     this.changeDescriptions = const [],
     this.defaultFrom = '',
@@ -165,6 +166,9 @@ class ApplyRequest {
 
   /// MAC to IP, for devices that need a DHCP reservation before they can be pinned.
   final Map<String, String> reservationsToCreate;
+
+  /// MAC to the device's name for both logs, for reservations the user chose to remove as the device leaves a tunnel (ID-811).
+  final Map<String, String> reservationsToRemove;
 
   /// Rewrites `vpnc_default_wan` when given.
   final int? newDefaultIndex;
@@ -225,6 +229,9 @@ class MerlinNoSubnetException implements Exception {
       'and netmask, and on Merlin the default connection is a VPN Director rule for that network. Check LAN > LAN IP in '
       "the router's web interface, then open DEVICES again.";
 }
+
+/// Reads the router's DHCP reservations, before a change and after it.
+const String _kReadStaticlist = 'nvram get dhcp_staticlist';
 
 class DeviceAssignmentService {
   DeviceAssignmentService(
@@ -296,6 +303,9 @@ class DeviceAssignmentService {
             'echo "$_sep"; $_parentalRead'
             'echo "$_sep"; ip rule show 2>/dev/null; '
             'echo "$_sep"; nvram get ipv6_service; '
+            // Stock's AiMesh client list and paired nodes (ID-807): which devices are on, and which are nodes.
+            'echo "$_sep"; cat /tmp/clientlist.json 2>/dev/null; '
+            'echo "$_sep"; nvram get cfg_relist; '
             'echo "$_sep"'))
         .split(_sep);
 
@@ -309,6 +319,8 @@ class DeviceAssignmentService {
       customClientlist: at(4),
       dhcpStaticlist: at(3),
       cfgDeviceList: at(5),
+      meshClientlist: at(11),
+      meshNodes: at(12),
     );
     onLog?.call('Found ${devices.length} devices.');
 
@@ -587,15 +599,16 @@ class DeviceAssignmentService {
   /// record is keyed by IP and an unpinned address will eventually move. Measured 2026-09-08 -
   /// writing the reservation ourselves and calling only the light service pair applies the change
   /// with nothing bouncing, so the app never takes the whole-network restart the web interface
-  /// does for the same job. Reservations are never removed again on unassign: removing one is as
-  /// disruptive as adding one, and the device keeps the address anyway, so the breakage would
-  /// arrive silently at some later renewal.
+  /// does for the same job. A reservation is removed only when the user ticks it in the popup as its device leaves a tunnel
+  /// (ID-811, Andrew's decision 2026-12-03, which replaced "never removed on unassign"); the device keeps its address until
+  /// its lease renews.
   Future<void> apply({required AssignmentState base, required ApplyRequest request}) async {
     if (request.isEmpty) return;
     if (base.merlin) return _applyMerlin(base, request);
     final guard = FailClosedGuard(read: _read, run: _run, onLog: onLog);
     await _checkUnchanged(base, request);
     await _createReservations(request.reservationsToCreate);
+    await _removeReservations(request.reservationsToRemove);
     await _applyRenames(base, request);
     await _applyBlocks(base, request);
     final written = await _applyChanges(base, request, guard);
@@ -632,7 +645,7 @@ class DeviceAssignmentService {
 
   Future<void> _createReservations(Map<String, String> reservationsToCreate) async {
     if (reservationsToCreate.isEmpty) return;
-    final current = await _read('nvram get dhcp_staticlist');
+    final current = await _read(_kReadStaticlist);
     var list = current.trim();
     for (final entry in reservationsToCreate.entries) {
       if (parseDhcpStaticlist(list).containsKey(entry.key.toUpperCase())) continue;
@@ -640,6 +653,27 @@ class DeviceAssignmentService {
     }
     onLog?.call('Creating ${reservationsToCreate.length} DHCP reservation(s)...');
     await _run('nvram set dhcp_staticlist=${shellSingleQuote(list)}');
+  }
+
+  /// Removes the reservations the user ticked as their devices leave a tunnel (ID-811), from the list as the router holds it now,
+  /// every other record byte for byte, and reads it back. Both logs name them. The service calls the device moves make apply it:
+  /// on stock `restart_dnsmasq` always follows; on Merlin the caller asks for it when reservations change.
+  Future<void> _removeReservations(Map<String, String> toRemove) async {
+    if (toRemove.isEmpty) return;
+    final current = (await _read(_kReadStaticlist)).trim();
+    final next = withoutReservations(current, toRemove.keys.toSet());
+    if (next == current) return;
+    await _run('nvram set dhcp_staticlist=${shellSingleQuote(next)}');
+    await _run('nvram commit');
+    final left = parseDhcpStaticlist(await _read(_kReadStaticlist));
+    final gone = [for (final e in toRemove.entries) if (!left.containsKey(e.key.toUpperCase())) e.value];
+    final line = 'Removed ${gone.length} DHCP reservation${gone.length == 1 ? '' : 's'}: ${gone.join(', ')}';
+    onLog?.call(line);
+    await _read(buildLoggerCommand(line));
+    if (gone.length < toRemove.length) {
+      final kept = [for (final e in toRemove.entries) if (left.containsKey(e.key.toUpperCase())) e.value];
+      onLog?.call('These DHCP reservations are still on the router: ${kept.join(', ')}.', isWarning: true);
+    }
   }
 
   /// Names first: one key, and no service call - the web interface makes none either, and the new
@@ -792,7 +826,8 @@ class DeviceAssignmentService {
     if (above.isNotEmpty) throw MerlinPrecedenceException([for (final ip in above) names[ip] ?? ip]);
 
     await _createReservations(request.reservationsToCreate);
-    if (request.reservationsToCreate.isNotEmpty) await _service('restart_dnsmasq');
+    await _removeReservations(request.reservationsToRemove);
+    if (request.reservationsToCreate.isNotEmpty || request.reservationsToRemove.isNotEmpty) await _service('restart_dnsmasq');
     await _applyRenames(base, request);
     await _applyBlocks(base, request);
     final moved = request.changes.isNotEmpty || request.newDefaultIndex != null || request.ruleActions.isNotEmpty;

@@ -3,7 +3,6 @@
 // footer that names the source and opens its page.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/network_lookup.dart';
@@ -13,6 +12,7 @@ import 'package:cfg_pia_wg/screens/network_screen.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/tunnel_status.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_test_utils.dart';
@@ -528,5 +528,25 @@ void main() {
     await pump(tester, ssh: ssh);
     expect(textOf(tester, const Key('network_tunnels_error')), contains('this router firmware is not supported'));
     expect(ssh.commands.where((c) => c.contains(kTunnelLookupMarker)), isEmpty);
+  });
+
+  // ID-805: text copied by hand from NETWORK kept no line breaks, since SelectionArea joins separate widgets with nothing.
+  testWidgets('a selection copies each line on a line of its own', (tester) async {
+    await pump(tester, ssh: _router());
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.textContaining('WAN IP').first);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    expect(clipboard, contains('WAN IP: 203.0.113.9\nDDNS: myhome.example.net\n'));
+    expect(clipboard, isNot(contains('203.0.113.9DDNS')));
   });
 }

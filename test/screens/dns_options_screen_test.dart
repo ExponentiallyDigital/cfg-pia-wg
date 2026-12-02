@@ -36,7 +36,7 @@ wgc5_desc=pia-aus_melbourne
 wgc5_dns=1.1.1.1, 1.0.0.1
 wgc5_enable=1
 @@RULES 0
-@@ROUTE 1.1.1.2 1.1.1.2 via 175.37.32.1 dev eth0 src 175.37.39.118
+@@ROUTE 1.1.1.2 1.1.1.2 via 198.51.100.1 dev eth0 src 198.51.100.36
 @@CARRIER
 ''';
 
@@ -139,6 +139,14 @@ void main() {
       expect(find.text('DNS SETTINGS'), findsOneWidget);
       expect(find.text('DNS'), findsNothing, reason: 'the title is not repeated under a DNS heading');
       expect(tester.widget<ScreenHeading>(find.byKey(const Key('dns_options_heading'))).colour, kDnsRowColours['dns_options']);
+    });
+
+    // ID-799: the heading sat centred, since the scaffold's column centres what it holds; every other screen's is at the left.
+    testWidgets('the heading is at the left, level with the cards', (tester) async {
+      await _pump(tester, _Router());
+      final heading = tester.getTopLeft(find.byKey(const Key('dns_options_heading'))).dx;
+      final card = tester.getTopLeft(find.byKey(const Key('dns_card_resolver'))).dx;
+      expect(heading, closeTo(card, 1), reason: 'heading at $heading, the cards at $card');
     });
 
     // ID-787, found 2026-11-30: the heading was inside the scrolling body and went off the top with it. DNS PATHS and DNS STATUS keep theirs.

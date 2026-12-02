@@ -7,7 +7,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - [3. Backlog](#3-backlog)
   - [3.1. Unconfirmed BUGs](#31-unconfirmed-bugs)
   - [3.2. FTR - future implementation](#32-ftr---future-implementation)
-- [4. New work items](#4-new-work-items)
 
 ---
 
@@ -21,6 +20,8 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ---
 
 ## 2. Next Release - planned work
+
+- ID-806 CHG: speed test results for up/download are overstated. eg on a 500/50 connection these results occured - Router: 581/58, Melbourne tunnel: 541/57, NZ tunnel: 523/13 Mbps up. CF reported 392/44 for the Melbourne tunnel.
 
 - ID-714 BLD: Claude reads SonarCloud's new issues straight after every commit, so what it would flag is fixed before the release commit and not first found on the pull request. Raised 2026-11-25 by Andrew, after build 592's seven issues (three over the complexity limit, four missing `const`) were found only on PR #91 and cost build 593.
   - Now: for Andrew to choose. SonarCloud reads only pushed code, so either a local `sonar-scanner` run (which needs the project's token on this machine, where it is only in GitHub secrets), or a hook that after each push of `dev` reads that branch's new issues from SonarCloud's API, which needs no token for reading, as the pull request's count already showed.

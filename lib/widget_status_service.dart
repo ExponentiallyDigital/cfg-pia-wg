@@ -58,6 +58,9 @@ const String kWidgetStatusCommand = 'echo $_sep; nvram get vpnc_clientlist; '
     'echo $_sep; nvram get 3rd-party; '
     'echo $_sep; $kMerlinSlotsCommand; '
     'echo $_sep; cat $kVpnDirectorRulelistPath 2>/dev/null; '
+    // Stock's AiMesh client list and paired nodes (ID-807), last, so a key made before them reads as it did.
+    'echo $_sep; cat /tmp/clientlist.json 2>/dev/null; '
+    'echo $_sep; nvram get cfg_relist; '
     'echo $_sep';
 
 /// Where the widget's read lives on the router (ID-467). The widget's key runs this script and
@@ -95,17 +98,19 @@ class WidgetStatusService {
     final parts = (await runRouterCommand(client, kWidgetStatusCommand, allowFailure: true, onLog: onLog)).stdout.split(_marker);
     String at(int i) => i + 1 < parts.length ? parts[i + 1].trim() : '';
 
+    // Merlin has neither of stock's lists: its slots and VPN Director's rules, in the same shapes
+    // (ARCHITECTURE 6.10, measured on Merlin 3004.388.13_0, 2026-11-12 to 2026-11-14).
+    final merlin = at(11) == 'merlin';
     final devices = buildDeviceList(
       nmpClJson: at(7),
       nmpCache: at(8),
       customClientlist: at(5),
       dhcpStaticlist: at(4),
       cfgDeviceList: at(6),
+      // Stock's own reads only on stock (ID-807); Merlin's list is right without them.
+      meshClientlist: merlin ? '' : at(14),
+      meshNodes: merlin ? '' : at(15),
     );
-
-    // Merlin has neither of stock's lists: its slots and VPN Director's rules, in the same shapes
-    // (ARCHITECTURE 6.10, measured on Merlin 3004.388.13_0, 2026-11-12 to 2026-11-14).
-    final merlin = at(11) == 'merlin';
     return buildWidgetStatus(
       vpncClientlist: merlin ? parseMerlinSlots(at(12)).map((r) => r.serialise()).join('<') : at(0),
       devicePolicyList: merlin ? serialiseDevicePolicyList(merlinPolicies(parseVpnDirectorRules(at(13)))) : at(1),

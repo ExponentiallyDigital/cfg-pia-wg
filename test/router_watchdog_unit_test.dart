@@ -479,19 +479,19 @@ void main() {
       expect(s.indexOf(emailReviewLine()), lessThan(s.indexOf(kEmailSignOff.last)));
     });
 
-    // ID-417: the script is written on the phone that deploys it, so its review ask follows that phone.
-    test('deployed from iOS, the review ask carries the App Store link and no Play link', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final s = buildWatchdogScript(_valid(slot: 1));
-      final body = buildEmailBody(opening: 'o', whatHappened: const ['w'], router: const ['r'], history: 'h');
-      debugDefaultTargetPlatformOverride = null;
-
-      for (final text in [s, body]) {
-        expect(text, contains('please consider submitting a review by tapping on the home screen link or via https://apps.apple.com/app/id6824823717'));
-        expect(text, isNot(contains('play.google.com')));
+    // ID-812: both stores' links, whichever phone deployed the script; it used to follow that phone (ID-417), so an alert read
+    // on an iPhone from a watchdog deployed from Android had Play's link alone.
+    test('the review ask carries both stores\' links, deployed from iOS or Android', () {
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+        debugDefaultTargetPlatformOverride = platform;
+        final s = buildWatchdogScript(_valid(slot: 1));
+        final body = buildEmailBody(opening: 'o', whatHappened: const ['w'], router: const ['r'], history: 'h');
+        debugDefaultTargetPlatformOverride = null;
+        for (final text in [s, body]) {
+          expect(text, contains(kPlayStoreUrl), reason: '$platform');
+          expect(text, contains('the App Store at https://apps.apple.com/app/id6824823717'), reason: '$platform');
+        }
       }
-      expect(buildWatchdogScript(_valid(slot: 1)), contains(kPlayStoreUrl), reason: 'deployed from Android, the Play link stays');
     });
 
     test('abort empties curllst so a failed token fetch leaves no PIA password on flash', () {

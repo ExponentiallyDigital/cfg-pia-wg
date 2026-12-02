@@ -357,7 +357,10 @@ class SlotBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(color: bg, border: Border.all(color: border, width: 0.5), borderRadius: BorderRadius.circular(4)),
+      // As wide as its longest line: a label that wraps, as DNS PATHS' "plain, inside the tunnel" does in its 176-wide column on
+      // a phone, otherwise took the whole width it was given, and its box ran on past the words (ID-802).
       child: Text(label,
+          textWidthBasis: TextWidthBasis.longestLine,
           style: TextStyle(color: text, fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.w600, letterSpacing: 0.5)),
     );
   }
@@ -372,7 +375,7 @@ class SlotBadge extends StatelessWidget {
 ///
 /// Within a block the entries share one span tree, so a selection carries their line breaks: `SelectionArea`
 /// joins the text of separate widgets with no separator, which is why this was never a widget per entry. The
-/// blocks ARE separate widgets, so [_BlockJoiningDelegate] puts the line break back between them. The per-entry
+/// blocks ARE separate widgets, so [LineJoiningSelectionDelegate] puts the line break back between them. The per-entry
 /// icons are `WidgetSpan`s: a placeholder splits the paragraph into selectable fragments but contributes no
 /// character of its own, so the copy stays clean.
 class LogPanel extends StatefulWidget {
@@ -389,7 +392,7 @@ class LogPanel extends StatefulWidget {
 class _LogPanelState extends State<LogPanel> {
   static const TextStyle _style = TextStyle(fontSize: 11, fontFamily: 'monospace', height: 1.7);
 
-  final _selection = _BlockJoiningDelegate();
+  final _selection = LineJoiningSelectionDelegate();
 
   /// Block index to the first and last entry it was built from, and the widget. Entries are only ever appended
   /// or dropped from the front, so a block whose first and last entry are unchanged is unchanged.
@@ -466,8 +469,46 @@ class _LogPanelState extends State<LogPanel> {
   }
 }
 
-/// Copies a selection that spans several blocks with a line break between them, as one paragraph would.
-class _BlockJoiningDelegate extends StaticSelectionContainerDelegate {
+/// Copies a selection by where its pieces sit on the screen (ID-800): a piece that starts below the bottom of the line so far
+/// begins a new line; one beside it stays on that line, with a space unless one side already has one. The DNS reports used to
+/// end every text with a line break so a selection copied as lines, and that break was a whole blank line at the paragraph's
+/// height, not one pixel: measured 2026-12-03, a 17-high line was 34 with it. That blank line was the gap under every
+/// heading and the extra space at the foot of every card.
+class VisualLineSelectionDelegate extends StaticSelectionContainerDelegate {
+  @override
+  SelectedContent? getSelectedContent() {
+    final out = StringBuffer();
+    double? lineBottom;
+    var last = '';
+    for (final selectable in selectables) {
+      final text = selectable.getSelectedContent()?.plainText ?? '';
+      if (text.isEmpty) continue;
+      final rect = MatrixUtils.transformRect(selectable.getTransformTo(null), Offset.zero & selectable.size);
+      if (lineBottom == null) {
+        lineBottom = rect.bottom;
+      } else if (rect.top >= lineBottom - 0.5) {
+        out.write('\n');
+        lineBottom = rect.bottom;
+      } else {
+        if (!_endsInSpace(last) && !_startsWithSpace(text)) out.write(' ');
+        if (rect.bottom > lineBottom) lineBottom = rect.bottom;
+      }
+      out.write(text);
+      last = text;
+    }
+    return out.isEmpty ? null : SelectedContent(plainText: out.toString());
+  }
+
+  static bool _endsInSpace(String s) => s.isNotEmpty && s.trimRight().length != s.length;
+
+  /// Space, or closing punctuation, which takes no space before it: the tags' separating ", " is a piece of its own.
+  static bool _startsWithSpace(String s) => s.isNotEmpty && (s.trimLeft().length != s.length || ',.;:!?)]'.contains(s[0]));
+}
+
+/// Copies a selection that spans several widgets with a line break between them, as one paragraph would: `SelectionArea` on its
+/// own joins the text of separate widgets with nothing between. The log's blocks use it, and NETWORK's lines (ID-805), each of
+/// which is one `Text.rich`, label and value together, so a line break between widgets is a line break between lines.
+class LineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
   @override
   SelectedContent? getSelectedContent() {
     final parts = [
