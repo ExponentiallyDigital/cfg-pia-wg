@@ -564,26 +564,35 @@ Set<String> parseCfgRelistMacs(String raw) => {
 /// 3.0.0.4.388_24386, 2026-12-03: it held the 10 devices the router's inventory counted as on, each with its
 /// address, while `/tmp/nmp_cache.js` held 8 and left out every 5 GHz device. An address it doesn't give is ''.
 Map<String, String> parseMeshClientlist(String raw) {
-  if (raw.trim().isEmpty) return {};
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(raw);
-  } catch (_) {
-    return {};
-  }
+  final decoded = _jsonOrNull(raw);
   final out = <String, String>{};
   if (decoded is! Map) return out;
   for (final node in decoded.values) {
     if (node is! Map) continue;
     for (final band in node.values) {
-      if (band is! Map) continue;
-      band.forEach((k, v) {
-        final mac = '$k'.toUpperCase();
-        if (_macKey.hasMatch(mac)) out[mac] = v is Map ? '${v['ip'] ?? ''}'.trim() : '';
-      });
+      _addBandDevices(out, band);
     }
   }
   return out;
+}
+
+/// [raw] decoded as JSON, or null when it is empty or not JSON.
+Object? _jsonOrNull(String raw) {
+  if (raw.trim().isEmpty) return null;
+  try {
+    return jsonDecode(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Adds each device of one band of `/tmp/clientlist.json` to [out], MAC to address, '' for an address it doesn't give.
+void _addBandDevices(Map<String, String> out, Object? band) {
+  if (band is! Map) return;
+  band.forEach((k, v) {
+    final mac = '$k'.toUpperCase();
+    if (_macKey.hasMatch(mac)) out[mac] = v is Map ? '${v['ip'] ?? ''}'.trim() : '';
+  });
 }
 
 /// Separates the outputs of several reads sent as one command.

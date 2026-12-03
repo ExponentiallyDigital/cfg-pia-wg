@@ -10,6 +10,18 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-03 v0.8.236 build 606 - Code tidied for two SonarCloud issues found on the build 605 release
+
+```play
+• FIX: on stock firmware, phones and laptops connected to the router's own VPN server reach devices on your home network while a tunnel is the default connection
+• FIX: on stock firmware, device inventory matches the WebUI
+• UI tweaks and updates
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-818 FIX: SonarCloud found two new issues on PR #99, build 605's release: `parseMeshClientlist` (ID-807) and `_askReservationRemovals` (ID-811) were over the cognitive complexity limit, at 20 and 16 against 15. Each is split into smaller functions, with no change to what they do.
+  - DoD: SonarCloud shows no new issue on the dev-to-main PR, and the full suite passes.
+
 2026-11-30 v0.8.235 build 605 - VPN server clients reach the home network, a right stock device list, and tidier screens
 
 ```play

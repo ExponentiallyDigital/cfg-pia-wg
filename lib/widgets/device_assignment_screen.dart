@@ -723,18 +723,21 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// The removal popup when the APPLY moves a device that holds a reservation off a tunnel (ID-811): MAC to the device's name and
   /// address for the logs, for the ticked ones; empty with no popup needed; null when the user cancelled.
   Future<Map<String, String>?> _askReservationRemovals(AssignmentState state) async {
-    final choices = [
-      for (final e in _staged.entries)
-        if (leavesATunnel(assignedIndexFor(state.policies, e.key), e.value))
-          for (final d in state.devices)
-            if (d.ip == e.key && d.reserved)
-              ReservationChoice(mac: d.mac, name: d.displayName, ip: d.reservedIp ?? e.key, appShaped: d.reservationAppShaped),
-    ];
+    final choices = _reservationChoices(state);
     if (choices.isEmpty) return const {};
     final ticked = await showDialog<Set<String>>(context: context, builder: (_) => ReservationRemovalDialog(choices: choices));
     if (ticked == null) return null;
     return {for (final c in choices) if (ticked.contains(c.mac)) c.mac: '${c.name} (${c.ip})'};
   }
+
+  /// A choice for each reserved device the staged changes move off a tunnel (ID-811).
+  List<ReservationChoice> _reservationChoices(AssignmentState state) => [
+        for (final e in _staged.entries)
+          if (leavesATunnel(assignedIndexFor(state.policies, e.key), e.value))
+            for (final d in state.devices)
+              if (d.ip == e.key && d.reserved)
+                ReservationChoice(mac: d.mac, name: d.displayName, ip: d.reservedIp ?? e.key, appShaped: d.reservationAppShaped),
+      ];
 
   LanDevice _byMac(AssignmentState state, String mac) =>
       state.devices.firstWhere((d) => d.mac == mac, orElse: () => LanDevice(mac: mac));
