@@ -841,21 +841,27 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 label: 'SAVE & DEPLOY',
               ),
               const SizedBox(height: 8),
-              // Second last, CANCEL last (ID-739). The email part of the form has its own section.
-              HelpButton(
-                keyValue: 'wd_help',
-                anchor: _emailEnabled ? kHelpEmail : kHelpWatchdog,
-                fullWidth: true,
-              ),
-              const SizedBox(height: 8),
-              // CANCEL and as wide as SAVE & DEPLOY above it (ID-750): it was CLOSE, at the right.
-              AppButton(
-                keyValue: 'wd_cancel',
-                label: 'CANCEL',
-                role: ButtonRole.dismiss,
-                fullWidth: true,
-                onPressed: _loading ? null : () => Navigator.of(context).pop(),
-              ),
+              // HELP and CANCEL on one row under SAVE & DEPLOY, each half the width, HELP at the left (ID-808); together as
+              // wide as SAVE & DEPLOY (ID-750). The email part of the form has its own section.
+              Row(children: [
+                Expanded(
+                  child: HelpButton(
+                    keyValue: 'wd_help',
+                    anchor: _emailEnabled ? kHelpEmail : kHelpWatchdog,
+                    fullWidth: true,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AppButton(
+                    keyValue: 'wd_cancel',
+                    label: 'CANCEL',
+                    role: ButtonRole.dismiss,
+                    fullWidth: true,
+                    onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

@@ -53,7 +53,12 @@ class AppButton extends StatelessWidget {
     this.busy = false,
     this.fontSize,
     this.colour,
+    this.borderColour,
   });
+
+  /// A border in another colour than the label, for HELP alone: its label peach, its border the house teal, as HOME's is
+  /// beside it (ID-808, Andrew 2026-12-03). A disabled button keeps one colour, `kHint`.
+  final Color? borderColour;
 
   final String label;
 
@@ -97,7 +102,7 @@ class AppButton extends StatelessWidget {
     final style = OutlinedButton.styleFrom(
       foregroundColor: tone,
       disabledForegroundColor: kHint,
-      side: BorderSide(color: tone),
+      side: BorderSide(color: enabled ? (borderColour ?? tone) : kHint),
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       // A size alone left the family to the platform: Roboto on Android, the system font on iOS, which
       // has no Roboto and falls back to it anyway. Named, so a test draws it too, not as blocks (ID-517).

@@ -8,6 +8,7 @@ import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_scaffold.dart' show ScreenHeading;
 import 'package:cfg_pia_wg/widgets/slot_text.dart' show kSlotLabelPattern, slotOf;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -127,7 +128,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(clipboard, isNotNull, reason: 'select all and copy reached the clipboard');
-      expect(clipboard, contains("The router's DNS (dnsmasq)\nOK\n172.66.147.243\n104.20.23.154"));
+      // The label and its tag on one line, as the screen shows them (ID-803), then each address on its own.
+      expect(clipboard, contains("The router's DNS (dnsmasq) OK\n172.66.147.243\n104.20.23.154"));
+      expect(clipboard, isNot(contains('dnsmasq)OK')));
       expect(clipboard, contains('2606:4700:10::6814:179a\nrunning · 40 ms'));
       expect(clipboard, isNot(contains('179arunning')));
       expect(clipboard, contains('/etc/hosts written 12:10'));
@@ -169,9 +172,13 @@ void main() {
       await _open(tester, 'dns_routing');
       final copied = await _selectAllAndCopy(tester, 'Only assigned devices');
 
+      // A line and its tags on one line, as the screen shows them, then the next line on its own (ID-800).
       expect(copied, contains('Internet, encrypted (DoT)'));
-      expect(copied, contains("Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9)\n"));
+      expect(copied,
+          contains("Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9) wgc1:pia-aus_perth, plain, inside the tunnel\n"));
+      expect(copied, contains('plain, inside the tunnel PIA and the resolver.\n'), reason: 'a key tag and what it means');
       expect(copied, isNot(contains('Internetencrypted')));
+      expect(copied, isNot(contains(' ,')));
     });
 
     testWidgets('the answer first, then each lookup with where it goes and whether it is encrypted', (tester) async {
@@ -214,7 +221,11 @@ void main() {
 
   // ID-789: the three DNS screens read as one set. DNS SETTINGS is checked in dns_options_screen_test.dart.
   group('DNS PATHS and DNS STATUS read as one set (ID-789)', () {
-    TextStyle? styleOf(WidgetTester tester, Pattern text) => tester.widget<Text>(find.textContaining(text).first).textSpan?.style;
+    // A plain Text since ID-800 took the line break off the end of each, a Text.rich where a heading is named inside it.
+    TextStyle? styleOf(WidgetTester tester, Pattern text) {
+      final t = tester.widget<Text>(find.textContaining(text).first);
+      return t.textSpan?.style ?? t.style;
+    }
 
     testWidgets('both open with the answer, then when the router was read, then the detail', (tester) async {
       for (final (key, lead) in [('dns_resolver_status', 'The router is answering DNS lookups.'), ('dns_routing', "Only assigned devices' lookups go through a tunnel.")]) {
@@ -288,8 +299,7 @@ void main() {
     testWidgets('the key shows the three tags, and who can read the names under each', (tester) async {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_routing');
-      expect(find.text('WHO CAN SEE THE NAMES'), findsNothing, reason: 'a heading is a Text.rich, found by its text below');
-      expect(find.textContaining('WHO CAN SEE THE NAMES'), findsOneWidget);
+      expect(find.text('WHO CAN SEE THE NAMES'), findsOneWidget, reason: 'a heading is its own text, with no line break after it (ID-800)');
       for (final t in ['Only the resolver.', 'PIA and the resolver.', 'Your internet provider and the resolver.', 'First tag: the path a lookup takes.', 'Second tag: who can read it.']) {
         expect(find.textContaining(t), findsOneWidget, reason: t);
       }
@@ -338,5 +348,94 @@ void main() {
   test('the two windows are named after their buttons', () {
     expect(DnsReportScreen.resolver(client: RecordingSSHClient(responder: (_) => '')).title, 'DNS STATUS');
     expect(DnsReportScreen.routing(client: RecordingSSHClient(responder: (_) => '')).title, 'DNS PATHS');
+  });
+
+  // ID-800, ID-801, ID-803, ID-804 (Andrew, 2026-12-01). Each text on these screens ended in a line break so a selection copied as
+  // lines, and the break was a whole blank line at the paragraph's height, not one pixel: measured 2026-12-03, a 17-high line
+  // was 34 with it. That blank line was the gap under every heading, the extra space at the foot of every card, and the
+  // reason the OK tag sat low beside its label.
+  group('the DNS reports\' spacing', () {
+    double lineHeight(WidgetTester tester, String text) {
+      final p = tester.renderObject<RenderParagraph>(find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(text)).first);
+      return p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: 1)).first.toRect().height;
+    }
+
+    Rect textRect(WidgetTester tester, String text) =>
+        tester.getRect(find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(text)).first);
+
+    Rect boxAround(WidgetTester tester, String text) => tester.getRect(find
+        .ancestor(
+            of: find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(text)).first,
+            // A card's border is 1 wide; a tag's own pill, 0.5, is not a card.
+            matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).border is Border && ((w.decoration as BoxDecoration).border as Border).top.width >= 1))
+        .first);
+
+    testWidgets('a heading sits close over what it heads: at most a quarter of the old gap (ID-800)', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      const heading = 'WHO CAN SEE THE NAMES';
+      final h = textRect(tester, heading);
+      final gap = boxAround(tester, 'encrypted').top - (h.top + lineHeight(tester, heading));
+      // ignore: avoid_print
+      print('ID-800 gap: $gap; heading box ${h.height}, line ${lineHeight(tester, heading)}');
+      expect(gap, lessThanOrEqualTo(29.0 / 4), reason: 'measured 29 before the fix, from the heading\'s text to the box, in this test font');
+    });
+
+    testWidgets('a card has as much space under its last line as over its first (ID-801)', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      const first = 'Devices assigned to';
+      final box = boxAround(tester, first);
+      final paragraphs = find.descendant(
+          of: find.byWidgetPredicate((w) => w is Container && tester.getRect(find.byWidget(w)) == box), matching: find.byType(RichText));
+      // From the visible characters, not the paragraphs' boxes, which held the blank line and the line's leading.
+      (double, double) visible(RichText w) {
+        final p = tester.renderObject<RenderParagraph>(find.byWidget(w));
+        final text = w.text.toPlainText().trimRight();
+        if (text.isEmpty) return (double.infinity, double.negativeInfinity);
+        final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length));
+        return (
+          p.localToGlobal(Offset(0, boxes.map((b) => b.top).reduce((a, b) => a < b ? a : b))).dy,
+          p.localToGlobal(Offset(0, boxes.map((b) => b.bottom).reduce((a, b) => a > b ? a : b))).dy,
+        );
+      }
+
+      final spans = tester.widgetList<RichText>(paragraphs).map(visible).toList();
+      final top = spans.map((s) => s.$1).reduce((a, b) => a < b ? a : b), bottom = spans.map((s) => s.$2).reduce((a, b) => a > b ? a : b);
+      // ignore: avoid_print
+      print('ID-801 top ${top - box.top} bottom ${box.bottom - bottom}');
+      expect(((box.bottom - bottom) - (top - box.top)).abs(), lessThanOrEqualTo(1.5), reason: 'measured 8 over the first line and 27.7 under the last before the fix');
+    });
+
+    BoxDecoration? under(WidgetTester tester, String heading) => tester
+        .widget<Container>(find.ancestor(of: find.text(heading), matching: find.byType(Container)).first)
+        .decoration as BoxDecoration?;
+
+    testWidgets('a heading over a box has no line under it, the box\'s border being there (ID-804)', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_routing');
+      expect(under(tester, 'WHO CAN SEE THE NAMES'), isNull, reason: 'the key box is under it');
+      expect(under(tester, "YOUR DEVICES' LOOKUPS"), isNull, reason: 'a lookup line is under it');
+    });
+
+    testWidgets('a heading over text keeps its line (ID-804)', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      expect(under(tester, "FILES BEHIND YOUR DEVICES' LOOKUPS")?.border, isNotNull, reason: 'a file name, text, is under it');
+    });
+
+    testWidgets('the OK tag sits level with its label, on the same line (ID-803)', (tester) async {
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      const label = "The router's DNS (dnsmasq)";
+      final l = textRect(tester, label);
+      final ok = tester.getRect(find.ancestor(of: find.text('OK').first, matching: find.byType(Container)).first);
+      // The label is one line now, so its box is its line; before the fix the box held a blank line too, and the tag was
+      // centred on both (measured 11 low).
+      // ignore: avoid_print
+      print('ID-803 centre offset ${ok.center.dy - l.center.dy}, ok.left ${ok.left} label.right ${l.right}');
+      expect((ok.center.dy - l.center.dy).abs(), lessThanOrEqualTo(1));
+      expect(ok.left, greaterThan(l.right), reason: 'beside the label, not wrapped under it');
+    });
   });
 }

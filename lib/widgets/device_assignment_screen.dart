@@ -50,6 +50,9 @@ import 'help_button.dart';
 /// What DEVICES calls the router's default route, the one a device with no tunnel uses.
 const String kDefaultConnectionLabel = 'Default connection';
 
+/// The dismiss button's label in this screen's pop-ups.
+const String _kCancel = 'CANCEL';
+
 class DeviceAssignmentScreen extends StatefulWidget {
   const DeviceAssignmentScreen({
     super.key,
@@ -687,6 +690,10 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final state = _state!;
     final reservations = _reservationsToCreate(state);
 
+    // Reservations of devices leaving a tunnel, which the user may remove (ID-811). CANCEL there cancels the APPLY.
+    final removals = await _askReservationRemovals(state);
+    if (removals == null || !mounted) return;
+
     // The tunnels this apply moves devices onto, read now rather than trusted from connect time.
     final tunnelWarnings = await _tunnelWarnings(state);
     if (!mounted) return;
@@ -695,7 +702,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
 
     setState(() => _busy = true);
     final dismissProgress = _showProgress();
-    final failure = await _refreshAfterApply(await _runApply(state, reservations));
+    final failure = await _refreshAfterApply(await _runApply(state, reservations, removals));
     dismissProgress();
     if (mounted) setState(() => _busy = false);
     if (failure != null && mounted) await AppErrors.system(context, _c, failure);
@@ -712,6 +719,25 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     }
     return reservations;
   }
+
+  /// The removal popup when the APPLY moves a device that holds a reservation off a tunnel (ID-811): MAC to the device's name and
+  /// address for the logs, for the ticked ones; empty with no popup needed; null when the user cancelled.
+  Future<Map<String, String>?> _askReservationRemovals(AssignmentState state) async {
+    final choices = _reservationChoices(state);
+    if (choices.isEmpty) return const {};
+    final ticked = await showDialog<Set<String>>(context: context, builder: (_) => ReservationRemovalDialog(choices: choices));
+    if (ticked == null) return null;
+    return {for (final c in choices) if (ticked.contains(c.mac)) c.mac: '${c.name} (${c.ip})'};
+  }
+
+  /// A choice for each reserved device the staged changes move off a tunnel (ID-811).
+  List<ReservationChoice> _reservationChoices(AssignmentState state) => [
+        for (final e in _staged.entries)
+          if (leavesATunnel(assignedIndexFor(state.policies, e.key), e.value))
+            for (final d in state.devices)
+              if (d.ip == e.key && d.reserved)
+                ReservationChoice(mac: d.mac, name: d.displayName, ip: d.reservedIp ?? e.key, appShaped: d.reservationAppShaped),
+      ];
 
   LanDevice _byMac(AssignmentState state, String mac) =>
       state.devices.firstWhere((d) => d.mac == mac, orElse: () => LanDevice(mac: mac));
@@ -801,11 +827,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// What APPLY asks of the router. The service knows IP addresses and profile indexes; only the
   /// screen knows what the user calls them, and naming the change here is what makes the app log
   /// readable a week later.
-  ApplyRequest _applyRequest(AssignmentState state, Map<String, String> reservations) {
+  ApplyRequest _applyRequest(AssignmentState state, Map<String, String> reservations, [Map<String, String> removals = const {}]) {
     LanDevice byMac(String mac) => _byMac(state, mac);
     return ApplyRequest(
       changes: Map.of(_staged),
       reservationsToCreate: reservations,
+      reservationsToRemove: removals,
       newDefaultIndex: _stagedDefault,
       changeDescriptions: [
         for (final entry in _staged.entries)
@@ -862,9 +889,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   }
 
   /// Sends the changes, and returns what went wrong, or null.
-  Future<String?> _runApply(AssignmentState state, Map<String, String> reservations) async {
+  Future<String?> _runApply(AssignmentState state, Map<String, String> reservations, Map<String, String> removals) async {
     try {
-      await _service!.apply(base: state, request: _applyRequest(state, reservations));
+      await _service!.apply(base: state, request: _applyRequest(state, reservations, removals));
       return null;
     } on AssignmentConflictException catch (e) {
       return e.toString();
@@ -1649,7 +1676,7 @@ class _ApplyDialog extends StatelessWidget {
               Text(
                 '${reservationNames.join(', ')} will also be given a fixed address, because an '
                 'assignment follows the address rather than the device. That reservation stays on '
-                'your router afterwards, including if you unassign later.',
+                'your router afterwards; when you move the device off its tunnel, the app offers to remove it.',
                 style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
@@ -1685,8 +1712,75 @@ class _ApplyDialog extends StatelessWidget {
           ]),
         ),
         actions: dialogActions(kHelpDevices, [
-          AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
+          AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
           AppButton(keyValue: 'apply_confirm', label: 'APPLY', onPressed: () => Navigator.pop(context, true)),
+        ]),
+      );
+}
+
+/// A device an APPLY moves off a tunnel that holds a reservation, as the removal popup offers it (ID-811).
+class ReservationChoice {
+  const ReservationChoice({required this.mac, required this.name, required this.ip, required this.appShaped});
+  final String mac, name, ip;
+
+  /// In the app's own form, so pre-ticked; one made in the router's web page usually has a name and starts unticked.
+  final bool appShaped;
+}
+
+/// The removal popup (ID-811): every device leaving a tunnel that holds a reservation, a tick box each. OK returns the ticked
+/// MACs, which may be none; CANCEL returns null, which cancels the whole APPLY.
+class ReservationRemovalDialog extends StatefulWidget {
+  const ReservationRemovalDialog({super.key, required this.choices});
+  final List<ReservationChoice> choices;
+
+  @override
+  State<ReservationRemovalDialog> createState() => _ReservationRemovalDialogState();
+}
+
+class _ReservationRemovalDialogState extends State<ReservationRemovalDialog> {
+  late final Set<String> _ticked = {for (final c in widget.choices) if (c.appShaped) c.mac};
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: kSurface,
+        title: Text('Remove ${widget.choices.length == 1 ? 'its fixed address' : 'their fixed addresses'}?',
+            style: const TextStyle(color: kText, fontSize: 16)),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              '${widget.choices.length == 1 ? 'This device is' : 'These devices are'} leaving a VPN tunnel. A tunnel needs a '
+              'fixed address (a DHCP reservation) on your router, and the default connection and Internet do not. Ticked ones '
+              'are removed when you apply; a device keeps its address until its lease renews.',
+              style: const TextStyle(color: kMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            for (final c in widget.choices)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Checkbox(
+                  key: Key('release_reservation_${c.mac}'),
+                  value: _ticked.contains(c.mac),
+                  activeColor: kHighlight,
+                  checkColor: kOnPrimary,
+                  side: const BorderSide(color: kMuted),
+                  onChanged: (v) => setState(() => v == true ? _ticked.add(c.mac) : _ticked.remove(c.mac)),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(c.name, style: const TextStyle(color: kText, fontSize: 13)),
+                      Text('${c.ip}, ${c.appShaped ? 'made by this app' : 'made on your router'}',
+                          style: const TextStyle(color: kMuted, fontSize: 12)),
+                    ]),
+                  ),
+                ),
+              ]),
+          ]),
+        ),
+        actions: dialogActions(kHelpDevices, [
+          AppButton(
+              keyValue: 'release_reservations_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context)),
+          AppButton(keyValue: 'release_reservations_ok', label: 'OK', onPressed: () => Navigator.pop(context, Set.of(_ticked))),
         ]),
       );
 }
@@ -1728,7 +1822,7 @@ class _PickerDialog extends StatelessWidget {
           width: double.maxFinite,
           child: ListView(shrinkWrap: true, children: children),
         ),
-        actions: dialogActions(kHelpDevices, [AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context))]),
+        actions: dialogActions(kHelpDevices, [AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context))]),
       );
 }
 

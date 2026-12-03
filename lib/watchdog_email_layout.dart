@@ -16,7 +16,7 @@
 // Moved out of router_watchdog.dart in build 522 (ID-447), unchanged. router_watchdog.dart exports it,
 // so everything that used these through that file still does.
 
-import 'review_service.dart' show reviewListingUrl, reviewsGoToAppStore;
+import 'review_service.dart' show kAppStoreListingUrl;
 
 // ─── Email layout ────────────────────────────────────────────────────────────────
 //
@@ -58,15 +58,12 @@ const List<String> kEmailWhatToDo = [
 const String kEmailHowToDisable =
     'Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".';
 
-/// The review ask near the foot of every email. It follows the phone that deploys the watchdog, since
-/// the script is written then (ID-417): Play's listing from Android, the App Store's from iOS, and from
-/// iOS before there is an App Store listing, the ask without a link.
-String emailReviewLine() {
-  const ask = 'If cfg-pia-wg is useful to you, please consider submitting a review';
-  if (!reviewsGoToAppStore()) return '$ask by tapping on the home screen link or via $kPlayStoreUrl';
-  final url = reviewListingUrl();
-  return url == null ? '$ask on the App Store.' : '$ask by tapping on the home screen link or via $url';
-}
+/// The review ask near the foot of every email, with both stores' links (ID-812). It used to follow the phone that deployed
+/// the watchdog (ID-417), so an alert read on an iPhone from a watchdog deployed from Android had Play's link alone; an alert
+/// can be read on any device, and the app is on both stores.
+String emailReviewLine() =>
+    'If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, '
+    'or via the Play Store at $kPlayStoreUrl or the App Store at $kAppStoreListingUrl';
 
 const List<String> kEmailSignOff = ['Thank you,', 'cfg-pia-wg by Exponentially Digital'];
 

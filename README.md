@@ -157,7 +157,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [Dependabot](https://docs.github.com/code-security/dependabot) - automates updates to monitor and patch insecure or outdated dependencies;
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - performs static binary security analysis on the app's source code checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
-  - Testing: across 40214 lines of code and 51496 lines of tests, and as at build 602 (30 November 2026), 3076 automated tests run on every build against a line-coverage target of 80%, actual 97.18 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.4% (3709 of 4104 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 203 manual end-to-end tests, 199 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 40668 lines of code and 51909 lines of tests, and as at build 605 (3 December 2026), 3121 automated tests run on every build against a line-coverage target of 80%, actual 97.13 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.1% (4186 of 4647 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 203 manual end-to-end tests, 199 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -572,7 +572,7 @@ Since 2026-09-01 this router has recorded 4 successful and 1 failed reconfigurat
 
 Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
 
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link or via https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true
+If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
 
 Thank you,
 cfg-pia-wg by Exponentially Digital
@@ -622,7 +622,7 @@ ROUTER LOG (last 10 lines)
 
 Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
 
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link or via https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true
+If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
 
 Thank you,
 cfg-pia-wg by Exponentially Digital
@@ -759,7 +759,7 @@ Since 2026-09-26 this router has recorded 3 successful and 4 failed reconfigurat
 
 Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
 
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link or via https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true
+If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
 
 Thank you,
 cfg-pia-wg by Exponentially Digital
@@ -787,7 +787,9 @@ For the technically inquisitive, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happ
 5. Tap a device's **name** to change it: type the new one and press Enter. It turns amber until you APPLY.
 6. **APPLY** shows every change as `from -> to` and asks before touching anything. **DISCARD CHANGES** puts them all back. If a tunnel you are moving devices onto is not running, or its server has not answered for a few minutes, APPLY says so before you confirm.
 
-**What does "will also be given a fixed address" mean?** A pin follows the device's IP address, not the device itself. Your router hands out addresses and can later give one to a different device, which would move the pin onto the wrong one. So when you APPLY a device that has no reservation yet, the app asks the router to keep giving it the address it has now: a DHCP reservation. The reservation stays on the router afterwards, including if you unassign the device later.
+**What does "will also be given a fixed address" mean?** A pin follows the device's IP address, not the device itself. Your router hands out addresses and can later give one to a different device, which would move the pin onto the wrong one. So when you APPLY a device that has no reservation yet, the app asks the router to keep giving it the address it has now: a DHCP reservation. The reservation stays on the router afterwards.
+
+**Why does it ask about fixed addresses when I move a device off a tunnel?** A reservation only matters while a device is on a tunnel. When an APPLY moves one or more devices that hold one to the default connection or to Internet, the app lists them, each with a tick box, and removes the ticked ones as it applies. The ones the app made itself start ticked; one you made in the router's web page usually has a name, and starts unticked, so a NAS or printer you gave a fixed address keeps it. CANCEL cancels the whole APPLY. A device keeps its address until its lease renews.
 
 <br>
 <p align="center">

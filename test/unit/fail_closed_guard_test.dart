@@ -157,9 +157,11 @@ void main() {
   group('the script text', () {
     // Measured free on a stock router 2026-09-30: the firmware uses 0, 100, 1016-1029, 32766 and 32767.
     // 88 and 89 were the guard's too until build 491 (ID-347); now it only takes them out (ID-364).
-    test('adds rules only at 90 and 91, which nothing else on the router uses', () {
+    test('adds rules only at 80, 90 and 91, which nothing else on the router uses; 80 only for the VPN servers\' ranges (ID-815)', () {
       final prios = RegExp(r'priority (\d+)').allMatches(kGuardScript).map((m) => m.group(1)).toSet();
-      expect(prios, {'90', '91'});
+      expect(prios, {'80', '90', '91'});
+      final at80 = RegExp(r'^.*priority 80.*$', multiLine: true).allMatches(kGuardScript).map((m) => m.group(0)!.trim()).toList();
+      expect(at80.every((l) => l.contains(r'to "$C"')), isTrue, reason: at80.join('\n'));
     });
 
     test('adds the drop rule before the tunnel rule, so a half-added guard fails closed', () {
@@ -171,7 +173,15 @@ void main() {
       expect(kGuardScript, contains(r"KEEP=' dev (br|lo|wgs|tun)[0-9.]*( |$)'"));
       expect(kGuardScript, contains(r'LOCAL="$(ip route show table main | grep -E "$KEEP")"'));
       expect(kGuardScript, contains(r'2>/dev/null | grep -vE "^default dev wgc$N( |\$)" | grep -vE "$KEEP" |'));
-      expect(kGuardScript, isNot(contains('suppress_prefixlength 0 priority')));
+      // Builds 460 to 490 looked the firmware's own table up through suppress_prefixlength 0, which let its WAN host routes
+      // through (ID-347). The one suppress now is the VPN servers' rule (ID-815): main, only to their client ranges, and
+      // only a range that overlaps no route out of the WAN.
+      final suppress = RegExp(r'^.*suppress_prefixlength 0 priority.*$', multiLine: true).allMatches(kGuardScript).toList();
+      expect(suppress, isNotEmpty);
+      for (final m in suppress) {
+        expect(m.group(0), contains(r'ip rule add from all to "$C" lookup main suppress_prefixlength 0 priority 80'));
+      }
+      expect(kGuardScript, contains(r'if echo "$SOVER" | grep -qxF "$C"; then echo "servers skipped $C"; continue; fi'));
     });
 
     test('numbers its tables as the app does', () {

@@ -22,6 +22,7 @@ case "$1" in
   set) k="${2%%=*}"; printf '%s' "${2#*=}" > "$STATE/nv_$k" ;;
   unset) rm -f "$STATE/nv_$2" ;;
   commit) echo x >> "$STATE/commits" ;;
+  show) for f in "$STATE"/nv_*; do [ -f "$f" ] && printf '%s=%s\n' "${f##*/nv_}" "$(cat "$f")"; done; echo "size: 1 bytes" >&2 ;;
 esac
 exit 0
 ''';

@@ -4,7 +4,7 @@ cfg-pia-wg keeps PIA's WireGuard tunnels up on your ASUS router, stock or Merlin
 
 Set up once, then forget it
 
-The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection and emails you to say it did. You read the email over breakfast. The VPN never missed a beat.
+The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection and emails you to say it did. The VPN never missed a beat.
 
 Devices, not slots
 
@@ -14,9 +14,13 @@ Pinned means pinned
 
 A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. No settings required; it just comes with the pin.
 
+Your DNS, set and seen
+
+Choose the router's resolver, encryption and malware protection, and whether its own lookups use a tunnel. Then see where each device's lookups go, and who can read them: the resolver, PIA or your ISP.
+
 Faster than what you have now
 
-If you're on OpenVPN, your router's CPU is the bottleneck. On a 500 Mbps plan, the same mid-range hardware went from 136 Mbps under OpenVPN to 499 Mbps under WireGuard. That's not a tweak. That's the speed you're already paying your ISP for.
+If you're on OpenVPN, your router's CPU is the bottleneck. On a 500 Mbps plan, the same mid-range hardware went from 136 Mbps under OpenVPN to 499 Mbps under WireGuard. That's the speed you're already paying your ISP for.
 
 And a VPN on the router covers the whole network, including TVs and consoles that can't run a VPN app.
 
@@ -27,15 +31,13 @@ Everything else
 ▶ Run more than the ASUS default of two VPNs at once
 ▶ Standalone .conf files for any WireGuard client, any router, free forever
 
-No desktop. No laptop. No scripts. Tap a region, enter your PIA login, deploy. Done before you stand up from the couch.
+No desktop. No laptop. No scripts. Tap a region, enter your PIA login, deploy.
 
 What it costs
 
-Looking is free. Slots, devices, status, logs: always visible, no unlock. Standalone config generation is free for everyone, forever.
+Looking is free. Slots, devices, DNS, status, logs: always visible, no unlock. Standalone config generation is free for everyone, forever.
 
-Writing to your router is a one-time US$6.99. Less than a month of the VPN you already pay for, and it never renews. No subscription. No tracking, no advertising ID, no in-app adverts. Works offline once bought and keeps working.
-
-The source is on GitHub and the build instructions are good enough to follow. What you're paying for is not having to.
+Writing to your router is a one-time US$6.99. Less than a month of your VPN, and it never renews. No subscription. No tracking, no advertising ID, no in-app adverts. Works offline once bought and keeps working.
 
 Built for people who read the privacy policy
 

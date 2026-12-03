@@ -219,17 +219,21 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
                   onPressed: (_saving || !_canSave) ? null : _save,
                 ),
                 const SizedBox(height: 8),
-                // Full width, second last, CANCEL last (ID-739).
-                const HelpButton(keyValue: 'slot_params_help', anchor: kHelpManage, fullWidth: true),
-                const SizedBox(height: 8),
-                // As wide as SAVE above it (ID-750).
-                AppButton(
-                  keyValue: 'slot_params_cancel',
-                  label: 'CANCEL',
-                  role: ButtonRole.dismiss,
-                  fullWidth: true,
-                  onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                ),
+                // HELP and CANCEL on one row under SAVE, each half the width, HELP at the left (ID-808); together as wide as
+                // SAVE (ID-750).
+                Row(children: [
+                  const Expanded(child: HelpButton(keyValue: 'slot_params_help', anchor: kHelpManage, fullWidth: true)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppButton(
+                      keyValue: 'slot_params_cancel',
+                      label: 'CANCEL',
+                      role: ButtonRole.dismiss,
+                      fullWidth: true,
+                      onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+                    ),
+                  ),
+                ]),
               ],
             ),
           ),

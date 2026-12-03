@@ -556,22 +556,27 @@ def promote_testflight(api, app, build, number, dry_run):
     return lines
 
 
-def fill_whats_new(api, version, build, number, dry_run):
-    """What's New for a version made by the listing run or by hand, which has none, from the build's
-    TestFlight notes, as a version made here gets it: Apple won't take an update without it (ID-549).
-    One already written is kept. Returns the line for the log, or None when nothing was needed."""
+def set_whats_new(api, version, build, number, dry_run):
+    """What's New for a version made by the listing run, by the release's attach or by hand, from the build's
+    TestFlight notes, which are this release's note from CHANGELOG.md: Apple won't take an update without one
+    (ID-549). Written whenever it differs, not only when empty (ID-813): Apple copies the last version's
+    What's New into a version made after it, so 0.8.232 and 0.8.234 went out with 0.8.225's, and a copied note
+    can't be told from one written for this version. Returns the line for the log, or None when it already
+    matched."""
     path = f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations'
     locs = [l for l in api.get(path)['data'] if l['attributes'].get('locale') == LOCALE]
-    if locs and (locs[0]['attributes'].get('whatsNew') or '').strip():
-        return None
+    current = (locs[0]['attributes'].get('whatsNew') or '').strip() if locs else ''
     notes = build_notes(api, build['id'])
     if not notes:
-        die(f"the App Store version has no \"What's New\", and build {number} has no TestFlight notes to fill it from")
+        die(f"build {number} has no TestFlight notes to set the App Store version's \"What's New\" from")
+    if current == notes:
+        return None
+    replaced = ' in place of the one it had, carried over from an earlier version' if current else ''
     if dry_run:
-        return f"\"What's New\" is empty: would fill it from build {number}'s TestFlight notes."
+        return f"\"What's New\" differs: would set it from build {number}'s TestFlight notes{replaced}."
     vloc = locs[0]['id'] if locs else localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})
     api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
-    return f"\"What's New\" filled from build {number}'s TestFlight notes."
+    return f"\"What's New\" set from build {number}'s TestFlight notes{replaced}."
 
 
 def promote_production(api, app, build, number, build_version, dry_run):
@@ -596,9 +601,6 @@ def promote_production(api, app, build, number, build_version, dry_run):
         lines.append(f'App Store version {build_version} made, with "What\'s New" from the TestFlight notes.')
     else:
         version = found[0]['id']
-        line = fill_whats_new(api, version, build, number, dry_run)
-        if line:
-            lines.append(line)
     a = api.get(f'/v1/appStoreVersions/{version}')['data']['attributes']
     state = a.get('appVersionState') or a.get('appStoreState')
     attached = (api.get(f'/v1/appStoreVersions/{version}/build').get('data') or {}).get('id')
@@ -606,6 +608,11 @@ def promote_production(api, app, build, number, build_version, dry_run):
     lines.append(f'App Store version {build_version}: {why}')
     if step == 'stop':
         die('; '.join(lines))
+    # Only while the version can still be edited: one with App Review, or approved, is left as it is (ID-813).
+    if found and step in ('attach', 'submit'):
+        line = set_whats_new(api, version, build, number, dry_run)
+        if line:
+            lines.append(line)
     if dry_run:
         return lines + ['Dry run: nothing was changed.']
     if step == 'attach':

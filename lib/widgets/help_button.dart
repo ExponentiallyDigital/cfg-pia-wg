@@ -32,7 +32,8 @@ Future<void> openHelp(String anchor) async {
   }
 }
 
-/// The HELP button: the HELP colour, bordered and unfilled like every other button.
+/// The HELP button: its label in the HELP colour, its border the house teal, as HOME's is beside it (ID-808), unfilled like
+/// every other button.
 class HelpButton extends StatelessWidget {
   const HelpButton({super.key, required this.anchor, this.fullWidth = false, this.keyValue = 'dialog_help'});
 
@@ -46,20 +47,31 @@ class HelpButton extends StatelessWidget {
         keyValue: keyValue,
         label: 'HELP',
         colour: kHelpColour,
+        borderColour: kHighlight,
         fullWidth: fullWidth,
         onPressed: () => openHelp(anchor),
       );
 }
 
-/// A dialog's row of buttons: HELP at the left, [buttons] at the right 8 apart, and wrapping to the next line, still at the
-/// right, where the dialog is too narrow for them all (DEPLOY ANYWAY beside CANCEL on a phone).
-Widget dialogButtons(String helpAnchor, List<Widget> buttons) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        HelpButton(anchor: helpAnchor),
-        const SizedBox(width: 8),
-        Expanded(child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons)),
-      ],
+/// A dialog's row of buttons, HELP first: spaced evenly and centred across the row, and on a narrow phone wrapping to a second
+/// row centred the same way (ID-810, Andrew 2026-12-03). HELP used to sit at the left with the rest pushed to the right, so the
+/// gaps between them were uneven.
+///
+/// The space is the row's 4 and each button's own 4 either side, with no spacing of the Wrap's own: Wrap adds its spacing only
+/// between buttons, which left the ends 8 narrower than the gaps.
+Widget dialogButtons(String helpAnchor, List<Widget> buttons) => SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Wrap(
+          alignment: WrapAlignment.spaceEvenly,
+          runAlignment: WrapAlignment.center,
+          runSpacing: 8,
+          children: [
+            for (final b in [HelpButton(anchor: helpAnchor), ...buttons]) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: b),
+          ],
+        ),
+      ),
     );
 
 /// `actions:` for an AlertDialog: one [dialogButtons] row, since the dialog would put HELP among the others at the right.

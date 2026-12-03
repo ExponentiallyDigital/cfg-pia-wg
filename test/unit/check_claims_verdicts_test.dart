@@ -43,6 +43,18 @@ void main() {
     expect(await verdict('dns_verdict gone "9.9.9.9 from 192.168.1.55 dev wgc1"'), 'leak', reason: 'a deleted profile has no tunnel');
   });
 
+  // SRV-* (ID-815): a LAN device's reply to a VPN server's client goes by that server's own device, and nothing else.
+  test("SRV: the server's own device only; a tunnel, the WAN, another server's device or a refusal is wrong", () async {
+    if (shell == null) return markTestSkipped(_noShell);
+    expect(await verdict('srv_verdict "10.6.0.2 from 192.168.1.20 dev wgs1" wgs1'), 'server');
+    expect(await verdict('srv_verdict "10.6.0.2 from 192.168.1.20 dev wgs1 table 5" wgs1'), 'server');
+    expect(await verdict('srv_verdict "10.6.0.2 from 192.168.1.20 dev wgc5" wgs1'), 'other', reason: 'the bug: into the tunnel');
+    expect(await verdict('srv_verdict "10.6.0.2 from 192.168.1.20 via 198.51.100.1 dev eth0" wgs1'), 'other');
+    expect(await verdict('srv_verdict "10.6.0.2 from 192.168.1.20 dev wgs10" wgs1'), 'other', reason: 'wgs1 is not wgs10');
+    expect(await verdict('srv_verdict "RTNETLINK answers: Network is unreachable" wgs1'), 'other');
+    expect(await verdict('srv_verdict "10.8.0.6 from 192.168.1.20 dev tun21" tun21'), 'server');
+  });
+
   // CARRIER-* (ID-594): where a stand-in address goes under the user's choice of what carries the router's lookups.
   test('CARRIER: carried is exactly the chosen tunnel; refused is the kernel\'s own refusal; any other interface is a leak', () async {
     if (shell == null) return markTestSkipped(_noShell);
@@ -50,11 +62,11 @@ void main() {
     expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc5" wgc5'), 'carried');
     expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc1 src 10.1.1.1" wgc5'), 'other');
     expect(await verdict('carrier_via_verdict "203.0.113.9 dev wgc50 src 10.1.1.1" wgc5'), 'other', reason: 'wgc5 is not wgc50');
-    expect(await verdict('carrier_via_verdict "203.0.113.9 via 175.37.32.1 dev eth0 src 175.37.39.118" wgc5'), 'other');
+    expect(await verdict('carrier_via_verdict "203.0.113.9 via 198.51.100.1 dev eth0 src 198.51.100.36" wgc5'), 'other');
     expect(await verdict('carrier_down_verdict "RTNETLINK answers: Network is unreachable"'), 'refused');
     expect(await verdict('carrier_down_verdict "RTNETLINK answers: Permission denied"'), 'refused');
     expect(await verdict('carrier_down_verdict "prohibit 203.0.113.9"'), 'refused');
-    expect(await verdict('carrier_down_verdict "203.0.113.9 via 175.37.32.1 dev eth0 src 175.37.39.118"'), 'leaked',
+    expect(await verdict('carrier_down_verdict "203.0.113.9 via 198.51.100.1 dev eth0 src 198.51.100.36"'), 'leaked',
         reason: 'the WAN is the leak the refusing rule stops');
     expect(await verdict('carrier_down_verdict "203.0.113.9 dev wgc2 src 10.10.1.204"'), 'tunnel');
     expect(await verdict('carrier_down_verdict ""'), 'other');
