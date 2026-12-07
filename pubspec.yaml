@@ -3,7 +3,7 @@ description: cfg-pia-wg
 version: 0.8.236+606
 environment:
   sdk: ">=3.14.0 <4.0.0"
-  flutter: 3.50.1
+  flutter: 3.50.2
 dependencies:
   dartssh2: ^4.0.0
   flutter:
