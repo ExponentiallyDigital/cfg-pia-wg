@@ -1,0 +1,40 @@
+/// The result from [tunnelSpeedCommand]'s output. A direction fails if no request moved a byte (a request
+/// that moved nothing, or took no time, is left out). Otherwise its figure is the 90th percentile of the
+/// tunnel counter's per-second rates in the window, less the average of the two baseline seconds (`Z`),
+/// in Mbps; with fewer than [kSpeedMinSamples] samples, or every one of them 0, it is the bytes the requests
+/// moved over the [kSpeedSeconds].
+SpeedResult parseSpeedResult(String raw) {
+  if (raw.contains('@@NOROUTE')) return const SpeedResult(SpeedOutcome.noRoute);
+  final refusal = RegExp(r'^H (\d{3})$', multiLine: true).firstMatch(raw);
+  final status = int.tryParse(refusal?.group(1) ?? '');
+  if (status != null && status >= 400) {
+    final wait = int.tryParse(RegExp(r'^RA (\d+)$', multiLine: true).firstMatch(raw)?.group(1) ?? '');
+    return SpeedResult(SpeedOutcome.refused, httpStatus: status, retryAfterSeconds: wait);
+  }
+  double? figure(String tag) {
+    var bytes = 0;
+    final baseline = <int>[], rates = <int>[];
+    for (final line in raw.split('\n')) {
+      final parts = line.trim().split(RegExp(r'\s+'));
+      if (parts.length != 3) continue;
+      if (parts[0] == 'Z' || parts[0] == 'R') {
+        final n = parts[1] == tag ? int.tryParse(parts[2]) : null;
+        if (n != null) (parts[0] == 'Z' ? baseline : rates).add(n < 0 ? 0 : n);
+      } else if (parts[0] == tag) {
+        final b = int.tryParse(parts[1]), t = double.tryParse(parts[2]);
+        if (b != null && t != null && b > 0 && t > 0) bytes += b;
+      }
+    }
+    if (bytes == 0) return null;
+    if (rates.length >= kSpeedMinSamples && rates.any((r) => r > 0)) {
+      final idle = baseline.isEmpty ? 0 : baseline.reduce((a, b) => a + b) / baseline.length;
+      return percentile90([for (final r in rates) (r - idle < 0 ? 0 : r - idle) * 8 / 1e6]);
+    }
+    return bytes * 8 / kSpeedSeconds / 1e6;
+  }
+
+  final down = figure('D'), up = figure('U');
+  final (latency, jitter) = parseLatency(raw);
+  return SpeedResult(down == null || up == null ? SpeedOutcome.failed : SpeedOutcome.done,
+      downMbit: down, upMbit: up, latencyMs: latency, jitterMs: jitter);
+}

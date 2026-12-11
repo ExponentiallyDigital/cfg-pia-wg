@@ -1,9 +1,9 @@
 name: cfg_pia_wg
 description: cfg-pia-wg
-version: 0.8.236+606
+version: 0.8.237+607
 environment:
   sdk: ">=3.14.0 <4.0.0"
-  flutter: 3.50.1
+  flutter: 3.50.3
 dependencies:
   dartssh2: ^4.0.0
   flutter:
@@ -16,13 +16,15 @@ dependencies:
   pinenacl: ^0.6.0
   # Already in the app through dartssh2; used directly for PIA's server list signature (ID-325).
   pointycastle: ^4.0.0
-  purchases_flutter: ^11.0.0
+  purchases_flutter: ^12.2.0
   share_plus: ^13.1.0
   url_launcher: ^6.3.2
   workmanager: ^0.10.10
   x25519: ^0.1.2
   material_ui: ^1.11.1
 dev_dependencies:
+  # Reads lib/ for test/unit/cognitive_complexity_test.dart, which scores functions as SonarCloud does (ID-819).
+  analyzer: ^14.7.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

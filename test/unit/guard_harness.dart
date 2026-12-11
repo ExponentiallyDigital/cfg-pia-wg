@@ -198,6 +198,7 @@ class GuardRouter {
       'GUARD_NEXT': '${state.path}/next',
       'GUARD_SOON': '$soonSeconds',
       'GUARD_ERR': '${state.path}/guard.err',
+      'GUARD_LAST': '${state.path}/guard.last',
       'GUARD_APPDIR': dir.path,
       'LW_WAIT': '1',
     });
@@ -206,6 +207,12 @@ class GuardRouter {
   /// The error files runs left behind (ID-485): an empty one is removed on the way out.
   List<File> errorFiles() =>
       [for (final f in state.listSync().whereType<File>()) if (f.uri.pathSegments.last.startsWith('guard.err.')) f];
+
+  /// The record of the last run (ID-823), or '' when none has been written.
+  String last() {
+    final f = File('${state.path}/guard.last');
+    return f.existsSync() ? f.readAsStringSync().trim() : '';
+  }
 
   String nv(String key) {
     final f = File('${state.path}/nv_$key');

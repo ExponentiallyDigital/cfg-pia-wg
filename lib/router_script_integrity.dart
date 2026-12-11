@@ -32,7 +32,10 @@ import 'dart:math';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'firmware.dart';
-import 'router_watchdog.dart' show buildLoggerCommand, heredocWriteCommands, writtenByteCount, parseScriptVersion, RouterWatchdog;
+import 'router_watchdog.dart'
+    show buildLoggerCommand, heredocWriteCommands, writtenByteCount, parseScriptVersion, RouterWatchdog, watchdogFingerprint;
+import 'fail_closed_guard.dart' show kGuardFingerprint;
+import 'script_fingerprint.dart' show parseScriptFingerprint;
 
 /// The last line of a script that checks itself (ID-484): the watchdog scripts and guard.sh. The
 /// script compares its own last line with this before it does anything else, and the app reads it
@@ -176,8 +179,12 @@ class DeployedScript {
     required this.exists,
     this.size = 0,
     this.version,
+    this.fingerprint,
     this.lastLine = '',
   });
+
+  /// The fingerprint at the end of its header (ID-839), or null for one written before it had one.
+  final String? fingerprint;
 
   /// `watchdog_wgc5.sh`, or `guard.sh`.
   final String fileName;
@@ -223,6 +230,15 @@ class DeployedScript {
   /// connection. A damaged one is replaced even then, since a script that can't run protects
   /// nothing.
   bool get needsUpdate => damaged || olderThanApp;
+
+  /// [needsUpdate], or this app's build with code other than [expected], this binary's fingerprint (ID-839). A build in
+  /// progress keeps its number through many binaries, so the number alone kept an older guard of build 607 on the router.
+  bool needsUpdateFrom(String expected) => needsUpdate || (sameBuildAsApp && fingerprint != expected);
+
+  bool get sameBuildAsApp {
+    final app = scriptBuild(appVersionLabel);
+    return exists && app != null && build == app;
+  }
 
   /// The red line for both logs, or null when nothing is wrong with it.
   String? get problem {
@@ -306,6 +322,7 @@ DeployedScript? _scriptLine(List<String> f) {
     exists: f[2] == '1',
     size: int.tryParse(f[3].trim()) ?? 0,
     version: parseScriptVersion(f[4]),
+    fingerprint: parseScriptFingerprint(f[4]),
     lastLine: f.sublist(5).join('|'),
   );
 }
@@ -408,11 +425,13 @@ Future<RouterScriptCheck> checkRouterScripts(
   }
   _logFaults(health.faults, onLog: onLog, seenFaults: seenFaults, now: clock());
 
+  // By the build in each header, and within this app's build by the fingerprint of its code (ID-839).
+  final watchdogCode = watchdogFingerprint(firmware);
   final slots = <int>{
     for (final s in health.watchdogs)
-      if (s.needsUpdate) s.slot!,
+      if (s.needsUpdateFrom(watchdogCode)) s.slot!,
   };
-  final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdate ?? false);
+  final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdateFrom(kGuardFingerprint) ?? false);
   final broken = [for (final s in health.damaged) s.problem!.replaceFirst('ERROR: ', '')];
   if (!canUpdate) return RouterScriptCheck(unfixed: broken);
   if (slots.isEmpty && !guard) return RouterScriptCheck(updated: await _merlinGuardUpdate(w, firmware), unfixed: broken);

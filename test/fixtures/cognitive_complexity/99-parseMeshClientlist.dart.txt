@@ -1,0 +1,26 @@
+/// MAC to address for each device connected now, from stock's `/tmp/clientlist.json`, the AiMesh client list
+/// (ID-807): node MAC, then band (`2G`, `5G`, `wired_mac`), then the device's MAC with its `ip`. Measured on stock
+/// 3.0.0.4.388_24386, 2026-12-03: it held the 10 devices the router's inventory counted as on, each with its
+/// address, while `/tmp/nmp_cache.js` held 8 and left out every 5 GHz device. An address it doesn't give is ''.
+Map<String, String> parseMeshClientlist(String raw) {
+  if (raw.trim().isEmpty) return {};
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } catch (_) {
+    return {};
+  }
+  final out = <String, String>{};
+  if (decoded is! Map) return out;
+  for (final node in decoded.values) {
+    if (node is! Map) continue;
+    for (final band in node.values) {
+      if (band is! Map) continue;
+      band.forEach((k, v) {
+        final mac = '$k'.toUpperCase();
+        if (_macKey.hasMatch(mac)) out[mac] = v is Map ? '${v['ip'] ?? ''}'.trim() : '';
+      });
+    }
+  }
+  return out;
+}

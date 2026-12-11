@@ -1,0 +1,122 @@
+[
+  {
+    "file": "99-parseMeshClientlist.dart.txt",
+    "function": "parseMeshClientlist",
+    "sonarcloud": 20,
+    "pullRequest": 99,
+    "commit": "c191932",
+    "path": "lib/device_assignment.dart"
+  },
+  {
+    "file": "99-askReservationRemovals.dart.txt",
+    "function": "_DeviceAssignmentScreenState._askReservationRemovals",
+    "sonarcloud": 16,
+    "pullRequest": 99,
+    "commit": "c191932",
+    "path": "lib/widgets/device_assignment_screen.dart"
+  },
+  {
+    "file": "98-routingVerdict.dart.txt",
+    "function": "_routingVerdict",
+    "sonarcloud": 17,
+    "pullRequest": 98,
+    "commit": "e18e8d6",
+    "path": "lib/router_dns.dart"
+  },
+  {
+    "file": "94-toValues.dart.txt",
+    "function": "DnsEdit.toValues",
+    "sonarcloud": 16,
+    "pullRequest": 94,
+    "commit": "9080d4b",
+    "path": "lib/dns_options.dart"
+  },
+  {
+    "file": "94-encryptionCard.dart.txt",
+    "function": "_DnsOptionsScreenState._encryptionCard",
+    "sonarcloud": 26,
+    "pullRequest": 94,
+    "commit": "9080d4b",
+    "path": "lib/screens/dns_options_screen.dart"
+  },
+  {
+    "file": "94-carrierCard.dart.txt",
+    "function": "_DnsOptionsScreenState._carrierCard",
+    "sonarcloud": 21,
+    "pullRequest": 94,
+    "commit": "9080d4b",
+    "path": "lib/screens/dns_options_screen.dart"
+  },
+  {
+    "file": "94-probeTimes.dart.txt",
+    "function": "_probeTimes",
+    "sonarcloud": 18,
+    "pullRequest": 94,
+    "commit": "9080d4b",
+    "path": "lib/tunnel_status.dart"
+  },
+  {
+    "file": "94-ruleTile.dart.txt",
+    "function": "_DeviceAssignmentScreenState._ruleTile",
+    "sonarcloud": 16,
+    "pullRequest": 94,
+    "commit": "3d987b6",
+    "path": "lib/widgets/device_assignment_screen.dart"
+  },
+  {
+    "file": "91-statusLines.dart.txt",
+    "function": "_NetworkScreenState._statusLines",
+    "sonarcloud": 17,
+    "pullRequest": 91,
+    "commit": "35cbc91",
+    "path": "lib/screens/network_screen.dart"
+  },
+  {
+    "file": "91-parseTunnelStatuses.dart.txt",
+    "function": "parseTunnelStatuses",
+    "sonarcloud": 18,
+    "pullRequest": 91,
+    "commit": "35cbc91",
+    "path": "lib/tunnel_status.dart"
+  },
+  {
+    "file": "91-parseSpeedResult.dart.txt",
+    "function": "parseSpeedResult",
+    "sonarcloud": 53,
+    "pullRequest": 91,
+    "commit": "35cbc91",
+    "path": "lib/tunnel_status.dart"
+  },
+  {
+    "file": "86-sharedCause.dart.txt",
+    "function": "sharedCause",
+    "sonarcloud": 17,
+    "pullRequest": 86,
+    "commit": "572e095",
+    "path": "lib/router_dns.dart"
+  },
+  {
+    "file": "80-card.dart.txt",
+    "function": "_SlotParamsEditorState._card",
+    "sonarcloud": 17,
+    "pullRequest": 80,
+    "commit": "24514d9",
+    "path": "lib/screens/slot_params_editor.dart"
+  },
+  {
+    "file": "79-routingEvidence.dart.txt",
+    "function": "_routingEvidence",
+    "sonarcloud": 16,
+    "pullRequest": 79,
+    "commit": "94e0055",
+    "path": "lib/router_dns.dart"
+  },
+  {
+    "file": "79-redeployScripts.dart.txt",
+    "function": "RouterWatchdog.redeployScripts",
+    "sonarcloud": 18,
+    "pullRequest": 79,
+    "commit": "94e0055",
+    "path": "lib/router_watchdog.dart"
+  }
+]

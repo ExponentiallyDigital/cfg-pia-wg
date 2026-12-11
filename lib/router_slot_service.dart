@@ -26,7 +26,7 @@ import 'router_command.dart';
 import 'router_ops.dart';
 import 'router_service_queue.dart';
 import 'firmware.dart';
-import 'binary_installer.dart' show kMailsendBinary;
+import 'binary_installer.dart' show kJqBinary, kMailsendBinary;
 import 'device_assignment.dart';
 import 'merlin_guard.dart';
 import 'merlin_vpn_director.dart';
@@ -629,15 +629,32 @@ class RouterSlotService {
   Future<List<String>> missingStockBinaries({required bool needMailsend}) async {
     final missing = <String>[];
     for (final path in [kStockJqPath, if (needMailsend) kStockMailsendPath]) {
-      if ((await _run("[ -x '$path' ] && echo 1 || echo 0")) != '1' || await _isOlderMailsend(path)) missing.add(path);
+      if ((await _run("[ -x '$path' ] && echo 1 || echo 0")) != '1' || await _isOlderHelper(path)) missing.add(path);
     }
     return missing;
   }
 
-  /// True for a `mailsend-go` older than the one the app pins (ID-305), which is then offered again as an update: the same dialog,
-  /// the same download, checked against the pinned hash. Its `-V` prints the version (read on stock with v1.0.13).
-  Future<bool> _isOlderMailsend(String path) async =>
-      path == kStockMailsendPath && !(await _run("'$path' -V 2>&1 | grep -c '${kMailsendBinary.version}' || true")).trim().startsWith('1');
+  /// True for a helper other than the one the app pins (ID-305 for mailsend-go, ID-834 for jq), which is then offered again as
+  /// an update: the same dialog, the same download, checked against the pinned hash.
+  Future<bool> _isOlderHelper(String path) async {
+    final probe = helperVersionProbe(path);
+    if (probe == null) return false;
+    final (flag, wanted) = probe;
+    return !(await _run("'$path' $flag 2>&1 | grep -c -w -F '$wanted' || true")).trim().startsWith('1');
+  }
+
+  /// The version of each of [paths] the router has, for the helper dialog to say what an update replaces (ID-838). A path with
+  /// no program, or whose version can't be read, is left out: the dialog then offers it as missing.
+  Future<Map<String, String>> installedHelperVersions(List<String> paths) async {
+    final out = <String, String>{};
+    for (final path in paths) {
+      final probe = helperVersionProbe(path);
+      if (probe == null) continue;
+      final version = installedHelperVersion(path, await _run("[ -x '$path' ] && '$path' ${probe.$1} 2>&1 | head -1 || true"));
+      if (version != null) out[path] = version;
+    }
+    return out;
+  }
 
   /// Reads vpnc_clientlist and indexes it by slot number (stock only).
   Future<Map<int, VpncRecord>> readVpncBySlot() => _readVpncBySlot();
@@ -1530,3 +1547,20 @@ class RouterSlotService {
   }
 
 }
+
+/// The option that makes a stock helper print its version, and the text its output holds for the pinned one (ID-305, ID-834).
+/// Read on stock 3.0.0.4.388_24386, 2026-12-11: `-V` prints `@(#) mailsend-go v1.0.15` and `--version` prints `jq-1.8.2`. The
+/// service matches it as a whole word, so a pin of 1.8.2 doesn't pass a 1.8.20.
+(String, String)? helperVersionProbe(String path) => switch (path) {
+      kStockMailsendPath => ('-V', kMailsendBinary.version),
+      kStockJqPath => ('--version', 'jq-${kJqBinary.version}'),
+      _ => null,
+    };
+
+/// The version in a helper's own version line, spelled as its pin is: `@(#) mailsend-go v1.0.13` is `v1.0.13`, and `jq-1.8.1` is
+/// `1.8.1`. Null when the line names none.
+String? installedHelperVersion(String path, String output) => switch (path) {
+      kStockMailsendPath => RegExp(r'\bv\d+(?:\.\d+)+').firstMatch(output)?.group(0),
+      kStockJqPath => RegExp(r'\bjq-(\d+(?:\.\d+)+)').firstMatch(output)?.group(1),
+      _ => null,
+    };

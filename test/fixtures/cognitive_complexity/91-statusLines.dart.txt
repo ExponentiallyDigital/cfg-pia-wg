@@ -1,0 +1,41 @@
+/// A tunnel's `wg show` lines (ID-600), its last speed test and the TEST SPEED button (ID-604).
+  List<Widget> _statusLines(_TunnelRow t) {
+    final s = t.status, speed = _speed[t.slot], at = _speedAt[t.slot];
+    final bytesKnown = s.bytesIn != null && s.bytesOut != null;
+    return [
+      if (s.handshakeAgeSeconds != null) _line('Handshake', formatAge(s.handshakeAgeSeconds!)),
+      if (s.endpoint.isNotEmpty) _line('Server', s.endpoint),
+      if (bytesKnown) _line('Transferred', '${formatBytes(s.bytesIn!)} in, ${formatBytes(s.bytesOut!)} out'),
+      if (s.restarts != null) _line('Watchdog restarts', '${s.restarts} since 12am'),
+      if (speed != null)
+        ...switch (speed.outcome) {
+          SpeedOutcome.done => [
+              _line('Speed', '${_speedText(speed)} (${_clockText(at!)})'),
+              // Under the speed (ID-703); left out when the timing gave too few answers.
+              if (speed.latencyMs != null) _line('Latency', formatMs(speed.latencyMs!)),
+              if (speed.jitterMs != null) _line('Jitter', formatMs(speed.jitterMs!)),
+            ],
+          SpeedOutcome.noRoute => [
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text(kSpeedNoRoute, style: const TextStyle(color: kWarn))),
+            ],
+          SpeedOutcome.failed => [
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text(kSpeedFailed, style: const TextStyle(color: kWarn))),
+            ],
+          SpeedOutcome.refused => [
+              Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(speedRefusedText(speed), style: const TextStyle(color: kWarn))),
+            ],
+        },
+      if (t.result.outcome == TunnelLookupOutcome.found)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: AppButton(
+            keyValue: 'network_speed_wgc${t.slot}',
+            label: 'TEST SPEED',
+            busy: _speedBusy == t.slot,
+            onPressed: _speedBusy == null ? () => _testSpeed(t) : null,
+          ),
+        ),
+    ];
+  }

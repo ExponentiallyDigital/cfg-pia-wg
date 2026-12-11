@@ -1,7 +1,7 @@
 name: "Weekly updates"
 run-name: "Weekly updates - ${{ github.event_name }}"
 
-# Three pull requests into dev, each only when there is something to bring:
+# Four pull requests into dev, each only when there is something to bring:
 #  - flutter (ID-410): a newer Flutter stable than the one pinned in pubspec.yaml.
 #  - packages (ID-411): `flutter pub upgrade` within pubspec.yaml's constraints, the Gradle lockfiles
 #    regenerated to match, and THIRD-PARTY-NOTICES.md regenerated - the three steps that had to be done
@@ -9,6 +9,9 @@ run-name: "Weekly updates - ${{ github.event_name }}"
 #  - android-tools (ID-576): Gradle, the Android Gradle plugin and Kotlin to their latest releases, with
 #    the lockfiles and notices regenerated. Dependabot can't move them, as it can't rewrite the STRICT
 #    lockfiles. The PR says where each stands against the pinned Flutter's own known limits.
+#  - helpers (ID-834): jq and mailsend-go, the programs the app installs on stock routers, to each new
+#    release, once every download matches the hash its release publishes and the new version still takes
+#    the options the app uses. A router with an older one is then offered the new one by the app.
 #
 # Neither job commits to dev or main, or makes a build: every commit there is a build, and builds are
 # Andrew's. He merges the PR into dev and it goes out in his next build.
@@ -21,8 +24,10 @@ run-name: "Weekly updates - ${{ github.event_name }}"
 
 on:
   schedule:
-    # Monday 10:00 in Melbourne in winter, 11:00 in summer: after Dependabot's 09:00 run.
-    - cron: "0 0 * * 1"
+    # Monday evening in Melbourne (ID-837, Andrew, 2026-12-11): 08:30 UTC is 18:30 in winter and 19:30 in summer,
+    # after Dependabot's 18:00 run in both. A schedule runs on UTC, so it moves with summer time; GitHub can start
+    # it late when it is busy, never early.
+    - cron: "30 8 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -139,6 +144,10 @@ jobs:
           NOTICES: ${{ steps.notices.outcome }}
         run: |
           branch="bot/flutter-$LATEST"
+          # An open PR for an older Flutter is replaced by this one, and closed once it is open (ID-828).
+          old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
+            -q '.[] | select(.headRefName | startswith("bot/flutter-")) | "\(.number) \(.headRefName)"' |
+            awk -v b="$branch" '$2 != b {print $1}' | tr '\n' ' ')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
@@ -147,16 +156,14 @@ jobs:
           git push origin "$branch"
           draft=""
           [ "$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccess" ] || draft="--draft"
-          {
-            echo "Flutter $LATEST is the current stable; pubspec.yaml pins $PINNED. This moves the pin, which every workflow installs."
-            echo
-            echo "Checked in this run with Flutter $LATEST: analyze **$ANALYZE**, tests **$TEST**, debug build **$BUILD**, THIRD-PARTY-NOTICES.md **$NOTICES**. CI doesn't run on PRs into dev; the full suite runs on the release PR."
-            echo
-            echo "Before merging: upgrade Flutter locally (\`flutter upgrade\`), so scripts/build.ps1 stops warning, read the release notes for breaking changes, and add a CHANGELOG line to the next build."
-            echo
-            echo "Release notes: https://docs.flutter.dev/release/release-notes"
-          } > body.md
-          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "Flutter $PINNED -> $LATEST" --body-file body.md
+          # The title and body, in plain words: tool/bot_pr.dart (ID-828).
+          dart run tool/bot_pr.dart flutter --pinned "$PINNED" --latest "$LATEST" --replaces "$old" \
+            --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "$(cat title.txt)" --body-file body.md
+          new=$(gh pr view "$branch" --repo "$GITHUB_REPOSITORY" --json number -q .number)
+          for n in $old; do
+            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves Flutter to $LATEST."
+          done
 
   packages:
     name: Packages, lockfiles and notices
@@ -241,26 +248,11 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
         run: |
           branch="bot/weekly-packages"
-          {
-            echo "This week's package upgrades within pubspec.yaml's constraints, with the Gradle lockfiles and THIRD-PARTY-NOTICES.md regenerated to match (ID-411)."
-            echo
-            echo "Checked in this run: analyze **$ANALYZE**, tests **$TEST**, debug build **$BUILD**. CI doesn't run on PRs into dev; the full suite runs on the release PR."
-            echo
-            echo "Before merging: add a CHANGELOG line to the next build saying what moved."
-            echo
-            echo "### What moved"
-            echo '```'
-            grep -E '^[>+*-] ' upgrade.txt || echo "(no Dart package changed; Android libraries only)"
-            echo '```'
-            echo '```'
-            git diff --stat -- $FILES
-            echo '```'
-            echo "### Left behind: newer major versions"
-            echo '```'
-            flutter pub outdated --no-dev-dependencies 2>&1 | head -60 || true
-            echo '```'
-            echo "Gradle, the Android Gradle plugin and Kotlin are moved by their own weekly PR (ID-576)."
-          } > body.md
+          locks=true
+          git diff --quiet -- $(git ls-files 'android/*.lockfile') && locks=false
+          # The title and body, in plain words: tool/bot_pr.dart (ID-828).
+          dart run tool/bot_pr.dart packages --upgrade upgrade.txt --pubspec pubspec.yaml --lockfiles-changed "$locks" \
+            --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
@@ -271,9 +263,9 @@ jobs:
           if [ "$n" = "0" ]; then
             draft=""
             [ "$ANALYZE$TEST$BUILD" = "successsuccesssuccess" ] || draft="--draft"
-            gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "Weekly package update" --body-file body.md
+            gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "$(cat title.txt)" --body-file body.md
           else
-            gh pr edit "$branch" --repo "$GITHUB_REPOSITORY" --body-file body.md
+            gh pr edit "$branch" --repo "$GITHUB_REPOSITORY" --title "$(cat title.txt)" --body-file body.md
           fi
 
   android-tools:
@@ -384,15 +376,13 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           NOTICES: ${{ steps.notices.outcome }}
         run: |
-          {
-            cat android_tools.md
-            echo
-            echo "Checked in this run: lockfiles **$LOCKS**, analyze **$ANALYZE**, tests **$TEST**, debug build **$BUILD**, THIRD-PARTY-NOTICES.md **$NOTICES**. CI doesn't run on PRs into dev; the full suite runs on the release PR."
-            echo
-            echo "A debug build doesn't shrink or sign: before the next release, run release.yml's dry run (\`gh workflow run release.yml --ref dev -f dry_run=true -f tag_name=v<pubspec version>\`), the check this PR can't make."
-            echo
-            echo "Before merging: add a CHANGELOG line to the next build saying what moved."
-          } > body.md
+          # An open PR for an older set of versions is replaced by this one, and closed once it is open (ID-828).
+          old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
+            -q '.[] | select(.headRefName | startswith("bot/android-tools-")) | "\(.number) \(.headRefName)"' |
+            awk -v b="$BRANCH" '$2 != b {print $1}' | tr '\n' ' ')
+          # The title and body, in plain words, from what android_tools.dart --check found: tool/bot_pr.dart (ID-828).
+          dart run tool/bot_pr.dart android --tools android_tools.json --replaces "$old" \
+            --checks "lockfiles=$LOCKS;analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
@@ -401,4 +391,155 @@ jobs:
           git push origin "$BRANCH"
           draft=""
           [ "$LOCKS$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccesssuccess" ] || draft="--draft"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $draft --title "Gradle, Android Gradle plugin and Kotlin" --body-file body.md
+          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $draft --title "$(cat title.txt)" --body-file body.md
+          new=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)
+          for n in $old; do
+            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves to newer versions."
+          done
+
+  # ID-834: these run as root on users' routers, so nothing here merges itself, and nothing is pinned that its release's own
+  # published hash doesn't match. The new version is also run on the runner, from the same release's linux-amd64 build, to
+  # see that it still takes every option the app passes and prints the version the app's check reads.
+  helpers:
+    name: Router helpers (jq, mailsend-go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Newer releases?
+        id: plan
+        run: |
+          flutter pub get --enforce-lockfile
+          jq_tag=$(gh api repos/jqlang/jq/releases/latest -q .tag_name)
+          ms_tag=$(gh api repos/muquit/mailsend-go/releases/latest -q .tag_name)
+          echo "latest releases: jq $jq_tag, mailsend-go $ms_tag"
+          dart run tool/helper_pins.dart --check --jq-tag "$jq_tag" --mailsend-tag "$ms_tag"
+
+      # One PR per set of versions. A closed one is an answer, so it isn't opened again next week.
+      - name: Already proposed?
+        id: seen
+        if: steps.plan.outputs.changed == 'true'
+        run: |
+          branch="bot/helpers-jq${{ steps.plan.outputs.jq }}-mailsend${{ steps.plan.outputs.mailsend }}"
+          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number -q length)
+          echo "PRs for these versions: $n"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+
+      # A checksum or an option that fails stops the job here, with no PR: a pin is never written for a download that
+      # doesn't match its release, or a version the app's commands would break on.
+      - name: Download, check and pin
+        id: pin
+        if: steps.plan.outputs.changed == 'true' && steps.seen.outputs.count == '0'
+        env:
+          JQ_NEW: ${{ steps.plan.outputs.jq }}
+          MS_NEW: ${{ steps.plan.outputs.mailsend }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/helpers"
+          mkdir -p "$d"
+          fetch() { local url="$1" out="$2"; curl -sfL --proto '=https' --proto-redir '=https' "$url" -o "$out"; }
+          sum() { local file="$1"; sha256sum "$file" | cut -d' ' -f1; }
+          check() {
+            local file="$1" sums="$2" name want got
+            name=$(basename "$file")
+            want=$(awk -v f="$name" '$2 == f || $2 == "*" f {print $1; exit}' "$sums")
+            got=$(sum "$file")
+            [ -n "$want" ] || { echo "::error::$name has no published checksum"; exit 1; }
+            [ "$want" = "$got" ] || { echo "::error::$name is $got, its release publishes $want"; exit 1; }
+            echo "$name: matches its published checksum"
+          }
+          if [ -n "$JQ_NEW" ]; then
+            base="https://github.com/jqlang/jq/releases/download/jq-$JQ_NEW"
+            fetch "$base/sha256sum.txt" "$d/jq.sums"
+            for f in jq-linux-arm64 jq-linux-armhf jq-linux-amd64; do
+              fetch "$base/$f" "$d/$f"
+              check "$d/$f" "$d/jq.sums"
+            done
+            chmod +x "$d/jq-linux-amd64"
+            # The watchdog runs jq with -r and --arg (router_watchdog.dart), and the app reads `jq --version`.
+            [ "$(echo '{"a":"b"}' | "$d/jq-linux-amd64" -r --arg x y '.a')" = b ] || { echo "::error::jq $JQ_NEW no longer runs -r --arg as the watchdog does"; exit 1; }
+            [ "$("$d/jq-linux-amd64" --version)" = "jq-$JQ_NEW" ] || { echo "::error::jq --version is not jq-$JQ_NEW, which the app's version check reads"; exit 1; }
+            dart run tool/helper_pins.dart --set --name jq --version "$JQ_NEW" \
+              --asset "aarch64=$base/jq-linux-arm64,$(sum "$d/jq-linux-arm64"),$(stat -c%s "$d/jq-linux-arm64")" \
+              --asset "armv7l=$base/jq-linux-armhf,$(sum "$d/jq-linux-armhf"),$(stat -c%s "$d/jq-linux-armhf")"
+          fi
+          if [ -n "$MS_NEW" ]; then
+            base="https://github.com/muquit/mailsend-go/releases/download/$MS_NEW"
+            fetch "$base/mailsend-go-$MS_NEW-checksums.txt" "$d/ms.sums"
+            assets=""
+            for a in linux-arm64:aarch64 linux-arm:armv7l linux-amd64:; do
+              plat="${a%%:*}"
+              arch="${a#*:}"
+              f="mailsend-go-$MS_NEW-$plat.d.tar.gz"
+              fetch "$base/$f" "$d/$f"
+              check "$d/$f" "$d/ms.sums"
+              # The installer looks for the binary by this name, anywhere in the archive (binary_installer.dart).
+              tar -tzf "$d/$f" | grep -qE "(^|/)mailsend-go-$MS_NEW-$plat\$" || { echo "::error::$f holds no mailsend-go-$MS_NEW-$plat"; exit 1; }
+              [ -z "$arch" ] || assets="$assets --asset $arch=$base/$f,$(sum "$d/$f"),$(stat -c%s "$d/$f"),mailsend-go-$MS_NEW-$plat"
+            done
+            tar -xzf "$d/mailsend-go-$MS_NEW-linux-amd64.d.tar.gz" -C "$d"
+            bin=$(find "$d" -type f -name "mailsend-go-$MS_NEW-linux-amd64" | head -1)
+            help=$("$bin" --help 2>&1 || true)
+            # Every option the app passes: buildMailsendGoCommand and buildMailsendCertProbe in router_watchdog.dart.
+            for o in -ssl -verifyCert -smtp -port -sub -f -t -info -printCerts -V auth -user -pass body -file; do
+              echo "$help" | grep -qE -- "(^|[[:space:]])$o([[:space:]]|\$)" || { echo "::error::mailsend-go $MS_NEW --help no longer lists $o"; exit 1; }
+            done
+            "$bin" -V 2>&1 | grep -qwF "$MS_NEW" || { echo "::error::mailsend-go -V doesn't name $MS_NEW, which the app's version check reads"; exit 1; }
+            # shellcheck disable=SC2086
+            dart run tool/helper_pins.dart --set --name mailsend-go --version "$MS_NEW" $assets
+          fi
+          git diff --stat -- lib/binary_installer.dart
+
+      - name: Generate launcher icons
+        if: steps.pin.outcome == 'success'
+        run: dart run tool/launcher_icons.dart
+
+      - name: Analyze
+        id: analyze
+        if: steps.pin.outcome == 'success'
+        continue-on-error: true
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        id: test
+        if: steps.pin.outcome == 'success'
+        continue-on-error: true
+        run: flutter test
+
+      - name: Open the PR
+        if: steps.pin.outcome == 'success'
+        env:
+          BRANCH: ${{ steps.seen.outputs.branch }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TEST: ${{ steps.test.outcome }}
+        run: |
+          # An open PR for older helper versions is replaced by this one, and closed once it is open (ID-828).
+          old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
+            -q '.[] | select(.headRefName | startswith("bot/helpers-")) | "\(.number) \(.headRefName)"' |
+            awk -v b="$BRANCH" '$2 != b {print $1}' | tr '\n' ' ')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add lib/binary_installer.dart
+          git commit -m "Router helpers, from the weekly check (ID-834)"
+          git push origin "$BRANCH"
+          draft=""
+          [ "$ANALYZE$TEST" = "successsuccess" ] || draft="--draft"
+          dart run tool/bot_pr.dart helpers --helpers helpers.json --replaces "$old" \
+            --checks "checksums=success;options the app uses=success;analyze=$ANALYZE;tests=$TEST"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $draft --title "$(cat title.txt)" --body-file body.md
+          new=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)
+          for n in $old; do
+            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves to newer versions."
+          done

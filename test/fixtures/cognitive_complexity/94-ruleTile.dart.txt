@@ -1,0 +1,44 @@
+Widget _ruleTile(ForeignRule f, List<String>? overrides) {
+    final staged = _c.stagedRules[f.index];
+    final deleted = staged == RuleAction.delete;
+    final enabled = _shownEnabled(f);
+    final openVpn = f.rule.iface.startsWith('OVPN');
+    final flagged = overrides != null && enabled && !deleted;
+    return Container(
+      key: Key('rule_${f.index}'),
+      padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+      decoration: BoxDecoration(
+        border: Border.all(color: _tileBorder(openVpn: openVpn, flagged: flagged)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(_ruleName(f.rule),
+                style: TextStyle(color: enabled && !deleted && !openVpn ? kHighlight : kMuted, fontSize: 13)),
+          ),
+          if (!openVpn)
+            Switch(
+              key: Key('rule_switch_${f.index}'),
+              value: enabled && !deleted,
+              activeThumbColor: kOnPrimary,
+              activeTrackColor: kHighlight,
+              onChanged: _busy || deleted ? null : (v) => _switchRule(f.index, v),
+            ),
+        ]),
+        Text(_ruleText(f.rule), style: const TextStyle(color: kMuted, fontSize: 12)),
+        ..._ruleNotes(f, staged, openVpn: openVpn, flaggedBy: flagged ? overrides : null),
+        if (!openVpn)
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              keyValue: 'rule_delete_${f.index}',
+              label: deleted ? 'KEEP' : 'DELETE',
+              role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
+              fontSize: 11,
+              onPressed: _busy ? null : () => _toggleDeleteRule(f.index),
+            ),
+          ),
+      ]),
+    );
+  }

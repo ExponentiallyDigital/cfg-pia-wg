@@ -51,20 +51,26 @@ enum _InstallOutcome { installed, justDeclined, previouslyDeclined, failed }
 class _FirmwareGate {
   final bool passed;
   final String? errorMessage; // system error (detection failed)
-  final List<String> missingBinaries; // stock helper binaries that are absent
+  final List<String> missingBinaries; // stock helper binaries that are absent, or older than the app's pin
+
+  /// The version the router has of each of [missingBinaries] that is there but older, by path (ID-838).
+  final Map<String, String> installedVersions;
 
   const _FirmwareGate.ok()
       : passed = true,
         errorMessage = null,
-        missingBinaries = const [];
+        missingBinaries = const [],
+        installedVersions = const {};
   const _FirmwareGate.error(this.errorMessage)
       : passed = false,
-        missingBinaries = const [];
+        missingBinaries = const [],
+        installedVersions = const {};
   const _FirmwareGate.unsupported()
       : passed = false,
         errorMessage = null,
-        missingBinaries = const [];
-  const _FirmwareGate.missingBinaries(this.missingBinaries)
+        missingBinaries = const [],
+        installedVersions = const {};
+  const _FirmwareGate.missingBinaries(this.missingBinaries, this.installedVersions)
       : passed = false,
         errorMessage = null;
 
@@ -211,7 +217,8 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
 
     // The manage screen never sends email, so it does not need the mail binary.
     final missing = await svc.missingStockBinaries(needMailsend: widget.mode == SlotModalMode.watchdog);
-    return missing.isEmpty ? const _FirmwareGate.ok() : _FirmwareGate.missingBinaries(missing);
+    if (missing.isEmpty) return const _FirmwareGate.ok();
+    return _FirmwareGate.missingBinaries(missing, await svc.installedHelperVersions(missing));
   }
 
   /// [justInstalled] carries the binary paths an install has just written, so a gate that now
@@ -296,7 +303,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
     // rather than just explaining. Everything else still just explains.
     if (gate.missingBinaries.isNotEmpty) {
       final missing = gate.missingBinaries;
-      final outcome = await _offerInstall(missing);
+      final outcome = await _offerInstall(missing, gate.installedVersions);
       if (!mounted) return;
       // Retry the gate, do not assume.
       if (outcome == _InstallOutcome.installed) return _onConnect(justInstalled: missing);
@@ -327,12 +334,13 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
     if (mounted) navigateToDestination(context, _c, AppDestination.menu);
   }
 
-  /// Offers to install [missing], and does it if the user agrees.
-  Future<_InstallOutcome> _offerInstall(List<String> missing) async {
+  /// Offers to install [missing], and does it if the user agrees. [installed] names the version the router has of any that are
+  /// there but older, so the dialog offers those as updates (ID-838).
+  Future<_InstallOutcome> _offerInstall(List<String> missing, Map<String, String> installed) async {
     final key = missing.join(',');
     // Already said no this session: fall straight through to the notice rather than re-asking.
     if (_c.declinedBinaryInstalls.contains(key)) return _InstallOutcome.previouslyDeclined;
-    if (await showInstallBinariesDialog(context, _c, missing) != InstallChoice.install) {
+    if (await showInstallBinariesDialog(context, _c, missing, installed: installed) != InstallChoice.install) {
       _c.declinedBinaryInstalls.add(key);
       return _InstallOutcome.justDeclined;
     }

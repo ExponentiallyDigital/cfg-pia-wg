@@ -194,8 +194,67 @@ void main() {
     expect(job, contains('run: dart run tool/third_party_notices.dart'));
     expect(job, contains('git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts THIRD-PARTY-NOTICES.md'));
     expect(job, contains('draft="--draft"'));
-    expect(job, contains('dry_run=true'), reason: 'the PR names the release dry run');
+    // The PR names the release dry run: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
+    expect(job, contains('dart run tool/bot_pr.dart android --tools android_tools.json'));
     expect(job, contains('flutter-version-file: pubspec.yaml'));
+  });
+
+  // ID-834: jq and mailsend-go run as root on users' routers, so a pin is written only for downloads that match their
+  // release's published hashes, and only for a version that still takes what the app passes it.
+  test('the weekly helper check verifies before it pins, over HTTPS only, and checks the options the app uses', () {
+    final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
+    final job = yaml.substring(yaml.indexOf('\n  helpers:'));
+    expect(job, contains('dart run tool/helper_pins.dart --check'));
+    expect(job, contains('sha256sum.txt'), reason: "jq's published hashes");
+    expect(job, contains(r'mailsend-go-$MS_NEW-checksums.txt'), reason: "mailsend-go's published hashes");
+    expect(job.indexOf('check "\$d/\$f"'), lessThan(job.indexOf('helper_pins.dart --set')), reason: 'checked before pinned');
+    expect(job, contains("--proto '=https' --proto-redir '=https'"));
+    expect(RegExp(r'^\s+curl ', multiLine: true).hasMatch(job), isFalse, reason: 'every download goes through fetch');
+    for (final option in ['-ssl', '-verifyCert', '-info', '-printCerts', '-V', 'auth', 'body', '-file']) {
+      expect(RegExp(' ${RegExp.escape(option)}[ ;]').hasMatch(job), isTrue, reason: 'mailsend-go option $option is checked');
+    }
+    expect(job, contains('-r --arg'), reason: "jq's options the watchdog uses");
+    expect(job, isNot(contains('auto-merge')), reason: 'Andrew merges it');
+  });
+
+  // ID-837: Andrew wants the version checks on Monday evening, Melbourne time, after 18:00, not in the morning.
+  test('the weekly version checks run on Monday evening in Melbourne, the workflow after Dependabot', () {
+    final dependabot = File('.github/dependabot.yml').readAsStringSync();
+    expect(RegExp(r'time: "(\d\d):(\d\d)"').allMatches(dependabot).map((m) => m.group(1)), everyElement('18'));
+    expect(RegExp(r'timezone: "([^"]+)"').allMatches(dependabot).map((m) => m.group(1)), everyElement('Australia/Melbourne'));
+    final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync();
+    final cron = RegExp(r'cron: "(\d+) (\d+) \* \* 1"').firstMatch(yaml)!;
+    final utcMinutes = int.parse(cron.group(2)!) * 60 + int.parse(cron.group(1)!);
+    // Melbourne is UTC+10 in winter and UTC+11 in summer; Dependabot runs at 18:00 local in both.
+    for (final offset in [10, 11]) {
+      final local = utcMinutes + offset * 60;
+      expect(local, greaterThan(18 * 60), reason: 'after Dependabot at 18:00, UTC+$offset');
+      expect(local, lessThan(22 * 60), reason: 'still the evening, UTC+$offset');
+    }
+  });
+
+  // ID-828: #97 stayed open beside #100, which replaced it, because each set of versions gets its own branch and PR.
+  test('the weekly PRs are written by tool/bot_pr.dart, and a newer Flutter or Android tools PR closes the one it replaces', () {
+    final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
+    final flutter = yaml.substring(yaml.indexOf('\n  flutter:'), yaml.indexOf('\n  packages:'));
+    final packages = yaml.substring(yaml.indexOf('\n  packages:'), yaml.indexOf('\n  android-tools:'));
+    final android = yaml.substring(yaml.indexOf('\n  android-tools:'), yaml.indexOf('\n  helpers:'));
+    final helpers = yaml.substring(yaml.indexOf('\n  helpers:'));
+    for (final (name, job, prefix) in [
+      ('flutter', flutter, 'bot/flutter-'),
+      ('android', android, 'bot/android-tools-'),
+      ('helpers', helpers, 'bot/helpers-'),
+    ]) {
+      expect(job, contains('dart run tool/bot_pr.dart $name'), reason: name);
+      expect(job, contains('startswith("$prefix")'), reason: '$name finds the open PRs of its own kind');
+      expect(job, contains('--replaces "\$old"'), reason: '$name says in the new PR which it replaces');
+      expect(job, contains('gh pr close "\$n"'), reason: '$name closes them');
+      expect(job, contains('--title "\$(cat title.txt)"'), reason: name);
+    }
+    expect(packages, contains('dart run tool/bot_pr.dart packages'));
+    expect(packages, contains('gh pr edit "\$branch" --repo "\$GITHUB_REPOSITORY" --title "\$(cat title.txt)"'),
+        reason: 'the one packages PR is updated in place, title and all');
+    expect(yaml, isNot(contains('echo "Checked in this run')), reason: 'no body is written by echo in the YAML any more');
   });
 
   // ID-546: a commit a workflow pushes back to the branch it ran on (as notices_on_dev.yml did to dev)

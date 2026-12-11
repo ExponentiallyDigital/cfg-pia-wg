@@ -1,0 +1,38 @@
+/// Replaces every deployed watchdog script with this build's, and changes nothing else.
+  ///
+  /// The script reads its settings from NVRAM on every run, so bringing it up to date needs only the
+  /// file: no tunnel is restarted, no schedule changes and no setting is rewritten. A slot is touched
+  /// if its script is there, or if a watchdog cron entry names it and the script is missing (ID-486):
+  /// one with settings but neither is a watchdog someone removed, not an old one. [only] narrows it to
+  /// those slots, for the check at the first connection (ID-487), which also asks for guard.sh by
+  /// [refreshGuard] when it is the only thing out of date. The firmware is read afresh rather than
+  /// assumed, because ABOUT can be opened without ever visiting a router screen, and the Merlin script
+  /// on a stock router would break the very watchdog it was meant to update. Returns the slots updated.
+  ///
+  /// Success and failure both go to both logs (ID-483): on 2026-10-29 a failed update reached the app
+  /// alone, and only if ABOUT was still open.
+  Future<List<int>> redeployScripts({Set<int>? only, bool refreshGuard = false, bool automatic = false}) =>
+      _guard('update of the watchdog scripts', () async {
+        final firmware = classifyFirmwareTag(await _read('nvram get 3rd-party'));
+        if (firmware == null) {
+          throw Exception('this router firmware is not supported, so its watchdog scripts were left alone.');
+        }
+        final deployed = await _slotsToRedeploy(only);
+        final version = appVersionLabel.isEmpty ? 'this app version' : appVersionLabel;
+        final how = automatic ? ' automatically' : '';
+        for (final slot in deployed) {
+          await _writeScript(slot, buildWatchdogScript(await loadConfig(slot), firmware: firmware));
+          // One sentence for both logs. The app log said only the path and its size, the router log the
+          // version, so the two did not read as the same event (ID-190).
+          await _logUpdated('Watchdog script updated$how to $version for ${await _label(slot)}');
+        }
+        // The guard and the boot hook that restores it came with 460. A router updated from an older
+        // build has neither until something writes them, and this is the update the user is prompted for.
+        if (firmware == RouterFirmware.merlin && deployed.isNotEmpty) await _merlinGuard.ensure(quiet: true);
+        if (firmware == RouterFirmware.stock && (deployed.isNotEmpty || refreshGuard)) {
+          await _guardService.ensure();
+          await _refreshS50();
+          if (refreshGuard) await _logUpdated('guard.sh updated$how to $version');
+        }
+        return deployed;
+      });

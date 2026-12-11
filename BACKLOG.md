@@ -7,6 +7,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - [3. Backlog](#3-backlog)
   - [3.1. Unconfirmed BUGs](#31-unconfirmed-bugs)
   - [3.2. FTR - future implementation](#32-ftr---future-implementation)
+- [4. New work items](#4-new-work-items)
 
 ---
 
@@ -17,25 +18,23 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
   - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
 
+- ID-806 CHG: speed test results for up/download are overstated. eg on a 500/50 (provisioned as up to 550/55) connection these results occured - Router: 581/58, Melbourne tunnel: 541/57, NZ tunnel: 523/13 Mbps. CF reported 392/44 for the same Melbourne tunnel but run form a device (PHONE) not the router.
+
 ---
 
 ## 2. Next Release - planned work
 
-- ID-806 CHG: speed test results for up/download are overstated. eg on a 500/50 connection these results occured - Router: 581/58, Melbourne tunnel: 541/57, NZ tunnel: 523/13 Mbps up. CF reported 392/44 for the Melbourne tunnel.
-
-- ID-714 BLD: Claude reads SonarCloud's new issues straight after every commit, so what it would flag is fixed before the release commit and not first found on the pull request. Raised 2026-11-25 by Andrew, after build 592's seven issues (three over the complexity limit, four missing `const`) were found only on PR #91 and cost build 593.
-  - Now: for Andrew to choose. SonarCloud reads only pushed code, so either a local `sonar-scanner` run (which needs the project's token on this machine, where it is only in GitHub secrets), or a hook that after each push of `dev` reads that branch's new issues from SonarCloud's API, which needs no token for reading, as the pull request's count already showed.
-  - DoD: after each commit the new issues are in the reply or fixed, with no commit left unread, and a test of the hook, or of the step in CLAUDE.md, fails when it is skipped.
-
-- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
-  - Now: for the first, the CI steps of ID-718 must run once on a pull request (the report, its artifact and the summary), and then a throwaway run gives SonarCloud the unstripped file, to see whether its parser takes records on lines with no line record. For the second, branch coverage of `fail_closed_guard.dart`, `merlin_guard.dart`, `router_watchdog.dart` and `device_assignment.dart` is read from the report, and a target is chosen for the ones where an untaken branch is a real gap.
-  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
+<`none planned`>
 
 ---
 
 ## 3. Backlog
 
 ### 3.1. Unconfirmed BUGs
+
+- ID-836 BUG: APP LOG's and ABOUT's text may not reach Android's accessibility tree: on 2026-12-11 `uiautomator dump` of each gave its buttons alone, where APP LOG's lines had dumped earlier the same session. If TalkBack can't read them either, a blind user can't hear the log or ABOUT.
+  - Now: seen in the dump only; both screens wrap their text in a `SelectionArea` (`about_screen.dart:398`), a fact to start from, not a cause; TalkBack not tried.
+  - DoD: the cause is found, TalkBack reads both screens, and a widget test checks their text is in the semantics tree.
 
 - ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
   - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
@@ -45,8 +44,8 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Now: not confirmed how the rules came to be left, or whether the same happens on Merlin.
   - DoD: each ownerless rule in the warning has a control that removes it, the policy list and `ip rule` read back without it on stock and Merlin, and a test fails when the warning has no control.
 
-- ID-785 BUG: UNINSTALL FEATURES DEPLOYED TO ROUTER on stock removed the router's original `S50downloadmaster` script from `/opt/etc/init.d/`, which the app did not put there. Raised 2026-11-30 by Andrew.
-  - Now: not confirmed which step of the uninstall removes it, or whether the app's own boot hook shares that name or folder.
+- ID-785 BUG: UNINSTALL FEATURES DEPLOYED TO ROUTER on stock, removed the router's original `S50downloadmaster` script from `/opt/etc/init.d/`, which the app did not put there. Raised 2026-11-30 by Andrew.
+  - Now: not confirmed which step of the uninstall removes it, or whether the app's own boot hook shares that name or folder. Unknown why this happened as it did work correctly previously.
   - DoD: after UNINSTALL on stock, `/opt/etc/init.d/S50downloadmaster` is as it was before the install, seen on the router, and a test fails when the uninstall deletes a file the app did not write.
 
 ### 3.2. FTR - future implementation
@@ -88,8 +87,14 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: each line, tag, sentence and help text of the three screens is read against the Merlin router, including the ENCRYPTION help (Merlin's own lookups can go through dnsmasq and stubby), the lines for devices assigned under VPN Director, and WHAT CARRIES; every one that does not hold is fixed or filed as an item, and the result is added to the plan's dated log.
   - Plan: [plan_dns-screens.md](.claude/plans/plan_dns-screens.md)
 
+- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
+  - Now: for the first, the CI steps of ID-718 must run once on a pull request (the report, its artifact and the summary), and then a throwaway run gives SonarCloud the unstripped file, to see whether its parser takes records on lines with no line record. For the second, branch coverage of `fail_closed_guard.dart`, `merlin_guard.dart`, `router_watchdog.dart` and `device_assignment.dart` is read from the report, and a target is chosen for the ones where an untaken branch is a real gap.
+  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
+
 ---
 
 ## 4. New work items
 
 Andrew adds new items here as he finds them, unsequenced, unprioritised, and often without an `ID-NNN`. They are triaged by the steps in [CHANGE-PROCESS.md section 5](CHANGE-PROCESS.md#5-triage).
+
+- ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
