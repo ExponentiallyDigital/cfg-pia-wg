@@ -21,11 +21,11 @@ void main() {
 
   /// Opens the dialog. The result is read from [pending] after acting on it - returning it from
   /// here would mean awaiting a future that only completes once the test has tapped something.
-  Future<void> open(WidgetTester tester, List<String> missing) async {
+  Future<void> open(WidgetTester tester, List<String> missing, {Map<String, String> installed = const {}}) async {
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => ElevatedButton(
-          onPressed: () => pending = showInstallBinariesDialog(context, controller, missing),
+          onPressed: () => pending = showInstallBinariesDialog(context, controller, missing, installed: installed),
           child: const Text('go'),
         ),
       ),
@@ -138,6 +138,56 @@ void main() {
     expect(await pending, InstallChoice.decline);
     expect(find.byKey(const Key('install_binaries')), findsNothing);
     expect(controller.modalsOpen, isFalse, reason: 'no dialog was opened, so none may be counted');
+  });
+
+  // ID-838: on 2026-12-11 an update to mailsend-go v1.0.13 read "Your router is missing this program, which are required".
+  group('an update reads as one, and every sentence agrees in number', () {
+    final jq = kJqBinary, ms = kMailsendBinary;
+
+    test('a program the router lacks is offered to install, singular and plural', () {
+      final one = InstallWording([jq], const {});
+      expect(one.title, 'Install jq?');
+      expect(one.intro, "Your router doesn't have this program, which this function needs. I can download it for you.");
+      expect(one.selfInstallStart, 'If you would rather install it yourself, see ');
+      expect(one.selfInstallEnd, ' - this function will remain unavailable until it is installed.');
+      final two = InstallWording([jq, ms], const {});
+      expect(two.title, 'Install helper programs?');
+      expect(two.intro, "Your router doesn't have these programs, which this function needs. I can download them for you.");
+      expect(two.selfInstallEnd, ' - this function will remain unavailable until they are installed.');
+    });
+
+    test('a program the router has, older, is offered as an update, with both versions', () {
+      final installed = {kStockMailsendPath: 'v1.0.13'};
+      final one = InstallWording([ms], installed);
+      expect(one.title, 'Update mailsend-go?');
+      expect(one.intro, 'Your router has an older version of this program than this function needs. '
+          'I can download the version below for you.');
+      expect(one.selfInstallStart, 'If you would rather update it yourself, see ');
+      expect(one.selfInstallEnd, ' - this function will remain unavailable until it is updated.');
+      expect(installLine(ms, installed), 'mailsend-go v1.0.13 → ${ms.version}');
+      expect(installLine(jq, installed), 'jq ${jq.version}', reason: 'not installed, so no "from" version');
+      final both = InstallWording([jq, ms], {kStockJqPath: '1.7.1', kStockMailsendPath: 'v1.0.13'});
+      expect(both.title, 'Update helper programs?');
+      expect(both.intro, contains('the versions below'));
+    });
+
+    test('one missing and one older says which is which in one sentence', () {
+      final mixed = InstallWording([jq, ms], {kStockMailsendPath: 'v1.0.13'});
+      expect(mixed.title, 'Install helper programs?');
+      expect(mixed.intro, "Your router doesn't have one of these programs and has an older version of the other, "
+          'which this function needs. I can download them for you.');
+    });
+
+    testWidgets('the dialog shows the update, the versions and no "missing"', (tester) async {
+      await open(tester, [kStockMailsendPath], installed: {kStockMailsendPath: 'v1.0.13'});
+      expect(find.text('Update mailsend-go?'), findsOneWidget);
+      expect(find.text('mailsend-go v1.0.13 → ${ms.version}'), findsOneWidget);
+      expect(find.textContaining('missing'), findsNothing);
+      expect(find.textContaining('which are required'), findsNothing);
+      await tester.tap(find.byKey(const Key('install_binaries_decline')));
+      await tester.pumpAndSettle();
+      await pending;
+    });
   });
 
   testWidgets('the offer is phrased in the first person', (tester) async {

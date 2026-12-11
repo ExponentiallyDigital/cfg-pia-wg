@@ -152,6 +152,28 @@ void main() {
       expect(r.exitCode, isNot(0));
       expect('${r.stdout}', contains('failed 2'));
     });
+
+    // ID-823: a last run time was once given from the router log, which the guard writes only when it adds a rule.
+    test('every run records when it ran, what asked for it, and what it held, including one that changes nothing', () async {
+      final stamp = RegExp(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ');
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
+      await g.run();
+      expect(g.last(), matches(stamp));
+      expect(g.last(), endsWith(' run: guarded 1 of 1, servers 0, failed 0'));
+      File('${g.state.path}/guard.last').deleteSync();
+      await g.run(['soon']);
+      expect(g.log(), hasLength(1), reason: 'the second run added nothing, so the router log has nothing new');
+      expect(g.last(), endsWith(' soon: guarded 1 of 1, servers 0, failed 0'));
+      await g.run(['clear']);
+      expect(g.last(), endsWith(' clear: guarded 0 of 0, servers 0, failed 0'));
+    });
+
+    test('a run that fails still records itself, with what failed', () async {
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
+      File('${g.state.path}/fail_add').writeAsStringSync('');
+      await g.run();
+      expect(g.last(), endsWith(' run: guarded 0 of 1, servers 0, failed 2'));
+    });
   }, skip: shell == null ? 'no POSIX shell on the PATH' : null);
 
   group('the script text', () {

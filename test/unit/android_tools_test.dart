@@ -1,5 +1,6 @@
 // test/unit/android_tools_test.dart - reading and moving Gradle, the Android Gradle plugin and Kotlin,
 // and saying how each stands against the pinned Flutter's known limits (ID-576).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -47,18 +48,22 @@ void main() {
     expect(compareVersions('9.2', '9.2.0'), 0);
   });
 
-  test("Flutter's known limits are read, and a version past one is said to be, plainly", () {
+  test("Flutter's known limits are read, and what --check found is handed on whole, for the PR (ID-828)", () {
     const utils = "const maxKnownAndSupportedGradleVersion = '9.3.1';\nconst maxKnownAgpVersion = '9.2';\n"
         "const maxKnownAndSupportedKgpVersion = '2.4.0';\n";
     expect(flutterLimit(utils, 'maxKnownAndSupportedGradleVersion'), '9.3.1');
     final gradle = ToolMove('Gradle', '9.8.2', '9.9.0', flutterLimit(utils, 'maxKnownAndSupportedGradleVersion'));
     expect(gradle.moves, isTrue);
-    expect(gradle.line(), "- Gradle: 9.8.2 → **9.9.0**; **past the pinned Flutter's known limit, 9.3.1**");
+    expect(gradle.pastLimit, isTrue);
     final kotlin = ToolMove('Kotlin', '2.3.0', '2.3.0', '2.4.0');
     expect(kotlin.moves, isFalse);
-    expect(kotlin.line(), "- Kotlin: 2.3.0 (latest 2.3.0); within the pinned Flutter's known limit, 2.4.0");
-    expect(explanation([gradle, kotlin], '3.47.9'), contains("Flutter 3.47.9's own limits"));
-    expect(explanation([gradle, kotlin], '3.47.9'), contains("hasn't been tested"));
+    expect(kotlin.pastLimit, isFalse);
+    final json = jsonDecode(toolsJson([gradle, kotlin], '3.47.9')) as Map<String, dynamic>;
+    expect(json['flutter'], '3.47.9');
+    expect(json['tools'], [
+      {'name': 'Gradle', 'current': '9.8.2', 'latest': '9.9.0', 'limit': '9.3.1'},
+      {'name': 'Kotlin', 'current': '2.3.0', 'latest': '2.3.0', 'limit': '2.4.0'},
+    ]);
   });
 
   test("a checksum that isn't one is refused, not written", () {

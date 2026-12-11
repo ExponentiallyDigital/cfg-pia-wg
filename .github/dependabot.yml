@@ -9,7 +9,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-      time: "09:00"
+      # Monday evening, not morning (ID-837, Andrew, 2026-12-11). Dependabot follows the time zone, summer time included.
+      time: "18:00"
       timezone: "Australia/Melbourne"
     groups:
       github-actions:

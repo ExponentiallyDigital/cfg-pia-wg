@@ -1,0 +1,32 @@
+/// The settings this edit decides for the router in WAN unit [unit], as `key -> value`.
+  Map<String, String> toValues(int unit) {
+    final out = <String, String>{
+      'ipv6_dnsenable': ipv6Auto ? '1' : '0',
+      'ipv6_dns1': ipv6Dns1.trim(),
+      'ipv6_dns2': ipv6Dns2.trim(),
+      'ipv6_dns3': ipv6Dns3.trim(),
+      'dns_fwd_local': forwardLocal ? '1' : '0',
+      'dns_norebind': rebind ? '1' : '0',
+      'dnssec_enable': dnssec ? '1' : '0',
+      'dnssec_check_unsigned_x': dnssecUnsigned ? '1' : '0',
+      _kAutoDoh: autoDoh,
+    };
+    if (resolver == kDnsIsp) {
+      out['wan${unit}_dnsenable_x'] = '1';
+      out[_kDotOn] = '0';
+      return out;
+    }
+    out['wan${unit}_dnsenable_x'] = '0';
+    final s = servers;
+    if (keepList == null) {
+      out['wan${unit}_dns1_x'] = s.isNotEmpty ? s[0] : '';
+      out['wan${unit}_dns2_x'] = s.length > 1 ? s[1] : '';
+    }
+    out[_kDotOn] = dotOn ? '1' : '0';
+    out['dnspriv_profile'] = strict ? '1' : '0';
+    if (dotOn) {
+      out[_kDotList] =
+          keepList ?? formatDotList([for (final a in s) DotServer(a, port.trim(), hostname.trim(), spki.trim())]);
+    }
+    return out;
+  }

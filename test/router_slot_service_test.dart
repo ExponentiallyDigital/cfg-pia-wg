@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/binary_installer.dart' show kJqBinary, kMailsendBinary;
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_service_queue.dart';
 import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand, kSavePolicyListTmpCommand, kSourceSeparator;
@@ -1103,15 +1104,40 @@ void main() {
       expect(await svc(jqOnly).missingStockBinaries(needMailsend: true), [kStockJqPath]);
     });
 
-    // ID-305: a router still on v1.0.12 is offered the pinned v1.0.13 again, in the same dialog.
+    // ID-305, ID-826: a router on another version than the pinned one is offered it again, in the same dialog.
     test('an older mailsend-go than the pinned one is reported like a missing one, and the pinned one is not', () async {
       final older = RecordingSSHClient(responder: (cmd) => cmd.contains(' -V ') ? '0' : '1');
       expect(await svc(older).missingStockBinaries(needMailsend: true), [kStockMailsendPath]);
-      expect(older.ran("-V 2>&1 | grep -c 'v1.0.13'"), isTrue);
+      expect(older.ran("-V 2>&1 | grep -c -w -F '${kMailsendBinary.version}'"), isTrue);
       final current = RecordingSSHClient(responder: (_) => '1');
       expect(await svc(current).missingStockBinaries(needMailsend: true), isEmpty);
       final manage = RecordingSSHClient(responder: (cmd) => cmd.contains(' -V ') ? '0' : '1');
       expect(await svc(manage).missingStockBinaries(needMailsend: false), isEmpty, reason: 'manage never sends email');
+    });
+
+    // ID-834: jq was only checked to exist, so a router with an older one was never offered the pinned one.
+    test('an older jq is reported like a missing one, on manage too, and is read as a whole word', () async {
+      final older = RecordingSSHClient(responder: (cmd) => cmd.contains(' --version ') ? '0' : '1');
+      expect(await svc(older).missingStockBinaries(needMailsend: true), [kStockJqPath]);
+      expect(await svc(older).missingStockBinaries(needMailsend: false), [kStockJqPath], reason: 'manage uses jq');
+      expect(older.ran("'$kStockJqPath' --version 2>&1 | grep -c -w -F 'jq-${kJqBinary.version}'"), isTrue);
+      expect(helperVersionProbe(kStockJqPath), ('--version', 'jq-${kJqBinary.version}'));
+      expect(helperVersionProbe(kStockMailsendPath), ('-V', kMailsendBinary.version));
+      expect(helperVersionProbe('/jffs/other'), isNull);
+    });
+
+    // ID-838: the dialog names the version an update replaces, read by the version check's own command.
+    test("the installed version is read from each helper's own version line, and an absent one is left out", () async {
+      expect(installedHelperVersion(kStockMailsendPath, '@(#) mailsend-go v1.0.13'), 'v1.0.13');
+      expect(installedHelperVersion(kStockJqPath, 'jq-1.8.1'), '1.8.1');
+      expect(installedHelperVersion(kStockJqPath, ''), isNull);
+      expect(installedHelperVersion('/jffs/other', 'v1.0.0'), isNull);
+      final c = RecordingSSHClient(responder: (cmd) {
+        if (cmd.contains(' -V ')) return '@(#) mailsend-go v1.0.13';
+        return '';
+      });
+      expect(await svc(c).installedHelperVersions([kStockJqPath, kStockMailsendPath]), {kStockMailsendPath: 'v1.0.13'});
+      expect(c.ran("[ -x '$kStockMailsendPath' ] && '$kStockMailsendPath' -V 2>&1 | head -1 || true"), isTrue);
     });
 
     test('manage mode does not probe for the mail binary', () async {

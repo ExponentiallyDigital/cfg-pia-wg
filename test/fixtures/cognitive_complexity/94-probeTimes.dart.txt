@@ -1,0 +1,25 @@
+/// The times of the probes after the first, in milliseconds and in the order they were made; see [parseLatency].
+///
+/// Each probe's `S <edge> <worker>` line, when there is one for every probe, is Cloudflare's own time on the request
+/// and comes off it (ID-749). Measured 2026-11-29 through all five tunnels, a probe's time less that was within 2 to 6 ms
+/// of the ping to the same server, and its jitter 1 to 4 ms where the raw one was 13 to 281 ms. Without them, or with
+/// a different number, the times stand as they were.
+List<double> _probeTimes(String raw) {
+  final lines = [for (final l in raw.split('\n')) l.trim().split(RegExp(r'\s+'))];
+  final probes = [for (final p in lines) if (p[0] == 'L' && p.length >= 2 && p.length <= 3) p];
+  final server = [
+    for (final p in lines)
+      if (p[0] == 'S' && p.length == 3) (double.tryParse(p[1]) ?? 0) + (double.tryParse(p[2]) ?? 0),
+  ];
+  final matched = server.length == probes.length;
+  final times = <double>[];
+  // The first probe opened the connection, whatever it reads as, so it is dropped before anything is judged.
+  for (var i = 1; i < probes.length; i++) {
+    final first = double.tryParse(probes[i][1]);
+    if (first == null) continue;
+    final setup = probes[i].length == 3 ? double.tryParse(probes[i][2]) ?? 0 : 0;
+    final t = (first - setup) * 1000 - (matched ? server[i] : 0);
+    if (t > 0) times.add(t.toDouble());
+  }
+  return times;
+}

@@ -10,6 +10,89 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-11 v0.8.238 build 608 - Kotlin back to 2.4.21 for the CodeQL check, for the release of build 607's changes
+
+```play
+• Stock firmware: the app offers to update mailsend-go, which sends watchdog alerts, to v1.0.15, rebuilt with a security fix
+• The prompt now says it's an update and shows the version on your router and the new one
+• New versions of jq and mailsend-go will be offered the same way, each checked before release
+• Behind the scenes: newer Flutter, SSH and in-app purchase libraries, and Android build tools
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-841 FIX: Kotlin goes back from 2.5.0 to 2.4.21, the newest the CodeQL security check supports: its java-kotlin build failed on build 607's release dry run with "Kotlin version 2.5.0 is too recent. CodeQL currently supports versions below 2.4.30". CodeQL's supported compilers are "Kotlin 1.8.0 to 2.4.2x", and its newest CLI, 2.27.6, is the one in use.
+  - DoD: the dry run's CodeQL java-kotlin check passes with Kotlin 2.4.21, and the Gradle lockfile and notices are regenerated to match.
+
+2026-12-11 v0.8.237 build 607 - mailsend-go v1.0.15, a clearer update prompt, newer Flutter and tools, and checks that catch more
+
+```play
+• Stock firmware: the app offers to update mailsend-go, which sends watchdog alerts, to v1.0.15, rebuilt with a security fix
+• The prompt now says it's an update and shows the version on your router and the new one
+• New versions of jq and mailsend-go will be offered the same way, each checked before release
+• Behind the scenes: newer Flutter, SSH and in-app purchase libraries, and Android build tools
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-819 TST: a test scores every function in `lib/` for cognitive complexity as SonarCloud does, and fails on any over 15. Over 15 cost a release build nine times between 2026-11-01 and 2026-12-03 (ID-500 to ID-818), while the rule was a sentence in CLAUDE.md and a commit step.
+  - DoD: the scorer gives SonarCloud's own score for all 15 functions it flagged on release PRs #79 to #99, each at the commit it analysed, and the test fails on a function over 15.
+  - Closed 2026-12-03: `tool/cognitive_complexity.dart` gives SonarCloud's score for all 15, from 16 to 53, kept as fixtures, and finds none over 15 in `lib/` as SonarCloud finds none on `main`; with build 605's `parseMeshClientlist` put back the test failed, naming it at 20. CLAUDE.md's sentence is now a pointer to the test.
+
+- ID-820 BLD: the commit hook records a passing `flutter test` or `flutter analyze --fatal-infos` run that redirects its errors with `2>&1`. It missed three passing runs on 2026-12-03, and the commit was refused until a plain run.
+  - DoD: `bash_rules_hook_test.dart` has the hook record a pass for `flutter test 2>&1 | tail -2` and the analyze equivalent, and fails on the hook as it was.
+  - Closed 2026-12-03: both patterns take a numbered redirection after the command, one file's run with one still not counting, and the refusals say a run in the background is not seen; the two new cases failed on the hook as it was, and all 24 of the file's tests pass.
+
+- ID-821 DOC: CHANGE-PROCESS section 8 step 5 says that a fix build made after the release commit carries a Play note for the whole release. `tool/release_notes.dart` takes the note from the newest block only, and build 606's "Behind the scenes" note nearly replaced build 605's in both stores.
+  - Closed 2026-12-03: step 5 says so where a fix build is made, with the incident; the release notes tool's own comment already said the release's fence should cover every block.
+
+- ID-822 DOC: CONTEXT section 1 has a statement about the router's state quote, beside it, the output line it rests on, and mark as inferred anything the line does not say. The rule to name what a claim rests on was broken three times on 2026-12-03, each a guess drawn from a real reading.
+  - Closed 2026-12-03: the rule is under the one it strengthens, with the three incidents, as rung 2 of section 1.1; a reply can't be tested, so it stays a step at the point of writing.
+
+- ID-823 ADD: the guard writes the time and result of each run to `/tmp/cfg-pia-wg-guard.last`, beside its other run files, so when it last ran and what it did is read rather than guessed; Merlin's guard writes the time and its mode. Until now the guard logged only when it added a rule, and on 2026-12-03 a last run time was given from that log.
+  - DoD: on the router, `cat /tmp/cfg-pia-wg-guard.last` shows the run the app just made, with its time and its counts, and the guard tests check the line is written.
+  - Partly done 2026-12-03: both guards write it, and their tests read it back after a plain run, a `soon` run that changed nothing, `clear`, and a run that failed. Remainder: ID-824.
+
+- ID-825 BLD: the commit hook refuses `flutter_launcher_icons` run directly and names `dart run tool/launcher_icons.dart`, which repairs the Xcode project the package damages (ID-374). The rule was only in BUILDING.md, and on 2026-12-03 the package's own command was run while checking ID-809.
+  - DoD: `bash_rules_hook_test.dart` has the hook refuse each way of starting the package and allow the project's tool, and fails on the hook as it was; CONTEXT section 1 points to the check.
+  - Closed 2026-12-03: five ways of starting the package are refused, naming the tool, and the tool, a `grep` and `pub deps` are allowed; the refusal case failed on the hook as it was, all 26 of the file's tests pass, and CONTEXT section 1 has the one-line pointer.
+- ID-826 REL: stock's mailsend-go moves from v1.0.13 to v1.0.15, the latest. v1.0.14 rebuilt it with Go 1.27.3 for CVE-2026-111943, and v1.0.15 adds `-conf`, which the app doesn't use; a router on v1.0.13 is offered the update in the helper dialog, checked against the new hashes.
+  - DoD: the pinned URLs, hashes and sizes are v1.0.15's from its release page, the installer and version-probe tests pass at v1.0.15, and on a stock router the app installs it and the watchdog's test email sends.
+  - Partly done 2026-12-11: the pin is v1.0.15's arm64 and arm archives, with the hashes and sizes the release page publishes, and the installer, version-probe and watchdog tests pass, 302 of 302. Remainder: ID-827.
+- ID-828 BLD: the weekly workflow's PRs say in plain words what they change, in a table, how it was checked, and what Andrew does before merging and before the next release, with a title that names the versions; a PR that a newer one replaces is closed with a link to it. They opened with the workflow's reasoning and work-item numbers, put the action last, and #97 stayed open beside #100, which replaced it.
+  - DoD: `tool/bot_pr.dart` writes each PR's title and body, `bot_pr_test.dart` checks them, the workflow uses them and closes the replaced PR, and the four open PRs read the new way.
+  - Closed 2026-12-11: `bot_pr_test.dart` checks the three kinds with #96's and #100's real data, and `ci_config_test.dart` that each job uses the tool and closes what it replaces; run against GitHub, the close step picked #97 alone. PRs #96, #100 and #101 were rewritten by the tool and read back, and #97 was closed with a link to #100. The workflow runs from `main`, so its own PRs read this way once build 607 is released.
+- ID-829 REL: Flutter moves from 3.50.1 to 3.50.3, the latest stable, on Andrew's PC and in the pin every workflow builds with; PR #101 had proposed 3.50.2, since overtaken. Brought into build 607 by hand rather than merged, as all three weekly PRs touched files build 607 had changed.
+  - Closed 2026-12-11: `flutter upgrade` on Andrew's PC reports 3.50.3, `tool/flutter_pin.dart --set 3.50.3` moved the pin, and on it `flutter pub get` resolves, analyze shows no issue, 3160 tests pass and a debug APK builds. The release dry run is still to run before build 607 is tagged (CONTEXT section 1).
+- ID-830 REL: Gradle moves from 9.9.2 to 9.9.4, the Android Gradle plugin from 9.5.2 to 9.5.3 and Kotlin from 2.4.21 to 2.5.0, each the latest, with the Gradle lockfile regenerated; PR #100 had proposed Gradle 9.9.3. All three are past Flutter 3.50.3's known limits, as the project has been since ID-479.
+  - Closed 2026-12-11: `tool/android_tools.dart` moved them, with Gradle 9.9.4's checksum fetched and checked to be one, and `--write-locks` rewrote `android/app/gradle.lockfile`; analyze, the 3160 tests and the debug build pass. The Kotlin Gradle plugin warning for `home_widget` and `workmanager_android` is ID-414's, cosmetic.
+- ID-831 REL: 16 packages move within pubspec.yaml's constraints, among them dartssh2 4.1.0 to 4.3.0, the SSH library every router call goes through, material_ui 1.11.1 to 1.13.0, http 1.6.0 to 1.7.0, and purchases_flutter 11.0.4 to 12.2.0, a major version Andrew asked for, its constraint raised to `^12.2.0`. Its three breaking changes are met here: iOS was already on Swift Package Manager, minSdk was already 24, and the app never reads `entitlementVerificationMode`.
+  - DoD: `flutter pub upgrade` moves them, the notices are regenerated, analyze and the full suite pass, and the app on the emulator still connects to the router and reads its slots.
+  - Partly done 2026-12-11: they moved, the Gradle lockfile (RevenueCat's Android bridge 20.10.0 to 21.7.0) and the notices were regenerated, and analyze, 3160 tests and the debug build pass on Flutter 3.50.3; every direct and dev dependency is at its latest, and the five indirect ones behind are held by the Flutter SDK. Remainder: ID-832, ID-833.
+- ID-832 TST: build 607 on the emulator connects to the router and reads its slots, with dartssh2 4.3.0 and Flutter 3.50.3. Raised 2026-12-11, as the remainder of ID-831.
+  - Closed 2026-12-11: on the emulator the app logged in, MANAGE listed wgc1 and wgc5 as active with their watchdogs, DEVICES found 19 devices, and APP LOG had no SSH error, its lines `Found 19 devices.` and `Successfully retrieved router config.`.
+- ID-835 DOC: CONTEXT section 1 has that a screen read through the emulator's accessibility dump that shows no content is "not readable", never "empty", and is checked from another source before anything is said about it. On 2026-12-11 APP LOG was called empty and a CLEAR press was guessed, when the log held the install lines and the dump simply didn't carry them.
+  - Closed 2026-12-11: the rule is beside the one on reading the emulator as text, with the incident, at rung 2; ID-836 asks why the text went missing.
+- ID-833 BLD: the iOS `Package.resolved` files pin RevenueCat's iOS bridge `purchases-hybrid-common` at 20.3.0, where purchases_flutter 12.2.0 needs the 21 line, so they are regenerated on the Mac. Raised 2026-12-11, as the remainder of ID-831.
+  - Closed 2026-12-11: on the Mac, Flutter moved to 3.50.3 by `flutter upgrade`, and in a fresh copy of `dev` with build 607's pubspec Xcode resolved `purchases-hybrid-common` 21.7.0 and `purchases-ios-spm` 5.107.0, and the iOS simulator build passed; both files changed in those two versions alone.
+- ID-827 TST: on the stock router, build 607 offers mailsend-go v1.0.15 in place of v1.0.13, installs it, and the watchdog's test email sends with it. Raised 2026-12-11, as the remainder of ID-826.
+  - Closed 2026-12-11: WATCHDOG offered v1.0.15, and APP LOG and the router log both have `mailsend-go v1.0.15 (aarch64) installed to /jffs/cfg-pia-wg/mailsend-go`; `-V` says v1.0.15, and TEST EMAIL from wgc1's form reached Andrew's inbox, stamped 15:33:39, with both store links in its review line (ID-812).
+- ID-834 ADD: the router helpers stay current on their own: a weekly job moves the pins of mailsend-go and jq in `lib/binary_installer.dart` to each new release, in a PR, and the app offers a newer jq to a router as it already does mailsend-go. Raised 2026-12-11, after mailsend-go v1.0.14, a rebuild for CVE-2026-111943, sat unpinned for six weeks.
+  - DoD: a `helpers` job checks each download against its release's published hash and the options the app uses, sets the pins with `tool/helper_pins.dart`, runs analyze and the tests, and opens a PR in `bot_pr.dart`'s words; the app treats an older jq as missing; the tests read the pinned versions, so a new one needs no test edit.
+  - Closed 2026-12-11: the job's option checks found every one on the router's own v1.0.15 and its jq ran `-r --arg`; `tool/helper_pins.dart` found nothing newer against today's releases and rewrote today's pins byte for byte; `helper_pins_test.dart`, the helper cases in `bot_pr_test.dart` and `ci_config_test.dart`, and the jq probe test pass, with the full suite at 3170. Its first real PR waits for a new jq or mailsend-go release; TESTING CON-5 has the router check for it.
+- ID-837 CFG: the weekly version checks come on Monday evening, Melbourne time: Dependabot at 18:00, and the weekly updates workflow at 08:30 UTC, which is 18:30 in winter and 19:30 in summer, after Dependabot in both. They came on Monday morning, at 09:00 and at 10:00 or 11:00 (Andrew, 2026-12-11).
+  - Closed 2026-12-11: `ci_config_test.dart` holds Dependabot at 18:00 Melbourne and the workflow after it and before 22:00 in both UTC offsets; both are read from `main`, so they move with build 607's release. The weekly quality scan, Tuesday 03:25 or 04:25, is not a version check and stays.
+- ID-838 UI: the helper dialog said "Your router is missing this program, which are required for this function" when it offered an update to a program the router has, as it did for mailsend-go v1.0.13 on 2026-12-11. An update now says so, with the version the router has and the one the app brings, and every sentence agrees in number.
+  - DoD: `install_binaries_dialog_test.dart` reads the install, update and mixed wordings, singular and plural, and the version the router has comes from the version check's own command; the dialog on the emulator offering an update says "Update".
+  - Closed 2026-12-11: with v1.0.13 on the router the emulator showed `Update mailsend-go?`, `mailsend-go v1.0.13 → v1.0.15` and "until it is updated", and INSTALL put v1.0.15 back (router log 16:13:09); the dialog's tests read every wording, and no README or store picture shows it.
+- ID-839 BUG: the first connection's script check (ID-487) read only the build in a script's header, and two binaries of a build in progress share it, so a router kept an older guard of that build. On 2026-12-11 build 607 left the guard an earlier build 607 wrote on 2026-12-03, without ID-823's record, and ABOUT offered no update either, as it compares the same label.
+  - DoD: guard.sh's and each watchdog script's header ends with a fingerprint of this binary's code, the check replaces a same-build script whose fingerprint differs or is absent and never a newer build's, and at Andrew's next login the router's guard is replaced and run.
+  - Closed 2026-12-11: at Andrew's login at 16:26 the check replaced both watchdog scripts and the guard (router log), whose headers now end `[834f2b7f]` and `[1d45f45d]`; the two new tests in `router_script_integrity_test.dart` failed on the build-only check and pass, and the full suite passes 3179.
+- ID-824 TST: on the router, `cat /tmp/cfg-pia-wg-guard.last` shows the run the app just made, with its time and counts. Raised 2026-12-03, as the remainder of ID-823.
+  - Closed 2026-12-11: after the login replaced the guard (ID-839) and ran it, the file read `2026-12-11 16:26:59 run: guarded 1 of 1, servers 3, failed 0`, at the router's time, with one rule 90, one rule 91 and three rule 80s in `ip rule show`.
+
+- ID-714 BLD: CLOSED, replaced by ID-819. Claude reads SonarCloud's new issues straight after every commit, so what it would flag is fixed before the release commit and not first found on the pull request. Raised 2026-11-25 by Andrew, after build 592's seven issues (three over the complexity limit, four missing `const`) were found only on PR #91 and cost build 593.
+  - Now: for Andrew to choose. SonarCloud reads only pushed code, so either a local `sonar-scanner` run (which needs the project's token on this machine, where it is only in GitHub secrets), or a hook that after each push of `dev` reads that branch's new issues from SonarCloud's API, which needs no token for reading, as the pull request's count already showed.
+  - DoD: after each commit the new issues are in the reply or fixed, with no commit left unread, and a test of the hook, or of the step in CLAUDE.md, fails when it is skipped.
+
 2026-12-03 v0.8.236 build 606 - Code tidied for two SonarCloud issues found on the build 605 release
 
 ```play
@@ -21,6 +104,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 - ID-818 FIX: SonarCloud found two new issues on PR #99, build 605's release: `parseMeshClientlist` (ID-807) and `_askReservationRemovals` (ID-811) were over the cognitive complexity limit, at 20 and 16 against 15. Each is split into smaller functions, with no change to what they do.
   - DoD: SonarCloud shows no new issue on the dev-to-main PR, and the full suite passes.
+  - Closed 2026-12-03: SonarCloud's count on PR #99 went from 2 to 0 with build 606, every check passed, and the full suite passes 3121 tests.
 
 2026-11-30 v0.8.235 build 605 - VPN server clients reach the home network, a right stock device list, and tidier screens
 

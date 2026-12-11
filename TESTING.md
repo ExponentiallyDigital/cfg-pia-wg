@@ -177,6 +177,8 @@ ssh <user>@<router> 'ls -l /jffs/cfg-pia-wg/*.sh'
 - See: `jq` and `mailsend-go` install together, and it connects.
 - Pass if: `ls -l /jffs/cfg-pia-wg` lists `jq` and `mailsend-go`.
 - Pass if: APP LOG ends this sequence with "jq and mailsend-go installed; the router has everything this screen needs." and shows no "Unable to locate" after it.
+- Also when a helper's pin moves, from the weekly helper check's PR (ID-834): with the older version still on the router, WATCHDOG offers the pinned one in the same dialog, with its checksum.
+- Pass if: APP LOG says `<helper> <version> (<arch>) installed to /jffs/cfg-pia-wg/<helper>`, `mailsend-go -V` or `jq --version` on the router names that version, and SEND TEST EMAIL arrives. Seen for mailsend-go v1.0.15 on 2026-12-11 (ID-827).
 
 **CON-6** Address with a port [hand]
 

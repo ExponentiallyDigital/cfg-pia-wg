@@ -1,0 +1,61 @@
+Widget _encryptionCard(DnsSettings s, DnsEdit e) {
+    final hosts = knownDnsHostnames();
+    if (e.hostname.isNotEmpty && !hosts.contains(e.hostname) && !_typedHost) hosts.add(e.hostname);
+    String? selected = e.hostname.isEmpty ? null : e.hostname;
+    if (_typedHost) selected = kDnsOther;
+    final warning = _edit.hostnameWarning;
+    return _card('ENCRYPTION', [
+      _switchRow('dns_dot', 'DNS-over-TLS', 'Encrypts lookups to the resolver.', e.dotOn, (v) => setState(() => _edit.dotOn = v)),
+      if (e.dotOn) ...[
+        if (s.has('dnspriv_profile'))
+          SegmentedButton<bool>(
+            key: const Key('dns_profile'),
+            style: SegmentedButton.styleFrom(textStyle: _text(12)),
+            segments: const [ButtonSegment(value: true, label: Text('Strict')), ButtonSegment(value: false, label: Text('Opportunistic'))],
+            selected: {e.strict},
+            onSelectionChanged: _saving ? null : (v) => setState(() => _edit.strict = v.first),
+          ),
+        if (s.has('dnspriv_profile')) _note('Strict never falls back to plain DNS. Lookups stop if port 853 is blocked.'),
+        const SizedBox(height: 10),
+        _PickerBox(child: DropdownButton<String>(
+          key: const Key('dns_hostname'),
+          isExpanded: true,
+          style: _text(13),
+          dropdownColor: kSurface,
+          value: selected,
+          hint: const Text('TLS hostname'),
+          items: [
+            for (final h in hosts) DropdownMenuItem(value: h, child: Text(h)),
+            const DropdownMenuItem(value: kDnsOther, child: Text('Other (type your own)')),
+          ],
+          onChanged: _saving
+              ? null
+              : (v) => setState(() {
+                    if (v == kDnsOther) {
+                      _typedHost = true;
+                      _hostname.text = '';
+                      _edit.hostname = '';
+                    } else if (v != null) {
+                      _typedHost = false;
+                      _edit.hostname = v;
+                    }
+                  }),
+        )),
+        if (_typedHost) ...[const SizedBox(height: 8), _field('dns_hostname_typed', 'TLS hostname', _hostname)],
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text.rich(TextSpan(style: const TextStyle(color: kMuted, fontSize: 12, height: 1.4), children: const [
+            TextSpan(text: "The name on the resolver's certificate. The router checks it to be sure it is talking to the real resolver. It must match the servers listed in "),
+            TextSpan(text: 'RESOLVER', style: TextStyle(color: kHighlight, fontWeight: FontWeight.w700)),
+            TextSpan(text: ' above.'),
+          ])),
+        ),
+        if (warning != null) _note(warning, colour: kWarn),
+        const SizedBox(height: 10),
+        _field('dns_port', 'Port', _port),
+        const SizedBox(height: 8),
+        _field('dns_spki', 'SPKI fingerprint (optional)', _spki),
+        _note("Pins the resolver's key. Leave empty unless the provider publishes one."),
+      ],
+    ], key: const Key('dns_card_encryption'));
+  }

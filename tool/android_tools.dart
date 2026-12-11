@@ -16,8 +16,8 @@
 //
 // Run by weekly_updates.yml:
 //   `dart run tool/android_tools.dart --check --gradle-json F --agp-xml F --kotlin-xml F --flutter-utils F`
-//       writes changed=, gradle=, agp= and kotlin= to $GITHUB_OUTPUT, and the PR's explanation to
-//       android_tools.md
+//       writes changed=, gradle=, agp= and kotlin= to $GITHUB_OUTPUT, and what it found to android_tools.json,
+//       which tool/bot_pr.dart writes the PR from (ID-828)
 //   `dart run tool/android_tools.dart --set --gradle V --gradle-sha S --agp V --kotlin V`
 //       moves the three in android/gradle/wrapper/gradle-wrapper.properties and android/settings.gradle.kts
 //
@@ -95,31 +95,13 @@ class ToolMove {
   String get target => moves ? latest : current;
   bool get pastLimit => limit != null && compareVersions(target, limit!) > 0;
 
-  String line() {
-    final where = moves ? '$current → **$latest**' : '$current (latest $latest)';
-    final known = limit == null
-        ? "the pinned Flutter's known limit couldn't be read"
-        : pastLimit
-            ? "**past the pinned Flutter's known limit, $limit**"
-            : "within the pinned Flutter's known limit, $limit";
-    return '- $name: $where; $known';
-  }
+  Map<String, Object?> toJson() => {'name': name, 'current': current, 'latest': latest, 'limit': limit};
 }
 
-/// The PR's explanation of what moved and how it stands against the pinned Flutter.
-String explanation(List<ToolMove> tools, String flutter) => [
-      'Gradle, the Android Gradle plugin and Kotlin, each to its latest release (ID-576), with the Gradle lockfiles '
-          'and THIRD-PARTY-NOTICES.md regenerated to match.',
-      '',
-      for (final t in tools) t.line(),
-      '',
-      if (tools.any((t) => t.pastLimit))
-        "Flutter $flutter's own limits come from flutter_tools' `gradle_utils.dart`. Past one, Flutter hasn't been tested "
-            "with that version; the gate is this run's analyze, tests and debug build, as it has been since ID-479 moved "
-            'past them by hand.'
-      else
-        "Flutter $flutter's own limits come from flutter_tools' `gradle_utils.dart`.",
-    ].join('\n');
+/// What `--check` found, for `tool/bot_pr.dart android` to write the PR from (ID-828): each tool, and the pinned Flutter
+/// whose known limits (flutter_tools' `gradle_utils.dart`) they are measured against.
+String toolsJson(List<ToolMove> tools, String flutter) =>
+    const JsonEncoder.withIndent('  ').convert({'flutter': flutter, 'tools': [for (final t in tools) t.toJson()]});
 
 String _arg(List<String> args, String name) {
   final i = args.indexOf(name);
@@ -160,8 +142,8 @@ Future<void> main(List<String> args) async {
     ToolMove('Android Gradle plugin', current[1]!, latest[1]!, flutterLimit(utils, 'maxKnownAgpVersion')),
     ToolMove('Kotlin', current[2]!, latest[2]!, flutterLimit(utils, 'maxKnownAndSupportedKgpVersion')),
   ];
-  File('android_tools.md').writeAsStringSync('${explanation(tools, _arg(args, '--flutter'))}\n');
-  stdout.writeln(File('android_tools.md').readAsStringSync());
+  File('android_tools.json').writeAsStringSync('${toolsJson(tools, _arg(args, '--flutter'))}\n');
+  stdout.writeln(File('android_tools.json').readAsStringSync());
   final out = [
     'changed=${tools.any((t) => t.moves)}',
     'gradle=${tools[0].target}',

@@ -399,6 +399,9 @@ case "${1:-}" in
     hold
     for I in 1 2 3 4 5; do ip link show "wgc$I" >/dev/null 2>&1 && tidy "$I"; done ;;
 esac
+# When the guard last ran and what asked for it, read rather than guessed (ID-823); one line, replaced each run.
+# `watch` never gets here, and `boot`, which starts it, does.
+echo "$(date '+%Y-%m-%d %H:%M:%S') ${1:-run}" > "${GUARD_LAST:-/tmp/cfg-pia-wg-guard.last}"
 exit 0
 # end of merlin-guard.sh
 ''';

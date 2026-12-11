@@ -47,15 +47,59 @@ enum InstallChoice {
   decline,
 }
 
-/// Asks whether to install [missing] (destination paths, as `missingStockBinaries` reports them).
+/// The dialog's words for [binaries], where [installed] has the version the router has of any that are there but older, by
+/// destination path (ID-838). It said "Your router is missing this program, which are required" when it was offering an
+/// update, as it did for mailsend-go v1.0.13 on 2026-12-11.
+class InstallWording {
+  InstallWording(List<HelperBinary> binaries, Map<String, String> installed)
+      : _plural = binaries.length > 1,
+        _name = binaries.first.name,
+        _updates = [for (final b in binaries) if (installed[b.destination] != null) b].length,
+        _count = binaries.length;
+
+  final bool _plural;
+  final String _name;
+  final int _updates, _count;
+
+  bool get _allUpdates => _updates == _count;
+  String get _them => _plural ? 'them' : 'it';
+  String get _programs => _plural ? 'these programs' : 'this program';
+
+  String get title => '${_allUpdates ? 'Update' : 'Install'} ${_plural ? 'helper programs' : _name}?';
+
+  String get intro {
+    if (_updates == 0) return "Your router doesn't have $_programs, which this function needs. I can download $_them for you.";
+    if (_allUpdates) {
+      return 'Your router has an older version of $_programs than this function needs. '
+          'I can download the ${_plural ? 'versions' : 'version'} below for you.';
+    }
+    return "Your router doesn't have one of these programs and has an older version of the other, which this function "
+        'needs. I can download them for you.';
+  }
+
+  String get selfInstallStart => 'If you would rather ${_allUpdates ? 'update' : 'install'} $_them yourself, see ';
+
+  String get selfInstallEnd =>
+      ' - this function will remain unavailable until ${_plural ? 'they are' : 'it is'} ${_allUpdates ? 'updated' : 'installed'}.';
+}
+
+/// One program's line: its version, after the one the router has when this is an update.
+String installLine(HelperBinary b, Map<String, String> installed) {
+  final had = installed[b.destination];
+  return had == null ? '${b.name} ${b.version}' : '${b.name} $had → ${b.version}';
+}
+
+/// Asks whether to install [missing] (destination paths, as `missingStockBinaries` reports them). [installed] has the version
+/// the router has of any that are there but older, so those are offered as updates (ID-838).
 ///
 /// Returns [InstallChoice.decline] if the dialog is dismissed, so a stray back-gesture is never
 /// read as consent to write to the router.
 Future<InstallChoice> showInstallBinariesDialog(
   BuildContext context,
   SessionController controller,
-  List<String> missing,
-) async {
+  List<String> missing, {
+  Map<String, String> installed = const {},
+}) async {
   final binaries = missing.map((p) => kHelperBinaries[p]).whereType<HelperBinary>().toList();
   if (binaries.isEmpty) return InstallChoice.decline;
 
@@ -63,15 +107,16 @@ Future<InstallChoice> showInstallBinariesDialog(
   final choice = await showDialog<InstallChoice>(
     context: context,
     useRootNavigator: true,
-    builder: (ctx) => _InstallBinariesDialog(binaries: binaries),
+    builder: (ctx) => _InstallBinariesDialog(binaries: binaries, installed: installed),
   );
   controller.exitModal();
   return choice ?? InstallChoice.decline;
 }
 
 class _InstallBinariesDialog extends StatefulWidget {
-  const _InstallBinariesDialog({required this.binaries});
+  const _InstallBinariesDialog({required this.binaries, required this.installed});
   final List<HelperBinary> binaries;
+  final Map<String, String> installed;
 
   @override
   State<_InstallBinariesDialog> createState() => _InstallBinariesDialogState();
@@ -97,7 +142,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
   @override
   Widget build(BuildContext context) {
     final binaries = widget.binaries;
-    final plural = binaries.length > 1;
+    final words = InstallWording(binaries, widget.installed);
     return AlertDialog(
       key: const Key('install_binaries'),
       backgroundColor: kSurface,
@@ -107,7 +152,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
           const Icon(Icons.download_outlined, color: kHighlight, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(plural ? 'Install helper programs?' : 'Install ${binaries.single.name}?',
+            child: Text(words.title,
                 style: const TextStyle(color: kHighlight, fontSize: 14, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -117,16 +162,13 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Your router is missing ${plural ? 'these programs' : 'this program'}, which are required '
-              'for this function. I can download ${plural ? 'them' : 'it'} for you.',
-              style: const TextStyle(color: kText, fontSize: 13),
-            ),
+            Text(words.intro, style: const TextStyle(color: kText, fontSize: 13)),
             const SizedBox(height: 12),
             // Provenance in full: what, which version, from where, to where. The user is agreeing
             // to run an executable on their router and is entitled to see all of it.
             for (final b in binaries) ...[
-              Text('${b.name} ${b.version}', style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
+              Text(installLine(b, widget.installed),
+                  style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
               Text('from ${b.assets.values.first.sourceLabel}', style: const TextStyle(color: kMuted, fontSize: 11)),
               Text('to ${b.destination}', style: const TextStyle(color: kMuted, fontSize: 11)),
               // The expected hash, shown so it can be checked against the project's own published
@@ -146,10 +188,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
             Text.rich(
               key: const Key('install_binaries_readme_link'),
               TextSpan(children: [
-                const TextSpan(
-                  text: 'If you would rather install them yourself, see ',
-                  style: TextStyle(color: kMuted, fontSize: 11),
-                ),
+                TextSpan(text: words.selfInstallStart, style: const TextStyle(color: kMuted, fontSize: 11)),
                 TextSpan(
                   text: 'Prerequisites in README.md',
                   style: const TextStyle(
@@ -160,10 +199,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
                   ),
                   recognizer: _recogniser,
                 ),
-                const TextSpan(
-                  text: ' - this function will remain unavailable until they are installed.',
-                  style: TextStyle(color: kMuted, fontSize: 11),
-                ),
+                TextSpan(text: words.selfInstallEnd, style: const TextStyle(color: kMuted, fontSize: 11)),
               ]),
             ),
           ],

@@ -72,6 +72,11 @@ case "$mode" in
       deny "CLAUDE.md: never put Dart or Python code in a bash heredoc, since it collapses backslashes, \\n and apostrophes. Write the file with the Write tool, then run it. (Andrew, 2026-11-23)"
     fi
 
+    # The icon package run directly, which damages ios/Runner.xcodeproj/project.pbxproj (ID-374, ID-825).
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])(dart|flutter)[[:space:]]+(pub[[:space:]]+)?run[[:space:]]+flutter_launcher_icons([[:space:]:]|$)'; then
+      deny "BUILDING.md: run the launcher icons as dart run tool/launcher_icons.dart, never flutter_launcher_icons directly: version 0.14.4 rewrites lines of ios/Runner.xcodeproj/project.pbxproj it shouldn't, and the tool puts them back (ID-374). (Andrew, 2026-12-03)"
+    fi
+
     # A commit.
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit([[:space:]]|$)'; then
       subject=$(printf '%s' "$cmd" | grep -o -m1 -e '-m "[^"]*"' | head -1 | sed 's/^-m "//; s/"$//')
@@ -93,8 +98,8 @@ case "$mode" in
               deny "CHANGE-PROCESS.md section 8 step 1: the commit subject must be the block header word for word: '$expected'. The subject given was: '$subject'."
             fi
           fi
-          tests_fresh || deny "CLAUDE.md: run the full flutter test before committing: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
-          analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before committing, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
+          tests_fresh || deny "CLAUDE.md: run the full flutter test before committing: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+          analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before committing, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
           ;;
       esac
     fi
@@ -102,14 +107,14 @@ case "$mode" in
     # A branch push. A tag, or a deletion, carries no new code.
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)' &&
       ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
-      tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
-      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
+      tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
 
     # A release dry run.
     if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
-      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a dry run, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run. (Andrew, 2026-11-23)"
-      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a dry run, as CI does: a file has changed since it last showed no issue, or it has not run. (Andrew, 2026-11-30)"
+      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a dry run, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a dry run, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
     ;;
   post)
@@ -117,14 +122,14 @@ case "$mode" in
     [ -n "$cmd" ] || exit 0
     out=$(printf '%s' "$input" | jq -r '.tool_response | tostring' 2> /dev/null)
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[>|;&])'; then
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[0-9]?[>|;&])'; then
       case "$out" in
         *'Some tests failed'*) exit 0 ;;
         *'All tests passed!'*) ;;
         *) exit 0 ;;
       esac
       mkdir -p "$root/.claude" && : > "$root/.claude/full-test-passed"
-    elif printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+analyze([[:space:]]+--[A-Za-z-]+)*[[:space:]]*($|[>|;&])' &&
+    elif printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+analyze([[:space:]]+--[A-Za-z-]+)*[[:space:]]*($|[0-9]?[>|;&])' &&
       printf '%s' "$cmd" | grep -q -- '--fatal-infos'; then
       case "$out" in
         *'No issues found!'*) mkdir -p "$root/.claude" && : > "$root/.claude/analyze-passed" ;;

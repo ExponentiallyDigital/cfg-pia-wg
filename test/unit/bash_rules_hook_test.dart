@@ -131,6 +131,28 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-825: run directly, flutter_launcher_icons 0.14.4 damages the Xcode project (ID-374). The rule was only in
+  // BUILDING.md, and on 2026-12-03 the package's own command was run while checking ID-809.
+  group('the launcher icons tool', () {
+    test('flutter_launcher_icons run directly is denied, however it is started', () {
+      for (final cmd in [
+        'dart run flutter_launcher_icons',
+        'dart run flutter_launcher_icons:main',
+        'flutter pub run flutter_launcher_icons',
+        'dart pub run flutter_launcher_icons -f flutter_launcher_icons.yaml',
+        'cd app && dart run flutter_launcher_icons 2>&1 | tail -5',
+      ]) {
+        expect(_pre(repo, cmd), allOf(contains(kDeny), contains('tool/launcher_icons.dart')), reason: cmd);
+      }
+    }, skip: skip);
+
+    test("the project's own icon tool, and reading about the package, are allowed", () {
+      expect(_pre(repo, 'dart run tool/launcher_icons.dart'), isEmpty);
+      expect(_pre(repo, 'grep -n flutter_launcher_icons pubspec.yaml'), isEmpty);
+      expect(_pre(repo, 'dart pub deps | grep flutter_launcher_icons'), isEmpty);
+    }, skip: skip);
+  });
+
   group('the full tests before a commit, a push and a dry run', () {
     test('with none recorded, a commit, a branch push and a release dry run are denied', () {
       expect(_pre(repo, 'git commit -m "$kSubject"'), contains(kDeny));
@@ -172,6 +194,8 @@ void main() {
     test('a partial test run does not count, and a failed one does not', () {
       _run(repo, 'post', stdin: _result('flutter test test/unit/a_test.dart', 'All tests passed!'));
       expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'one file is not the full run');
+      _run(repo, 'post', stdin: _result('flutter test test/unit/a_test.dart 2>&1 | tail -2', 'All tests passed!'));
+      expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'a redirect does not make one file the full run');
       _run(repo, 'post', stdin: _result('flutter test --coverage', '+2598 -2: Some tests failed.'));
       expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse);
       _run(repo, 'post', stdin: _result('flutter analyze', 'All tests passed!'));
@@ -179,7 +203,14 @@ void main() {
     }, skip: skip);
 
     test('a full run that passes is recorded, with or without flags and redirection', () {
-      for (final cmd in ['flutter test', 'flutter test --coverage', 'flutter test --coverage > out.txt 2>&1; tail -2 out.txt']) {
+      // ID-820: `2>&1` straight after the command was not recorded, and three passing runs were lost on 2026-12-03.
+      for (final cmd in [
+        'flutter test',
+        'flutter test --coverage',
+        'flutter test --coverage > out.txt 2>&1; tail -2 out.txt',
+        'flutter test 2>&1 | tail -2',
+        'flutter test --coverage 2>&1 | tail -5',
+      ]) {
         final marker = File('${repo.path}/.claude/full-test-passed');
         if (marker.existsSync()) marker.deleteSync();
         _run(repo, 'post', stdin: _result(cmd, '01:08 +2606: All tests passed!'));
@@ -219,7 +250,12 @@ void main() {
     }, skip: skip);
 
     test('a clean run is recorded, with or without other flags and redirection', () {
-      for (final cmd in ['flutter analyze --fatal-infos', 'flutter analyze --fatal-infos --no-pub', 'flutter analyze --fatal-infos > out.txt 2>&1; tail -2 out.txt']) {
+      for (final cmd in [
+        'flutter analyze --fatal-infos',
+        'flutter analyze --fatal-infos --no-pub',
+        'flutter analyze --fatal-infos > out.txt 2>&1; tail -2 out.txt',
+        'flutter analyze --fatal-infos 2>&1 | tail -2',
+      ]) {
         final marker = File('${repo.path}/.claude/analyze-passed');
         if (marker.existsSync()) marker.deleteSync();
         _run(repo, 'post', stdin: _result(cmd, 'No issues found! (ran in 2.1s)'));

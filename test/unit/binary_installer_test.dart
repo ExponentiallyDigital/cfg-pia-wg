@@ -57,6 +57,10 @@ String _happy(String cmd) {
   return '';
 }
 
+// The pinned mailsend-go's binary names inside its archives, so a new pin needs no edit here (ID-834).
+final String _ms = kMailsendBinary.assets['aarch64']!.memberName!;
+final String _msArm = kMailsendBinary.assets['armv7l']!.memberName!;
+
 void main() {
   group('archCandidates', () {
     test('the reported architecture leads', () {
@@ -298,7 +302,7 @@ void main() {
         if (cmd.contains('tar -xzf')) return '__OK__';
         // No exact match, two prefix matches - the case the prefix fallback must refuse rather
         // than resolve by picking the first, which is what get-bins.sh's `glob | head -1` did.
-        if (cmd.startsWith('ls -1')) return 'mailsend-go-v1.0.13-linux-arm64-a\nmailsend-go-v1.0.13-linux-arm64-b';
+        if (cmd.startsWith('ls -1')) return '$_ms-a\n$_ms-b';
         return _happy(cmd);
       });
       final result = await BinaryInstaller(router.run).install(kMailsendBinary);
@@ -337,7 +341,7 @@ void main() {
 
       // Both architectures are attempted, so this is the second one's report - hence the prefix
       // match rather than the exact arm64 name.
-      expect(result.error, contains('no "mailsend-go-v1.0.13-linux-arm'));
+      expect(result.error, contains('no "$_msArm'));
       expect(result.error, contains('README.md'), reason: 'name the contents or the report is useless');
     });
 
@@ -362,7 +366,7 @@ void main() {
       // Verified on hardware 2026-09-07. The payload is named after the RELEASE, not the
       // program, and sits beside three documentation files:
       //
-      //   LICENSE.txt  README.md  mailsend-go-v1.0.13-linux-arm64  platforms.txt
+      //   LICENSE.txt  README.md  mailsend-go-<version>-linux-arm64  platforms.txt
       //
       // Assuming a member called `mailsend-go` is what broke the first hardware run.
       late final _FakeRouter router;
@@ -370,35 +374,35 @@ void main() {
         if (cmd.contains('dgst')) return 'SHA256(x)= ${router.shaOfLastDownload()}';
         if (cmd.contains('tar -xzf')) return '__OK__';
         if (cmd.startsWith('ls -1')) {
-          return 'LICENSE.txt\nREADME.md\nmailsend-go-v1.0.13-linux-arm64\nplatforms.txt';
+          return 'LICENSE.txt\nREADME.md\n$_ms\nplatforms.txt';
         }
         return _happy(cmd);
       });
       final result = await BinaryInstaller(router.run).install(kMailsendBinary);
 
       expect(result.ok, isTrue);
-      expect(router.ran('/tmp/cfg_pia_wg_dl/mailsend-go-v1.0.13-linux-arm64'), isTrue,
+      expect(router.ran('/tmp/cfg_pia_wg_dl/$_ms'), isTrue,
           reason: 'the release-named payload is the binary');
     });
 
     // ID-305: v1.0.13's archives hold one directory, `mailsend-go-v1.0.13-linux-arm64.d/`, with the four files inside it (read from
-    // the release's tarball listing on 2026-11-29), where v1.0.12's were flat.
+    // the release's tarball listing on 2026-11-29), where v1.0.12's were flat. The names below are the pinned version's (ID-826).
     test('an archive that wraps everything in one directory is opened one level down', () async {
       late final _FakeRouter router;
       router = _FakeRouter((cmd) {
         if (cmd.contains('dgst')) return 'SHA256(x)= ${router.shaOfLastDownload()}';
         if (cmd.contains('tar -xzf')) return '__OK__';
-        if (cmd.startsWith('ls -1') && cmd.contains('mailsend-go-v1.0.13-linux-arm64.d')) {
-          return 'LICENSE.txt\nREADME.md\nmailsend-go-v1.0.13-linux-arm64\nplatforms.txt';
+        if (cmd.startsWith('ls -1') && cmd.contains('$_ms.d')) {
+          return 'LICENSE.txt\nREADME.md\n$_ms\nplatforms.txt';
         }
-        if (cmd.startsWith('ls -1')) return 'mailsend-go-v1.0.13-linux-arm64.d';
+        if (cmd.startsWith('ls -1')) return '$_ms.d';
         if (cmd.startsWith('[ -d ')) return '__DIR__';
         return _happy(cmd);
       });
       final result = await BinaryInstaller(router.run).install(kMailsendBinary);
 
       expect(result.ok, isTrue, reason: result.error);
-      expect(router.ran('/tmp/cfg_pia_wg_dl/mailsend-go-v1.0.13-linux-arm64.d/mailsend-go-v1.0.13-linux-arm64'), isTrue,
+      expect(router.ran('/tmp/cfg_pia_wg_dl/$_ms.d/$_ms'), isTrue,
           reason: 'the binary inside the directory is the one installed');
     });
 
@@ -408,7 +412,7 @@ void main() {
         if (cmd.contains('dgst')) return 'SHA256(x)= ${router.shaOfLastDownload()}';
         if (cmd.contains('tar -xzf')) return '__OK__';
         if (cmd.startsWith('ls -1') && cmd.contains('.d')) return 'LICENSE.txt\nREADME.md';
-        if (cmd.startsWith('ls -1')) return 'mailsend-go-v1.0.13-linux-arm64.d';
+        if (cmd.startsWith('ls -1')) return '$_ms.d';
         if (cmd.startsWith('[ -d ')) return '__DIR__';
         return _happy(cmd);
       });

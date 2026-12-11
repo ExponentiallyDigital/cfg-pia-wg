@@ -1,0 +1,25 @@
+/// Each slot's [TunnelStatus] from [tunnelStatusCommand]'s output. A slot missing from it is an empty status.
+Map<int, TunnelStatus> parseTunnelStatuses(String raw, List<int> slots) {
+  final found = <int, TunnelStatus>{};
+  for (final part in raw.split(kTunnelStatusMarker).skip(1)) {
+    final slot = int.tryParse(part.isEmpty ? '' : part[0]);
+    if (slot == null) continue;
+    final fields = <String, String>{};
+    for (final line in part.substring(1).split('\n')) {
+      final t = line.trim();
+      final space = t.indexOf(' ');
+      if (space > 0) fields[t.substring(0, space)] = t.substring(space + 1).trim();
+    }
+    final now = int.tryParse(fields['now'] ?? '');
+    final hs = int.tryParse(fields['hs'] ?? '');
+    final bytes = (fields['xfer'] ?? '').split(RegExp(r'\s+'));
+    found[slot] = TunnelStatus(
+      handshakeAgeSeconds: now != null && hs != null && hs > 0 && now >= hs ? now - hs : null,
+      bytesIn: bytes.length == 2 ? int.tryParse(bytes[0]) : null,
+      bytesOut: bytes.length == 2 ? int.tryParse(bytes[1]) : null,
+      endpoint: _plainEndpoint(fields['ep'] ?? ''),
+      restarts: int.tryParse(fields['rb'] ?? ''),
+    );
+  }
+  return {for (final s in slots) s: found[s] ?? const TunnelStatus()};
+}

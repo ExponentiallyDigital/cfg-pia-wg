@@ -23,8 +23,9 @@ RecordingSSHClient _stockSsh({bool jq = true, bool mailsend = true, String Funct
       responder: (cmd) {
         if (cmd.contains(kStockJqPath) && cmd.contains('-x')) return jq ? '1' : '0';
         if (cmd.contains(kStockMailsendPath) && cmd.contains('-x')) return mailsend ? '1' : '0';
-        // The version probe (ID-305): the pinned version is what a router with the binary installed reports.
+        // The version probes (ID-305, ID-834): the pinned version is what a router with the binary installed reports.
         if (cmd.contains(kStockMailsendPath) && cmd.contains('-V')) return mailsend ? '1' : '0';
+        if (cmd.contains(kStockJqPath) && cmd.contains('--version')) return jq ? '1' : '0';
         return extra?.call(cmd) ?? '';
       },
     );
@@ -410,6 +411,7 @@ void main() {
         responder: (cmd) {
           if (cmd.contains('3rd-party')) return 'merlin';
           if (cmd.contains('-x')) return '1';
+          if (cmd.contains('--version')) return '1'; // jq at the pinned version (ID-834)
           return '';
         },
       );

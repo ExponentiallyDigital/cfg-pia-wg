@@ -103,8 +103,8 @@ class HelperBinary {
   });
 }
 
-/// `jq` 1.8.2. Raw binaries, so each hash is of the installed file and matches the project's
-/// published `sha256sum.txt` directly.
+/// `jq`. Raw binaries, so each hash is of the installed file and matches the project's published `sha256sum.txt` directly.
+/// The weekly helper check moves this pin to each new release, in a PR (`tool/helper_pins.dart`, ID-834).
 const HelperBinary kJqBinary = HelperBinary(
   name: 'jq',
   version: '1.8.2',
@@ -124,25 +124,26 @@ const HelperBinary kJqBinary = HelperBinary(
   },
 );
 
-/// `mailsend-go` v1.0.13 (ID-305; v1.0.12 verified the certificate too, and 1.0.13 adds `-printCerts`). Archives, so each hash is of the `.tar.gz` and is checked before the
-/// archive is opened - see the header.
+/// `mailsend-go` (v1.0.13 added `-printCerts` for ID-305; v1.0.14 was rebuilt with Go 1.27.3 for CVE-2026-111943, ID-826).
+/// Archives, so each hash is of the `.tar.gz` and is checked before the archive is opened - see the header. The weekly helper
+/// check moves this pin to each new release, in a PR, once its `--help` still lists every option the app uses (ID-834).
 const HelperBinary kMailsendBinary = HelperBinary(
   name: 'mailsend-go',
-  version: 'v1.0.13',
+  version: 'v1.0.15',
   destination: kStockMailsendPath,
   versionFlag: '--help',
   assets: {
     'aarch64': HelperAsset(
-      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.13/mailsend-go-v1.0.13-linux-arm64.d.tar.gz',
-      sha256: 'f282d54afe544348d348f68831caa0b4b7f5fba67c20b51cd6fadb6476cb2b64',
-      bytes: 2282307,
-      memberName: 'mailsend-go-v1.0.13-linux-arm64',
+      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.15/mailsend-go-v1.0.15-linux-arm64.d.tar.gz',
+      sha256: '58dd9b793cc907f510af4279252c78ccc641ec0df45a69a3a093704da2b90eef',
+      bytes: 2402051,
+      memberName: 'mailsend-go-v1.0.15-linux-arm64',
     ),
     'armv7l': HelperAsset(
-      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.13/mailsend-go-v1.0.13-linux-arm.d.tar.gz',
-      sha256: '0ff89bc977ecd8159773e50500bb1eb6b7feae48a4dd10793232b199b98acec3',
-      bytes: 2473466,
-      memberName: 'mailsend-go-v1.0.13-linux-arm',
+      url: 'https://github.com/muquit/mailsend-go/releases/download/v1.0.15/mailsend-go-v1.0.15-linux-arm.d.tar.gz',
+      sha256: '023d58755fac1940d5db504930de81405f802cd71917ca89974c9a4ffeb3576e',
+      bytes: 2598566,
+      memberName: 'mailsend-go-v1.0.15-linux-arm',
     ),
   },
 );
