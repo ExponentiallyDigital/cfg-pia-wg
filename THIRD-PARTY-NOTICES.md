@@ -199,8 +199,8 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `dev.drewhamilton.poko:poko-annotations-jvm` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `javax.inject:javax.inject` | 1 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `org.jetbrains.kotlin:kotlin-parcelize-runtime` | 2.2.21 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
-| `org.jetbrains.kotlin:kotlin-stdlib` | 2.5.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
-| `org.jetbrains.kotlin:kotlin-stdlib-common` | 2.5.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| `org.jetbrains.kotlin:kotlin-stdlib` | 2.4.21 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| `org.jetbrains.kotlin:kotlin-stdlib-common` | 2.4.21 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `org.jetbrains.kotlin:kotlin-stdlib-jdk7` | 1.9.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `org.jetbrains.kotlin:kotlin-stdlib-jdk8` | 1.9.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |

@@ -10,6 +10,19 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-11 v0.8.238 build 608 - Kotlin back to 2.4.21 for the CodeQL check, for the release of build 607's changes
+
+```play
+• Stock firmware: the app offers to update mailsend-go, which sends watchdog alerts, to v1.0.15, rebuilt with a security fix
+• The prompt now says it's an update and shows the version on your router and the new one
+• New versions of jq and mailsend-go will be offered the same way, each checked before release
+• Behind the scenes: newer Flutter, SSH and in-app purchase libraries, and Android build tools
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-841 FIX: Kotlin goes back from 2.5.0 to 2.4.21, the newest the CodeQL security check supports: its java-kotlin build failed on build 607's release dry run with "Kotlin version 2.5.0 is too recent. CodeQL currently supports versions below 2.4.30". CodeQL's supported compilers are "Kotlin 1.8.0 to 2.4.2x", and its newest CLI, 2.27.6, is the one in use.
+  - DoD: the dry run's CodeQL java-kotlin check passes with Kotlin 2.4.21, and the Gradle lockfile and notices are regenerated to match.
+
 2026-12-11 v0.8.237 build 607 - mailsend-go v1.0.15, a clearer update prompt, newer Flutter and tools, and checks that catch more
 
 ```play
