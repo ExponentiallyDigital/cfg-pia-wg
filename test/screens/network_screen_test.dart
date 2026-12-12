@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cfg_pia_wg/default_connection.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/network_lookup.dart';
 import 'package:cfg_pia_wg/router_facts.dart';
@@ -45,8 +46,10 @@ RecordingSSHClient _router({
   String speed = _speedReply,
   String facts = _facts,
   bool factsFail = false,
+  String defaultConnection = '',
 }) =>
     RecordingSSHClient(responder: (cmd) {
+      if (cmd == kDefaultConnectionCommand) return defaultConnection;
       if (cmd == 'nvram get 3rd-party') return firmwareTag;
       if (cmd == 'nvram get wgc5_desc') return 'Melbourne, Australia';
       if (cmd == kUpInterfacesCommand) return up;
@@ -75,6 +78,7 @@ void main() {
     RecordingSSHClient? ssh,
     Future<NetworkFacts> Function()? phone,
     String? speedAddress = '104.18.40.93',
+    Future<String?> Function(void Function(String) onFail)? address,
   }) async {
     final calls = <int>[];
     final opened = <Uri>[];
@@ -97,7 +101,7 @@ void main() {
               calls.add(1);
               return phone == null ? _phone : await phone();
             },
-            addressLookup: () async => '104.18.40.93',
+            addressLookup: address ?? (_) async => '104.18.40.93',
             speedAddressLookup: () async => speedAddress,
             clock: () => DateTime(2026, 11, 24, 14, 2),
             openUrl: (url) async => opened.add(url),
@@ -246,7 +250,60 @@ void main() {
     final ssh = _router(firmwareTag: '', tunnel: '@@NOROUTE');
     await pump(tester, ssh: ssh);
     expect(ssh.commands.singleWhere((c) => c.contains(kTunnelLookupMarker)), contains('ip route get'));
-    expect(textOf(tester, const Key('network_wgc5')), contains('Not checked: the router has no route through this tunnel right now.'));
+    expect(textOf(tester, const Key('network_wgc5')), contains(kNetworkNoRoute));
+    // ID-844: it says what the router read, not a guess at why.
+    expect(textOf(tester, const Key('network_wgc5')), isNot(contains('restarting')));
+  });
+
+  // ID-844: what NETWORK said on 2026-12-12, with wgc5, the default connection, up and not answering after PIA rotated its
+  // credentials: "No answer from PIA: TimeoutException after 0:00:10.000000: Future not completed" on the device's card,
+  // and "Exception: couldn't find an address for PIA that a tunnel carries" in the log, with no tunnel rows at all.
+  group('the default connection up and not answering (ID-844)', () {
+    // Merlin, so the default is the whole-network rule; wgc5's last handshake 1000 s before the router's clock.
+    final dead = ['merlin', '', '', '<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC5', '192.168.1.1', '255.255.255.0',
+      '5>Melbourne, Australia>1', '13: wgc5: <UP>', 'wgc5\tk=\t999000\n---\n1000000'].map((p) => '@@CFGPIAWG-DEFAULT@@\n$p\n').join();
+    const deadStatus = '\n${kTunnelStatusMarker}5\nnow 1000000\nhs 999000\nxfer 1200000000 310000000\nep 203.0.113.50:1337\nrb 0\n';
+
+    testWidgets('the device card says in words what failed, and names the default connection', (tester) async {
+      await pump(tester,
+          ssh: _router(defaultConnection: dead, status: deadStatus),
+          phone: () => Completer<NetworkFacts>().future.timeout(const Duration(seconds: 10)));
+      final card = textOf(tester, const Key('network_phone'));
+      expect(card,
+          contains("PIA didn't answer within 10 seconds, so this device's public address isn't known. This device may have no "
+              "internet connection right now. wgc5:Melbourne, Australia, the router's default connection, isn't answering."));
+      expect(card, isNot(contains('TimeoutException')));
+      expect(card, isNot(contains('Future not completed')));
+    });
+
+    testWidgets("with no DNS, every tunnel still has its row and state, and the log says why in words", (tester) async {
+      final r = await pump(tester,
+          ssh: _router(defaultConnection: dead, status: deadStatus),
+          phone: () async => throw "ClientException with SocketException: Failed host lookup: 'www.privateinternetaccess.com' "
+              '(OS Error: No address associated with hostname, errno = 7), uri=https://www.privateinternetaccess.com/x',
+          address: (onFail) async {
+            onFail(noDnsAnswer('www.privateinternetaccess.com'));
+            return null;
+          });
+      expect(textOf(tester, const Key('network_phone')),
+          contains("This device couldn't look up www.privateinternetaccess.com, as DNS didn't answer, so its public address isn't known."));
+      final row = textOf(tester, const Key('network_wgc5'));
+      expect(row, contains("Public address: not checked, as this device couldn't look up www.privateinternetaccess.com, as DNS didn't answer."));
+      expect(row, contains('State: up, not answering'));
+      expect(row, contains('Handshake'));
+      expect(find.byKey(const Key('network_tunnels_error')), findsNothing);
+      final log = r.c.log.map((e) => e.message).join('\n');
+      expect(log,
+          contains("NETWORK: the tunnels' public addresses weren't checked: this device couldn't look up www.privateinternetaccess.com, "
+              "as DNS didn't answer. wgc5:Melbourne, Australia, the router's default connection, isn't answering."));
+      expect(log, isNot(contains('Exception')));
+    });
+
+    testWidgets("a default connection that is answering isn't blamed", (tester) async {
+      final alive = dead.replaceFirst('999000', '999990');
+      await pump(tester, ssh: _router(defaultConnection: alive), phone: () => Completer<NetworkFacts>().future.timeout(const Duration(seconds: 10)));
+      expect(textOf(tester, const Key('network_phone')), isNot(contains('default connection')));
+    });
   });
 
   testWidgets('no tunnel up: says so, and asks the router nothing more', (tester) async {
@@ -392,10 +449,11 @@ void main() {
       held.progress = 'H 200\nL 0.19\nL 0.03\n';
       await after2Seconds(tester);
       expect(find.text('Measuring latency...'), findsOneWidget);
-      held.progress = 'H 200\nL 0.19\nZ D 0\nZ D 0\nR D 62500000\nR D 75000000\n';
+      // ID-806: samples of the test's own chain, with the router's uptime: 500, then 600 Mbps.
+      held.progress = 'H 200\nL 0.19\nC D 100.00 0 0\nC D 101.00 0 62500000\nC D 102.00 0 137500000\n';
       await after2Seconds(tester);
       expect(find.text('Download: 2 of 20 s, 600 Mbps now'), findsOneWidget);
-      held.progress += 'Z U 0\nR U 6250000\n';
+      held.progress += 'C U 103.00 0 0\nC U 104.00 0 6250000\n';
       await after2Seconds(tester);
       expect(find.text('Upload: 1 of 20 s, 50 Mbps now'), findsOneWidget);
       held.release.complete();
@@ -418,7 +476,7 @@ void main() {
 
     testWidgets('a progress read that gives nothing leaves what is shown', (tester) async {
       final held = await startHeld(tester, 'network_speed_wgc5');
-      held.progress = 'H 200\nZ D 0\nR D 62500000\n';
+      held.progress = 'H 200\nC D 100.00 0 0\nC D 101.00 0 62500000\n';
       await after2Seconds(tester);
       expect(find.text('Download: 1 of 20 s, 500 Mbps now'), findsOneWidget);
       held.progress = '';

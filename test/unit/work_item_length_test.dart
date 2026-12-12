@@ -9,7 +9,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Sub-lines a work item may have: CHANGE-PROCESS.md section 3, and the two ways it closes.
-final RegExp kAllowedSubLine = RegExp(r'^  - (DoD:|Plan:|Now:|Closed |Partly done )');
+final RegExp kAllowedSubLine = RegExp(r'^  - (Known:|DoD:|Plan:|Now:|Closed |Partly done )');
 
 final RegExp _blockHeader = RegExp(r'^\d{4}-\d\d-\d\d v\d+\.\d+\.\d+ build \d+ - ');
 
@@ -99,7 +99,7 @@ void main() {
 
     test('a sub-line that is not DoD, Plan, Now or Closed fails', () {
       expect(problemsWith(WorkItem('ID-1', ['- ID-1 BUG: x.', '  - Decided 2026-11-22: x.'])), hasLength(1));
-      for (final ok in ['  - DoD: x.', '  - Plan: [p](p.md)', '  - Now: x.', '  - Closed 2026-11-22: x.', '  - Partly done 2026-11-22: x. Remainder: ID-2.']) {
+      for (final ok in ['  - Known: ARCHITECTURE 6.8.', '  - DoD: x.', '  - Plan: [p](p.md)', '  - Now: x.', '  - Closed 2026-11-22: x.', '  - Partly done 2026-11-22: x. Remainder: ID-2.']) {
         expect(problemsWith(WorkItem('ID-1', ['- ID-1 BUG: x.', ok])), isEmpty, reason: ok);
       }
     });

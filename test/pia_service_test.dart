@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/main.dart' as app;
+import 'package:cfg_pia_wg/default_connection.dart';
 import 'package:cfg_pia_wg/pia_service.dart';
+import 'package:cfg_pia_wg/plain_error.dart';
 import 'package:cfg_pia_wg/session_controller.dart' show kDefaultDns;
 
 import 'http_test_helpers.dart';
@@ -65,6 +67,9 @@ class TestPiaService extends PiaService {
 
 // Binds an ephemeral port (0) rather than PiaService.defaultProbePort, so parallel test workers
 // never contend for one fixed port. Pass `server.port` to PiaService(probePort:).
+/// This device's DNS answering, with an invented address (ID-844): no real lookup in a test.
+Future<List<InternetAddress>> _answers(String host) async => [InternetAddress('203.0.113.7')];
+
 Future<ServerSocket> _bindLatencyServer() async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((socket) => socket.destroy());
@@ -224,13 +229,78 @@ void main() {
       Object? error;
       try {
         await withFakeHttpClient(
-            () => PiaService(tokenTimeout: const Duration(milliseconds: 50)).getToken('p123', 'pw'),
+            () => PiaService(tokenTimeout: const Duration(milliseconds: 50), hostLookup: _answers).getToken('p123', 'pw'),
             (url, method) => _SilentResponse());
       } catch (e) {
         error = e;
       }
+      // This device's DNS answered and there's no router to say otherwise, so it is PIA's end, as in ID-245.
       expect(error, piaLoginUnavailable('no answer in 0 s'));
       expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 5)));
+    });
+
+    // ID-844, 2026-12-12: the router's default connection was up and not answering, so no request reached PIA, and the
+    // app said "This is at PIA's end".
+    group('no answer is blamed on PIA only from evidence (ID-844)', () {
+      const dead = DefaultTunnel(slot: 5, region: 'pia-aus_melbourne', up: true, handshakeAgeSeconds: 1000);
+
+      // Built inside the fake's zone: PiaService makes its HttpClient as it is built, and one made outside sends a real
+      // request (seen while writing these, as PIA's HTTP 400 to the invented login).
+      Future<Object?> login(PiaService Function() make) async {
+        try {
+          await withFakeHttpClient(() => make().getToken('p123', 'pw'), (url, method) => _SilentResponse());
+        } catch (e) {
+          return e;
+        }
+        return null;
+      }
+
+      test("the router's default connection up and not answering is named, and PIA isn't blamed", () async {
+        final error = await login(() => PiaService(
+            tokenTimeout: const Duration(milliseconds: 50), hostLookup: _answers, defaultConnection: () async => dead));
+        expect(error,
+            "Couldn't reach PIA's login service (no answer in 0 s): wgc5:pia-aus_melbourne, the router's default connection, "
+            "isn't answering, which leaves every device not pinned to another tunnel with no internet. This is not at PIA's end; "
+            'try again once it answers.');
+      });
+
+      test("no DNS on this device says this device may have no internet, and PIA isn't blamed", () async {
+        final error = await login(() => PiaService(
+            tokenTimeout: const Duration(milliseconds: 50),
+            hostLookup: (_) async => throw const SocketException('Failed host lookup'),
+            defaultConnection: () async => null));
+        expect('$error', startsWith("Couldn't reach PIA's login service (no answer in 0 s): this device couldn't look up "
+            "www.privateinternetaccess.com, as DNS didn't answer. This device may have no internet connection right now"));
+        expect('$error', isNot(contains("PIA's end")));
+      });
+
+      test('a default connection that is answering leaves it at PIA', () async {
+        const alive = DefaultTunnel(slot: 5, up: true, handshakeAgeSeconds: 20);
+        final error = await login(() => PiaService(
+            tokenTimeout: const Duration(milliseconds: 50), hostLookup: _answers, defaultConnection: () async => alive));
+        expect(error, piaLoginUnavailable('no answer in 0 s'));
+      });
+
+      test('a connection that fails outright is in words, with whose end it is', () async {
+        final error = await withFakeHttpClient(
+            () => PiaService(hostLookup: (_) async => throw const SocketException('x')).getToken('p123', 'pw').then<Object?>((_) => null),
+            (url, method) => throw const SocketException("Failed host lookup: 'www.privateinternetaccess.com'")).catchError((Object e) => e);
+        expect('$error', startsWith("Couldn't reach PIA's login service (couldn't look up www.privateinternetaccess.com: DNS didn't answer)"));
+        expect('$error', isNot(contains('SocketException')));
+      });
+
+      test("the server list says what failed in words, and whose end it's at", () async {
+        Object? error;
+        try {
+          await withFakeHttpClient(
+              () => PiaService(hostLookup: _answers, defaultConnection: () async => dead).fetchRegions(),
+              (url, method) => throw const SocketException('Connection refused', address: null));
+        } catch (e) {
+          error = e;
+        }
+        expect(plainError(error!), startsWith("Couldn't reach PIA's server list (couldn't connect: connection refused): wgc5:pia-aus_melbourne"));
+        expect('$error', isNot(contains('Server list error: SocketException')));
+      });
     });
 
     test('the default wait is well short of the 60 s PIA took to fail', () {

@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../tool/android_tools.dart' show kCodeqlCompilersUrl;
 import '../../tool/flutter_pin.dart';
 
 /// Each `subosito/flutter-action` step in [yaml], as the lines from its `uses:` to the next step.
@@ -192,7 +193,12 @@ void main() {
     expect(job, contains("grep -qxE '[0-9a-f]{64}'"), reason: 'the checksum is checked to be one before it is used');
     expect(job, contains('--write-locks'));
     expect(job, contains('run: dart run tool/third_party_notices.dart'));
-    expect(job, contains('git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts THIRD-PARTY-NOTICES.md'));
+    expect(job, contains('git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts '
+        'tool/android_tools.dart THIRD-PARTY-NOTICES.md'));
+    // ID-842: Kotlin is held to CodeQL's list, read from the latest release's docs, and the PR moves the limit too.
+    expect(job, contains(kCodeqlCompilersUrl));
+    expect(job, contains('--codeql-rst codeql.rst'));
+    expect(job, contains(r'--codeql-kotlin-max "${{ steps.plan.outputs.codeql }}"'));
     expect(job, contains('draft="--draft"'));
     // The PR names the release dry run: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
     expect(job, contains('dart run tool/bot_pr.dart android --tools android_tools.json'));

@@ -51,26 +51,8 @@ class _DnsScreenState extends State<DnsScreen> {
 
   /// The router login, asked for when the session has none; null when the user dismisses the prompt, which is a decision
   /// and not a failure to report.
-  Future<(String, String, String)?> _credentials() async {
-    final ip = _c.routerIp.trim(), user = _c.sshUsername.trim(), pass = _c.sshPassword;
-    if (_c.canReuseRouterSession) return (ip, user, pass);
-    final entered = await showDialog<(String, String, String)?>(
-      context: context,
-      builder: (_) => SshCredsDialog(
-        helpAnchor: kHelpDns,
-        initialIp: _c.routerIpPrefill,
-        initialUser: user,
-        initialPass: pass,
-        verify: (ip, user, pass) => verifyRouterLogin(_c, ip, user, pass, testClientFactory: widget.testClientFactory),
-      ),
-    );
-    if (entered == null || !mounted) return null;
-    _c
-      ..routerIp = entered.$1
-      ..sshUsername = entered.$2
-      ..sshPassword = entered.$3;
-    return entered;
-  }
+  Future<(String, String, String)?> _credentials() =>
+      routerCredentials(context, _c, helpAnchor: kHelpDns, testClientFactory: widget.testClientFactory);
 
   /// Opens a window on the shared router session, built by [screen] from the connection and the call that counts the
   /// session as connected once a read has reached the router.
@@ -123,24 +105,6 @@ class _DnsScreenState extends State<DnsScreen> {
   Widget _row(String key, String label, String note, IconData icon, VoidCallback onTap) {
     final edge = AppButton.tint(ButtonRole.action, enabled: true);
     final tint = kDnsRowColours[key] ?? edge;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        OutlinedButton.icon(
-          key: Key(key),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: tint,
-            side: BorderSide(color: edge),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-            alignment: Alignment.centerLeft,
-          ),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18, color: tint),
-          label: Text(label, style: TextStyle(color: tint, fontSize: 12)),
-        ),
-        const SizedBox(height: 6),
-        Text(note, style: const TextStyle(color: kMuted, fontSize: 12)),
-      ]),
-    );
+    return NotedButton(keyValue: key, label: label, note: note, icon: icon, onTap: onTap, edge: edge, tint: tint);
   }
 }

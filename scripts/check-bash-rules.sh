@@ -8,6 +8,7 @@
 #
 #   pre     PreToolUse on Bash. Denies, with the reason, a command that
 #             - puts Dart, Python or another language's code in a heredoc (write the file with the Write tool);
+#             - sends the router a tool its BusyBox lacks, `sh` for /bin/sh, or curl to an address (ID-855);
 #             - is `git commit` while CHANGELOG's top block still reads "in progress", has no ```play fence, or
 #               differs from the commit subject (CHANGE-PROCESS.md section 8, steps 1 and 2);
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
@@ -77,6 +78,30 @@ case "$mode" in
       deny "BUILDING.md: run the launcher icons as dart run tool/launcher_icons.dart, never flutter_launcher_icons directly: version 0.14.4 rewrites lines of ios/Runner.xcodeproj/project.pbxproj it shouldn't, and the tool puts them back (ID-374). (Andrew, 2026-12-03)"
     fi
 
+    # A command for the router: ssh with /bin/sh as the remote shell, the way this project reaches it, or the R helper.
+    # BusyBox on the router has no seq, tee, uniq, logread, timeout or diff and no `command -v`; `sh` there is a memory
+    # tool, not a shell; and stock's curl refuses a host given as an address (ARCHITECTURE 2, row 7). Each was used
+    # again after being found once (ID-855, 2026-12-12). The local wrapper, `wsl.exe -e sh -c`, is taken out first.
+    if { printf '%s' "$cmd" | grep -Eq '(^|[^A-Za-z0-9_.-])ssh[[:space:]][^;&]*/bin/sh' ||
+      printf '%s' "$cmd" | grep -Eq '(^|[|;&][[:space:]]*)R([[:space:]]*<<|[[:space:]]*$)|\|[[:space:]]*R([[:space:]]|$)'; }; then
+      body=$(printf '%s' "$cmd" | sed -E 's/wsl(\.exe)?[[:space:]]+-e[[:space:]]+sh[[:space:]]+-c//g')
+      # A tool name starts a line or follows a space, an operator, a bracket, a quote or a backtick.
+      if printf '%s' "$body" | grep -Eq '(^|[][:space:];|&(`"'"'"'])sh[[:space:]]'; then
+        deny "Router (ID-855): run /bin/sh, never sh: on the router sh is a memory tool, not a shell."
+      fi
+      bad=$(printf '%s' "$body" | grep -Eo '(^|[][:space:];|&(`"'"'"'])(seq|tee|uniq|logread|timeout|diff)([[:space:]]|$)' | head -1 |
+        grep -Eo 'seq|tee|uniq|logread|timeout|diff')
+      if [ -n "$bad" ]; then
+        deny "Router (ID-855): BusyBox on the router has no $bad. Use a while loop for seq, '> file; cat file' for tee, awk for uniq and diff (or cmp), /tmp/syslog.log for logread, and a background job with kill for timeout."
+      fi
+      if printf '%s' "$body" | grep -Eq 'command[[:space:]]+-v'; then
+        deny "Router (ID-855): the router's shell has no 'command -v'; test the path with [ -x /path ] instead."
+      fi
+      if printf '%s' "$body" | grep -Eq 'curl[^;&|]*https?://[0-9]{1,3}(\.[0-9]{1,3}){3}'; then
+        deny "Router (ID-855): stock's curl refuses a host given as an address (ARCHITECTURE 2, row 7). Use the hostname with --resolve host:443:address."
+      fi
+    fi
+
     # A commit.
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit([[:space:]]|$)'; then
       subject=$(printf '%s' "$cmd" | grep -o -m1 -e '-m "[^"]*"' | head -1 | sed 's/^-m "//; s/"$//')
@@ -138,7 +163,7 @@ case "$mode" in
     fi
     ;;
   prompt)
-    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for."}}'
+    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for. A statement about the router, the emulator or what Andrew did quotes the line it rests on; anything more is marked inferred (ID-822, ID-843). Before saying nothing is needed from Andrew, walk every remaining step and name who must act for it: a debug install logs the emulator out of the router, and only Andrew logs in (ID-856)."}}'
     ;;
   *) ;;
 esac

@@ -314,9 +314,52 @@ void main() {
   group('the rules no machine can see', () {
     test('each request carries them: restate, root cause first, look before asking, follow the rules', () {
       final out = _run(repo, 'prompt');
-      for (final phrase in ['restate the outcome', 'root cause first', 'before asking', 'Follow every documented rule', 'finish all the work']) {
+      // ID-843: guesses stated as readings, twice on 2026-12-11 hours after ID-822 wrote the rule against them.
+      for (final phrase in [
+        'restate the outcome',
+        'root cause first',
+        'before asking',
+        'Follow every documented rule',
+        'finish all the work',
+        'quotes the line it rests on',
+        // ID-856: "nothing needed" was said on 2026-12-12 while a step waited on Andrew's login.
+        'name who must act',
+      ]) {
         expect(out, contains(phrase), reason: phrase);
       }
+    }, skip: skip);
+  });
+
+  // ID-855: on 2026-12-12 the router was sent `sh` (its memory tool), `diff` and curl to an address, each found once
+  // before and kept only in Claude's memory.
+  group('commands for the router', () {
+    const ssh = "ssh -i ~/.ssh/k -o BatchMode=yes root@router.test /bin/sh";
+    String viaWsl(String body) => "wsl.exe -e sh -c '$ssh' <<'EOF'\n$body\nEOF";
+
+    test('a tool BusyBox lacks is denied, and the denial names what to use', () {
+      for (final tool in ['seq', 'tee', 'uniq', 'logread', 'timeout', 'diff']) {
+        final out = _pre(repo, viaWsl('echo x | $tool /tmp/a'));
+        expect(out, contains(kDeny), reason: tool);
+        expect(out, contains('no $tool'), reason: tool);
+      }
+    }, skip: skip);
+
+    test('sh is denied for /bin/sh, command -v and curl to an address are denied', () {
+      expect(_pre(repo, viaWsl('sh /tmp/x.sh')), allOf(contains(kDeny), contains('/bin/sh')));
+      expect(_pre(repo, viaWsl('command -v jq')), contains(kDeny));
+      expect(_pre(repo, viaWsl('curl -s https://1.1.1.1/cdn-cgi/trace')), allOf(contains(kDeny), contains('--resolve')));
+    }, skip: skip);
+
+    test('the R helper is checked too', () {
+      expect(_pre(repo, "source lib.sh\necho 'diff /tmp/a /tmp/b' | R"), contains(kDeny));
+      expect(_pre(repo, "R <<'EOF'\nseq 1 3\nEOF"), contains(kDeny));
+    }, skip: skip);
+
+    test('what the router has, the local wrapper and other ssh hosts are allowed', () {
+      expect(_pre(repo, viaWsl('cmp /tmp/a /tmp/b && /bin/sh /tmp/x.sh; i=0; while [ \$i -lt 3 ]; do i=\$((i+1)); done')), isEmpty);
+      expect(_pre(repo, viaWsl('curl -s --resolve www.example.com:443:1.2.3.4 https://www.example.com/')), isEmpty);
+      expect(_pre(repo, 'ssh macbook "diff a b; sh x.sh"'), isEmpty, reason: 'not the router');
+      expect(_pre(repo, 'diff a b; timeout 5 ls'), isEmpty, reason: 'local');
     }, skip: skip);
   });
 

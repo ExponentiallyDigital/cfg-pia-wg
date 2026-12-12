@@ -23,6 +23,7 @@
 // changes).
 import 'package:dartssh2/dartssh2.dart';
 
+import 'default_connection.dart' show defaultSlotFrom;
 import 'device_assignment.dart';
 import 'firmware.dart' show kRouterAppDir;
 import 'merlin_vpn_director.dart';
@@ -61,6 +62,11 @@ const String kWidgetStatusCommand = 'echo $_sep; nvram get vpnc_clientlist; '
     // Stock's AiMesh client list and paired nodes (ID-807), last, so a key made before them reads as it did.
     'echo $_sep; cat /tmp/clientlist.json 2>/dev/null; '
     'echo $_sep; nvram get cfg_relist; '
+    // The default connection (ID-844): stock's vpnc_default_wan, and the LAN Merlin's whole-network rule is for. The
+    // app rewrites widget-read.sh on every connection (ID-467), so every widget key reads these after one.
+    'echo $_sep; nvram get vpnc_default_wan; '
+    'echo $_sep; nvram get lan_ipaddr; '
+    'echo $_sep; nvram get lan_netmask; '
     'echo $_sep';
 
 /// Where the widget's read lives on the router (ID-467). The widget's key runs this script and
@@ -114,11 +120,12 @@ class WidgetStatusService {
     return buildWidgetStatus(
       vpncClientlist: merlin ? parseMerlinSlots(at(12)).map((r) => r.serialise()).join('<') : at(0),
       devicePolicyList: merlin ? serialiseDevicePolicyList(merlinPolicies(parseVpnDirectorRules(at(13)))) : at(1),
-      upInterfaces: at(2),
-      handshakeAgesRaw: at(3),
+      live: (upInterfaces: at(2), handshakeAges: at(3)),
       devices: devices,
       checkedAt: clock(),
       brokenWatchdogs: brokenWatchdogSlots(cronList: at(9), headsAndTails: at(10)),
+      defaultSlot: defaultSlotFrom(
+          merlin: merlin, defaultWan: at(16), clientlist: at(0), rulelist: at(13), lanIp: at(17), lanMask: at(18)),
     );
   }
 }

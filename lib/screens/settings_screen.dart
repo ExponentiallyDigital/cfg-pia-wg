@@ -112,26 +112,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ///
   /// Returns null when the user dismisses the prompt, which every caller treats as "do nothing" -
   /// dismissing a login is a decision, not a failure to report.
-  Future<(String, String, String)?> _credentials() async {
-    final ip = _c.routerIp.trim(), user = _c.sshUsername.trim(), pass = _c.sshPassword;
-    if (_c.canReuseRouterSession) return (ip, user, pass);
-    final entered = await showDialog<(String, String, String)?>(
-      context: context,
-      builder: (_) => SshCredsDialog(
-        helpAnchor: kHelpSettings,
-        initialIp: _c.routerIpPrefill,
-        initialUser: user,
-        initialPass: pass,
-        verify: (ip, user, pass) => verifyRouterLogin(_c, ip, user, pass, testClientFactory: widget.testClientFactory),
-      ),
-    );
-    if (entered == null || !mounted) return null;
-    _c
-      ..routerIp = entered.$1
-      ..sshUsername = entered.$2
-      ..sshPassword = entered.$3;
-    return entered;
-  }
+  Future<(String, String, String)?> _credentials() =>
+      routerCredentials(context, _c, helpAnchor: kHelpSettings, testClientFactory: widget.testClientFactory);
 
   /// Records a router action that reached the router. The session then counts as connected, so the next
   /// action on this screen or any other reuses the credentials rather than asking again (ID-046), and the
@@ -1009,25 +991,7 @@ class _Action extends StatelessWidget {
     final edge = AppButton.tint(destructive ? ButtonRole.destructive : ButtonRole.action, enabled: onTap != null);
     // The name and icon in the row's own colour (ID-514); the outline stays teal, or red for a major change.
     final tint = onTap == null || destructive ? edge : (kSettingsRowColours[keyValue] ?? edge);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        OutlinedButton.icon(
-          key: Key(keyValue),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: tint,
-            side: BorderSide(color: edge),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-            alignment: Alignment.centerLeft,
-          ),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18, color: tint),
-          label: Text(label, style: TextStyle(color: tint, fontSize: 12)),
-        ),
-        const SizedBox(height: 6),
-        Text(note, style: const TextStyle(color: kMuted, fontSize: 12)),
-      ]),
-    );
+    return NotedButton(keyValue: keyValue, label: label, note: note, icon: icon, onTap: onTap, edge: edge, tint: tint);
   }
 }
 

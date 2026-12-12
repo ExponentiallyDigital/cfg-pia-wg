@@ -217,6 +217,49 @@ void main() {
     expect(find.textContaining('192.168.1.99'), findsWidgets);
   });
 
+  // ID-784, 2026-11-30: the warning named the rules and offered nothing, so one could be cleared only by editing the
+  // router by hand.
+  group('each rule for an address no device has can be removed (ID-784)', () {
+    const orphan = '192.168.1.99';
+
+    testWidgets('the warning never comes without a REMOVE for every rule it names', (tester) async {
+      await _pumpConnected(tester, router: _router(policy: '$_policyList<1>$orphan>>9><1>192.168.1.98>>9>'));
+      expect(find.byKey(const Key('orphan_rules_note')), findsOneWidget);
+      expect(find.byKey(const Key('orphan_remove_$orphan')), findsOneWidget);
+      expect(find.byKey(const Key('orphan_remove_192.168.1.98')), findsOneWidget);
+    });
+
+    testWidgets('REMOVE stages it, APPLY lists it and writes it back unassigned, and the rest are kept', (tester) async {
+      final ssh = await _pumpConnected(tester, router: _router(policy: '$_policyList<1>$orphan>>9>'));
+      await tester.ensureVisible(find.byKey(const Key('orphan_remove_$orphan')));
+      await tester.tap(find.byKey(const Key('orphan_remove_$orphan')));
+      await tester.pumpAndSettle();
+      expect(find.text('$orphan: removed when you APPLY'), findsOneWidget);
+      expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('device_apply')));
+      await tester.tap(find.byKey(const Key('device_apply')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(orphan), findsWidgets, reason: "the confirmation names the rule's address");
+      await tester.tap(find.byKey(const Key('apply_confirm')));
+      await tester.pumpAndSettle();
+      final write = ssh.commands.firstWhere((c) => c.startsWith('nvram set vpnc_dev_policy_list='));
+      expect(write, contains('0>$orphan>>0>'), reason: 'unassigned, as an unpin writes it');
+      expect(write, isNot(contains('1>$orphan>')));
+    });
+
+    testWidgets('KEEP takes the removal back, and nothing is staged', (tester) async {
+      await _pumpConnected(tester, router: _router(policy: '$_policyList<1>$orphan>>9>'));
+      await tester.ensureVisible(find.byKey(const Key('orphan_remove_$orphan')));
+      await tester.tap(find.byKey(const Key('orphan_remove_$orphan')));
+      await tester.pumpAndSettle();
+      expect(find.text('KEEP'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('orphan_remove_$orphan')));
+      await tester.pumpAndSettle();
+      expect(find.text('REMOVE'), findsOneWidget);
+      expect(find.text('APPLY 0 CHANGES'), findsOneWidget);
+    });
+  });
+
   testWidgets('no such note when every rule matches a device', (tester) async {
     await _pumpConnected(tester);
     expect(find.byKey(const Key('orphan_rules_note')), findsNothing);
@@ -794,6 +837,34 @@ void main() {
 
     expect(find.textContaining('stock-firmware feature'), findsNothing, reason: 'stock, not Merlin');
     expect(find.text('Default connection'), findsOneWidget, reason: 'the list opened');
+  });
+
+  // ID-852: the one refusal left once Merlin's (ID-359) went. A firmware the app doesn't know is
+  // refused before anything is read, and the login form stays, as for any failed connection.
+  testWidgets('a firmware the app does not know is refused, nothing is read, and the login form stays', (tester) async {
+    resetRouterFirmware();
+    addTearDown(resetRouterFirmware);
+    final ssh = RecordingSSHClient(responder: (cmd) {
+      if (cmd.contains('3rd-party')) return 'gnuton';
+      if (cmd.contains('cfg_device_list')) return _blob();
+      return '';
+    });
+    await tester.pumpWidget(_wrap(ssh));
+    await tester.enterText(find.byType(TextFormField).first, '192.168.1.1');
+    await tester.enterText(find.byType(TextFormField).at(1), 'admin');
+    await tester.enterText(find.byType(TextFormField).at(2), 'pw');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('device_connect')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This router reports a firmware this app does not support.'), findsOneWidget);
+    expect(ssh.commands.where((c) => c.contains('cfg_device_list')), isEmpty, reason: 'refused before the read');
+    expect(firmwareDetected, isFalse, reason: 'the next connect asks again');
+    expect(find.text('Default connection'), findsNothing);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('device_connect')), findsOneWidget, reason: 'the form stays to try again');
   });
 
   // ID-557: DEVICES works on Merlin, through VPN Director's rules. Until then it refused Merlin (MRL-1).

@@ -21,6 +21,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:x25519/x25519.dart' as x25519;
 
+import 'default_connection.dart';
 import 'server_list_signature.dart';
 import 'plain_error.dart';
 
@@ -135,13 +136,42 @@ class PiaService {
   /// [fetchRegions], for the screen to say so (ID-325).
   DateTime? fallbackListDate;
 
+  /// The router's default connection, for saying whose end a request with no answer failed at (ID-844); null when
+  /// there is no router session to ask. defaultConnectionOf gives the screens theirs.
+  final Future<DefaultTunnel?> Function()? defaultConnection;
+
+  /// This device's name lookup. A test seam.
+  final Future<List<InternetAddress>> Function(String host)? hostLookup;
+
   PiaService({
     this.probePort = defaultProbePort,
     this.tokenTimeout = kPiaTokenTimeout,
     this.registerPort = defaultProbePort,
     this.caCertLoader,
     ServerListStore? serverListStore,
+    this.defaultConnection,
+    this.hostLookup,
   }) : serverListStore = serverListStore ?? ServerListStore();
+
+  /// What to say when [what] (PIA's login, its server list) gave no answer (ID-844). Blaming PIA was right during a spate
+  /// of PIA's login being down (ID-245), and wrong on 2026-12-12, when the router's default connection was up and not
+  /// answering and the request never reached PIA. So, from evidence: the default connection first, then this device's
+  /// own lookup of [host]; only when both are fine is the fault at PIA's end.
+  Future<String> whyNoAnswer({required String what, required String host, required String detail}) async {
+    final dflt = await defaultConnection?.call();
+    if (dflt?.problem != null) {
+      return "Couldn't reach $what ($detail): ${dflt!.problem}, which leaves every device not pinned to another tunnel "
+          'with no internet. This is not at PIA\'s end; try again once it answers.';
+    }
+    try {
+      await (hostLookup ?? InternetAddress.lookup)(host).timeout(const Duration(seconds: 5));
+    } catch (_) {
+      return "Couldn't reach $what ($detail): this device couldn't look up $host, as DNS didn't answer. This device may "
+          'have no internet connection right now; try again once it has.';
+    }
+    return "${what[0].toUpperCase()}${what.substring(1)} isn't answering ($detail). This is at PIA's end, not the app or "
+        'your router; try again later.';
+  }
 
   final HttpClient _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
 
@@ -203,7 +233,11 @@ class PiaService {
 
       return regions..sort((a, b) => a.id.compareTo(b.id));
     } catch (e) {
-      throw Exception('Server list error: $e');
+      // No answer is said with whose end it is at (ID-844); anything else, in plain words.
+      if (isNetworkFailure(e)) {
+        throw Exception(await whyNoAnswer(what: "PIA's server list", host: Uri.parse(_serverListUrl).host, detail: plainError(e)));
+      }
+      throw Exception('Server list error: ${plainError(e)}');
     }
   }
 
@@ -252,7 +286,7 @@ class PiaService {
         final response = await request.close();
         return (response.statusCode, await response.transform(utf8.decoder).join());
       }()
-          .timeout(tokenTimeout, onTimeout: () => throw _PiaUnavailable('no answer in ${tokenTimeout.inSeconds} s'));
+          .timeout(tokenTimeout, onTimeout: () => throw _PiaUnavailable('no answer in ${tokenTimeout.inSeconds} s', answered: false));
       // A server error is PIA's service failing, not the login: say so, and keep what it sent in
       // the log for anyone who wants it.
       if (status >= 500) {
@@ -287,15 +321,22 @@ class PiaService {
 
       onProgress?.call('Authentication successful.');
       return token;
-    } on _PiaUnavailable catch (e) {
-      throw piaLoginUnavailable(e.what);
-    } on _PiaRejected catch (e) {
-      throw '$kPiaCredentialsRejected (HTTP ${e.status})';
     } catch (e) {
-      // Clean up any internal "Exception:" text if it exists
-      final cleanMsg = plainError(e);
-      throw 'Auth error: $cleanMsg';
+      throw await _tokenFailure(e);
     }
+  }
+
+  /// What a failed login says. PIA answering with a server error is its end, said so; no answer at all, or no
+  /// connection, is found out from evidence (ID-844); a refusal names the account.
+  Future<String> _tokenFailure(Object e) async {
+    const what = "PIA's login service";
+    final host = Uri.parse(_tokenUrl).host;
+    if (e is _PiaUnavailable) {
+      return e.answered ? piaLoginUnavailable(e.what) : whyNoAnswer(what: what, host: host, detail: e.what);
+    }
+    if (e is _PiaRejected) return '$kPiaCredentialsRejected (HTTP ${e.status})';
+    if (isNetworkFailure(e)) return whyNoAnswer(what: what, host: host, detail: plainError(e));
+    return 'Auth error: ${plainError(e)}';
   }
 
   // Generates WireGuard keypair using secure random bytes and scalar clamping
@@ -434,6 +475,9 @@ class _PiaRejected implements Exception {
 
 /// PIA's login service failing, as opposed to refusing the login (ID-245).
 class _PiaUnavailable implements Exception {
-  const _PiaUnavailable(this.what);
+  const _PiaUnavailable(this.what, {this.answered = true});
   final String what;
+
+  /// PIA answered (a server error), rather than giving no answer at all.
+  final bool answered;
 }

@@ -28,6 +28,7 @@ import 'widgets/applying_panel.dart';
 
 import 'app_colors.dart';
 import 'firmware.dart';
+import 'default_connection.dart' show defaultConnectionOf;
 import 'pia_service.dart';
 import 'input_checks.dart' show addressesIn;
 import 'router_slot_service.dart' show dnsAddressesIn, dnsSharedWithRouter, kSlotDescPrefix, slotDescFor, slotLabel;
@@ -410,7 +411,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   Future<void> _browseRegions() async {
     setState(() => _loadingRegions = true);
     try {
-      final service = widget.piaService ?? PiaService();
+      final service = widget.piaService ?? PiaService(defaultConnection: () => defaultConnectionOf(_c));
       final regions = await service.fetchRegions(onProgress: _c.onLog);
       if (!mounted) return;
       setState(() => _loadingRegions = false);
@@ -434,7 +435,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   /// not have would only fail later, on the router, at its first reconfigure.
   Future<String?> _regionProblem(String region) async {
     try {
-      final regions = await (widget.piaService ?? PiaService()).fetchRegions(onProgress: _c.onLog);
+      final regions = await (widget.piaService ?? PiaService(defaultConnection: () => defaultConnectionOf(_c))).fetchRegions(onProgress: _c.onLog);
       return regions.any((r) => r.id == region) ? null : '"$region" is not a PIA WireGuard region. Choose one from the list.';
     } catch (e) {
       return 'Could not check the region with PIA: ${plainError(e)}';
@@ -455,7 +456,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   Future<({String outcome, String message})> _piaCheck(WatchdogConfig cfg) async {
     if (cfg.piaUsername.trim().isEmpty || cfg.piaPassword.isEmpty) return (outcome: 'ok', message: '');
     try {
-      await (widget.piaService ?? PiaService()).getToken(cfg.piaUsername.trim(), cfg.piaPassword, onProgress: _c.onLog);
+      await (widget.piaService ?? PiaService(defaultConnection: () => defaultConnectionOf(_c))).getToken(cfg.piaUsername.trim(), cfg.piaPassword, onProgress: _c.onLog);
       return (outcome: 'ok', message: '');
     } catch (e) {
       if (isPiaAuthRejection(e)) return (outcome: 'rejected', message: kPiaCredentialsRejected);

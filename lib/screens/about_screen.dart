@@ -142,27 +142,10 @@ class _AboutScreenState extends State<AboutScreen> {
   /// none - which is what the "login to router to retrieve" link does.
   Future<void> _loadScriptVersion({bool prompt = false}) async {
     final controller = SessionScope.of(context);
-    var ip = controller.routerIp.trim(), user = controller.sshUsername.trim(), pass = controller.sshPassword;
-    if (!controller.canReuseRouterSession) {
-      if (!prompt) return;
-      final entered = await showDialog<(String, String, String)?>(
-        context: context,
-        builder: (_) => SshCredsDialog(
-        helpAnchor: kHelpAbout,
-          initialIp: controller.routerIpPrefill,
-          initialUser: user,
-          initialPass: pass,
-          verify: (ip, user, pass) =>
-              verifyRouterLogin(controller, ip, user, pass, testClientFactory: widget.testClientFactory),
-        ),
-      );
-      if (entered == null || !mounted) return;
-      (ip, user, pass) = entered;
-      controller
-        ..routerIp = ip
-        ..sshUsername = user
-        ..sshPassword = pass;
-    }
+    final creds = await routerCredentials(context, controller,
+        helpAnchor: kHelpAbout, prompt: prompt, testClientFactory: widget.testClientFactory);
+    if (creds == null || !mounted) return;
+    final (ip, user, pass) = creds;
 
     setState(() => _scriptLoading = true);
     String? version;

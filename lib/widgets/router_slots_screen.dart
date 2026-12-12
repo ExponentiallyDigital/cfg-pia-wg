@@ -26,6 +26,7 @@ import 'app_button.dart';
 import 'package:flutter/services.dart';
 
 import '../firmware.dart';
+import '../default_connection.dart' show defaultConnectionOf;
 import '../pia_service.dart';
 import '../router_slot_service.dart';
 import '../router_watchdog.dart';
@@ -399,7 +400,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
         controller: _c,
         connect: _connect,
         initialSlots: slots,
-        piaService: widget.piaService ?? PiaService(),
+        piaService: widget.piaService ?? PiaService(defaultConnection: () => defaultConnectionOf(_c)),
         slotServiceFactory: widget.slotServiceFactory,
         watchdogServiceFactory: widget.watchdogServiceFactory,
       );

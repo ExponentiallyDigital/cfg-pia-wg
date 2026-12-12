@@ -102,6 +102,23 @@ void main() {
       expect(pr.body, isNot(contains('Replaces')));
     });
 
+    // ID-842: Kotlin held to what the CodeQL security check supports, and the PR says why.
+    test('a tool held below its newest release says so, with what holds it', () {
+      const held = [
+        ToolMove('Gradle', '9.9.2', '9.9.3', '9.5.0'),
+        ToolMove('Kotlin', '2.4.21', '2.4.21', '2.4.20', newest: '2.5.0', ceiling: '2.4.29'),
+      ];
+      final pr = androidPr(tools: held, flutter: '3.50.1', checks: _passed);
+      expect(pr.title, 'Android build tools: Gradle 9.9.3');
+      expect(pr.body, contains('| Kotlin | 2.4.21 | 2.4.21 (held) | 2.4.20 |'));
+      expect(pr.body, contains('**Held back:** Kotlin 2.5.0 is out, but the CodeQL security check builds with Kotlin up to 2.4.29 only'));
+      expect(pr.body, contains('This PR takes 2.4.21'));
+      expect(androidPr(tools: tools, flutter: '3.50.1', checks: _passed).body, isNot(contains('Held back')));
+      final read = readTools(toolsJson(held, '3.50.1'));
+      expect(read.last.held, isTrue);
+      expect('${read.last.newest} ${read.last.ceiling}', '2.5.0 2.4.29');
+    });
+
     test('reads what android_tools.dart --check wrote', () {
       final read = readTools(toolsJson(tools, '3.50.1'));
       expect(read.map((t) => '${t.name} ${t.latest} ${t.limit}'), ['Gradle 9.9.3 9.5.0', 'Android Gradle plugin 9.5.3 9.4', 'Kotlin 2.5.0 2.4.20']);

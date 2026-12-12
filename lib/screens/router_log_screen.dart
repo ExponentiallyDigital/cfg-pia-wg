@@ -125,26 +125,8 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
   }
 
   /// The credentials to use, asking for them when the session has none.
-  Future<(String, String, String)?> _credentials({required bool prompt}) async {
-    if (_c.canReuseRouterSession) return (_c.routerIp.trim(), _c.sshUsername.trim(), _c.sshPassword);
-    if (!prompt) return null;
-    final entered = await showDialog<(String, String, String)?>(
-      context: context,
-      builder: (_) => SshCredsDialog(
-        helpAnchor: kHelpRouterLog,
-        initialIp: _c.routerIpPrefill,
-        initialUser: _c.sshUsername.trim(),
-        initialPass: _c.sshPassword,
-        verify: (ip, user, pass) => verifyRouterLogin(_c, ip, user, pass, testClientFactory: widget.testClientFactory),
-      ),
-    );
-    if (entered == null || !mounted) return null;
-    _c
-      ..routerIp = entered.$1
-      ..sshUsername = entered.$2
-      ..sshPassword = entered.$3;
-    return entered;
-  }
+  Future<(String, String, String)?> _credentials({required bool prompt}) => routerCredentials(context, _c,
+      helpAnchor: kHelpRouterLog, prompt: prompt, testClientFactory: widget.testClientFactory);
 
   SSHClient _client(String ip, String user, String pass) =>
       _c.routerSession(() => widget.testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass));

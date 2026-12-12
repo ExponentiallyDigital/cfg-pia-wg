@@ -240,7 +240,7 @@ void main() {
         testClientFactory: (_, _, _) async => ssh,
         phoneLookup: () async =>
             const NetworkFacts(ip: '198.51.100.7', city: 'Sydney', country: 'Australia', provider: 'Example Broadband'),
-        addressLookup: () async => '104.18.40.93',
+        addressLookup: (_) async => '104.18.40.93',
         speedAddressLookup: () async => '104.16.0.1',
         clock: () => DateTime(2026, 11, 25, 14, 2),
       ),

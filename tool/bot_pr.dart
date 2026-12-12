@@ -116,7 +116,11 @@ BotPr flutterPr({required String pinned, required String latest, required List<C
 BotPr androidPr({required List<ToolMove> tools, required String flutter, required List<Check> checks, List<int> replaces = const []}) {
   final moved = [for (final t in tools) if (t.moves) t];
   final past = [for (final t in tools) if (t.pastLimit) t];
-  String row(ToolMove t) => '| ${t.name} | ${t.current} | ${t.moves ? '**${t.latest}**' : '${t.current} (latest)'} | ${t.limit ?? "couldn't be read"} |';
+  final held = [for (final t in tools) if (t.held) t];
+  String row(ToolMove t) {
+    final to = t.moves ? '**${t.latest}**' : '${t.current} (${t.held ? 'held' : 'latest'})';
+    return '| ${t.name} | ${t.current} | $to | ${t.limit ?? "couldn't be read"} |';
+  }
   return BotPr('Android build tools: ${moved.map((t) => '${t.name} ${t.latest}').join(', ')}', _join([
     '**What this does:** updates the tools that build the Android app to their latest releases, with the Gradle '
         'lockfiles and the licence notices regenerated to match. No app code changes.',
@@ -127,6 +131,10 @@ BotPr androidPr({required List<ToolMove> tools, required String flutter, require
       '**Worth knowing:** ${_list([for (final t in past) t.name])} ${past.length == 1 ? 'is' : 'are'} newer than Flutter '
           "$flutter has been tested with. The app has been built past Flutter's limits since October 2026; this run's checks "
           'are the evidence it still builds.',
+    for (final t in held)
+      '**Held back:** ${t.name} ${t.newest} is out, but the CodeQL security check builds with ${t.name} up to '
+          "${t.ceiling} only, and a newer one fails the release's CodeQL check after this PR's own checks pass. "
+          'This PR takes ${t.target}, and a later week moves on when CodeQL supports more.',
     '**Before you merge:** add a CHANGELOG item to the open build.',
     '**Before the next release:** $_dryRun',
     ..._replaces(replaces),
@@ -287,7 +295,8 @@ List<int> _numbers(String raw) => [for (final n in raw.split(RegExp(r'[\s,]+')))
 /// The tools as `android_tools.dart --check` wrote them to android_tools.json.
 List<ToolMove> readTools(String json) => [
       for (final t in (jsonDecode(json) as Map<String, dynamic>)['tools'] as List)
-        ToolMove(t['name'] as String, t['current'] as String, t['latest'] as String, t['limit'] as String?),
+        ToolMove(t['name'] as String, t['current'] as String, t['latest'] as String, t['limit'] as String?,
+            newest: t['newest'] as String?, ceiling: t['ceiling'] as String?),
     ];
 
 void main(List<String> args) {

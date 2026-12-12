@@ -30,9 +30,13 @@ class WidgetTunnelInfo {
     this.handshakeAgeSeconds,
     this.pinnedDeviceNames = const [],
     this.watchdogBroken = false,
+    this.isDefault = false,
   });
 
   final int slot;
+
+  /// This tunnel is the router's default connection, used by every device not pinned to another tunnel (ID-844).
+  final bool isDefault;
 
   /// Its watchdog is scheduled but its script is damaged or missing, so nothing will rebuild this
   /// tunnel when it fails (ID-488). On 2026-10-29 that went unseen for a day.
@@ -109,21 +113,24 @@ class WidgetStatus {
 /// [vpncClientlist]: `nvram get vpnc_clientlist`, for each slot's region name and its state index
 /// (the field a device's pin actually names - `VpncRecord.vpncStateIndex`, router_slot_service.dart).
 /// [devicePolicyList]: `nvram get vpnc_dev_policy_list`, for which device is pinned where.
-/// [upInterfaces]: `kUpInterfacesCommand`'s output (`ip -o link show up`, router_slot_service.dart).
-/// [handshakeAgesRaw]: `kHandshakeAgesCommand`'s output, the router's own clock included.
+/// [live]: the two reads that say whether a tunnel is up and answering: `upInterfaces`, `kUpInterfacesCommand`'s output
+/// (`ip -o link show up`, router_slot_service.dart), and `handshakeAges`, `kHandshakeAgesCommand`'s output, the router's
+/// own clock included. One record, so the function stays within SonarCloud's seven parameters (ID-862).
 /// [devices]: from [buildDeviceList], for showing a pin by name rather than by bare address.
 /// [brokenWatchdogs]: slots whose watchdog is damaged or missing (ID-488).
+/// [defaultSlot]: the router's default connection, from default_connection.dart's defaultSlotFrom; null for the
+/// internet connection or when it couldn't be read (ID-844).
 WidgetStatus buildWidgetStatus({
   required String vpncClientlist,
   required String devicePolicyList,
-  required String upInterfaces,
-  required String handshakeAgesRaw,
+  required ({String upInterfaces, String handshakeAges}) live,
   required List<LanDevice> devices,
   required DateTime checkedAt,
   Set<int> brokenWatchdogs = const {},
+  int? defaultSlot,
 }) {
   final profiles = parseVpncClientlist(vpncClientlist);
-  final ages = parseHandshakeAges(handshakeAgesRaw);
+  final ages = parseHandshakeAges(live.handshakeAges);
   final policies = parseDevicePolicyList(devicePolicyList);
   final pinnedBySlot = _pinnedBySlot(profiles, policies, devices);
 
@@ -133,10 +140,11 @@ WidgetStatus buildWidgetStatus({
         WidgetTunnelInfo(
           slot: p.slot!,
           region: p.desc,
-          up: upInterfaces.contains('wgc${p.slot}'),
+          up: live.upInterfaces.contains('wgc${p.slot}'),
           handshakeAgeSeconds: ages[p.slot],
           pinnedDeviceNames: List.unmodifiable(pinnedBySlot[p.slot] ?? const []),
           watchdogBroken: brokenWatchdogs.contains(p.slot),
+          isDefault: p.slot == defaultSlot,
         ),
   ];
 

@@ -65,15 +65,36 @@ String _tunnelDetail(WidgetTunnelInfo t) {
     (_, true) => 'not answering',
     _ => 'down',
   };
-  return 'wgc${t.slot} · $state · $what${t.watchdogBroken ? ' · watchdog broken' : ''}';
+  // The default connection says so (ID-844): every device not pinned elsewhere uses it, which "0 pinned" hid.
+  return 'wgc${t.slot} · $state${t.isDefault ? ' · default connection' : ''} · $what${t.watchdogBroken ? ' · watchdog broken' : ''}';
 }
 
 /// "DESKTOP kept offline by the guard", or "DESKTOP, TABLET kept offline by the guard" - empty
-/// when the tunnel is answering, since nobody is being held back.
+/// when the tunnel is answering, since nobody is being held back. A tunnel up and not answering is
+/// what keeps them offline, not the guard, which matters once its route goes (ID-844): "offline until
+/// wgc1 answers".
 String _guardLine(WidgetTunnelInfo t) {
   if (t.answering || t.pinnedDeviceNames.isEmpty) return '';
-  return '${t.pinnedDeviceNames.join(', ')} kept offline by the guard';
+  final who = t.pinnedDeviceNames.join(', ');
+  return t.up ? '$who offline until wgc${t.slot} answers' : '$who kept offline by the guard';
 }
+
+/// The compact widget's line for a tunnel that isn't answering (ID-844). On 2026-12-12 wgc5, the default connection,
+/// was up and not answering, and this would have read "wgc5 down · guard holding 0 devices offline" while every
+/// unpinned device had no internet. Switched off, its rule goes with it and they use the internet connection instead.
+String _downCompact(WidgetTunnelInfo down, int held) {
+  final at = 'wgc${down.slot} down';
+  if (down.isDefault && down.up) return '$at · the default connection: devices not pinned elsewhere are offline';
+  if (down.isDefault) {
+    final heldText = held == 0 ? '' : ' · ${_devices(held)} held offline';
+    return '$at · the default connection: devices not pinned elsewhere use the internet without the VPN$heldText';
+  }
+  // A count only when there is someone to count.
+  if (held == 0) return at;
+  return '$at · guard holding ${_devices(held)} offline';
+}
+
+String _devices(int n) => n == 1 ? '1 device' : '$n devices';
 
 /// Two digits, for a clock time.
 String _two(int v) => v < 10 ? '0$v' : '$v';
@@ -137,9 +158,10 @@ String _compactDetailText(WidgetStatus status) {
       final pinned = status.tunnels.fold<int>(0, (sum, t) => sum + t.pinnedDeviceNames.length);
       return '${_pluralTunnels(status.tunnels.length)} up · ${_pluralPinned(pinned)}';
     case WidgetBadge.tunnelDown:
-      final down = status.tunnels.firstWhere((t) => !t.answering);
-      final offline = status.guardedOfflineDeviceNames.length;
-      return 'wgc${down.slot} down · guard holding ${offline == 1 ? '1 device' : '$offline devices'} offline';
+      // The default connection first when it is one of those down: it takes every unpinned device with it (ID-844).
+      final notAnswering = status.tunnels.where((t) => !t.answering);
+      final down = notAnswering.where((t) => t.isDefault).firstOrNull ?? notAnswering.first;
+      return _downCompact(down, status.guardedOfflineDeviceNames.length);
     case WidgetBadge.notChecked:
       return 'No tunnel configured yet';
   }

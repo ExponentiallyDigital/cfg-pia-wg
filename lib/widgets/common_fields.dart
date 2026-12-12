@@ -28,6 +28,37 @@ import 'slot_text.dart';
 
 const _kMono = TextStyle(color: kText, fontFamily: 'monospace');
 
+/// A form in a dialog: the card the router login, a slot's parameters and the slot dialog share, its [children] in a
+/// column that scrolls. A Dialog with its own scroll view, not an AlertDialog: an AlertDialog puts its content in a
+/// Flexible, and inside the app chrome (where the Scaffold has already taken the keyboard's height off the body) that
+/// Flexible collapses to zero and the fields spill out of the card. One copy, where each had its own (ID-859).
+class FormCard extends StatelessWidget {
+  const FormCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: kSurface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        // Width only. The height must come from the incoming constraints - inside the app chrome
+        // the Scaffold has already taken the keyboard off the body, so any cap computed from the
+        // screen height is too large and the card spills down behind the keyboard. Unbounded here
+        // lets SingleChildScrollView shrink-wrap to the space it is given and scroll past that.
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// PIA region id field plus a "browse regions" icon button (from main.dart `_buildRegionRow`).
 class RegionRow extends StatelessWidget {
   final TextEditingController controller;
@@ -45,9 +76,10 @@ class RegionRow extends StatelessWidget {
             controller: controller,
             style: _kMono,
             decoration: const InputDecoration(
-                labelText: 'Region ID',
-                hintText: 'e.g. aus_melbourne',
-                prefixIcon: Icon(Icons.language, color: kMuted, size: 18)),
+              labelText: 'Region ID',
+              hintText: 'e.g. aus_melbourne',
+              prefixIcon: Icon(Icons.language, color: kMuted, size: 18),
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -64,17 +96,18 @@ class PiaUsernameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        style: _kMono,
-        decoration: const InputDecoration(
-            labelText: 'PIA username',
-            hintText: 'e.g. p1234567',
-            prefixIcon: Icon(Icons.person_outline, color: kMuted, size: 18)),
-        autofillHints: const [AutofillHints.username],
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-      );
+    controller: controller,
+    style: _kMono,
+    decoration: const InputDecoration(
+      labelText: 'PIA username',
+      hintText: 'e.g. p1234567',
+      prefixIcon: Icon(Icons.person_outline, color: kMuted, size: 18),
+    ),
+    autofillHints: const [AutofillHints.username],
+    autocorrect: false,
+    enableSuggestions: false,
+    enableIMEPersonalizedLearning: false,
+  );
 }
 
 /// Under the DNS field wherever the servers become a stock slot's. Measured 2026-09-13: the firmware
@@ -125,51 +158,61 @@ class DnsField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<TextEditingValue>(
-        // Rebuilt as the field is typed into, so the note appears on the address that caused it
-        // rather than after a save.
-        valueListenable: controller,
-        builder: (context, value, _) => _field(
-            dnsSharedWithRouter(value.text, routerDotServers), dnsSharedWithWatchdogs(value.text, watchdogDohServers)),
-      );
+    // Rebuilt as the field is typed into, so the note appears on the address that caused it
+    // rather than after a save.
+    valueListenable: controller,
+    builder: (context, value, _) =>
+        _field(dnsSharedWithRouter(value.text, routerDotServers), dnsSharedWithWatchdogs(value.text, watchdogDohServers)),
+  );
 
   Widget _field(Set<String> shared, Map<String, List<int>> watchdogs) => TextFormField(
-        enableIMEPersonalizedLearning: false,
-        controller: controller,
-        style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
-        decoration: InputDecoration(
-          labelText: 'DNS servers',
-          hintText: kDefaultDns,
-          prefixIcon: const Icon(Icons.dns_outlined, color: kMuted, size: 18),
-          helperText: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty ? null : _kDnsExamples,
-          helperStyle: const TextStyle(color: kHighlight, fontSize: 11),
-          helperMaxLines: 6,
-          // The notes in grey under the teal examples, so they read as a suggestion and then a
-          // caution. The overlap notes are amber: the first can cost the whole house its DNS, the
-          // second a watchdog its way to rebuild a tunnel.
-          helper: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty
-              ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text(_kDnsExamples, style: TextStyle(color: kHighlight, fontSize: 11)),
-                  if (firstServerNote) ...[
-                    const SizedBox(height: 2),
-                    const Text(kDnsFirstServerNote,
-                        key: Key('dns_first_server_note'), style: TextStyle(color: kMuted, fontSize: 11)),
-                  ],
-                  if (shared.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text('${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
-                        key: const Key('dns_matches_router_note'),
-                        style: const TextStyle(color: kWarn, fontSize: 11)),
-                  ],
-                  if (watchdogs.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text([for (final e in watchdogs.entries) dnsMatchesWatchdogNote(e.key, e.value)].join('\n'),
-                        key: const Key('dns_matches_watchdog_note'),
-                        style: const TextStyle(color: kWarn, fontSize: 11)),
-                  ],
-                ])
-              : null,
-        ),
-      );
+    enableIMEPersonalizedLearning: false,
+    controller: controller,
+    style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
+    decoration: InputDecoration(
+      labelText: 'DNS servers',
+      hintText: kDefaultDns,
+      prefixIcon: const Icon(Icons.dns_outlined, color: kMuted, size: 18),
+      helperText: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty ? null : _kDnsExamples,
+      helperStyle: const TextStyle(color: kHighlight, fontSize: 11),
+      helperMaxLines: 6,
+      // The notes in grey under the teal examples, so they read as a suggestion and then a
+      // caution. The overlap notes are amber: the first can cost the whole house its DNS, the
+      // second a watchdog its way to rebuild a tunnel.
+      helper: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(_kDnsExamples, style: TextStyle(color: kHighlight, fontSize: 11)),
+                if (firstServerNote) ...[
+                  const SizedBox(height: 2),
+                  const Text(
+                    kDnsFirstServerNote,
+                    key: Key('dns_first_server_note'),
+                    style: TextStyle(color: kMuted, fontSize: 11),
+                  ),
+                ],
+                if (shared.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
+                    key: const Key('dns_matches_router_note'),
+                    style: const TextStyle(color: kWarn, fontSize: 11),
+                  ),
+                ],
+                if (watchdogs.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [for (final e in watchdogs.entries) dnsMatchesWatchdogNote(e.key, e.value)].join('\n'),
+                    key: const Key('dns_matches_watchdog_note'),
+                    style: const TextStyle(color: kWarn, fontSize: 11),
+                  ),
+                ],
+              ],
+            )
+          : null,
+    ),
+  );
 }
 
 /// Generic obscured (password-style) field with a show/hide toggle. State for [visible]
@@ -184,7 +227,7 @@ class ObscuredField extends StatelessWidget {
   /// Passed through to the platform so a password manager can offer to fill this field. Empty
   /// means "no autofill" - on Android that is what an absent hint list already means.
   final List<String> autofillHints;
-//  final bool enableInteractiveSelection; // disable copy if password field is revealed
+  //  final bool enableInteractiveSelection; // disable copy if password field is revealed
   const ObscuredField({
     super.key,
     required this.controller,
@@ -193,28 +236,28 @@ class ObscuredField extends StatelessWidget {
     required this.visible,
     required this.onToggle,
     this.autofillHints = const <String>[],
-//    this.enableInteractiveSelection = true, // disable copy if password field is revealed
+    //    this.enableInteractiveSelection = true, // disable copy if password field is revealed
   });
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        obscureText: !visible,
-        autofillHints: autofillHints,
-        style: _kMono,
-//        enableInteractiveSelection: enableInteractiveSelection, // disable copy if password field is revealed
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(prefixIcon, color: kMuted, size: 18),
-          suffixIcon: GestureDetector(
-            onTap: onToggle,
-            child: Icon(visible ? Icons.visibility_off : Icons.visibility, color: kMuted, size: 18),
-          ),
-        ),
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-      );
+    controller: controller,
+    obscureText: !visible,
+    autofillHints: autofillHints,
+    style: _kMono,
+    //        enableInteractiveSelection: enableInteractiveSelection, // disable copy if password field is revealed
+    decoration: InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(prefixIcon, color: kMuted, size: 18),
+      suffixIcon: GestureDetector(
+        onTap: onToggle,
+        child: Icon(visible ? Icons.visibility_off : Icons.visibility, color: kMuted, size: 18),
+      ),
+    ),
+    autocorrect: false,
+    enableSuggestions: false,
+    enableIMEPersonalizedLearning: false,
+  );
 }
 
 /// PIA password field (from main.dart `_buildPasswordField`).
@@ -226,14 +269,14 @@ class PiaPasswordField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ObscuredField(
-        controller: controller,
-        label: 'PIA password',
-        prefixIcon: Icons.lock_outline,
-        visible: visible,
-        autofillHints: const [AutofillHints.password],
-//        enableInteractiveSelection: false, // disable copy if password field is revealed
-        onToggle: onToggle,
-      );
+    controller: controller,
+    label: 'PIA password',
+    prefixIcon: Icons.lock_outline,
+    visible: visible,
+    autofillHints: const [AutofillHints.password],
+    //        enableInteractiveSelection: false, // disable copy if password field is revealed
+    onToggle: onToggle,
+  );
 }
 
 /// Router IP field (from router_push.dart step 0).
@@ -243,18 +286,18 @@ class RouterIpField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        enableIMEPersonalizedLearning: false,
-        controller: controller,
-        style: _kMono,
-        decoration: const InputDecoration(
-          labelText: 'Router IP',
-          // The SSH daemon does not have to be on 22, and the router's own WebUI encourages moving
-          // it. Accepting host:port here keeps that on one line rather than adding a field that is
-          // blank for almost everyone.
-          hintText: '192.168.50.1  or  192.168.50.1:2222',
-          prefixIcon: Icon(Icons.router, color: kMuted, size: 18),
-        ),
-      );
+    enableIMEPersonalizedLearning: false,
+    controller: controller,
+    style: _kMono,
+    decoration: const InputDecoration(
+      labelText: 'Router IP',
+      // The SSH daemon does not have to be on 22, and the router's own WebUI encourages moving
+      // it. Accepting host:port here keeps that on one line rather than adding a field that is
+      // blank for almost everyone.
+      hintText: '192.168.50.1  or  192.168.50.1:2222',
+      prefixIcon: Icon(Icons.router, color: kMuted, size: 18),
+    ),
+  );
 }
 
 /// SSH username field (from router_push.dart step 0).
@@ -264,12 +307,15 @@ class SshUsernameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        enableIMEPersonalizedLearning: false,
-        controller: controller,
-        style: _kMono,
-        decoration: const InputDecoration(labelText: 'SSH Username', prefixIcon: Icon(Icons.person, color: kMuted, size: 18)),
-        autofillHints: const [AutofillHints.username],
-      );
+    enableIMEPersonalizedLearning: false,
+    controller: controller,
+    style: _kMono,
+    decoration: const InputDecoration(
+      labelText: 'SSH Username',
+      prefixIcon: Icon(Icons.person, color: kMuted, size: 18),
+    ),
+    autofillHints: const [AutofillHints.username],
+  );
 }
 
 /// SSH password field (obscured, from router_push.dart step 0).
@@ -281,14 +327,14 @@ class SshPasswordField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ObscuredField(
-        controller: controller,
-        label: 'SSH Password',
-        prefixIcon: Icons.lock,
-        visible: visible,
-        autofillHints: const [AutofillHints.password],
-//        enableInteractiveSelection: false, // disable copy if password field is revealed
-        onToggle: onToggle,
-      );
+    controller: controller,
+    label: 'SSH Password',
+    prefixIcon: Icons.lock,
+    visible: visible,
+    autofillHints: const [AutofillHints.password],
+    //        enableInteractiveSelection: false, // disable copy if password field is revealed
+    onToggle: onToggle,
+  );
 }
 
 /// Small red destructive pill button (from main.dart `_ClearButton`).
@@ -305,14 +351,18 @@ class ClearButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-            color: const Color(0xFF2A1515),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: kError.withAlpha(128))),
+          color: const Color(0xFF2A1515),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: kError.withAlpha(128)),
+        ),
         child: Row(
           children: [
             Icon(icon, size: 12, color: kError),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(color: kError, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+            Text(
+              label,
+              style: const TextStyle(color: kError, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+            ),
           ],
         ),
       ),
@@ -330,20 +380,27 @@ class IconActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: InkWell(
-          onTap: loading ? null : onTap,
+    message: tooltip,
+    child: InkWell(
+      onTap: loading ? null : onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: kField,
           borderRadius: BorderRadius.circular(8),
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kBorder)),
-            child: loading
-                ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight))
-                : Icon(icon, color: kHighlight, size: 20),
-          ),
+          border: Border.all(color: kBorder),
         ),
-      );
+        child: loading
+            ? const Padding(
+                padding: EdgeInsets.all(14),
+                child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight),
+              )
+            : Icon(icon, color: kHighlight, size: 20),
+      ),
+    ),
+  );
 }
 
 /// Slot status pill (from router_push.dart `_badge`).
@@ -356,12 +413,18 @@ class SlotBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: bg, border: Border.all(color: border, width: 0.5), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border, width: 0.5),
+        borderRadius: BorderRadius.circular(4),
+      ),
       // As wide as its longest line: a label that wraps, as DNS PATHS' "plain, inside the tunnel" does in its 176-wide column on
       // a phone, otherwise took the whole width it was given, and its box ran on past the words (ID-802).
-      child: Text(label,
-          textWidthBasis: TextWidthBasis.longestLine,
-          style: TextStyle(color: text, fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+      child: Text(
+        label,
+        textWidthBasis: TextWidthBasis.longestLine,
+        style: TextStyle(color: text, fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.w600, letterSpacing: 0.5),
+      ),
     );
   }
 }
@@ -423,13 +486,15 @@ class _LogPanelState extends State<LogPanel> {
     for (var i = 0; i < entries.length; i++) {
       final e = entries[i];
       final colour = _colour(e);
-      spans.add(WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: Icon(_icon(e), size: 12, color: colour),
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(_icon(e), size: 12, color: colour),
+          ),
         ),
-      ));
+      );
       // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
       spans.addAll(slotSpans(e.message, _style.copyWith(color: colour)));
       if (i < entries.length - 1) spans.add(const TextSpan(text: '\n'));
@@ -443,7 +508,10 @@ class _LogPanelState extends State<LogPanel> {
     if (entries.isEmpty) {
       _blocks.clear();
       return const SelectionArea(
-        child: Text('Ready.', style: TextStyle(color: kHighlight, fontSize: 11, fontFamily: 'monospace')),
+        child: Text(
+          'Ready.',
+          style: TextStyle(color: kHighlight, fontSize: 11, fontFamily: 'monospace'),
+        ),
       );
     }
     final blocks = <Widget>[];
