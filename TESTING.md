@@ -864,7 +864,7 @@ logger "**BRK-1 END** Expired registration (the real one, slow)"
   - nothing pinned to the tunnel: it says so;
   - devices pinned and guarded: "the app's guard kept TABLET pinned to this tunnel, and off the internet while this tunnel was down", naming each pinned device as DEVICES does, comma-separated;
   - guard rules missing: how many are covered, and that opening DEVICES and applying puts it back.
-- See, when wgc1 is also the default connection: a paragraph of its own below the WHAT HAPPENED rows, "This tunnel is the router's default connection: a device not pinned to any tunnel, such as one that joins your network later, will use the default connection, so it can reach the internet without a VPN while this tunnel is down." The kill-switch line says nothing about it.
+- See, when wgc1 is also the default connection: a paragraph of its own below the WHAT HAPPENED rows, "This tunnel is the router's default connection, used by every device not pinned to another tunnel. While it was down, those devices had no internet, name lookups included, until it was working again." The kill-switch line says nothing about it. A FAILED email says it in the present, "While it isn't answering, those devices have no internet, name lookups included" (ID-844).
 
 **BRK-2** Expired registration (the quick one) [hand]
 
@@ -1018,6 +1018,56 @@ The check that lets ID-325 leave WIP, under the CHANGELOG's rule for protection 
 **BRK-11** The app refuses a server list that fails PIA's signature check [ci]
 
 - In CI: PIA's real list, saved on 2026-10-14, passes with PIA's key; with one region moved to another country, one byte changed, or the signature changed, cut short or missing, it's refused. A list that fails gives way to the last one that passed, and CREATE, STANDALONE and the WATCHDOG form's picker each warn before they open; with none saved, the app refuses. `test/unit/server_list_signature_test.dart`, `test/widgets/slot_modal_test.dart`, `test/watchdog_dialog_test.dart` and `test/screens/standalone_config_screen_test.dart`.
+
+**BRK-12** The default connection up but not answering [hand]
+
+On 2026-12-12 PIA rotated the credentials of wgc5, the default connection. For five minutes it was up and not answering, and the app and the alert email described it in words nobody could act on (ID-844). This is BRK-1's break on the default connection, held while you read what every device not pinned elsewhere gets, and what the app says about it. The readings are what the alert email's notes rest on, so run it before a release carries them.
+
+Unlike the rest of this group, it breaks the slot most devices depend on: everything except devices pinned to another tunnel has no internet for about 10 minutes. Pick a time when nobody needs it. If the test is abandoned, the router puts the real key back by itself after 15 minutes.
+
+Claude runs it (Andrew, 2026-12-12): the app's screens are read with `scripts/emulator-lib.sh`, waiting for each label with `wait_for` rather than a fixed time, and every read is rehearsed with the tunnel working before the break starts (ID-857).
+
+- Starts with: wgc5 is the default connection (DEF), with its watchdog active and email alerts on; DESKTOP is not pinned to any tunnel; the widget is on the phone's home screen.
+- Do: WATCHDOG DISABLE on wgc5 (it shows PAUSED), so a scheduled check doesn't rebuild it while you read.
+- Do: on the router:
+
+```bash
+logger "**BRK-12 START** The default connection up but not answering"
+nvram get vpnc_default_wan; nvram get wgc5_desc
+wg genkey > /tmp/breakit
+wg set wgc5 private-key /tmp/breakit
+rm -f /tmp/breakit
+( sleep 900; nvram get wgc5_priv > /tmp/putback; wg set wgc5 private-key /tmp/putback; rm -f /tmp/putback ) > /dev/null 2>&1 &
+echo "broken at $(date)"
+```
+
+- Do: wait three minutes, then on the router:
+
+```bash
+ip rule show | grep '^10000:'
+wg show wgc5 latest-handshakes; date +%s
+ifconfig wgc5 | head -1
+```
+
+- Pass if: the `10000:` rules still look up wgc5's table, the handshake is more than 180 seconds older than `date +%s`, and the interface is listed: the tunnel is up and not answering, as in a rotation.
+- Do: on DESKTOP, `nslookup www.privateinternetaccess.com`, then `ping 1.1.1.1`.
+- See, and write down: whether the lookup answers, and whether the ping does. This is the measurement behind the email's "no internet, name lookups included"; if either answers, stop and record it, since the notes are wrong.
+- Do: on the phone, open NETWORK, then STANDALONE and log in to PIA, then open the region list.
+- Pass if: no screen or APP LOG line shows `TimeoutException`, `Future not completed`, `SocketException` or `Exception:`. Each says in plain words what didn't answer, names `wgc5:pia-<region>` as the default connection that is down, and none says the fault is at PIA's end.
+- Pass if: NETWORK still draws a row for every tunnel, wgc5's showing it is not answering and its public address not checked, with the reason.
+- See: the widget says wgc5 is the default connection and that devices not pinned elsewhere are offline, not "0 devices offline".
+- Do: WATCHDOG ENABLE on wgc5, then rebuild it rather than waiting for the next check:
+
+```bash
+/jffs/cfg-pia-wg/watchdog_wgc5.sh foreground
+tail -8 /tmp/watchdog_wgc5.log
+wg show wgc5 latest-handshakes; date +%s
+logger "**BRK-12 END** The default connection up but not answering"
+```
+
+- See: `Reconfig SUCCESS`, a handshake seconds old, and DESKTOP's ping answering again.
+- See, in the SUCCESS email: the default-connection note says every device not pinned to another tunnel had no internet, name lookups included, until it was rebuilt; no curl output or exit numbers; and if the rebuild couldn't reach PIA at first, it says why in words, without blaming PIA unless PIA's address was looked up and didn't answer.
+- Pass if: the widget and NETWORK show wgc5 answering within one refresh. The timed put-back, if it still runs, sets the key the rebuild left in `wgc5_priv`, which changes nothing.
 
 ---
 
@@ -1903,6 +1953,7 @@ Until build 584 the app log said nothing when a key was installed, and the route
 
 - Do on stock and on Merlin. Tap **TEST SPEED** on a tunnel that is up. PASS if the confirmation names Cloudflare and up to 60 seconds and the data it uses (about 2.5 MB for each 1 Mbps each way), **CANCEL** sends nothing, and **TEST** gives **Speed** as Mbps down and up with the time, then **Latency** and **Jitter** in ms (a tunnel to a nearby server reads tens of ms, jitter a few), after up to 60 seconds, the card saying the stage it has reached while it runs (Contacting Cloudflare, Measuring latency, then Download and Upload with the seconds done and the rate so far), and the figures are near those of speed.cloudflare.com in a browser on the same line (Cloudflare's own test reports the 90th percentile, as this does). After several tests in a short while Cloudflare limits the address: PASS if the card then says "429, test limit exceeded, try again after about N minutes" (the HTTP code first), and no transfer is sent (the tunnel's data does not move).
 - **Through the tunnel:** while it runs, `ip rule show` on stock shows one rule at priority 1004 and `wg show wgc1 transfer` grows by about the test's size; afterwards `ip rule show` has nothing at priority 1004. The figure is lower than the line's speed when the router's CPU is the limit, which is expected.
+- **Only the test's own data (ID-806):** while it runs, `iptables -nvxL CFGSPD_IN` and `iptables -nvxL CFGSPD_OUT` each list one rule for Cloudflare's address on port 443, and both grow; afterwards `iptables -nL INPUT | grep -c CFGSPD` and the same for OUTPUT print `0`. PASS if the internet connection's figure is at or below what the plan provides, never above it. Run on stock 3.0.0.4.388_24386, 2026-12-12, on a 500/50 plan provisioned up to 550/55: the internet connection gave 545.0 down and 54.8 up, where the earlier way read the same transfer as 581 and 58.3 (the 580/58 the app showed that morning), and wgc5 gave 490.6 and 52.4, where the app had shown 547 and 53. The chains were gone after both.
 - **Unproven, from the plan:** on stock, the server's address has to be below 128.0.0.0 to be carried by the tunnel's table. If the card says **The test gave no figure** or the app says it couldn't find an address, run `nslookup speed.cloudflare.com` on the router and tell Claude the addresses. Also unproven on both firmwares: that the router's curl accepts `--data-binary @-` for the upload; if upload alone gives no figure, that is why.
 - **Stock result, 3.0.0.4.388_24386, 2026-11-29 (ID-712):** TEST SPEED on wgc1 (pia-nz) gave 441 Mbps down, 52 up, latency 48 ms, jitter 3.0, and on wgc5 492 down, 56 up, latency 16 ms; during the test `ip rule show` had one rule at 1004, `to 104.16.0.1 iif lo lookup 9`, wgc1's received bytes grew by about 920 MB, and afterwards nothing was at 1004. The server's address (104.16.0.1, below 128.0.0.0) was carried by the tunnel, and the router's curl took the loop and `--data-binary @-`. The "Tunnel ping" line was missing: on stock the gateway (10.92.0.1) did not answer `ping -I wgc1` until a rule sent it into table 9, and then answered at 47 ms against the latency's 48 ms. Fixed in the app by giving the gateway ping its own rule at 1004, removed after it (the generated command was run on the router: 8 answers of about 45 ms, nothing left at 1004); the card is to be checked with the next build. The 429 limit was not run on stock.
 - **No route:** with the tunnel's route taken away (stop it, then tap TEST SPEED before the card is refreshed) PASS if the card says **Not tested: the router has no route through this tunnel right now** and no figure from the WAN is shown. Passed on stock 2026-11-29 with `nvram set vpnc_unit=0; service stop_vpnc` for wgc1 (TABLET, pinned to it, was held off the internet, as it should be) and the watchdog's next run bringing it back.

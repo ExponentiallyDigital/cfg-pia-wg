@@ -552,7 +552,9 @@ void main() {
       final s = buildWatchdogScript(_valid(slot: 1));
 
       expect(s, contains(r'RC=$?'));
-      expect(s, contains(r'abort "curl addKey failed (exit $RC'));
+      // curl's own line in the router log, the reason in words in the email (ID-844).
+      expect(s, contains(r'log "addKey: curl exit $RC: $(head -n 1 "$TMPERR"'));
+      expect(s, contains(r'''abort "Couldn't register this tunnel's new key with the PIA server $BEST_CN ($(curl_words "$RC"))'''));
       expect(s, contains(r'-S --cacert'), reason: '-s alone swallows the reason');
       expect(s, contains(r'2>"$TMPERR"'));
       expect(s, contains(r'TMPERR="/tmp/${IFACE}_curl.err"'));
@@ -613,7 +615,9 @@ void main() {
       // `if`, so no shell can misreport its status. 413 kept the no---fail behaviour either way.
       expect(s, contains(r'if $CURLB $RES -S -o "$TMPTOK"'), reason: 'the token call must not use --fail');
       expect(s, contains(r'CURL="$CURLB --fail"'), reason: 'every other call still fails hard');
-      expect(s, contains(r'failed to obtain PIA token (exit $RC, HTTP ${HTTP:-none}'));
+      // The evidence stays in the router log; the email says it in words (ID-844).
+      expect(s, contains(r'log "Token fetch: curl exit $RC, HTTP ${HTTP:-none}'));
+      expect(s, isNot(contains('failed to obtain PIA token (exit')));
       // Body to a file, so jq never sees the status line and curl's status survives.
       expect(s, contains(r'-o "$TMPTOK"'));
       expect(s, contains(r'TMPTOK="/tmp/${IFACE}_token.json"'));

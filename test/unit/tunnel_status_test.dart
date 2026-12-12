@@ -7,6 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_harness.dart' show findShell;
 
+/// `C` samples of [tag]'s chain (ID-806): one as it starts, then one after each of [mbit]'s rates, [secs] apart on the
+/// router's clock, with [pkts] packets in each gap carrying [hdr] bytes of headers apiece on top of the data.
+String cLines(String tag, List<double> mbit, {double secs = 1.0, int pkts = 0, int hdr = 52}) {
+  final b = StringBuffer();
+  var t = 793977.51;
+  var bytes = 0, packets = 0;
+  b.write('C $tag ${t.toStringAsFixed(2)} 0 0\n');
+  for (final m in mbit) {
+    t += secs;
+    packets += pkts;
+    bytes += (m * 1e6 / 8 * secs).round() + hdr * pkts;
+    b.write('C $tag ${t.toStringAsFixed(2)} $packets $bytes\n');
+  }
+  return '$b';
+}
+
 const _status5 = '''
 
 $kTunnelStatusMarker${5}
@@ -171,14 +187,30 @@ void main() {
     });
 
     // ID-704: Cloudflare's figure is a 90th percentile, and the plain average over a window that ramps up reads low.
-    test('each direction reads the tunnel\'s own byte counter every second, after two baseline seconds', () {
+    // ID-806: the samples are of the test's own packets, each timed by the router's clock, not the interface's counter
+    // taken as a second apart, which read a 550/55 line as 580/58.
+    test("each direction samples its own count-only chain about every second, timed by the router's uptime", () {
       final c = tunnelSpeedCommand(5, '104.18.40.93', stock: false);
-      expect(c, contains('/sys/class/net/wgc5/statistics/rx_bytes'));
-      expect(c, contains('/sys/class/net/wgc5/statistics/tx_bytes'));
-      expect(c, contains('echo "Z D '));
-      expect(c, contains('echo "R U '));
-      expect(c, contains('-lt $kSpeedBaselineSeconds ]'));
-      expect(RegExp(r'sleep 1').allMatches(c).length, 4, reason: 'one in each baseline and each sampling loop, two directions');
+      expect(c, contains('iptables -A $kSpeedChainIn -s "\$IP" -p tcp --sport 443'));
+      expect(c, contains('iptables -A $kSpeedChainOut -d "\$IP" -p tcp --dport 443'));
+      expect(c, contains('iptables -I INPUT 1 -j $kSpeedChainIn'));
+      expect(c, contains('iptables -I OUTPUT 1 -j $kSpeedChainOut'));
+      expect(c, contains('spd_sample $kSpeedChainIn D'));
+      expect(c, contains('spd_sample $kSpeedChainOut U'));
+      expect(c, contains('read SU _ < /proc/uptime'), reason: "the shell's own read: no program to start between the count and the time");
+      expect(c, contains('echo "TS \$(cat /proc/sys/net/ipv4/tcp_timestamps'));
+      expect(c, isNot(contains('/sys/class/net/')), reason: "no interface counter: it holds other devices' traffic and every header");
+      expect(RegExp(r'sleep 1').allMatches(c).length, 2, reason: 'one sampling loop each way, and no baseline seconds');
+      expect(c.indexOf('spd_rules'), lessThan(c.indexOf('spd_sample $kSpeedChainIn D')));
+    });
+
+    test('the chains are taken out as the test starts and after it ends, whatever happened in between', () {
+      for (final c in [tunnelSpeedCommand(5, '104.18.40.93', stock: true), wanSpeedCommand('104.18.40.93')]) {
+        final body = c.substring(c.indexOf('IP=104.18.40.93'));
+        expect(RegExp(r'^spd_clean$', multiLine: true).allMatches(body).length, 2);
+        expect(body.indexOf('\nspd_clean\n'), lessThan(body.indexOf('{\necho "@@SPEED')), reason: 'one a test cut short left');
+        expect(body.lastIndexOf('\nspd_clean\n'), greaterThan(body.indexOf('} | while')), reason: 'after the test, refused or not');
+      }
     });
 
     // ID-703: measured on a Merlin router, 2026-11-25: 187 ms for the first request, 62 to 73 ms for the rest.
@@ -226,16 +258,12 @@ void main() {
       expect(tunnel, isNot(contains(kSpeedWanMarker)));
     });
 
-    test('reads the interface from the WAN carrying the traffic, by wan1_primary, and the ppp one first', () {
-      expect(wan, contains('U=0; [ "\$(nvram get wan1_primary)" = 1 ] && U=1'));
-      expect(wan, contains(r'wan${U}_pppoe_ifname'));
-      expect(wan, contains(r'wan${U}_ifname'));
-      expect(wan, isNot(contains('wan_primary)')), reason: 'wan_primary can be stale (ID-729)');
-    });
-
-    test('counts that interface, once a second, in both directions', () {
-      expect(wan, contains(r'F=/sys/class/net/$IFN/statistics/rx_bytes'));
-      expect(wan, contains(r'F=/sys/class/net/$IFN/statistics/tx_bytes'));
+    // ID-806: the chains count the test's own packets whichever interface carries them, so the WAN interface, and
+    // every other device's traffic on it, no longer comes into it.
+    test("counts the test's own packets in both directions, and names no interface or tunnel", () {
+      expect(wan, contains('spd_sample $kSpeedChainIn D'));
+      expect(wan, contains('spd_sample $kSpeedChainOut U'));
+      expect(wan, isNot(contains('/sys/class/net/')));
       expect(wan, isNot(contains('wgc')), reason: 'no tunnel is named anywhere in it');
     });
 
@@ -253,22 +281,17 @@ void main() {
       expect(() => wanSpeedCommand('speed.cloudflare.com'), throwsArgumentError);
     });
 
-    // Measured 2026-11-28: the router's ash does `$((a - b))` in 32 bits, so the WAN's counter, at 26 GB, gave a
-    // difference of 0 for every second of a test that moved over 200 Mbps. A tunnel would do the same past 2 GB.
-    test('subtracts the byte counters in awk, in both the internet and the tunnel test, and never in shell arithmetic', () {
+    // Measured 2026-11-28: the router's ash does `$((a - b))` in 32 bits, so a counter at 26 GB gave a difference of 0.
+    // The counts now go to the app as they are, and awk prints them as the fields it read, never as numbers it formats.
+    test('the counts are never worked on in the shell: the app subtracts them, past 2 GB too', () {
       for (final script in [wan, tunnel, tunnelSpeedCommand(2, '162.159.140.220', stock: true)]) {
+        expect(script, contains(r"'NR == 3 { print " '"C", g, t, \$1, \$2 }\''));
         expect(script, isNot(contains('CUR - LAST')));
-        expect(script, contains('diffb() { awk'));
-        expect(script, contains(r'$(diffb "$CUR" "$LAST")'));
       }
-    });
-
-    test('the difference function is right for counters past 2 GB', () {
-      final shell = findShell();
-      if (shell == null) return markTestSkipped('no POSIX shell');
-      final fn = wan.split('\n').firstWhere((l) => l.startsWith('diffb()'));
-      final r = Process.runSync(shell, ['-c', '$fn\ndiffb 26053179683 26050464826; echo; diffb 100 40; echo; diffb 5 5']);
-      expect(('${r.stdout}'.trim().split('\n')), ['2714857', '60', '0'], reason: '${r.stderr}');
+      final r = parseSpeedResult('D 1 1\nU 1 1\n'
+          'C D 100.00 0 26050464826\nC D 101.00 0 26112964826\nC D 102.00 0 26175464826\nC D 103.00 0 26237964826\n'
+          'C D 104.00 0 26300464826\nC D 105.00 0 26362964826\n');
+      expect(r.downMbit, closeTo(500, 1e-9), reason: '62,500,000 bytes a second, past 26 GB');
     });
 
     test('is a script the router\'s shell accepts', () {
@@ -291,7 +314,7 @@ void main() {
     test('every script keeps its output in the progress file, clears it first and last, and never uses tee', () {
       for (final e in scripts.entries) {
         final s = e.value;
-        expect(s, contains('rm -f $kSpeedProgressFile\n{\necho "@@SPEED'), reason: e.key);
+        expect(s, contains('rm -f $kSpeedProgressFile\nspd_clean\n{\necho "@@SPEED'), reason: e.key);
         expect(s, contains('} | while IFS= read -r L; do echo "\$L"; echo "\$L" >> $kSpeedProgressFile; done'), reason: e.key);
         expect(s.trimRight(), endsWith('rm -f $kSpeedProgressFile'), reason: e.key);
         expect(s, isNot(contains('tee')), reason: '${e.key}: this router has no tee, and a pipe to it kills the script');
@@ -305,8 +328,9 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = '${dir.path}/progress'.replaceAll('\\', '/');
       final loop = scripts['internet']!.split('\n').firstWhere((l) => l.startsWith('} | while')).replaceAll(kSpeedProgressFile, file);
-      final r = Process.runSync(shell, ['-c', '{\necho "@@SPEED wan"\necho "R D 62500000"\n$loop\ncat $file']);
-      expect('${r.stdout}'.trim().split('\n'), ['@@SPEED wan', 'R D 62500000', '@@SPEED wan', 'R D 62500000'], reason: '${r.stderr}');
+      final r = Process.runSync(shell, ['-c', '{\necho "@@SPEED wan"\necho "C D 100.00 0 62500000"\n$loop\ncat $file']);
+      expect('${r.stdout}'.trim().split('\n'),
+          ['@@SPEED wan', 'C D 100.00 0 62500000', '@@SPEED wan', 'C D 100.00 0 62500000'], reason: '${r.stderr}');
     });
 
     test('nothing printed yet is starting; the status answer is contacting; the probes are latency', () {
@@ -318,27 +342,28 @@ void main() {
       expect(parseSpeedProgress('H 200\n').text, 'Contacting Cloudflare...');
     });
 
-    test('a download says the seconds done and the latest second\'s rate, from its bytes', () {
-      final p = parseSpeedProgress('H 200\nL 0.19\nZ D 0\nZ D 0\nR D 50000000\nR D 62500000\nR D 75000000\n');
+    test('a download says the seconds done and the latest second\'s rate, from its samples', () {
+      final p = parseSpeedProgress('H 200\nL 0.19\n${cLines('D', [400, 500, 600])}');
       expect(p.phase, SpeedPhase.download);
       expect(p.second, 3);
-      expect(p.mbit, 600);
+      expect(p.mbit, closeTo(600, 1e-6));
       expect(p.text, 'Download: 3 of 20 s, 600 Mbps now');
     });
 
-    test('the baseline seconds before the window are the start of the transfer, with no rate yet', () {
-      expect(parseSpeedProgress('H 200\nZ D 100\n').text, 'Download: 0 of 20 s');
+    test('the first sample is the start of the transfer, with no rate yet', () {
+      expect(parseSpeedProgress('H 200\nC D 100.00 0 0\n').text, 'Download: 0 of 20 s');
     });
 
     test('an upload takes over once its lines appear, whatever the download printed', () {
-      final p = parseSpeedProgress('H 200\nZ D 0\nR D 62500000\nZ U 0\nR U 6250000\nR U 7500000\n');
+      final p = parseSpeedProgress('H 200\n${cLines('D', [500])}${cLines('U', [50, 60])}');
       expect(p.phase, SpeedPhase.upload);
       expect(p.second, 2);
       expect(p.text, 'Upload: 2 of 20 s, 60 Mbps now');
     });
 
     test('lines that are not progress are ignored, so a cut-off last line cannot break it', () {
-      expect(parseSpeedProgress('H 200\nZ D 0\nR D 6\nR D').second, 1, reason: 'the line with no number is not a second');
+      expect(parseSpeedProgress('H 200\nC D 100.00 0 0\nC D 101.00 0 6\nC D 102.0').second, 1,
+          reason: 'the line cut short is not a second');
       expect(parseSpeedProgress('garbage\n\n   \n').phase, SpeedPhase.starting);
     });
   });
@@ -363,38 +388,59 @@ U 12000000 20.0
     });
 
     // The first second of a ramp-up is 188 Mbps and the rest 284 to 438: measured on a Merlin router, 2026-11-25.
-    test('with a second-by-second rate the figure is its 90th percentile, less the baseline, per direction', () {
-      final rates = [23.5, 52, 49.25, 49.25, 51.75, 54.75, 43.5, 40, 36.9, 46.6, 42.25, 49, 44.1, 35.5, 47.5, 47.6, 47.4, 41.25, 45.5, 41.9];
-      final raw = StringBuffer('@@SPEED wgc1\nZ D 0\nZ D 1000000\nD 90000000 9.0\nD 1 0.1\n');
-      for (final r in rates) {
-        raw.write('R D ${(r * 1e6 / 8).round()}\n');
-      }
-      raw.write('Z U 0\nU 20000000 4.0\nR U 5000000\nR U 5000000\nR U 5000000\nR U 5000000\nR U 6250000\n');
-      final r = parseSpeedResult('$raw');
-      // 20 samples: the 90th percentile is the 18th smallest; the baseline averages 500000 B/s, 4 Mbps.
+    test('with a second-by-second rate the figure is its 90th percentile, per direction', () {
+      final rates = <double>[23.5, 52, 49.25, 49.25, 51.75, 54.75, 43.5, 40, 36.9, 46.6, 42.25, 49, 44.1, 35.5, 47.5, 47.6, 47.4, 41.25, 45.5, 41.9];
+      final r = parseSpeedResult('@@SPEED wgc1\nTS 1\nD 90000000 9.0\nD 1 0.1\n${cLines('D', rates)}U 20000000 4.0\n'
+          '${cLines('U', [40, 40, 40, 40, 50])}');
+      // 20 samples: the 90th percentile is the 18th smallest.
       final sorted = [...rates]..sort();
-      expect(r.downMbit, closeTo(sorted[17] - 4.0, 0.01));
+      expect(r.downMbit, closeTo(sorted[17], 0.01));
       expect(r.upMbit, closeTo(50.0, 0.01), reason: '5 samples: 40, 40, 40, 40, 50 Mbps, nearest rank 5 of 5');
     });
 
-    test('a baseline above a second\'s rate leaves that second at 0, never negative', () {
-      final r = parseSpeedResult('Z D 10000000\nD 9000000 1.0\n${'R D 1000000\n' * 5}U 1 1\n');
-      expect(r.downMbit, 0);
+    // ID-806, the three causes of 580/58 on a 550/55 line, each on its own.
+    group('the figure is the data rate over the time that passed (ID-806)', () {
+      test('a sample that took 1.1 seconds is not read as a second: 550 Mbps stays 550', () {
+        final r = parseSpeedResult('D 1 1\nU 1 1\n${cLines('D', List.filled(20, 550), secs: 1.1)}');
+        expect(r.downMbit, closeTo(550, 0.01));
+        // Control: taking each 1.1 s as one second, as the old counter did, reads 605.
+        expect(550 * 1.1, closeTo(605, 1e-9));
+      });
+
+      test("each packet's 52 bytes of headers are taken off, leaving the data", () {
+        // 550 Mbps of data in 1448-byte segments is 47,479 packets a second, and 2.5 MB of headers on top.
+        final raw = 'TS 1\nD 1 1\nU 1 1\n${cLines('D', List.filled(20, 550), pkts: 47479)}';
+        expect(parseSpeedResult(raw).downMbit, closeTo(550, 0.01));
+        final withHeaders = chainRates([(at: 0, packets: 0, bytes: 0), (at: 1, packets: 47479, bytes: 68750000 + 52 * 47479)], 0);
+        expect(withHeaders.single, closeTo(569.75, 0.01), reason: 'control: counted with the headers it reads 3.6% high');
+      });
+
+      test('with TCP timestamps off a packet carries 40 bytes of headers, not 52', () {
+        expect(speedHeaderBytes('TS 0\n'), 40);
+        expect(speedHeaderBytes('TS 1\n'), 52);
+        expect(speedHeaderBytes(''), 52, reason: 'the router has them on (measured 2026-12-12)');
+        final raw = 'TS 0\nD 1 1\nU 1 1\n${cLines('D', List.filled(10, 100), pkts: 1000, hdr: 40)}';
+        expect(parseSpeedResult(raw).downMbit, closeTo(100, 0.01));
+      });
+
+      test('a gap of no time is left out, never divided by', () {
+        expect(chainRates([(at: 5, packets: 0, bytes: 0), (at: 5, packets: 0, bytes: 100)], 52), isEmpty);
+      });
     });
 
-    test('too few samples, or counters that read nothing, fall back to the bytes moved over the window', () {
-      final few = parseSpeedResult('D 50000000 5.0\nR D 9000000\nR D 9000000\nU 20000000 2.0\n');
+    test('too few samples, or counts that moved nothing, fall back to the bytes moved over the window', () {
+      final few = parseSpeedResult('D 50000000 5.0\n${cLines('D', [72, 72])}U 20000000 2.0\n');
       expect(few.downMbit, closeTo(50000000 * 8 / kSpeedSeconds / 1e6, 1e-9));
-      final zeros = parseSpeedResult('D 50000000 5.0\n${'R D 0\n' * 20}U 20000000 2.0\n${'R U 0\n' * 20}');
+      final zeros = parseSpeedResult('D 50000000 5.0\n${cLines('D', List.filled(20, 0))}U 20000000 2.0\n${cLines('U', List.filled(20, 0))}');
       expect(zeros.downMbit, closeTo(50000000 * 8 / kSpeedSeconds / 1e6, 1e-9));
       expect(zeros.upMbit, closeTo(20000000 * 8 / kSpeedSeconds / 1e6, 1e-9));
     });
 
-    test('samples of one direction are not read as the other\'s, and a direction that moved no bytes fails whatever its counter said', () {
-      final r = parseSpeedResult('${'R D 5000000\n' * 20}D 0 1.0\nU 20000000 2.0\n${'R U 1000000\n' * 20}');
+    test('samples of one direction are not read as the other\'s, and a direction that moved no bytes fails whatever its counts said', () {
+      final r = parseSpeedResult('${cLines('D', List.filled(20, 40))}D 0 1.0\nU 20000000 2.0\n${cLines('U', List.filled(20, 8))}');
       expect(r.outcome, SpeedOutcome.failed);
       expect(r.downMbit, isNull);
-      expect(r.upMbit, closeTo(8.0, 1e-9));
+      expect(r.upMbit, closeTo(8.0, 1e-6));
     });
 
     test('latency is the median of the requests after the first, jitter the mean difference between neighbours', () {

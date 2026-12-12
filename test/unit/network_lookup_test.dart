@@ -97,6 +97,20 @@ void main() {
       expect(await tunnelLookupAddress(fallback: '104.16.0.1', lookup: (_) async => throw const SocketException('no DNS')), '104.16.0.1');
     });
 
+    // ID-844: on 2026-12-12 both read "couldn't find an address for PIA that a tunnel carries", when DNS was what failed.
+    test('says why there is none: DNS not answering, or no address a tunnel carries', () async {
+      final why = <String>[];
+      expect(await tunnelLookupAddress(lookup: (_) async => throw const SocketException('Failed host lookup'), onFail: why.add), isNull);
+      expect(await tunnelLookupAddress(lookup: (_) => answers(['185.65.135.1']), onFail: why.add), isNull);
+      expect(why, [
+        "this device couldn't look up www.privateinternetaccess.com, as DNS didn't answer",
+        "www.privateinternetaccess.com's addresses are all ones a tunnel doesn't carry",
+      ]);
+      expect(await tunnelLookupAddress(fallback: '104.16.0.1', lookup: (_) async => throw const SocketException('x'), onFail: why.add),
+          '104.16.0.1');
+      expect(why, hasLength(2), reason: 'a fallback is an address, so nothing failed');
+    });
+
     test('an address below 128.0.0.0 is preferred to the fallback', () async {
       expect(await tunnelLookupAddress(fallback: '104.16.0.1', lookup: (_) => answers(['104.18.40.93'])), '104.18.40.93');
     });

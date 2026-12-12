@@ -21,6 +21,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../plain_error.dart';
 import '../router_dns.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../session_controller.dart';
@@ -117,9 +118,10 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         widget.onLoaded?.call();
       }
     } catch (e) {
-      // Plain English on screen, the raw exception in the log (ID-108).
-      _c.logEntry('${widget.title}: $e', isError: true);
-      if (mounted) setState(() => _error = routerConnectMessage(e, _c.routerIp.trim()) ?? 'Could not read the router: $e');
+      // Plain English on screen (ID-108), and in the log since ID-844: plainError keeps the host, the wait and the reason,
+      // and drops only Dart's wrapper and the OS error number.
+      _c.logEntry('${widget.title}: ${plainError(e)}', isError: true);
+      if (mounted) setState(() => _error = routerConnectMessage(e, _c.routerIp.trim()) ?? 'Could not read the router: ${plainError(e)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

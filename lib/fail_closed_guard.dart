@@ -225,6 +225,28 @@ lw_sync() {
 }
 ''';
 
+/// The carrier rules both guards keep, stock's `guard.sh` and Merlin's `merlin-guard.sh`, as shell functions:
+/// `carrier_held` lists the 1010 and 1011 rules in place, and `carrier_sync` adds those `carrier_wanted` asks for and
+/// takes out the rest. Each script defines its own `carrier_wanted` and `say`. One copy, not one in each (ID-859).
+const String kCarrierSyncFunctions = r'''
+carrier_held() {
+  ip rule show | awk -v only="${GUARD_CARRIER_ADDRS:-}" '$2 == "from" && $3 == "all" && $4 == "to" && $6 == "iif" && $7 == "lo" && $1 ~ /^101[01]:$/ && (only == "" || index(" " only " ", " " $5 " ")) { p = $1; sub(":", "", p); if ($8 == "lookup") print p, $5, "lookup", $9; else print p, $5, $8 }'
+}
+carrier_sync() {
+  CW="$(carrier_wanted)"; CHD="$(carrier_held)"
+  echo "$CW" | while read -r P A K T; do
+    [ -n "$P" ] || continue
+    echo "$CHD" | grep -qxF "$P $A $K${T:+ $T}" && continue
+    ip rule add to "$A" iif lo priority "$P" $K $T 2>/dev/null && say "carrier: the router's lookups to $A: $K $T"
+  done
+  echo "$CHD" | while read -r P A K T; do
+    [ -n "$P" ] || continue
+    echo "$CW" | grep -qxF "$P $A $K${T:+ $T}" && continue
+    ip rule del to "$A" iif lo priority "$P" $K $T 2>/dev/null
+  done
+}
+''';
+
 /// [kFilterSyncFunctions] without its comments, then `lw_sync ""`: takes the app's entries out of
 /// the filter and puts it back as the app found it. What UNINSTALL runs directly.
 final String kFilterClearCommand = [
@@ -454,21 +476,8 @@ carrier_wanted() {
     echo "1011 $A prohibit"
   done
 }
-carrier_held() {
-  ip rule show | awk -v only="${GUARD_CARRIER_ADDRS:-}" '$2 == "from" && $3 == "all" && $4 == "to" && $6 == "iif" && $7 == "lo" && $1 ~ /^101[01]:$/ && (only == "" || index(" " only " ", " " $5 " ")) { p = $1; sub(":", "", p); if ($8 == "lookup") print p, $5, "lookup", $9; else print p, $5, $8 }'
-}
-CW="$(carrier_wanted)"
-CHD="$(carrier_held)"
-echo "$CW" | while read -r P A K T; do
-  [ -n "$P" ] || continue
-  echo "$CHD" | grep -qxF "$P $A $K${T:+ $T}" && continue
-  ip rule add to "$A" iif lo priority "$P" $K $T 2>/dev/null && say "carrier: the router's lookups to $A: $K $T"
-done
-echo "$CHD" | while read -r P A K T; do
-  [ -n "$P" ] || continue
-  echo "$CW" | grep -qxF "$P $A $K${T:+ $T}" && continue
-  ip rule del to "$A" iif lo priority "$P" $K $T 2>/dev/null
-done
+''' + kCarrierSyncFunctions + r'''
+carrier_sync
 
 # ---- The router's own VPN servers' clients (ID-815) --------------------------------------------------
 # Stock fills a tunnel's table with a copy of main when that tunnel starts, so a VPN server's client routes

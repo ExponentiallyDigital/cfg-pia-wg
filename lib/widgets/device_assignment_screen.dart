@@ -27,7 +27,6 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_button.dart';
-import 'app_drawer.dart' show navigateToDestination;
 
 import '../app_colors.dart';
 import '../device_assignment.dart';
@@ -234,14 +233,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     // an early `return` from a try/finally exits the METHOD, so anything after the block is
     // skipped. A method of its own makes the early exits return a value instead of jumping past
     // the code that shows it.
-    // Merlin is a refusal, not a failed connection: there is nothing to retry, so the login form
-    // isn't shown behind it, and OK goes to HOME (ID-359).
-    var merlin = false;
     String? failure, failureDetail;
     try {
-      final result = await _attemptConnect();
-      failure = result.failure;
-      merlin = result.merlin;
+      failure = await _attemptConnect();
     } catch (e) {
       // Plain English on screen, the raw exception in the log (ID-108).
       failure = routerConnectMessage(e, _ipCtrl.text) ?? 'Could not read the device list: $e';
@@ -252,21 +246,17 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          if (!merlin) _autoConnecting = false;
+          _autoConnecting = false;
         });
       }
     }
     if (failure != null && mounted) await AppErrors.system(context, _c, failure, logDetail: failureDetail);
-    if (merlin && mounted) {
-      navigateToDestination(context, _c, AppDestination.menu);
-      // Under HOME now, so back finds the screen itself rather than a placeholder that never ends.
-      setState(() => _autoConnecting = false);
-    }
   }
 
-  /// Connects with the form's login and reads the devices: the failure text, if any, and whether
-  /// it is Merlin's refusal.
-  Future<({String? failure, bool merlin})> _attemptConnect() async {
+  /// Connects with the form's login and reads the devices: the failure text, if any. Merlin is read
+  /// as stock is (ID-557); until build 579 (2026-11-15) it was refused here and sent to HOME (ID-359),
+  /// and that branch stayed behind unreachable until ID-852.
+  Future<String?> _attemptConnect() async {
     final ip = _ipCtrl.text.trim(), user = _userCtrl.text.trim(), pass = _passCtrl.text;
     // The credentials have to be on the controller before asking for the session: it keys the
     // shared connection on them, and a stale key would hand back a session pointed at the
@@ -288,14 +278,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
 
     final slotSvc = widget.slotServiceFactory?.call(client) ?? RouterSlotService(client);
     final refusal = await _firmwareRefusal(slotSvc);
-    if (refusal != null) {
-      return (failure: refusal.message, merlin: refusal.merlin);
-    }
+    if (refusal != null) return refusal;
 
     final svc = _assignmentService(client);
     final state = await svc.read();
     final (slots, active) = await _slotsIfReadable(slotSvc);
-    if (!mounted) return (failure: null, merlin: false);
+    if (!mounted) return null;
     _c.routerConnected = true;
     setState(() {
       _service = svc;
@@ -311,7 +299,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       // not a decision to throw them away. apply() re-reads and refuses on a conflict, so
       // carrying them across a reconnect cannot write anything based on a stale view.
     });
-    return (failure: null, merlin: false);
+    return null;
   }
 
   /// Why DEVICES can't work with this router, or null when it can.
@@ -319,12 +307,10 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// Detect the firmware HERE. `routerFirmware` defaults to Merlin until something probes it, so a
   /// user who opens this screen first - rather than passing through MANAGE - was told their stock
   /// router was Merlin. Reported from B1 on 2026-09-08.
-  Future<({String message, bool merlin})?> _firmwareRefusal(RouterSlotService slotSvc) async {
+  Future<String?> _firmwareRefusal(RouterSlotService slotSvc) async {
     if (!firmwareDetected) {
       final detected = classifyFirmwareTag(await slotSvc.readFirmwareTag());
-      if (detected == null) {
-        return (message: 'This router reports a firmware this app does not support.', merlin: false);
-      }
+      if (detected == null) return 'This router reports a firmware this app does not support.';
       setRouterFirmware(detected);
       _c.logEntry('Router firmware detected: ${detected.name}.');
     }
@@ -1349,13 +1335,44 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     );
   }
 
-  /// ID-644: the rules no device matches, so a pin can't sit on an address with nothing to show it.
+  /// ID-644: the rules no device matches, so a pin can't sit on an address with nothing to show it. Each has a REMOVE
+  /// (ID-784): until then the only way to clear one was editing the router by hand. It stages the address to the
+  /// default, as unpinning a device does, so APPLY's confirmation lists it and the same apply takes the rule out.
   Widget _orphanRulesNote(AssignmentState state, List<DevicePolicy> rules) {
     final list = rules.map((p) => '${p.ip} (${_labelForDevice(assignedIndexFor(state.policies, p.ip))})').join(', ');
-    return Text(
-      'Rules for addresses no device has: $list. A rule keeps applying to whatever device is given that address.',
-      key: const Key('orphan_rules_note'),
-      style: const TextStyle(color: kWarn, fontSize: 12),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+        'Rules for addresses no device has: $list. A rule keeps applying to whatever device is given that address.',
+        key: const Key('orphan_rules_note'),
+        style: const TextStyle(color: kWarn, fontSize: 12),
+      ),
+      for (final p in rules) _orphanRuleRow(state, p),
+    ]);
+  }
+
+  /// One ownerless rule: its address and tunnel, and REMOVE, or once staged, that it goes at APPLY and KEEP (ID-784).
+  Widget _orphanRuleRow(AssignmentState state, DevicePolicy p) {
+    final staged = _staged.containsKey(p.ip);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Expanded(
+          child: Text(
+            staged
+                ? '${p.ip}: removed when you APPLY'
+                : '${p.ip}: ${_labelForDevice(assignedIndexFor(state.policies, p.ip))}',
+            style: TextStyle(color: staged ? kWarn : kText, fontSize: 12),
+          ),
+        ),
+        const SizedBox(width: 8),
+        AppButton(
+          keyValue: 'orphan_remove_${p.ip}',
+          label: staged ? 'KEEP' : 'REMOVE',
+          role: staged ? ButtonRole.dismiss : ButtonRole.destructive,
+          fontSize: 12,
+          onPressed: _busy ? null : () => setState(() => staged ? _staged.remove(p.ip) : _staged[p.ip] = null),
+        ),
+      ]),
     );
   }
 

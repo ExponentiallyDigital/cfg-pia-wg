@@ -69,7 +69,10 @@ void main() {
       File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt')
           .writeAsStringSync('-----BEGIN CERTIFICATE-----\nSOMEONE-ELSE\n-----END CERTIFICATE-----\n');
       await h.run();
-      expect(h.log, contains(startsWith('ERROR: curl addKey failed (exit 60')));
+      // curl's own line in the router log; the email's in words (ID-844).
+      expect(h.log, contains(startsWith('addKey: curl exit 60')));
+      expect(h.log, contains(allOf(startsWith("ERROR: Couldn't register this tunnel's new key with the PIA server"),
+          contains("(the secure connection failed: the server's certificate wasn't trusted)"))));
       expect(h.log.where((l) => l.startsWith('Reconfig SUCCESS')), isEmpty);
     });
 

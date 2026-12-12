@@ -656,7 +656,10 @@ void main() {
     // clean-up here deletes it, so on an empty slot the retry had no region and could never work.
     test('a failed deploy clears a slot that started empty, and its watchdog with it', () async {
       useStock();
-      final c = RecordingSSHClient(responder: _emptySlotGainingRow());
+      // The boot hook as the deploy left it, the app's, with wgc1's lines: only a hook that is the app's is rewritten (ID-785).
+      final inner = _emptySlotGainingRow();
+      final hook = buildS50Script([buildCronCheckLine(1, 5), buildCronRotateLine(1)]);
+      final c = RecordingSSHClient(responder: (cmd) => cmd.startsWith("cat '$kS50Path'") ? hook : inner(cmd));
       // The script's own run is the step that fails, exactly as an aborted deploy does.
       c.failExactly['${watchdogScriptPath(1)} deploy'] = 'ERROR: PIA rejected the username and password';
 
@@ -1557,6 +1560,39 @@ void main() {
       // Removing a stock init script outright would be worse than emptying its block. Exact: the write
       // clears its own leftovers beside it, `rm -f '<path>'.new.*` (ID-482), which is not this.
       expect(c.commands.any((x) => RegExp("rm -f '${RegExp.escape(kS50Path)}'(?!\\.new)").hasMatch(x)), isFalse);
+    });
+
+    // ID-785, 2026-11-30: an UNINSTALL deleted the router's own S50downloadmaster. A DELETE, a DISABLE or a failed
+    // deploy's clean-up, run with the router's script in place, wrote the app's hook over it with no `.old`, and the
+    // next UNINSTALL found the app's header and no backup.
+    group("the router's own script is never written over without its .old (ID-785)", () {
+      const original = '#! /bin/sh\nunset LD_LIBRARY_PATH\n# Download Master\n';
+
+      test('DELETE on a router whose S50downloadmaster is its own writes nothing there, and leaves its mode', () async {
+        useStock();
+        final c = RecordingSSHClient(responder: (cmd) => cmd.startsWith("cat '$kS50Path'") ? original : '');
+        await _wd(c).stopWatchdog(1);
+        expect(c.commands.where((x) => x.contains("'$kS50Path.new.")), isEmpty, reason: 'no write over it');
+        expect(c.ran("chmod 700 '$kS50Path'"), isFalse, reason: "the router's script keeps its own mode");
+        expect(c.ran('cru d watchdog_wgc1'), isTrue, reason: 'the rest of DELETE still runs');
+      });
+
+      test('DISABLE likewise', () async {
+        useStock();
+        final c = RecordingSSHClient(responder: (cmd) => cmd.startsWith("cat '$kS50Path'") ? original : '');
+        await _wd(c).disableWatchdog(1);
+        expect(c.commands.where((x) => x.contains("'$kS50Path.new.")), isEmpty);
+      });
+
+      test('a write that adds a schedule keeps the original as .old first, and only then writes', () async {
+        useStock();
+        final c = RecordingSSHClient(responder: (cmd) => cmd.startsWith("cat '$kS50Path'") ? original : '');
+        await _wd(c).writeS50(1, extra: [buildCronCheckLine(1, 5)]);
+        final backup = c.commands.indexWhere((x) => x.contains("cp -p '$kS50Path' '$kS50Path.old'"));
+        final write = c.commands.indexWhere((x) => x.startsWith("cat > '$kS50Path.new."));
+        expect(backup, greaterThanOrEqualTo(0), reason: 'the original is kept');
+        expect(write, greaterThan(backup), reason: 'kept before it is written over');
+      });
     });
 
     test('still removes the cron jobs, script and tmp files', () async {

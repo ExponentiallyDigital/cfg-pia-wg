@@ -47,6 +47,7 @@ class SlotParamsEditor extends StatefulWidget {
   // stock the authoritative copy is vpnc_clientlist index 0 - a slot created in the router WebUI
   // has no wgcN_desc mirror for readSlotParams to find.
   final String desc;
+
   /// Saves [editableParams]. Returning `false` keeps the editor open - the user backed out of a
   /// confirmation, or the save failed and their edits should not be thrown away.
   final Future<Object?> Function(Map<String, String> editableParams) onSave;
@@ -147,98 +148,92 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
     // Back is blocked while the router is being changed, as there (ID-246).
     return PopScope(
       canPop: !_saving,
-      child: Stack(children: [
-        _card(context),
-        if (_saving)
-          const Positioned.fill(
-            key: Key('slot_params_saving_overlay'),
-            child: ColoredBox(color: Color(0x99000000), child: Center(child: ApplyingPanel())),
-          ),
-      ]),
+      child: Stack(
+        children: [
+          _card(context),
+          if (_saving)
+            const Positioned.fill(
+              key: Key('slot_params_saving_overlay'),
+              child: ColoredBox(
+                color: Color(0x99000000),
+                child: Center(child: ApplyingPanel()),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   Widget _card(BuildContext context) {
-    return Dialog(
-      backgroundColor: kSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ConstrainedBox(
-        // Width only. The height must come from the incoming constraints - inside the app chrome
-        // the Scaffold has already taken the keyboard off the body, so any cap computed from the
-        // screen height is too large and the card spills down behind the keyboard. Unbounded here
-        // lets SingleChildScrollView shrink-wrap to the space it is given and scroll past that.
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ScreenHeading('EDIT ${slotLabel(widget.slot, widget.desc)}', colour: kManageColour),
-                const SizedBox(height: 16),
-                _text('addr', 'Local tunnel IP (CIDR)', hint: 'e.g. 10.x.x.x/32'),
-                _text('desc', 'Region name', hint: 'must match the PIA region for the watchdog'),
-                _text('ep_addr', 'Endpoint (FQDN or IP)'),
-                _text('ep_port', 'Endpoint port', keyboard: TextInputType.number),
-                _text('ppub', 'Server public key'),
-                _privField(),
-                // Stock sends a device assigned to this slot to the first server only.
-                // ID-005: the overlap note has to follow what is TYPED, so this one field listens
-                // to its own controller rather than taking a fixed helper.
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _ctrls['dns']!,
-                  builder: (context, value, _) => _dnsField(value.text),
-                ),
-                _text('mtu', 'MTU', keyboard: TextInputType.number),
-                _text('alive', 'Persistent keepalive (s)', keyboard: TextInputType.number),
-                _text('aips', 'Allowed IPs'),
-                const SizedBox(height: 4),
-                // enforce / fw / ep_addr_r / rip do not exist on stock (ARCHITECTURE.md "Field reference").
-                if (!isStockFirmware) ...[
-                  _switch('Kill switch', _enforce, (v) => setState(() => _enforce = v), const Key('slot_enforce')),
-                  _switch('Inbound firewall', _fw, (v) => setState(() => _fw = v), const Key('slot_fw')),
-                ],
-                _switch('NAT', _nat, (v) => setState(() => _nat = v), const Key('slot_nat')),
-                const SizedBox(height: 8),
-                _readOnly('Enabled', widget.initial['enable'] == '1' ? 'YES' : 'NO'),
-                if (!isStockFirmware) _readOnly('Resolved endpoint IP (ep_addr_r)', widget.initial['ep_addr_r'] ?? ''),
-                _readOnly('Preshared key (psk, unused by PIA)', widget.initial['psk'] ?? ''),
-                if (!isStockFirmware) _readOnly('Router public IP (rip)', widget.initial['rip'] ?? ''),
-                const SizedBox(height: 16),
-                if (_errors.isNotEmpty) ...[
-                  Text(_errors.join('\n'),
-                      key: const Key('slot_params_errors'), style: const TextStyle(color: kError, fontSize: 12)),
-                  const SizedBox(height: 12),
-                ],
-                AppButton(
-                  keyValue: 'slot_params_save',
-                  label: 'SAVE',
-                  fullWidth: true,
-                  // The label stays during a save: the spinner is the overlay, not the button.
-                  onPressed: (_saving || !_canSave) ? null : _save,
-                ),
-                const SizedBox(height: 8),
-                // HELP and CANCEL on one row under SAVE, each half the width, HELP at the left (ID-808); together as wide as
-                // SAVE (ID-750).
-                Row(children: [
-                  const Expanded(child: HelpButton(keyValue: 'slot_params_help', anchor: kHelpManage, fullWidth: true)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppButton(
-                      keyValue: 'slot_params_cancel',
-                      label: 'CANCEL',
-                      role: ButtonRole.dismiss,
-                      fullWidth: true,
-                      onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                ]),
-              ],
-            ),
-          ),
+    return FormCard(
+      children: [
+        ScreenHeading('EDIT ${slotLabel(widget.slot, widget.desc)}', colour: kManageColour),
+        const SizedBox(height: 16),
+        _text('addr', 'Local tunnel IP (CIDR)', hint: 'e.g. 10.x.x.x/32'),
+        _text('desc', 'Region name', hint: 'must match the PIA region for the watchdog'),
+        _text('ep_addr', 'Endpoint (FQDN or IP)'),
+        _text('ep_port', 'Endpoint port', keyboard: TextInputType.number),
+        _text('ppub', 'Server public key'),
+        _privField(),
+        // Stock sends a device assigned to this slot to the first server only.
+        // ID-005: the overlap note has to follow what is TYPED, so this one field listens
+        // to its own controller rather than taking a fixed helper.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _ctrls['dns']!,
+          builder: (context, value, _) => _dnsField(value.text),
         ),
-      ),
+        _text('mtu', 'MTU', keyboard: TextInputType.number),
+        _text('alive', 'Persistent keepalive (s)', keyboard: TextInputType.number),
+        _text('aips', 'Allowed IPs'),
+        const SizedBox(height: 4),
+        // enforce / fw / ep_addr_r / rip do not exist on stock (ARCHITECTURE.md "Field reference").
+        if (!isStockFirmware) ...[
+          _switch('Kill switch', _enforce, (v) => setState(() => _enforce = v), const Key('slot_enforce')),
+          _switch('Inbound firewall', _fw, (v) => setState(() => _fw = v), const Key('slot_fw')),
+        ],
+        _switch('NAT', _nat, (v) => setState(() => _nat = v), const Key('slot_nat')),
+        const SizedBox(height: 8),
+        _readOnly('Enabled', widget.initial['enable'] == '1' ? 'YES' : 'NO'),
+        if (!isStockFirmware) _readOnly('Resolved endpoint IP (ep_addr_r)', widget.initial['ep_addr_r'] ?? ''),
+        _readOnly('Preshared key (psk, unused by PIA)', widget.initial['psk'] ?? ''),
+        if (!isStockFirmware) _readOnly('Router public IP (rip)', widget.initial['rip'] ?? ''),
+        const SizedBox(height: 16),
+        if (_errors.isNotEmpty) ...[
+          Text(
+            _errors.join('\n'),
+            key: const Key('slot_params_errors'),
+            style: const TextStyle(color: kError, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+        ],
+        AppButton(
+          keyValue: 'slot_params_save',
+          label: 'SAVE',
+          fullWidth: true,
+          // The label stays during a save: the spinner is the overlay, not the button.
+          onPressed: (_saving || !_canSave) ? null : _save,
+        ),
+        const SizedBox(height: 8),
+        // HELP and CANCEL on one row under SAVE, each half the width, HELP at the left (ID-808); together as wide as
+        // SAVE (ID-750).
+        Row(
+          children: [
+            const Expanded(
+              child: HelpButton(keyValue: 'slot_params_help', anchor: kHelpManage, fullWidth: true),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: AppButton(
+                keyValue: 'slot_params_cancel',
+                label: 'CANCEL',
+                role: ButtonRole.dismiss,
+                fullWidth: true,
+                onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -246,17 +241,19 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
   Widget _dnsField(String typed) {
     final shared = dnsSharedWithRouter(typed, widget.routerDotServers);
     final watchdogs = dnsSharedWithWatchdogs(typed, widget.watchdogDohServers);
-    return _text('dns', 'DNS servers',
-        helper: [
-          if (isStockFirmware) kDnsFirstServerNote,
-          if (shared.isNotEmpty) '${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
-          for (final e in watchdogs.entries) dnsMatchesWatchdogNote(e.key, e.value),
-        ].join('\n\n'),
-        helperColour: shared.isEmpty && watchdogs.isEmpty ? null : kWarn);
+    return _text(
+      'dns',
+      'DNS servers',
+      helper: [
+        if (isStockFirmware) kDnsFirstServerNote,
+        if (shared.isNotEmpty) '${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
+        for (final e in watchdogs.entries) dnsMatchesWatchdogNote(e.key, e.value),
+      ].join('\n\n'),
+      helperColour: shared.isEmpty && watchdogs.isEmpty ? null : kWarn,
+    );
   }
 
-  Widget _text(String key, String label,
-      {String? hint, String? helper, TextInputType? keyboard, Color? helperColour}) {
+  Widget _text(String key, String label, {String? hint, String? helper, TextInputType? keyboard, Color? helperColour}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: TextField(
@@ -309,11 +306,16 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(flex: 4, child: Text(label, style: const TextStyle(color: kMuted, fontSize: 11))),
+          Expanded(
+            flex: 4,
+            child: Text(label, style: const TextStyle(color: kMuted, fontSize: 11)),
+          ),
           Expanded(
             flex: 5,
-            child: Text(value.isEmpty ? '(unset)' : value,
-                style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 11)),
+            child: Text(
+              value.isEmpty ? '(unset)' : value,
+              style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 11),
+            ),
           ),
         ],
       ),

@@ -186,11 +186,7 @@ const int kSpeedPriority = 1004;
 /// seconds), so a short test reads low: 6 MB took a few seconds and gave a fraction of the line's speed.
 const int kSpeedSeconds = 20;
 
-/// Seconds read before each direction starts, for what other devices are already sending through the tunnel,
-/// which is taken off the test's rates.
-const int kSpeedBaselineSeconds = 2;
-
-/// Samples (one a second) a direction needs before its figure is their 90th percentile; fewer, or counters
+/// Samples (about one a second) a direction needs before its figure is their 90th percentile; fewer, or counters
 /// that gave nothing, and it is the bytes moved over the window.
 const int kSpeedMinSamples = 5;
 
@@ -234,26 +230,43 @@ const String kSpeedProgressFile = '/tmp/cfg_speed_progress';
 /// The marker that starts the speed test's reply for the internet connection (ID-736).
 const String kSpeedWanMarker = '@@SPEED wan';
 
-/// The difference of two byte counters, for the router's shell (ID-736). Its `ash` does arithmetic in 32 bits, so
-/// `$((CUR - LAST))` read 0 for a counter past 2 GB (measured 2026-11-28 on the WAN's, at 26 GB); awk uses doubles.
-const String _kByteDiffShell = r'''diffb() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%.0f", a - b }'; }
-''';
+/// The count-only iptables chains that hold the test's own packets (ID-806): from the speed server into the router, and
+/// from the router to it. Measured 2026-12-12 on 3.0.0.4.388_24386 (iptables 1.4.12.2): a chain with a rule and no
+/// target only counts, `-nvx` lists its exact counts, and it goes with `-F` and `-X`.
+const String kSpeedChainIn = 'CFGSPD_IN', kSpeedChainOut = 'CFGSPD_OUT';
 
-/// The router's shell: the interface the traffic leaves by, from the WAN carrying it. `wan1_primary` is 1 only when
-/// the second WAN is the one in use (ID-729), and a PPPoE connection's traffic is counted on its `ppp` interface.
-const String _kWanInterfaceShell = r'''U=0; [ "$(nvram get wan1_primary)" = 1 ] && U=1
-IFN="$(nvram get wan${U}_pppoe_ifname)"; [ -n "$IFN" ] || IFN="$(nvram get wan${U}_ifname)"
+/// The router's shell for the chains (ID-806): `spd_clean` takes them out, as the test starts (a test cut short leaves
+/// them) and ends; `spd_rules` puts them in at the top of INPUT and OUTPUT, for the address in `$IP` on port 443;
+/// `spd_sample <chain> <tag>` prints `C <tag> <uptime> <packets> <bytes>`. The uptime is read straight after the counts,
+/// with the shell's own `read`, so the time between two samples is the time between the two counts. `TS` is
+/// tcp_timestamps, for the size of a packet's headers.
+const String _kSpeedChainShell = '''spd_clean() {
+  while iptables -D INPUT -j $kSpeedChainIn 2>/dev/null; do :; done
+  while iptables -D OUTPUT -j $kSpeedChainOut 2>/dev/null; do :; done
+  iptables -F $kSpeedChainIn 2>/dev/null; iptables -X $kSpeedChainIn 2>/dev/null
+  iptables -F $kSpeedChainOut 2>/dev/null; iptables -X $kSpeedChainOut 2>/dev/null
+}
+spd_rules() {
+  iptables -N $kSpeedChainIn && iptables -A $kSpeedChainIn -s "\$IP" -p tcp --sport 443 && iptables -I INPUT 1 -j $kSpeedChainIn
+  iptables -N $kSpeedChainOut && iptables -A $kSpeedChainOut -d "\$IP" -p tcp --dport 443 && iptables -I OUTPUT 1 -j $kSpeedChainOut
+  echo "TS \$(cat /proc/sys/net/ipv4/tcp_timestamps 2>/dev/null)"
+}
+spd_sample() {
+  SC=\$(iptables -nvxL "\$1" 2>/dev/null)
+  read SU _ < /proc/uptime
+  echo "\$SC" | awk -v g="\$2" -v t="\$SU" 'NR == 3 { print "C", g, t, \$1, \$2 }'
+}
 ''';
 
 /// The same speed test as [tunnelSpeedCommand], over the internet connection and not a tunnel (ID-736): nothing is
-/// bound to a tunnel, so the router's own traffic leaves by the WAN, and the byte counters are the WAN interface's.
-/// Cloudflare sees the connection's own address here, not a PIA one.
+/// bound to a tunnel, so the router's own traffic leaves by the WAN. The chains count it wherever it goes (ID-806), so
+/// which interface the WAN is no longer matters. Cloudflare sees the connection's own address here, not a PIA one.
 String wanSpeedCommand(String address, {SpeedService service = kSpeedService}) =>
-    _speedCommand(address, service: service, marker: kSpeedWanMarker, iface: r'$IFN', bind: '', stockSlot: null, prelude: _kWanInterfaceShell);
+    _speedCommand(address, service: service, marker: kSpeedWanMarker, iface: 'wan', bind: '', stockSlot: null);
 
-/// The speed test's script. [iface] is the interface whose byte counters are read and [bind] what ties each curl to
-/// it. [stockSlot] is the slot whose table a stock router needs a rule for, or null where nothing is needed;
-/// [prelude] is shell that runs first.
+/// The speed test's script. [iface] is the tunnel (`wgcN`, whose inside gateway is pinged) or `wan`, and [bind] what
+/// ties each curl to it. [stockSlot] is the slot whose table a stock router needs a rule for, or null where nothing is
+/// needed.
 String _speedCommand(
   String address, {
   required SpeedService service,
@@ -261,7 +274,6 @@ String _speedCommand(
   required String iface,
   required String bind,
   required int? stockSlot,
-  String prelude = '',
 }) {
   if (!RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(address)) throw ArgumentError.value(address, 'address');
   final h = service.host;
@@ -270,20 +282,15 @@ String _speedCommand(
   // curl that failed outright (exit 28 is only the cut, and --fail makes an HTTP error such as Cloudflare's 429 for too many tests one) ends its stream, so a dead or refused tunnel is not retried.
   // The router's ash (BusyBox 1.25) can't parse `$(( ... $(date) ... ))`, so the time is read on its own line.
   //
-  // Each direction also reads the tunnel's own byte counter once a second, `Z` for the two seconds before the
-  // streams start (what other devices are already sending through the tunnel) and `R` for each second of the
-  // window, so the figure can be the 90th percentile of the per-second rates, as Cloudflare's is, and not an
-  // average that the ramp-up drags down.
-  String streams(String tag, String counter, String request) => '''
-    F=/sys/class/net/$iface/statistics/$counter
-    J=0
-    while [ \$J -lt $kSpeedBaselineSeconds ]; do
-      LAST=\$(cat "\$F" 2>/dev/null)
-      sleep 1
-      CUR=\$(cat "\$F" 2>/dev/null)
-      echo "Z $tag \$(diffb "\$CUR" "\$LAST")"
-      J=\$((J + 1))
-    done
+  // Each direction reads its own count-only iptables chain once a second, `C <tag> <uptime> <packets> <bytes>`, so
+  // the figure can be the 90th percentile of the per-second rates, as Cloudflare's is, and not an average that the
+  // ramp-up drags down (ID-806). Until then it read the interface's byte counter and took each reading as one
+  // second, which overstated a 550/55 line as 580/58: a reading took a second plus the programs it started, the
+  // counter held every packet's headers and every other device's traffic, and Cloudflare counts only the data.
+  // The chain holds only this test's packets, each is timed by the router's own clock, and the parser takes the
+  // headers off by the packet count.
+  String streams(String tag, String chain, String request) => '''
+    spd_sample $chain $tag
     NOW=\$(date +%s)
     END=\$((NOW + $kSpeedSeconds))
     K=0
@@ -300,18 +307,15 @@ String _speedCommand(
       ) &
       K=\$((K + 1))
     done
-    LAST=\$(cat "\$F" 2>/dev/null)
     J=0
     while [ \$J -lt $kSpeedSeconds ]; do
       sleep 1
-      CUR=\$(cat "\$F" 2>/dev/null)
-      echo "R $tag \$(diffb "\$CUR" "\$LAST")"
-      LAST=\$CUR
+      spd_sample $chain $tag
       J=\$((J + 1))
     done
     wait''';
-  final down = streams('D', 'rx_bytes', '$curl$bind -w \'D %{size_download} %{time_total}\\n\' "https://$h${service.downPath}"');
-  final up = streams('U', 'tx_bytes', 'head -c ${service.upBytesPerRequest} /dev/zero | $curl$bind -X POST --data-binary @- '
+  final down = streams('D', kSpeedChainIn, '$curl$bind -w \'D %{size_download} %{time_total}\\n\' "https://$h${service.downPath}"');
+  final up = streams('U', kSpeedChainOut, 'head -c ${service.upBytesPerRequest} /dev/zero | $curl$bind -X POST --data-binary @- '
       '-H \'Content-Type: application/octet-stream\' -w \'U %{size_upload} %{time_total}\\n\' "https://$h${service.upPath}"');
   // The latency comes first, while the tunnel is idle: run during the transfer it would measure the queue the
   // transfer builds. One curl, so the requests share a connection; each `-o` is for the URL after it.
@@ -344,6 +348,7 @@ $gwRuleDel    fi
 $pingShell    LH=/tmp/cfg_speed_lhdr
 $latency
     $_kServerTimingShell
+    spd_rules
 $down
 $up
     else
@@ -364,12 +369,15 @@ $up
       : run;
   // Every line the test prints is also appended to [kSpeedProgressFile], which the app reads while the test runs
   // (ID-745). A `while read` loop and not `tee`, which this router's BusyBox doesn't have.
+  // The chains go before and after, whatever happened in between (ID-806).
   return '''IP=$address
-$_kByteDiffShell${prelude}rm -f $kSpeedProgressFile
+${_kSpeedChainShell}rm -f $kSpeedProgressFile
+spd_clean
 {
 echo "$marker"
 $body
 } | while IFS= read -r L; do echo "\$L"; echo "\$L" >> $kSpeedProgressFile; done
+spd_clean
 rm -f $kSpeedProgressFile''';
 }
 
@@ -398,17 +406,17 @@ class SpeedProgress {
 }
 
 /// [raw] is [kSpeedProgressFile]'s text so far. Nothing printed yet is "starting"; the status answer is "contacting";
-/// latency probes follow, then the two directions, each with a `Z` line per baseline second and an `R` line per
-/// second of the window carrying that second's bytes.
+/// latency probes follow, then the two directions, each with a `C` sample of its chain as it starts and one about
+/// every second of the window (ID-806).
 SpeedProgress parseSpeedProgress(String raw) {
   final lines = raw.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
   SpeedProgress transfer(String tag, SpeedPhase phase) {
-    final rates = [for (final l in lines) if (l.startsWith('R $tag ')) int.tryParse(l.substring(4).trim()) ?? 0];
-    return SpeedProgress(phase, second: rates.length, mbit: rates.isEmpty ? null : rates.last * 8 / 1000000);
+    final rates = chainRates(_chainSamples(lines.join('\n'), tag), speedHeaderBytes(raw));
+    return SpeedProgress(phase, second: rates.length, mbit: rates.isEmpty ? null : rates.last);
   }
 
-  if (lines.any((l) => l.startsWith('Z U ') || l.startsWith('R U '))) return transfer('U', SpeedPhase.upload);
-  if (lines.any((l) => l.startsWith('Z D ') || l.startsWith('R D '))) return transfer('D', SpeedPhase.download);
+  if (lines.any((l) => l.startsWith('C U '))) return transfer('U', SpeedPhase.upload);
+  if (lines.any((l) => l.startsWith('C D '))) return transfer('D', SpeedPhase.download);
   if (lines.any((l) => l.startsWith('L ') || l.startsWith('T '))) return const SpeedProgress(SpeedPhase.latency);
   if (lines.any((l) => RegExp(r'^H \d{3}$').hasMatch(l))) return const SpeedProgress(SpeedPhase.contacting);
   return const SpeedProgress(SpeedPhase.starting);
@@ -468,10 +476,9 @@ double? percentile90(List<double> values) {
 }
 
 /// The result from [tunnelSpeedCommand]'s output. A direction fails if no request moved a byte (a request
-/// that moved nothing, or took no time, is left out). Otherwise its figure is the 90th percentile of the
-/// tunnel counter's per-second rates in the window, less the average of the two baseline seconds (`Z`),
-/// in Mbps; with fewer than [kSpeedMinSamples] samples, or every one of them 0, it is the bytes the requests
-/// moved over the [kSpeedSeconds].
+/// that moved nothing, or took no time, is left out). Otherwise its figure is the 90th percentile of its
+/// chain's data rates in the window ([chainRates], ID-806), in Mbps; with fewer than [kSpeedMinSamples] samples,
+/// or every one of them 0, it is the bytes the requests moved over the [kSpeedSeconds].
 SpeedResult parseSpeedResult(String raw) {
   if (raw.contains('@@NOROUTE')) return const SpeedResult(SpeedOutcome.noRoute);
   final refused = _refusal(raw);
@@ -497,51 +504,57 @@ SpeedResult? _refusal(String raw) {
   return SpeedResult(SpeedOutcome.refused, httpStatus: status, retryAfterSeconds: wait);
 }
 
-/// One direction's lines from [parseSpeedResult]'s input: the bytes its requests moved (`D`/`U` lines), the
-/// baseline seconds (`Z`) and the per-second samples (`R`) of the counter.
+/// One `C <tag> <uptime> <packets> <bytes>` sample of a direction's chain (ID-806).
+typedef SpeedSample = ({double at, int packets, int bytes});
+
+/// The bytes of one packet's IP and TCP headers, which the chain counts and Cloudflare's figure doesn't: 20 for IP
+/// and 20 for TCP, and 12 more for TCP's timestamps when `TS` is 1, as it is on the router (measured 2026-12-12).
+/// A segment merged on the way in, or sent as one large segment, is one packet with one set of headers, so taking
+/// them off by the packet count leaves the data.
+int speedHeaderBytes(String raw) => RegExp(r'^TS 0$', multiLine: true).hasMatch(raw) ? 40 : 52;
+
+/// The data rates between consecutive samples, in Mbps: the bytes less [headerBytes] for each packet, over the
+/// seconds the router's clock says passed. A gap of no time is left out.
+List<double> chainRates(List<SpeedSample> samples, int headerBytes) => [
+      for (var i = 1; i < samples.length; i++)
+        if (samples[i].at > samples[i - 1].at)
+          ((samples[i].bytes - samples[i - 1].bytes) - headerBytes * (samples[i].packets - samples[i - 1].packets))
+                  .clamp(0, double.infinity) *
+              8 /
+              (samples[i].at - samples[i - 1].at) /
+              1e6,
+    ];
+
+/// [raw]'s `C` samples for [tag], in order.
+List<SpeedSample> _chainSamples(String raw, String tag) => [
+      for (final m in RegExp('^C $tag ([0-9.]+) ([0-9]+) ([0-9]+)\$', multiLine: true).allMatches(raw))
+        (at: double.parse(m.group(1)!), packets: int.parse(m.group(2)!), bytes: int.parse(m.group(3)!)),
+    ];
+
+/// One direction's lines from [parseSpeedResult]'s input: the bytes its requests moved (`D`/`U` lines), and the
+/// samples of its chain (`C`).
 class _Direction {
-  _Direction(this._tag);
+  _Direction(this._bytes, this._rates);
 
   factory _Direction.read(String raw, String tag) {
-    final d = _Direction(tag);
-    for (final line in raw.split('\n')) {
-      d._add(line.trim().split(RegExp(r'\s+')));
+    var bytes = 0;
+    for (final m in RegExp('^$tag ([0-9]+) ([0-9.]+)\$', multiLine: true).allMatches(raw)) {
+      // A request that moved nothing, or took no time, is left out.
+      final b = int.parse(m.group(1)!), t = double.parse(m.group(2)!);
+      if (b > 0 && t > 0) bytes += b;
     }
-    return d;
+    return _Direction(bytes, chainRates(_chainSamples(raw, tag), speedHeaderBytes(raw)));
   }
 
-  final String _tag;
-  int _bytes = 0;
-  final List<int> _baseline = [], _rates = [];
+  final int _bytes;
+  final List<double> _rates;
 
-  void _add(List<String> p) {
-    if (p.length != 3) return;
-    if (p[0] == 'Z' || p[0] == 'R') {
-      _sample(p);
-    } else if (p[0] == _tag) {
-      _request(p);
-    }
-  }
-
-  void _sample(List<String> p) {
-    final n = p[1] == _tag ? int.tryParse(p[2]) : null;
-    if (n == null) return;
-    (p[0] == 'Z' ? _baseline : _rates).add(n < 0 ? 0 : n);
-  }
-
-  /// A request that moved nothing, or took no time, is left out.
-  void _request(List<String> p) {
-    final b = int.tryParse(p[1]), t = double.tryParse(p[2]);
-    if (b != null && t != null && b > 0 && t > 0) _bytes += b;
-  }
-
-  /// Null when no request moved a byte; the 90th percentile of the rates less the baseline when there are
-  /// enough samples and some are not 0; otherwise the bytes moved over the window.
+  /// Null when no request moved a byte; the 90th percentile of the rates when there are enough samples and some are
+  /// not 0; otherwise the bytes moved over the window.
   double? figure() {
     if (_bytes == 0) return null;
     if (_rates.length < kSpeedMinSamples || !_rates.any((r) => r > 0)) return _bytes * 8 / kSpeedSeconds / 1e6;
-    final idle = _baseline.isEmpty ? 0 : _baseline.reduce((a, b) => a + b) / _baseline.length;
-    return percentile90([for (final r in _rates) (r - idle < 0 ? 0 : r - idle) * 8 / 1e6]);
+    return percentile90(_rates);
   }
 }
 

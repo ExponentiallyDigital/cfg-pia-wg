@@ -30,6 +30,7 @@ import 'package:share_plus/share_plus.dart';
 import '../share_cache.dart';
 
 import '../app_colors.dart';
+import '../default_connection.dart' show defaultConnectionOf;
 import '../pia_service.dart';
 import '../router_watchdog.dart' show isValidIpv4;
 import '../session_controller.dart';
@@ -49,7 +50,7 @@ class StandaloneConfigScreen extends StatefulWidget {
 }
 
 class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
-  late final PiaService _service = widget.service ?? PiaService();
+  late final PiaService _service = widget.service ?? PiaService(defaultConnection: () => defaultConnectionOf(_controller));
   final _regionCtrl = TextEditingController();
 
   /// The record behind the id in [_regionCtrl], when the user chose it from the picker rather

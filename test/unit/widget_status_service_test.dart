@@ -89,6 +89,49 @@ void main() {
     expect([for (final t in status.tunnels) t.slot], [5]);
   });
 
+  // ID-844: the default connection, last in the read, so the widget can say what a dead one means for unpinned devices.
+  group('the default connection', () {
+    final vpnc = serialiseVpncClientlist([
+      buildVpncRecord(slot: 1, desc: 'pia-nz', active: true),
+      buildVpncRecord(slot: 5, desc: 'pia-aus_melbourne', active: true),
+    ]);
+    const up = ' wgc1: \n wgc5: ', ages = 'wgc1\tK\t1700000000\nwgc5\tK\t1700000000\n---\n1700000000';
+
+    test('the read asks for it after everything else, so the earlier fields keep their places', () {
+      expect(kWidgetStatusCommand, endsWith("nvram get vpnc_default_wan; echo '$_marker'; nvram get lan_ipaddr; "
+          "echo '$_marker'; nvram get lan_netmask; echo '$_marker'"));
+    });
+
+    test('stock: vpnc_default_wan names wgc5 by its index 6', () async {
+      final client = RecordingSSHClient(
+        responder: (cmd) => cmd == kWidgetStatusCommand
+            ? _blob([vpnc, '', up, ages, '', '', '', '', '', '', '', '', '', '', '', '', '5', '192.168.1.1', '255.255.255.0'])
+            : '',
+      );
+      final status = await WidgetStatusService(client).read();
+      expect({for (final t in status.tunnels) t.slot: t.isDefault}, {1: false, 5: true});
+    });
+
+    test("Merlin: the whole-network rule's tunnel", () async {
+      final client = RecordingSSHClient(
+        responder: (cmd) => cmd == kWidgetStatusCommand
+            ? _blob(['', '', up, ages, '', '', '', '', '', '', '', 'merlin', '1>pia-nz>1\n2>>\n3>>\n4>>\n5>pia-aus_melbourne>1',
+                '<1>default>192.168.1.0/24>>WGC1', '', '', '', '192.168.1.1', '255.255.255.0'])
+            : '',
+      );
+      final status = await WidgetStatusService(client).read();
+      expect({for (final t in status.tunnels) t.slot: t.isDefault}, {1: true, 5: false});
+    });
+
+    test('a widget key that ran an older read, without these fields, has no default rather than a wrong one', () async {
+      final client = RecordingSSHClient(
+        responder: (cmd) => cmd == kWidgetStatusCommand ? _blob([vpnc, '', up, ages, '', '', '', '', '', '', '', '', '', '', '', '']) : '',
+      );
+      final status = await WidgetStatusService(client).read();
+      expect(status.tunnels.any((t) => t.isDefault), isFalse);
+    });
+  });
+
   test('a blank reply (nothing matched, or the router refused) reads as not checked, not a crash', () async {
     final client = RecordingSSHClient(responder: (_) => '');
     final status = await WidgetStatusService(client).read();

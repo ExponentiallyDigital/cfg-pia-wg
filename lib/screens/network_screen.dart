@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../default_connection.dart';
 import '../firmware.dart';
 import '../network_lookup.dart';
 import '../plain_error.dart';
@@ -47,14 +48,37 @@ import '../widgets/help_button.dart';
 /// What the tunnels' part of the screen says when there's no router to ask.
 const String kNetworkLoginPrompt = 'login to router for tunnel details';
 
-/// A tunnel the router had no route through when it was asked (TunnelLookupOutcome.noRoute): most likely
-/// it was going down or restarting, perhaps by its watchdog. Nothing was sent, rather than risk an answer
-/// by the WAN showing the home address as the tunnel's.
-const String kNetworkNoRoute = 'Not checked: the router has no route through this tunnel right now. It may be restarting; '
-    'try REFRESH.';
+/// A tunnel the router had no route through when it was asked (TunnelLookupOutcome.noRoute). Nothing was sent, rather
+/// than risk an answer by the WAN showing the home address as the tunnel's. Until ID-844 it added "It may be
+/// restarting", a guess; the row's State line says what the router read instead.
+const String kNetworkNoRoute = 'Not checked: the router has no route through this tunnel right now; try REFRESH.';
 
 /// What a tunnel's speed line says when the test found no route, or no figure.
-const String kSpeedNoRoute = 'Not tested: the router has no route through this tunnel right now. It may be restarting.';
+const String kSpeedNoRoute = 'Not tested: the router has no route through this tunnel right now.';
+
+/// What "This device" says when its own lookup failed (ID-844): in words, and with the router's default connection
+/// when it is up and not answering, since every device not pinned elsewhere then has no internet. On 2026-12-12 this
+/// read "No answer from PIA: TimeoutException after 0:00:10.000000: Future not completed".
+String phoneLookupProblem(Object error, {IpLookupService service = kIpLookupService, DefaultTunnel? defaultTunnel}) {
+  final String said;
+  if (isTimeout(error)) {
+    said = "${service.name} didn't answer within ${kPhoneLookupTimeout.inSeconds} seconds, so this device's public address "
+        "isn't known. This device may have no internet connection right now.";
+  } else if (isLookupFailure(error)) {
+    said = "This device couldn't look up ${service.host}, as DNS didn't answer, so its public address isn't known. "
+        'This device may have no internet connection right now.';
+  } else {
+    said = 'No answer from ${service.name}: ${plainError(error)}';
+  }
+  final problem = isNetworkFailure(error) ? defaultTunnel?.problem : null;
+  return problem == null ? said : '$said $problem.';
+}
+
+/// The app log's line when the tunnels' addresses weren't checked (ID-844): why, and the default connection when it is
+/// up and not answering.
+String tunnelsNotCheckedLog(String why, DefaultTunnel? defaultTunnel) =>
+    "NETWORK: the tunnels' public addresses weren't checked: $why."
+    '${defaultTunnel?.problem == null ? '' : ' ${defaultTunnel!.problem}.'}';
 const String kSpeedFailed = 'The test gave no figure through this tunnel.';
 const String kSpeedFailedWan = 'The test gave no figure over the internet connection.';
 
@@ -85,7 +109,8 @@ class NetworkScreen extends StatefulWidget {
   // opening a page, and the time of day.
   final Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory;
   final Future<NetworkFacts> Function()? phoneLookup;
-  final Future<String?> Function()? addressLookup;
+  /// Stands in for [tunnelLookupAddress], telling `onFail` why there is no address as it does.
+  final Future<String?> Function(void Function(String why) onFail)? addressLookup;
   final Future<String?> Function()? speedAddressLookup;
   final Future<void> Function(Uri url)? openUrl;
   final DateTime Function()? clock;
@@ -108,7 +133,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
   bool _busy = false;
   bool _looked = false;
   NetworkFacts? _phone;
-  String? _phoneError;
+  Object? _phoneError;
+
+  /// The router's default connection, read with the tunnels (ID-844); null when not read, or it is the internet.
+  DefaultTunnel? _defaultTunnel;
 
   /// Null until the tunnels were asked; empty when none was up.
   List<_TunnelRow>? _tunnels;
@@ -187,7 +215,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       if (mounted) {
         setState(() {
           _phone = null;
-          _phoneError = plainError(e);
+          _phoneError = e;
         });
       }
     }
@@ -204,24 +232,40 @@ class _NetworkScreenState extends State<NetworkScreen> {
       setRouterFirmware(firmware);
       _firmware = firmware;
       _router = await _readRouterFacts(client, controller);
+      final dflt = await readDefaultConnection(client);
+      if (mounted) setState(() => _defaultTunnel = dflt);
       final slots = await RouterSlotService(client).fetchSlots();
       final up = slots.activeSlots.toList()..sort((a, b) => b.compareTo(a));
       if (up.isEmpty) {
         if (mounted) setState(() => _setTunnels(const []));
         return;
       }
-      final address = await (widget.addressLookup ?? () => tunnelLookupAddress(service: _service))();
-      if (address == null) throw Exception("couldn't find an address for ${_service.name} that a tunnel carries.");
-      final raw = await _run(client, tunnelLookupCommand(up, address, stock: firmware == RouterFirmware.stock, service: _service));
-      final results = parseTunnelLookups(raw, up, service: _service);
+      // Each tunnel's state first (ID-844): when the address can't be found, the rows still say what each tunnel is doing.
       final statuses = await _readStatuses(client, up, controller);
+      final results = await _lookUpThroughTunnels(client, up, firmware, dflt, controller);
       if (mounted) {
         setState(() => _setTunnels([for (final s in up) _TunnelRow(s, slots.slots[s]?.desc ?? '', results[s]!, statuses[s]!)]));
       }
     } catch (e) {
-      controller.logEntry('NETWORK: the tunnels could not be looked up: $e', isWarning: true);
+      controller.logEntry('NETWORK: the tunnels could not be looked up: ${plainError(e)}', isWarning: true);
       if (mounted) setState(() => _setTunnels(null, plainError(e)));
     }
+  }
+
+  /// Asks the service through each tunnel in [up]. When no address for it can be found, nothing is sent and each
+  /// tunnel is [TunnelLookupOutcome.notChecked], with the reason in its row and the app log (ID-844).
+  Future<Map<int, TunnelLookup>> _lookUpThroughTunnels(
+      SSHClient client, List<int> up, RouterFirmware firmware, DefaultTunnel? dflt, SessionController controller) async {
+    String? why;
+    void onFail(String w) => why = w;
+    final address = await (widget.addressLookup ?? (f) => tunnelLookupAddress(service: _service, onFail: f))(onFail);
+    if (address == null) {
+      why ??= noCarriedAddress(_service.host);
+      controller.logEntry(tunnelsNotCheckedLog(why!, dflt), isWarning: true);
+      return {for (final s in up) s: TunnelLookup(TunnelLookupOutcome.notChecked, null, why!)};
+    }
+    final raw = await _run(client, tunnelLookupCommand(up, address, stock: firmware == RouterFirmware.stock, service: _service));
+    return parseTunnelLookups(raw, up, service: _service);
   }
 
   /// The router's identity (ID-706). A read that fails leaves the box out, and the tunnels are still looked up.
@@ -229,7 +273,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     try {
       return parseRouterFacts(await _run(client, kRouterFactsCommand));
     } catch (e) {
-      controller.logEntry("NETWORK: the router's own details could not be read: $e", isWarning: true);
+      controller.logEntry("NETWORK: the router's own details could not be read: ${plainError(e)}", isWarning: true);
       return null;
     }
   }
@@ -240,7 +284,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     try {
       return parseTunnelStatuses(await _run(client, tunnelStatusCommand(up)), up);
     } catch (e) {
-      controller.logEntry("NETWORK: the tunnels' status could not be read: $e", isWarning: true);
+      controller.logEntry("NETWORK: the tunnels' status could not be read: ${plainError(e)}", isWarning: true);
       return parseTunnelStatuses('', up);
     }
   }
@@ -266,7 +310,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       }, isWarning: result.outcome != SpeedOutcome.done);
       _keepSpeed(slot, result);
     } catch (e) {
-      controller.logEntry('NETWORK: the speed test of $label could not be run: $e', isWarning: true);
+      controller.logEntry('NETWORK: the speed test of $label could not be run: ${plainError(e)}', isWarning: true);
       _keepSpeed(slot, const SpeedResult(SpeedOutcome.failed));
     } finally {
       if (mounted) setState(() => _speedBusy = null);
@@ -349,17 +393,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
 
   /// The tunnels' login link: asks for the router login as ABOUT does, then looks the tunnels up.
   Future<void> _logInThenLookUp() async {
-    final controller = SessionScope.of(context);
-    final entered = await showDialog<(String, String, String)?>(
-      context: context,
-      builder: (_) => SshCredsDialog(
-        helpAnchor: kHelpNetwork,
-        initialIp: controller.routerIpPrefill,
-        initialUser: controller.sshUsername.trim(),
-        initialPass: controller.sshPassword,
-        verify: (ip, user, pass) => verifyRouterLogin(controller, ip, user, pass, testClientFactory: widget.testClientFactory),
-      ),
-    );
+    final entered = await routerCredentials(context, SessionScope.of(context),
+        helpAnchor: kHelpNetwork, reuse: false, testClientFactory: widget.testClientFactory);
     if (entered == null || !mounted) return;
     await _lookUp();
   }
@@ -437,7 +472,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
           key: const Key('network_phone'),
           title: 'This device',
           facts: _phone,
-          problem: _phoneError == null ? null : 'No answer from ${_service.name}: $_phoneError',
+          problem: _phoneError == null ? null : phoneLookupProblem(_phoneError!, service: _service, defaultTunnel: _defaultTunnel),
         ),
         if (_router != null) _routerCard(_router!),
         if (!controller.canReuseRouterSession && _tunnels == null)
@@ -465,6 +500,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
               TunnelLookupOutcome.found => null,
               TunnelLookupOutcome.noRoute => kNetworkNoRoute,
               TunnelLookupOutcome.failed => 'No answer through this tunnel.',
+              TunnelLookupOutcome.notChecked => 'Public address: not checked, as ${t.result.why}.',
             },
             extra: _statusLines(t),
           ),
@@ -510,8 +546,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
     ];
   }
 
-  /// `wg show`'s lines (ID-600); a line the router couldn't give is left out.
+  /// `wg show`'s lines (ID-600); a line the router couldn't give is left out. A tunnel with no handshake within
+  /// kAnsweringWithinSeconds says so first, as the router read it (ID-844).
   static List<Widget> _wgLines(TunnelStatus s) => [
+        if (!s.isEmpty && (s.handshakeAgeSeconds == null || s.handshakeAgeSeconds! > kAnsweringWithinSeconds))
+          _line('State', 'up, not answering'),
         if (s.handshakeAgeSeconds != null) _line('Handshake', formatAge(s.handshakeAgeSeconds!)),
         if (s.endpoint.isNotEmpty) _line('Server', s.endpoint),
         if (s.bytesIn != null && s.bytesOut != null)

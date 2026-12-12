@@ -138,8 +138,8 @@ class StockOps extends RouterOps {
 
   @override
   Future<void> unpersistSchedule(RouterWatchdog wd, int slot) async {
-    await wd.writeS50(slot);
-    await wd.run("chmod 700 '$kS50Path'");
+    // Nothing written, nothing to chmod: the router's own script keeps its own mode (ID-785).
+    if (await wd.writeS50(slot)) await wd.run("chmod 700 '$kS50Path'");
   }
 
   /// The S50 script itself is restored with the other init scripts, earlier in UNINSTALL.

@@ -54,4 +54,40 @@ void main() {
     ));
     expect(tester.getSize(find.byKey(const Key('b'))).width, 300);
   });
+
+  // ID-853: the SETTINGS and DNS rows, one widget where each screen had its own copy.
+  group('NotedButton', () {
+    Future<void> pumpRow(WidgetTester tester, VoidCallback? onTap) => tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              child: NotedButton(
+                  keyValue: 'row', label: 'DNS SETTINGS', note: 'Changes nothing.', icon: Icons.dns_outlined,
+                  onTap: onTap, edge: kHighlight, tint: kWarn),
+            ),
+          ),
+        ));
+
+    testWidgets('the border takes the edge colour, the name and icon the row colour, and the note is under it',
+        (tester) async {
+      var taps = 0;
+      await pumpRow(tester, () => taps++);
+      final b = tester.widget<OutlinedButton>(find.byKey(const Key('row')));
+      expect(border(b), kHighlight);
+      expect(tester.widget<Text>(find.text('DNS SETTINGS')).style!.color, kWarn);
+      expect(tester.widget<Icon>(find.byIcon(Icons.dns_outlined)).color, kWarn);
+      final note = tester.widget<Text>(find.text('Changes nothing.'));
+      expect((note.style!.color, note.style!.fontSize), (kMuted, 12));
+      expect(tester.getTopLeft(find.text('Changes nothing.')).dy,
+          greaterThan(tester.getBottomLeft(find.byKey(const Key('row'))).dy));
+      expect(tester.getSize(find.byKey(const Key('row'))).width, 300, reason: 'full width');
+      await tester.tap(find.byKey(const Key('row')));
+      expect(taps, 1);
+    });
+
+    testWidgets('a null onTap disables it', (tester) async {
+      await pumpRow(tester, null);
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('row'))).onPressed, isNull);
+    });
+  });
 }

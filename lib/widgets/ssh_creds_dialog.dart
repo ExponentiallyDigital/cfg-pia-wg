@@ -36,8 +36,13 @@ import '../plain_error.dart';
 /// success records them the way the router screens do: the session counts as connected, so every
 /// other screen reuses the login, and the address is remembered. Returns null on success, else
 /// the reason in plain English. The [SshCredsDialog.verify] every caller passes (ID-155).
-Future<String?> verifyRouterLogin(SessionController c, String ip, String user, String pass,
-    {Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory}) async {
+Future<String?> verifyRouterLogin(
+  SessionController c,
+  String ip,
+  String user,
+  String pass, {
+  Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory,
+}) async {
   c
     ..routerIp = ip
     ..sshUsername = user
@@ -54,6 +59,39 @@ Future<String?> verifyRouterLogin(SessionController c, String ip, String user, S
   return null;
 }
 
+/// The router login for a screen that needs one: the session's own when it can be reused, else asked for with
+/// [SshCredsDialog], its HELP at [helpAnchor]. Null when [prompt] is false and there is none, or when the user dismisses
+/// the prompt, which every caller treats as a decision and not a failure to report. [reuse] false always asks, for a
+/// link that is there to log in again. One copy for the router screens, which had five (ID-853).
+Future<(String, String, String)?> routerCredentials(
+  BuildContext context,
+  SessionController c, {
+  required String helpAnchor,
+  bool prompt = true,
+  bool reuse = true,
+  Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory,
+}) async {
+  final user = c.sshUsername.trim(), pass = c.sshPassword;
+  if (reuse && c.canReuseRouterSession) return (c.routerIp.trim(), user, pass);
+  if (!prompt) return null;
+  final entered = await showDialog<(String, String, String)?>(
+    context: context,
+    builder: (_) => SshCredsDialog(
+      helpAnchor: helpAnchor,
+      initialIp: c.routerIpPrefill,
+      initialUser: user,
+      initialPass: pass,
+      verify: (ip, user, pass) => verifyRouterLogin(c, ip, user, pass, testClientFactory: testClientFactory),
+    ),
+  );
+  if (entered == null || !context.mounted) return null;
+  c
+    ..routerIp = entered.$1
+    ..sshUsername = entered.$2
+    ..sshPassword = entered.$3;
+  return entered;
+}
+
 class SshCredsDialog extends StatefulWidget {
   final String initialIp, initialUser, initialPass;
 
@@ -66,13 +104,14 @@ class SshCredsDialog extends StatefulWidget {
   /// The README section HELP opens: the one for the screen that asked for the login (ID-739).
   final String helpAnchor;
 
-  const SshCredsDialog(
-      {super.key,
-      required this.initialIp,
-      required this.initialUser,
-      required this.initialPass,
-      required this.helpAnchor,
-      this.verify});
+  const SshCredsDialog({
+    super.key,
+    required this.initialIp,
+    required this.initialUser,
+    required this.initialPass,
+    required this.helpAnchor,
+    this.verify,
+  });
 
   @override
   State<SshCredsDialog> createState() => SshCredsDialogState();
@@ -136,63 +175,42 @@ class SshCredsDialogState extends State<SshCredsDialog> {
     // Flexible, and inside the app chrome (where the Scaffold has already taken the keyboard's
     // height off the body) that Flexible collapses to zero and the fields spill out of the card.
     // This is the same structure SlotParamsEditor uses.
-    return Dialog(
-      backgroundColor: kSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ConstrainedBox(
-        // Width only. The height must come from the incoming constraints - inside the app chrome
-        // the Scaffold has already taken the keyboard off the body, so any cap computed from the
-        // screen height is too large and the card spills down behind the keyboard. Unbounded here
-        // lets SingleChildScrollView shrink-wrap to the space it is given and scroll past that.
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('Router SSH details', style: TextStyle(color: kHighlight, fontSize: 14)),
-                const SizedBox(height: 16),
-                RouterIpField(controller: _ipCtrl),
-                const SizedBox(height: 10),
-                // Its own group, and the router IP is deliberately outside it - see
-                // plan_autofill-credentials.md. cancel: dismissing the dialog asks nothing.
-                AutofillGroup(
-                  onDisposeAction: AutofillContextAction.cancel,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SshUsernameField(controller: _userCtrl),
-                      const SizedBox(height: 10),
-                      SshPasswordField(
-                          controller: _passCtrl, visible: _visible, onToggle: () => setState(() => _visible = !_visible)),
-                    ],
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 14),
-                  Text(_error!, style: const TextStyle(color: kError, fontSize: 12)),
-                ],
-                const SizedBox(height: 16),
-                dialogButtons(widget.helpAnchor, [
-                  AppButton(
-                    keyValue: 'about_ssh_cancel',
-                    label: 'CANCEL',
-                    role: ButtonRole.dismiss,
-                    onPressed: _checking ? null : () => Navigator.pop(context, null),
-                  ),
-                  AppButton(
-                      keyValue: 'about_ssh_continue',
-                      label: 'CONTINUE',
-                      busy: _checking,
-                      onPressed: _checking ? null : _onContinue),
-                ]),
-              ],
-            ),
+    return FormCard(
+      children: [
+        const Text('Router SSH details', style: TextStyle(color: kHighlight, fontSize: 14)),
+        const SizedBox(height: 16),
+        RouterIpField(controller: _ipCtrl),
+        const SizedBox(height: 10),
+        // Its own group, and the router IP is deliberately outside it - see
+        // plan_autofill-credentials.md. cancel: dismissing the dialog asks nothing.
+        AutofillGroup(
+          onDisposeAction: AutofillContextAction.cancel,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SshUsernameField(controller: _userCtrl),
+              const SizedBox(height: 10),
+              SshPasswordField(controller: _passCtrl, visible: _visible, onToggle: () => setState(() => _visible = !_visible)),
+            ],
           ),
         ),
-      ),
+        if (_error != null) ...[const SizedBox(height: 14), Text(_error!, style: const TextStyle(color: kError, fontSize: 12))],
+        const SizedBox(height: 16),
+        dialogButtons(widget.helpAnchor, [
+          AppButton(
+            keyValue: 'about_ssh_cancel',
+            label: 'CANCEL',
+            role: ButtonRole.dismiss,
+            onPressed: _checking ? null : () => Navigator.pop(context, null),
+          ),
+          AppButton(
+            keyValue: 'about_ssh_continue',
+            label: 'CONTINUE',
+            busy: _checking,
+            onPressed: _checking ? null : _onContinue,
+          ),
+        ]),
+      ],
     );
   }
 }

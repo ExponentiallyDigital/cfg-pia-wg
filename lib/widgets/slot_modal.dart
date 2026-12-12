@@ -56,7 +56,8 @@ import 'help_button.dart';
 /// Shown in the DIALOG when an ENABLE fails, and deliberately not written to the app log: an
 /// explanation that helps at the moment of failure is noise in a log read later, and the log
 /// already carries the error itself. Nearly every failed enable is this.
-const String kStaleConfigHint = "PIA configurations expire on PIA's own rotation interval, so one that was created and then left "
+const String kStaleConfigHint =
+    "PIA configurations expire on PIA's own rotation interval, so one that was created and then left "
     'unused can go stale.';
 
 /// True for the enable failures that mean "this configuration is no longer registered with PIA",
@@ -284,8 +285,13 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
   }
 
   // ── Generic dialog helpers ────────────────────────────────────────────────────────
-  Future<bool> _confirm(String title,
-      {String? message, String? warning, String confirmLabel = 'CONFIRM', bool destructive = false}) async {
+  Future<bool> _confirm(
+    String title, {
+    String? message,
+    String? warning,
+    String confirmLabel = 'CONFIRM',
+    bool destructive = false,
+  }) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -322,25 +328,31 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
 
   /// Amber, with DELETE's "moved to the Internet" in red: the one effect that can't be undone.
   Widget _confirmWarning(String warning) => Text.rich(
-        TextSpan(children: [
-          for (final (i, part) in warning.split(kMovedPhrase).indexed) ...[
-            if (i > 0) const TextSpan(text: kMovedPhrase, style: TextStyle(color: kError)),
-            TextSpan(text: part),
-          ],
-        ]),
-        key: const Key('confirm_warning'),
-        style: const TextStyle(color: kWarn, fontSize: 13),
-      );
+    TextSpan(
+      children: [
+        for (final (i, part) in warning.split(kMovedPhrase).indexed) ...[
+          if (i > 0)
+            const TextSpan(
+              text: kMovedPhrase,
+              style: TextStyle(color: kError),
+            ),
+          TextSpan(text: part),
+        ],
+      ],
+    ),
+    key: const Key('confirm_warning'),
+    style: const TextStyle(color: kWarn, fontSize: 13),
+  );
 
   Future<void> _info(String title, String message) => showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: kSurface,
-          title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
-          content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
-          actions: dialogActions(kHelpManage, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
-        ),
-      );
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: kSurface,
+      title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
+      content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
+      actions: dialogActions(kHelpManage, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
+    ),
+  );
 
   /// The names of the devices pinned to [slot], for a confirmation to show: by VPN Fusion's list on
   /// stock and VPN Director's rules on Merlin (ID-567), and null when they could not be read.
@@ -396,40 +408,44 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     return PopScope(
       canPop: !_applying,
       child: Stack(
-      children: [
-        AppScaffold(
-          // 480 is the width the card had. Full width leaves a slot row stranded at the far left of
-          // a tablet line; a phone is narrower than the cap, so nothing changes there.
-          maxContentWidth: kFormMaxWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The heading carries the colour of the menu item that opened this screen (ID-112).
-              ScreenHeading(_heading, colour: destinationColour(_destination)),
-              const SizedBox(height: 16),
-              _slotList(),
-              const SizedBox(height: 20),
-              ..._buttons(),
-            ],
-          ),
-        ),
-        // Covers the HOME button too, which the old overlay did not - it was inside the card. While
-        // the router is being changed it says so, as DEVICE ASSIGNMENT does (ID-246).
-        if (_processing)
-          Positioned.fill(
-            child: ColoredBox(
-              color: const Color(0x99000000),
-              child: Center(
-                  child: _applying ? const ApplyingPanel() : const CircularProgressIndicator(color: kHighlight)),
+        children: [
+          AppScaffold(
+            // 480 is the width the card had. Full width leaves a slot row stranded at the far left of
+            // a tablet line; a phone is narrower than the cap, so nothing changes there.
+            maxContentWidth: kFormMaxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The heading carries the colour of the menu item that opened this screen (ID-112).
+                ScreenHeading(_heading, colour: destinationColour(_destination)),
+                const SizedBox(height: 16),
+                _slotList(),
+                const SizedBox(height: 20),
+                ..._buttons(),
+              ],
             ),
           ),
-      ],
-    ));
+          // Covers the HOME button too, which the old overlay did not - it was inside the card. While
+          // the router is being changed it says so, as DEVICE ASSIGNMENT does (ID-246).
+          if (_processing)
+            Positioned.fill(
+              child: ColoredBox(
+                color: const Color(0x99000000),
+                child: Center(child: _applying ? const ApplyingPanel() : const CircularProgressIndicator(color: kHighlight)),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _slotList() {
     return Container(
-      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kBorder)),
+      decoration: BoxDecoration(
+        color: kField,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: kBorder),
+      ),
       child: Column(
         // Highest slot first, wgc5 down to wgc1 (ID-101). Display order only - nothing reads the
         // list's order. It matches the router's own web interface, which creates wgc5 first, and
@@ -462,20 +478,25 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
                   // One line, `wgc1:pia-region_name`, the way every log line and dialog names a slot (ID-035),
                   // all of it in the slot's colour (ID-515); an empty slot says so in grey after its name.
                   Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                        text: 'wgc$slotNum',
-                        style: TextStyle(color: slotColour(slotNum), fontFamily: 'monospace', fontWeight: FontWeight.bold),
-                      ),
-                      info.isEmpty
-                          ? TextSpan(text: ' $desc', style: const TextStyle(color: kMuted, fontSize: 12))
-                          : TextSpan(text: ':${desc.trim()}', style: TextStyle(color: slotColour(slotNum))),
-                    ]),
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'wgc$slotNum',
+                          style: TextStyle(color: slotColour(slotNum), fontFamily: 'monospace', fontWeight: FontWeight.bold),
+                        ),
+                        info.isEmpty
+                            ? TextSpan(
+                                text: ' $desc',
+                                style: const TextStyle(color: kMuted, fontSize: 12),
+                              )
+                            : TextSpan(
+                                text: ':${desc.trim()}',
+                                style: TextStyle(color: slotColour(slotNum)),
+                              ),
+                      ],
+                    ),
                   ),
-                  if (badges.isNotEmpty) ...[
-                    const SizedBox(height: 5),
-                    Wrap(spacing: 6, runSpacing: 4, children: badges),
-                  ],
+                  if (badges.isNotEmpty) ...[const SizedBox(height: 5), Wrap(spacing: 6, runSpacing: 4, children: badges)],
                 ],
               ),
             ),
@@ -517,7 +538,6 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     ];
   }
 
-
   /// Gated is CREATE or CHANGE; free is REMOVE. A locked user can always undo, never build.
   ///
   /// An action that is ALREADY null stays null: it is greyed for a reason of its own - nothing to
@@ -531,20 +551,20 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
   }
 
   Widget _btn(String key, String label, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: SizedBox(
-          width: double.infinity,
-          // DELETE is the one destructive action in either set; everything else here does something.
-          // The verb's colour comes from the shared map (ID-118); a disabled button ignores it.
-          child: AppButton(
-            keyValue: key,
-            label: label,
-            role: key == 'slot_delete' ? ButtonRole.destructive : ButtonRole.action,
-            colour: slotActionColour(label),
-            onPressed: _processing ? null : onTap,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: SizedBox(
+      width: double.infinity,
+      // DELETE is the one destructive action in either set; everything else here does something.
+      // The verb's colour comes from the shared map (ID-118); a disabled button ignores it.
+      child: AppButton(
+        keyValue: key,
+        label: label,
+        role: key == 'slot_delete' ? ButtonRole.destructive : ButtonRole.action,
+        colour: slotActionColour(label),
+        onPressed: _processing ? null : onTap,
+      ),
+    ),
+  );
 }
 
 class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
@@ -568,8 +588,12 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
         await AppErrors.warning(context, _c, serverListFallbackNotice(fallback));
         if (!mounted) return null;
       }
-      await RegionPickerSheet.show(context,
-          regions: regions, helpAnchor: kHelpManage, onSelected: (id) => chosen = regions.firstWhere((r) => r.id == id));
+      await RegionPickerSheet.show(
+        context,
+        regions: regions,
+        helpAnchor: kHelpManage,
+        onSelected: (id) => chosen = regions.firstWhere((r) => r.id == id),
+      );
     } catch (e) {
       if (mounted) await AppErrors.system(context, _c, 'Failed to load regions: ${plainError(e)}');
     }
@@ -595,11 +619,12 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // "wgc5 has been created" over the top of the error saying it had not been.
     if (created && mounted) {
       await _info(
-          'Slot created',
-          stopped
-              ? 'wgc$slot has been created. Its old tunnel was stopped, so the slot is disabled. Remember to ENABLE it via '
+        'Slot created',
+        stopped
+            ? 'wgc$slot has been created. Its old tunnel was stopped, so the slot is disabled. Remember to ENABLE it via '
                   'the ENABLE button.'
-              : 'wgc$slot has been created. Remember to ENABLE it via the ENABLE button.');
+            : 'wgc$slot has been created. Remember to ENABLE it via the ENABLE button.',
+      );
     }
   }
 
@@ -611,11 +636,16 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // The profile survives an overwrite, so its index 6 does too, and so does every pin naming it.
     // Those devices follow the new region without being asked.
     final whenPinned = running ? ' once the slot is enabled. Until then it uses the default connection.' : '.';
-    final stoppedFirst =
-        running ? '\n\nIts tunnel is running, so it will be stopped first. The new configuration stays disabled until you ENABLE it.' : '';
-    final pins = isStockFirmware ? '\n\nAny device assigned to this slot stays assigned, and will use the new region$whenPinned' : '';
-    return _confirm('Overwrite ${slotLabel(slot, info.desc)}?',
-        message: 'Creating a new configuration will overwrite this slot.$stoppedFirst$pins');
+    final stoppedFirst = running
+        ? '\n\nIts tunnel is running, so it will be stopped first. The new configuration stays disabled until you ENABLE it.'
+        : '';
+    final pins = isStockFirmware
+        ? '\n\nAny device assigned to this slot stays assigned, and will use the new region$whenPinned'
+        : '';
+    return _confirm(
+      'Overwrite ${slotLabel(slot, info.desc)}?',
+      message: 'Creating a new configuration will overwrite this slot.$stoppedFirst$pins',
+    );
   }
 
   /// The PIA login, then the config, or null when the user backed out.
@@ -626,18 +656,26 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
   /// is cancelled when it closes, so the offer could never be made afterwards.
   Future<String?> _generateWithLogin(Region region) async {
     String? config;
-    final creds = await _piaCredsDialog(submit: (user, pass, dns) async {
-      _c.logEntry('Generating configuration for ${region.id}...');
-      try {
-        config = await _spec.piaService
-            .generateConfig(region: region.id, selected: region, username: user, password: pass, dns: dns, onProgress: _c.onLog);
-        return null;
-      } catch (e) {
-        final msg = plainError(e);
-        _c.logEntry(msg, isError: true);
-        return msg;
-      }
-    });
+    final creds = await _piaCredsDialog(
+      submit: (user, pass, dns) async {
+        _c.logEntry('Generating configuration for ${region.id}...');
+        try {
+          config = await _spec.piaService.generateConfig(
+            region: region.id,
+            selected: region,
+            username: user,
+            password: pass,
+            dns: dns,
+            onProgress: _c.onLog,
+          );
+          return null;
+        } catch (e) {
+          final msg = plainError(e);
+          _c.logEntry(msg, isError: true);
+          return msg;
+        }
+      },
+    );
     return creds == null ? null : config;
   }
 
@@ -738,8 +776,8 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
       'Disable VPN ${slotLabel(slot, info?.desc ?? '')}?',
       message: wdActive
           ? 'Takes the tunnel down and PAUSES its watchdog - a watchdog left running would rebuild the '
-              'tunnel you just stopped. The script and both sets of settings stay on the router, so ENABLE '
-              'brings the tunnel and the watchdog back together.'
+                'tunnel you just stopped. The script and both sets of settings stay on the router, so ENABLE '
+                'brings the tunnel and the watchdog back together.'
           : 'Takes the tunnel down. The settings stay on the router, so ENABLE brings it back.',
       warning: joinWarnings([
         pinnedDeviceWarning(pinned),
@@ -764,7 +802,8 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
         context,
         _c,
         'wgc$slot was disabled, but its tunnel is still up on the router.',
-        detail: "The router accepted the change - its own web interface will show the profile "
+        detail:
+            "The router accepted the change - its own web interface will show the profile "
             'disconnected - but the interface has not gone. Reboot the router if it stays this way; '
             'the app log has every command that was run.',
       );
@@ -841,7 +880,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
       'Delete VPN ${slotLabel(slot, info?.desc ?? '')}?',
       message: hasWatchdog
           ? 'Removes the VPN and its watchdog: the schedule, the script on the router and the watchdog '
-              'settings. Nothing is left to ENABLE afterwards.'
+                'settings. Nothing is left to ENABLE afterwards.'
           : 'Removes the VPN configuration from the router.',
       warning: joinWarnings([
         movedDeviceWarning(pinned),
@@ -865,8 +904,9 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
   //
   // [submit] runs on CONTINUE with the dialog still open, and returns an error to show in it, or
   // null to close it.
-  Future<(String, String, String)?> _piaCredsDialog(
-      {required Future<String?> Function(String user, String pass, String dns) submit}) async {
+  Future<(String, String, String)?> _piaCredsDialog({
+    required Future<String?> Function(String user, String pass, String dns) submit,
+  }) async {
     final result = await showDialog<(String, String, String)?>(
       context: context,
       barrierDismissible: false,
@@ -936,30 +976,32 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     // long form, and as a card its height was wrong twice over, leaving SAVE and its spinner below
     // a fold that would not scroll. The route name matches the screen underneath so the drawer
     // keeps highlighting WATCHDOG.
-    await Navigator.of(context).push<void>(MaterialPageRoute(
-      settings: RouteSettings(name: AppDestination.watchdog.routeName),
-      builder: (ctx) => WatchdogDialog(
-        slotIndex: slot,
-        regionDesc: _slots.slots[slot]?.desc ?? '',
-        slotIsEmpty: _slots.slots[slot]?.isEmpty ?? true,
-        controller: _c,
-        piaUsername: _c.piaUsername,
-        piaPassword: _c.piaPassword,
-        connect: _spec.connect,
-        piaService: _spec.piaService,
-        serviceFactory: _spec.watchdogServiceFactory,
-        routerDotServers: _slots.routerDotServers,
-        // The other slots' only: this slot's own is on the form, and its picker says when it clashes.
-        otherWatchdogDohServers: {
-          for (final e in _slots.watchdogDohServers.entries)
-            if (e.key != slot) e.key: e.value,
-        },
-        otherSlotDns: {
-          for (final s in _slots.slots.values)
-            if (s.index != slot && !s.isEmpty) s.index: s.dns,
-        },
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: RouteSettings(name: AppDestination.watchdog.routeName),
+        builder: (ctx) => WatchdogDialog(
+          slotIndex: slot,
+          regionDesc: _slots.slots[slot]?.desc ?? '',
+          slotIsEmpty: _slots.slots[slot]?.isEmpty ?? true,
+          controller: _c,
+          piaUsername: _c.piaUsername,
+          piaPassword: _c.piaPassword,
+          connect: _spec.connect,
+          piaService: _spec.piaService,
+          serviceFactory: _spec.watchdogServiceFactory,
+          routerDotServers: _slots.routerDotServers,
+          // The other slots' only: this slot's own is on the form, and its picker says when it clashes.
+          otherWatchdogDohServers: {
+            for (final e in _slots.watchdogDohServers.entries)
+              if (e.key != slot) e.key: e.value,
+          },
+          otherSlotDns: {
+            for (final s in _slots.slots.values)
+              if (s.index != slot && !s.isEmpty) s.index: s.dns,
+          },
+        ),
       ),
-    ));
+    );
     await _refresh();
   }
 
@@ -969,7 +1011,8 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     final slot = _selected;
     final ok = await _confirm(
       'Disable watchdog wgc$slot?',
-      message: 'Removes its scheduled checks. The settings stay on the router and the VPN keeps running, '
+      message:
+          'Removes its scheduled checks. The settings stay on the router and the VPN keeps running, '
           'just unsupervised - ENABLE puts the schedule back.',
       confirmLabel: 'DISABLE',
     );
@@ -987,13 +1030,15 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     final slot = _selected;
     // "and VPN": DELETE here tears down the underlying slot too, which the old wording buried.
     final pinned = await _pinnedNames(slot);
-    final ok = await _confirm('Delete watchdog and VPN ${slotLabel(slot, _selectedInfo?.desc ?? '')}?',
-        warning: joinWarnings([
-          movedDeviceWarning(pinned),
-          routerDnsWarning(slotDns: _selectedInfo?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
-        ]),
-        confirmLabel: 'DELETE',
-        destructive: true);
+    final ok = await _confirm(
+      'Delete watchdog and VPN ${slotLabel(slot, _selectedInfo?.desc ?? '')}?',
+      warning: joinWarnings([
+        movedDeviceWarning(pinned),
+        routerDnsWarning(slotDns: _selectedInfo?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
+      ]),
+      confirmLabel: 'DELETE',
+      destructive: true,
+    );
     if (!ok) return;
     setState(() => _processing = true);
     Object? error;
@@ -1030,24 +1075,26 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     // "Copy / Share" toolbar directly over the action row at the bottom of the card, and a tap
     // meant for Copy landed on CLEAR. A full screen gives the text room to be selected without
     // the selection's toolbar and the app's buttons competing for the same 48 pixels.
-    await Navigator.of(context).push<void>(MaterialPageRoute(
-      settings: RouteSettings(name: AppDestination.watchdog.routeName),
-      builder: (ctx) => _WatchdogLogScreen(
-        slot: slot,
-        desc: _slots.slots[slot]?.desc ?? '',
-        text: logText,
-        // Not a secret: copying a log must not arm the 60s auto-clear, which would count down on
-        // the config screen and then wipe the log the user has just copied.
-        onCopy: (text) => _c.copyToClipboard(text, armAutoClear: false),
-        onClear: () => _clearWatchdogLog(slot),
-        // The log is read once on entry; REFRESH reads it again without leaving the screen (ID-211).
-        onRefresh: () async {
-          final fresh = await _wdSvc(await _spec.connect()).getWatchdogLog(slot);
-          return fresh.isEmpty ? '(watchdog log is empty)' : fresh;
-        },
-        controller: _c,
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: RouteSettings(name: AppDestination.watchdog.routeName),
+        builder: (ctx) => _WatchdogLogScreen(
+          slot: slot,
+          desc: _slots.slots[slot]?.desc ?? '',
+          text: logText,
+          // Not a secret: copying a log must not arm the 60s auto-clear, which would count down on
+          // the config screen and then wipe the log the user has just copied.
+          onCopy: (text) => _c.copyToClipboard(text, armAutoClear: false),
+          onClear: () => _clearWatchdogLog(slot),
+          // The log is read once on entry; REFRESH reads it again without leaving the screen (ID-211).
+          onRefresh: () async {
+            final fresh = await _wdSvc(await _spec.connect()).getWatchdogLog(slot);
+            return fresh.isEmpty ? '(watchdog log is empty)' : fresh;
+          },
+          controller: _c,
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _clearWatchdogLog(int slot) async {
@@ -1080,8 +1127,11 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     final wdConfigured = info?.watchdogConfigured ?? false;
     return [
       _btn('slot_edit', 'CREATE/EDIT', _gated(Pitch.watchdog, info != null ? _editWatchdog : null)),
-      _btn('slot_wd_enable', 'ENABLE',
-          _gated(Pitch.watchdogEnable, (hasDesc && wdConfigured && !wdActive) ? _enableWatchdog : null)),
+      _btn(
+        'slot_wd_enable',
+        'ENABLE',
+        _gated(Pitch.watchdogEnable, (hasDesc && wdConfigured && !wdActive) ? _enableWatchdog : null),
+      ),
       // Stopping and removing stay free: never trap a script on someone's router behind a purchase.
       _btn('slot_wd_disable', 'DISABLE', (hasDesc && wdActive) ? _disableWatchdog : null),
       _btn('slot_delete', 'DELETE', hasDesc ? _deleteWatchdog : null),
@@ -1194,10 +1244,11 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
         const SizedBox(height: 10),
         // These servers become the slot's, and stock sends an assigned device to the first one only.
         DnsField(
-            controller: _dnsCtrl,
-            firstServerNote: isStockFirmware,
-            routerDotServers: widget.routerDotServers,
-            watchdogDohServers: widget.watchdogDohServers),
+          controller: _dnsCtrl,
+          firstServerNote: isStockFirmware,
+          routerDotServers: widget.routerDotServers,
+          watchdogDohServers: widget.watchdogDohServers,
+        ),
         if (_busy) ...[
           const SizedBox(height: 14),
           const LinearProgressIndicator(key: Key('pia_creds_busy'), color: kHighlight, backgroundColor: kBorder),
@@ -1206,7 +1257,11 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
         ],
         if (_error != null) ...[
           const SizedBox(height: 14),
-          Text(_error!, key: const Key('pia_creds_error'), style: const TextStyle(color: kError, fontSize: 12)),
+          Text(
+            _error!,
+            key: const Key('pia_creds_error'),
+            style: const TextStyle(color: kError, fontSize: 12),
+          ),
         ],
       ],
       confirmLabel: 'CONTINUE',
@@ -1259,21 +1314,27 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
       title: 'Connectivity check targets',
       fields: [
         TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const Key('enable_primary_ip'),
-            controller: _primaryCtrl,
-            style: const TextStyle(color: kText, fontFamily: 'monospace'),
-            decoration: const InputDecoration(labelText: 'Primary ping IP')),
+          enableIMEPersonalizedLearning: false,
+          key: const Key('enable_primary_ip'),
+          controller: _primaryCtrl,
+          style: const TextStyle(color: kText, fontFamily: 'monospace'),
+          decoration: const InputDecoration(labelText: 'Primary ping IP'),
+        ),
         const SizedBox(height: 10),
         TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const Key('enable_secondary_ip'),
-            controller: _secondaryCtrl,
-            style: const TextStyle(color: kText, fontFamily: 'monospace'),
-            decoration: const InputDecoration(labelText: 'Secondary ping IP')),
+          enableIMEPersonalizedLearning: false,
+          key: const Key('enable_secondary_ip'),
+          controller: _secondaryCtrl,
+          style: const TextStyle(color: kText, fontFamily: 'monospace'),
+          decoration: const InputDecoration(labelText: 'Secondary ping IP'),
+        ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, key: const Key('enable_targets_error'), style: const TextStyle(color: kError, fontSize: 12)),
+          Text(
+            _error!,
+            key: const Key('enable_targets_error'),
+            style: const TextStyle(color: kError, fontSize: 12),
+          ),
         ],
       ],
       confirmLabel: 'ENABLE',
@@ -1297,48 +1358,32 @@ class _FormDialog extends StatelessWidget {
 
   /// The README section HELP opens (ID-739).
   final String helpAnchor;
-  const _FormDialog(
-      {required this.title,
-      required this.fields,
-      required this.confirmLabel,
-      required this.onConfirm,
-      required this.helpAnchor,
-      this.cancelEnabled = true});
+  const _FormDialog({
+    required this.title,
+    required this.fields,
+    required this.confirmLabel,
+    required this.onConfirm,
+    required this.helpAnchor,
+    this.cancelEnabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: kSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ConstrainedBox(
-        // Width only. The height must come from the incoming constraints - inside the app chrome
-        // the Scaffold has already taken the keyboard off the body, so any cap computed from the
-        // screen height is too large and the card spills down behind the keyboard. Unbounded here
-        // lets SingleChildScrollView shrink-wrap to the space it is given and scroll past that.
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 14)),
-                const SizedBox(height: 16),
-                ...fields,
-                const SizedBox(height: 16),
-                dialogButtons(helpAnchor, [
-                  AppButton(
-                      label: 'CANCEL',
-                      role: ButtonRole.dismiss,
-                      onPressed: cancelEnabled ? () => Navigator.pop(context, null) : null),
-                  AppButton(label: confirmLabel, onPressed: onConfirm),
-                ]),
-              ],
-            ),
+    return FormCard(
+      children: [
+        SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 14)),
+        const SizedBox(height: 16),
+        ...fields,
+        const SizedBox(height: 16),
+        dialogButtons(helpAnchor, [
+          AppButton(
+            label: 'CANCEL',
+            role: ButtonRole.dismiss,
+            onPressed: cancelEnabled ? () => Navigator.pop(context, null) : null,
           ),
-        ),
-      ),
+          AppButton(label: confirmLabel, onPressed: onConfirm),
+        ]),
+      ],
     );
   }
 }
@@ -1427,8 +1472,12 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
       _toNewest();
     } catch (e) {
       if (mounted) {
-        await AppErrors.system(context, widget.controller, 'Could not read the watchdog log: '
-            '${plainError(e)}');
+        await AppErrors.system(
+          context,
+          widget.controller,
+          'Could not read the watchdog log: '
+          '${plainError(e)}',
+        );
       }
     } finally {
       if (mounted) setState(() => _refreshing = false);
@@ -1442,7 +1491,8 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok =
+        await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
@@ -1473,63 +1523,72 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
   Widget build(BuildContext context) {
     return Material(
       color: kBg,
-      child: Column(children: [
-        // Laid out exactly as the app log and the router log are: padded like them, with the text
-        // STRETCHED across the width. It was neither. A SelectableText in a plain Column is centred, so on a
-        // tablet the lines sat in a narrow strip with a wide empty seam either side.
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ScreenHeading('WATCHDOG LOG · $label', colour: kWatchdogColour),
-              const SizedBox(height: 8),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  // Room below the last line for Android's selection toolbar to land on. It is placed
-                  // relative to the selection rather than the layout, so this helps rather than fixes -
-                  // the in-app COPY below is what makes the system toolbar unnecessary.
-                  padding: const EdgeInsets.only(bottom: 72),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SelectableText.rich(
-                      TextSpan(children: [
-                        // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
-                        for (final (i, line) in text.split('\n').indexed)
+      child: Column(
+        children: [
+          // Laid out exactly as the app log and the router log are: padded like them, with the text
+          // STRETCHED across the width. It was neither. A SelectableText in a plain Column is centred, so on a
+          // tablet the lines sat in a narrow strip with a wide empty seam either side.
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ScreenHeading('WATCHDOG LOG · $label', colour: kWatchdogColour),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      // Room below the last line for Android's selection toolbar to land on. It is placed
+                      // relative to the selection rather than the layout, so this helps rather than fixes -
+                      // the in-app COPY below is what makes the system toolbar unnecessary.
+                      padding: const EdgeInsets.only(bottom: 72),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SelectableText.rich(
                           TextSpan(
-                            style: TextStyle(color: watchdogLogLineColour(line)),
-                            children: slotSpans(i == 0 ? line : '\n$line', const TextStyle()),
+                            children: [
+                              // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
+                              for (final (i, line) in text.split('\n').indexed)
+                                TextSpan(
+                                  style: TextStyle(color: watchdogLogLineColour(line)),
+                                  children: slotSpans(i == 0 ? line : '\n$line', const TextStyle()),
+                                ),
+                            ],
                           ),
-                      ]),
-                      key: const Key('watchdog_log_text'),
-                      style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                          key: const Key('watchdog_log_text'),
+                          style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ]),
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: LogButtonRow(children: [
-            LogButton(keyValue: 'watchdog_log_copy', label: 'COPY', onPressed: () => widget.onCopy(text)),
-            LogButton(
-              keyValue: 'watchdog_log_refresh',
-              label: 'REFRESH',
-              busy: _refreshing,
-              onPressed: _refreshing ? null : _refresh,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: LogButtonRow(
+              children: [
+                LogButton(keyValue: 'watchdog_log_copy', label: 'COPY', onPressed: () => widget.onCopy(text)),
+                LogButton(
+                  keyValue: 'watchdog_log_refresh',
+                  label: 'REFRESH',
+                  busy: _refreshing,
+                  onPressed: _refreshing ? null : _refresh,
+                ),
+                LogButton(
+                  keyValue: 'watchdog_log_clear',
+                  label: 'CLEAR',
+                  destructive: true,
+                  onPressed: () => _confirmClear(context),
+                ),
+                LogButton(keyValue: 'watchdog_log_close', label: 'CLOSE', onPressed: () => Navigator.pop(context)),
+              ],
             ),
-            LogButton(
-              keyValue: 'watchdog_log_clear',
-              label: 'CLEAR',
-              destructive: true,
-              onPressed: () => _confirmClear(context),
-            ),
-            LogButton(keyValue: 'watchdog_log_close', label: 'CLOSE', onPressed: () => Navigator.pop(context)),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -30,9 +30,13 @@ class WidgetTunnelInfo {
     this.handshakeAgeSeconds,
     this.pinnedDeviceNames = const [],
     this.watchdogBroken = false,
+    this.isDefault = false,
   });
 
   final int slot;
+
+  /// This tunnel is the router's default connection, used by every device not pinned to another tunnel (ID-844).
+  final bool isDefault;
 
   /// Its watchdog is scheduled but its script is damaged or missing, so nothing will rebuild this
   /// tunnel when it fails (ID-488). On 2026-10-29 that went unseen for a day.
@@ -113,6 +117,8 @@ class WidgetStatus {
 /// [handshakeAgesRaw]: `kHandshakeAgesCommand`'s output, the router's own clock included.
 /// [devices]: from [buildDeviceList], for showing a pin by name rather than by bare address.
 /// [brokenWatchdogs]: slots whose watchdog is damaged or missing (ID-488).
+/// [defaultSlot]: the router's default connection, from default_connection.dart's defaultSlotFrom; null for the
+/// internet connection or when it couldn't be read (ID-844).
 WidgetStatus buildWidgetStatus({
   required String vpncClientlist,
   required String devicePolicyList,
@@ -121,6 +127,7 @@ WidgetStatus buildWidgetStatus({
   required List<LanDevice> devices,
   required DateTime checkedAt,
   Set<int> brokenWatchdogs = const {},
+  int? defaultSlot,
 }) {
   final profiles = parseVpncClientlist(vpncClientlist);
   final ages = parseHandshakeAges(handshakeAgesRaw);
@@ -137,6 +144,7 @@ WidgetStatus buildWidgetStatus({
           handshakeAgeSeconds: ages[p.slot],
           pinnedDeviceNames: List.unmodifiable(pinnedBySlot[p.slot] ?? const []),
           watchdogBroken: brokenWatchdogs.contains(p.slot),
+          isDefault: p.slot == defaultSlot,
         ),
   ];
 

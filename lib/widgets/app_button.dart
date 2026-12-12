@@ -119,3 +119,50 @@ class AppButton extends StatelessWidget {
     return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
+
+/// A row of SETTINGS or DNS: a full-width bordered button, its icon and name on the left, with a note under it that
+/// says what it does. One place for the layout both screens had copied (ID-853); each screen still decides its
+/// colours, [edge] from [AppButton.tint] and [tint] the row's own colour for the name and icon (ID-514).
+class NotedButton extends StatelessWidget {
+  const NotedButton({
+    required this.keyValue,
+    required this.label,
+    required this.note,
+    required this.icon,
+    required this.onTap,
+    required this.edge,
+    required this.tint,
+  }) : super(key: null);
+
+  /// Applied to the button, so `find.byKey` lands on it as it did on each screen's own.
+  final String keyValue;
+  final String label, note;
+  final IconData icon;
+
+  /// Null disables the button.
+  final VoidCallback? onTap;
+  final Color edge, tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        OutlinedButton.icon(
+          key: Key(keyValue),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: tint,
+            side: BorderSide(color: edge),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            alignment: Alignment.centerLeft,
+          ),
+          onPressed: onTap,
+          icon: Icon(icon, size: 18, color: tint),
+          label: Text(label, style: TextStyle(color: tint, fontSize: 12)),
+        ),
+        const SizedBox(height: 6),
+        Text(note, style: const TextStyle(color: kMuted, fontSize: 12)),
+      ]),
+    );
+  }
+}

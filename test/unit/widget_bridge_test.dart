@@ -123,6 +123,52 @@ void main() {
       expect(data['compact_detail_text'], 'wgc1 down · guard holding 1 device offline');
     });
 
+    // ID-844: on 2026-12-12 wgc5, the default connection, was up and not answering after PIA rotated its credentials. Nothing
+    // was pinned to it, so the compact widget would have said "guard holding 0 devices offline" while every unpinned
+    // device had no internet, and the row "0 pinned".
+    group('the default connection', () {
+      WidgetStatus withDefault({required bool up, List<String> pinned = const [], List<String> held = const []}) => WidgetStatus(
+            tunnels: [
+              tunnel(slot: 1, region: 'pia-nz', pinned: ['TABLET']),
+              WidgetTunnelInfo(
+                  slot: 5, region: 'pia-aus_melbourne', up: up, handshakeAgeSeconds: up ? 1000 : null, pinnedDeviceNames: pinned, isDefault: true),
+            ],
+            guardedOfflineDeviceNames: held,
+            checkedAt: kNow,
+          );
+
+      test('up and not answering: every device not pinned elsewhere is offline, and its row says what it is', () {
+        final data = buildWidgetData(withDefault(up: true), now: kNow);
+        expect(data['compact_detail_text'], 'wgc5 down · the default connection: devices not pinned elsewhere are offline');
+        expect(data['tunnel2_detail'], 'wgc5 · not answering · default connection · 0 pinned');
+        expect(data['tunnel1_detail'], 'wgc1 · up · TABLET', reason: 'only the default says so');
+      });
+
+      test('switched off: its rule goes with it, so they use the internet without the VPN', () {
+        final data = buildWidgetData(withDefault(up: false), now: kNow);
+        expect(data['compact_detail_text'],
+            'wgc5 down · the default connection: devices not pinned elsewhere use the internet without the VPN');
+        expect(data['tunnel2_detail'], 'wgc5 · down · default connection · 0 pinned');
+      });
+
+      test('another tunnel down with nothing held gives no count of nobody', () {
+        final status = WidgetStatus(
+          tunnels: [tunnel(slot: 1, region: 'pia-nz', up: false, handshakeAgeSeconds: null), tunnel(slot: 5, region: 'pia-aus_melbourne')],
+          checkedAt: kNow,
+        );
+        expect(buildWidgetData(status, now: kNow)['compact_detail_text'], 'wgc1 down');
+      });
+
+      test('the guard line: a tunnel up and not answering is what keeps them offline, not the guard', () {
+        final notAnswering = WidgetStatus(
+          tunnels: [tunnel(slot: 1, region: 'pia-nz', handshakeAgeSeconds: 1000, pinned: ['TABLET'])],
+          guardedOfflineDeviceNames: const ['TABLET'],
+          checkedAt: kNow,
+        );
+        expect(buildWidgetData(notAnswering, now: kNow)['tunnel1_guard'], 'TABLET offline until wgc1 answers');
+      });
+    });
+
     test('two devices held offline by the same tunnel are both named, joined', () {
       final status = WidgetStatus(
         tunnels: [

@@ -103,4 +103,98 @@ void main() {
     expect(find.byType(RouterLogScreen), findsNothing);
     expect(find.text('where the user was'), findsOneWidget);
   });
+
+  // ID-853: the one copy of the login every router screen asks for, where five screens had their own.
+  group('routerCredentials', () {
+    // Taps a button that asks for the login, filling the prompt in if one opens: what came back, and whether it asked.
+    Future<((String, String, String)?, bool asked)> ask(WidgetTester tester, {bool prompt = true, bool reuse = true}) async {
+      (String, String, String)? result;
+      var done = false;
+      await tester.pumpWidget(SessionScope(
+        controller: c,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  result = await routerCredentials(ctx, c,
+                      helpAnchor: 'x',
+                      prompt: prompt,
+                      reuse: reuse,
+                      testClientFactory: (_, _, _) async => RecordingSSHClient());
+                  done = true;
+                },
+                child: const Text('ask'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      final asked = find.byType(SshCredsDialog).evaluate().isNotEmpty;
+      if (asked) {
+        await tester.enterText(find.widgetWithText(TextFormField, 'SSH Username'), 'admin');
+        await tester.enterText(find.widgetWithText(TextFormField, 'SSH Password'), 'pw');
+        await tester.tap(find.byKey(const Key('about_ssh_continue')));
+        await tester.pumpAndSettle();
+      }
+      expect(done, isTrue, reason: 'the call returned');
+      return (result, asked);
+    }
+
+    void connected() => c
+      ..routerIp = '192.168.1.1'
+      ..sshUsername = 'admin'
+      ..sshPassword = 'pw'
+      ..routerConnected = true;
+
+    testWidgets('a session that can be reused is returned without a prompt', (tester) async {
+      connected();
+      expect(await ask(tester), (('192.168.1.1', 'admin', 'pw'), false));
+    });
+
+    testWidgets('with no session and prompt off, nothing is asked and null comes back', (tester) async {
+      expect(await ask(tester, prompt: false), (null, false));
+    });
+
+    testWidgets('with no session, the login is asked for, checked and kept for the session', (tester) async {
+      c.routerIp = '192.168.1.1';
+      final (got, asked) = await ask(tester);
+      expect(asked, isTrue);
+      expect(got, ('192.168.1.1', 'admin', 'pw'));
+      expect((c.routerIp, c.sshUsername, c.sshPassword), got);
+      expect(c.canReuseRouterSession, isTrue);
+    });
+
+    testWidgets('reuse off asks even with a session, as NETWORK\'s login link does', (tester) async {
+      connected();
+      final (got, asked) = await ask(tester, reuse: false);
+      expect(asked, isTrue);
+      expect(got, ('192.168.1.1', 'admin', 'pw'));
+    });
+
+    testWidgets('CANCEL is a decision: null, and nothing about the session changes', (tester) async {
+      await tester.pumpWidget(SessionScope(
+        controller: c,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () => routerCredentials(ctx, c, helpAnchor: 'x'),
+                child: const Text('ask'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SshCredsDialog), findsOneWidget);
+      await tester.tap(find.byKey(const Key('about_ssh_cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SshCredsDialog), findsNothing);
+      expect(c.routerConnected, isFalse);
+    });
+  });
 }

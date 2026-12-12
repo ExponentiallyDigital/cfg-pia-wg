@@ -74,6 +74,52 @@ void main() {
     expect(() => withGradle(_props, '9.9.1', ''), throwsArgumentError);
   });
 
+  // ID-843: Kotlin 2.5.0 passed this project's own checks and the debug build, and then failed the release on CodeQL.
+  test("the pinned Kotlin is one the CodeQL check can build, and 2.5.0 would not be", () {
+    final kotlin = pluginVersion(File(kSettingsPath).readAsStringSync(), kKotlinId)!;
+    expect(compareVersions(kotlin, kCodeqlKotlinMax), lessThanOrEqualTo(0),
+        reason: 'Kotlin $kotlin is newer than CodeQL supports ($kCodeqlKotlinMax); see ID-841');
+  });
+
+  // ID-842: the weekly job reads CodeQL's list and holds Kotlin to it, so its PR can't pass its own checks and then
+  // fail the release's CodeQL check, as 2.5.0 did on 2026-12-11.
+  group("Kotlin is held to what CodeQL supports (ID-842)", () {
+    // The row as CodeQL's list had it on 2026-12-12, from the latest release's docs.
+    const rst = '   Java,"Java 7 to 26 [6]_","javac (OpenJDK and Oracle JDK)",``.java``\n'
+        '   Kotlin,"Kotlin 1.8.0 to 2.4.2\\ *x*","kotlinc",``.kt``\n';
+    const kotlinXml = '<versions><version>2.4.0</version><version>2.4.21</version><version>2.4.30</version>'
+        '<version>2.5.0-RC</version><version>2.5.0</version></versions>';
+
+    test("CodeQL's row is read, an x as any last digit", () {
+      expect(codeqlKotlinMax(rst), '2.4.29');
+      expect(codeqlKotlinMax('   Kotlin,"Kotlin 1.8.0 to 2.5.10","kotlinc",``.kt``'), '2.5.10');
+      expect(codeqlKotlinMax('a page with no Kotlin row'), isNull);
+    });
+
+    test('the latest Kotlin within the limit is taken, and 2.5.0 is not', () {
+      expect(latestRelease(kotlinXml), '2.5.0');
+      expect(latestRelease(kotlinXml, atMost: codeqlKotlinMax(rst)), '2.4.21');
+      expect(latestRelease(kotlinXml, atMost: '2.3.0'), isNull);
+    });
+
+    test('a held tool says what it was held from, and the PR gets it whole', () {
+      const kotlin = ToolMove('Kotlin', '2.4.0', '2.4.21', '2.4.20', newest: '2.5.0', ceiling: '2.4.29');
+      expect(kotlin.held, isTrue);
+      expect(kotlin.target, '2.4.21');
+      expect(const ToolMove('Kotlin', '2.4.21', '2.4.21', null, newest: '2.4.21', ceiling: '2.4.29').held, isFalse);
+      expect((jsonDecode(toolsJson([kotlin], '3.50.1')) as Map<String, dynamic>)['tools'], [
+        {'name': 'Kotlin', 'current': '2.4.0', 'latest': '2.4.21', 'limit': '2.4.20', 'newest': '2.5.0', 'ceiling': '2.4.29'},
+      ]);
+    });
+
+    test("--set moves the limit the tests hold Kotlin to, in this tool's own source, and nothing else", () {
+      final source = File(kSelfPath).readAsStringSync();
+      final moved = withCodeqlMax(source, '2.5.19');
+      expect(moved, contains("const String kCodeqlKotlinMax = '2.5.19';"));
+      expect(moved.replaceFirst("'2.5.19'", "'$kCodeqlKotlinMax'"), source);
+    });
+  });
+
   test('a version is never moved backwards', () {
     expect(const ToolMove('Gradle', '9.8.2', '9.8.1', '9.3.1').target, '9.8.2');
   });

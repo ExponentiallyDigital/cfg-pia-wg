@@ -715,19 +715,35 @@ elif [ "$GUARDED" -ge "$PINNED" ]; then
   KILLSW_FIXED="the app's guard kept $NAMES pinned to this tunnel, and off the internet while this tunnel was down"
   KILLSW_DOWN="the app's guard is keeping $NAMES pinned to this tunnel, and off the internet until it is back"
 else
-  KILLSW_UP="not fully in place - the app's guard covers $GUARDED of the $PINNED $DEVS pinned to this tunnel ($NAMES), so the others can reach the internet with no VPN while it is down. Opening DEVICES in the app and applying any change puts it back"
+  # Up and not answering, every pinned device has no internet; only a tunnel switched off takes its rule with it and
+  # lets an unguarded one out by the WAN (ARCHITECTURE, 2026-09-08). Until ID-844 this said the others "can reach the
+  # internet with no VPN while it is down", true only of the second.
+  KILLSW_UP="not fully in place - the app's guard covers $GUARDED of the $PINNED $DEVS pinned to this tunnel ($NAMES). While this tunnel is up and not answering, all of them have no internet; if it is switched off, the others use the internet without the VPN. Opening DEVICES in the app and applying any change puts it back"
   KILLSW_FIXED="$KILLSW_UP"
   KILLSW_DOWN="$KILLSW_UP"
 fi
 # Its own paragraph, below the rows, not added to the kill switch line: added there, straight after
 # the pinned devices' names, it read as doubt about them, when every device on the router was pinned
-# (Andrew, 2026-11-01). The risk is to devices pinned to nothing, which use the default connection.
+# (Andrew, 2026-11-01). It is about the devices pinned to nothing, which use the default connection.
+# By tense, as the kill switch line is (ID-844): the one sentence said they "can reach the internet without a VPN while
+# this tunnel is down", which is true only of a tunnel switched off. Up and not answering, as on 2026-12-12 when PIA
+# rotated its credentials, they have no internet at all.
+ISDEF=0
 DEFNOTE=""
+DEFNOTE_UP=""
+DEFNOTE_FIXED=""
+DEFNOTE_DOWN=""
 if [ -n "$MYIDX" ] && [ "$DEFIDX" = "$MYIDX" ]; then
-  DEFNOTE="This tunnel is the router's default connection: a device not pinned to any tunnel, such as one that joins your network later, will use the default connection, so it can reach the internet without a VPN while this tunnel is down."
+  ISDEF=1
+  DEFUSE="This tunnel is the router's default connection, used by every device not pinned to another tunnel."
+  DEFNOTE_UP="$DEFUSE If it stops answering, they have no internet until the watchdog rebuilds it. If it's switched off, they use your internet connection directly, without the VPN."
+  DEFNOTE_FIXED="$DEFUSE While it was down, those devices had no internet, name lookups included, until it was working again."
+  DEFNOTE_DOWN="$DEFUSE While it isn't answering, those devices have no internet, name lookups included."
 fi''';
 
-const String _kKillSwitchMerlin = r'''if [ "$ENFORCE" = "1" ]; then
+const String _kKillSwitchMerlin = r'''# The default connection's note is stock's (ID-844): what a switched-off default does on Merlin is unmeasured.
+ISDEF=0
+if [ "$ENFORCE" = "1" ]; then
   # The setting, not a traffic claim (ID-326): the script reads wgcN_enforce and nothing else, and
   # the old wording promised that nothing at all left the router, more than a per-client kill
   # switch covers.
@@ -1187,7 +1203,7 @@ class RouterWatchdog {
   Future<String> run(String cmd) => _run(cmd);
   Future<String> read(String cmd) => _read(cmd);
   Future<void> backupOriginalS50() => _backupOriginal(kS50Path, ours: _kOurScriptSignature);
-  Future<void> writeS50(int slot, {List<String> extra = const []}) => _writeS50(slot, extra: extra);
+  Future<bool> writeS50(int slot, {List<String> extra = const []}) => _writeS50(slot, extra: extra);
   Future<void> writeLighttpdStub() => _writeLighttpdStub();
 
   /// Runs [read] over [path] only when the file exists. A file the watchdog has not created yet - no
@@ -2079,15 +2095,27 @@ class RouterWatchdog {
   // The guard goes in first, so the hook is never newer than the guard it calls: a hook that says
   // `guard.sh soon` to a guard from before build 491 would run it on every firewall-start of a
   // burst, a second or so apart, which is what crashes the firmware's asd (ID-361, ID-364).
-  Future<void> _writeS50(int slot, {List<String> extra = const []}) async {
-    await _guardService.install();
+  //
+  // Only over a hook that is already the app's, or after the router's own script is kept as `.old` (ID-785). Until then
+  // a DELETE, a DISABLE or a failed deploy's clean-up, run while the router's own script was in place (after an
+  // UNINSTALL had put it back, say), wrote the app's hook over it with no backup, and the next UNINSTALL, finding no
+  // `.old` and a file with the app's header, deleted it: how the router lost its S50downloadmaster on 2026-11-30.
+  // A removal from a script that isn't the app's has nothing of the app's to take out, so it writes nothing.
+  // Returns whether it wrote.
+  Future<bool> _writeS50(int slot, {List<String> extra = const []}) async {
     final existing = await _run("cat '$kS50Path' 2>/dev/null");
+    if (!existing.contains(_kOurScriptSignature)) {
+      if (extra.isEmpty) return false;
+      await _backupOriginal(kS50Path, ours: _kOurScriptSignature);
+    }
+    await _guardService.install();
     final lines = [
       for (final line in extractS50CruLines(existing))
         if (!_cruLineForSlot(line, slot)) line,
       ...extra,
     ];
     await _writeFile(kS50Path, buildS50Script(lines), what: 'Boot persistence script');
+    return true;
   }
 
   // Cron entries only: removes this slot's two cru jobs and its boot-persistence lines, and
@@ -2853,10 +2881,13 @@ send_alert() {
 
   if [ "$UPSTATUS" != "1" ]; then
     KILLSW="$KILLSW_DOWN"
+    DEFNOTE="$DEFNOTE_DOWN"
   elif [ "$RUNMODE" = "deploy" ]; then
     KILLSW="$KILLSW_UP"
+    DEFNOTE="$DEFNOTE_UP"
   else
     KILLSW="$KILLSW_FIXED"
+    DEFNOTE="$DEFNOTE_FIXED"
   fi
 
   if [ "$RUNMODE" = "deploy" ]; then
@@ -3090,6 +3121,52 @@ router_resolver_check() {
   else
     log "Router resolver FAILED: 127.0.0.1 could not look up example.com, __RRTAIL__"
   fi
+}
+
+# curl's exit code in words, for the email (ID-844): "curl exit 28" told a reader nothing. curl's own line stays in the
+# router log, which the FAILED email carries the end of.
+curl_words() {
+  case "$1" in
+    6) echo "couldn't look up the address" ;;
+    7) echo "couldn't connect" ;;
+    22) echo "the server refused the request" ;;
+    28) echo "no answer in time" ;;
+    35) echo "the secure connection failed" ;;
+    60) echo "the secure connection failed: the server's certificate wasn't trusted" ;;
+    *) echo "the request failed (curl error $1)" ;;
+  esac
+}
+
+# Whether the router can look a host up itself, through its own resolver (ID-844). Bounded like dns_probe.
+router_can_look_up() {
+  nslookup "$1" 127.0.0.1 >/dev/null 2>&1 &
+  RLPID=$!
+  RLW=0
+  while [ "$RLW" -lt 6 ] && kill -0 "$RLPID" 2>/dev/null; do
+    sleep 1
+    RLW=$((RLW + 1))
+  done
+  if kill -0 "$RLPID" 2>/dev/null; then
+    kill -9 "$RLPID" 2>/dev/null
+    wait "$RLPID" 2>/dev/null
+    return 1
+  fi
+  wait "$RLPID"
+}
+
+# Whose end a request to a host with no answer failed at (ID-844). The router's own lookups go through the running
+# tunnels' DNS rules (ARCHITECTURE table row 8), so a dead tunnel that carries them stops a rebuild reaching PIA, and
+# the email blamed PIA. An address already found (encrypted, in $RES) or a lookup that answers leaves it at PIA's end.
+no_answer_why() {
+  if [ -n "$RES" ] || router_can_look_up "$1"; then
+    echo "This is usually at PIA's end; the watchdog will try again."
+    return 0
+  fi
+  CARRY=""
+  # Stock only (DEFIDX is stock's): the firmware's rule for a DNS address this slot uses sends the router's lookups through it.
+  [ -n "$DEFIDX" ] && ip rule show 2>/dev/null | grep -qE "to [0-9.]+ iif lo lookup $((10 - SLOT))( |\$)" &&
+    CARRY=", and they go through $IFACE, the tunnel being rebuilt"
+  echo "The router couldn't look up $1: its own name lookups aren't answering$CARRY. The request never reached PIA, so this is not at PIA's end. The watchdog will try again."
 }
 
 # -- Encrypted lookups, done here because curl will not (ID-307) --------------------------------
@@ -3394,7 +3471,8 @@ if [ ! -f "$CACERT" ]; then
   : > /jffs/curllst
   if ! openssl x509 -noout -in "$CACERT" >/dev/null 2>&1; then
     rm -f "$CACERT"
-    abort "could not download the PIA CA certificate ($(head -n 1 "$TMPERR" | cut -c1-120)). The router needs internet access to $CACERT_URL."
+    log "CA certificate: $(head -n 1 "$TMPERR" | cut -c1-120)"
+    abort "Couldn't download PIA's CA certificate. The router needs internet access to $CACERT_URL. $(no_answer_why "$CAHOST")"
   fi
   log "CA cert cached at $CACERT"
 else
@@ -3481,8 +3559,14 @@ if [ -z "$TOKEN" ]; then
   fi
   # PIA's login service down, not the login wrong (ID-245): a 5xx, or curl's own timeout, 28.
   case "$HTTP" in 5??) abort "PIA's login service isn't answering (HTTP $HTTP). This is at PIA's end; the watchdog will try again." ;; esac
-  [ "$RC" = "28" ] && abort "PIA's login service isn't answering (no answer in 15 s). This is usually at PIA's end; the watchdog will try again."
-  abort "failed to obtain PIA token (exit $RC, HTTP ${HTTP:-none}, body ${BSZ:-0}B: ${BODY:-empty}) $ERRLINE"
+  # curl's own words stay in the router log; the email says them plainly (ID-844).
+  log "Token fetch: curl exit $RC, HTTP ${HTTP:-none}, body ${BSZ:-0}B: ${BODY:-empty} $ERRLINE"
+  case "$RC" in
+    28) abort "PIA's login service didn't answer within 15 s. $(no_answer_why "$TOKHOST")" ;;
+    6|7) abort "Couldn't reach PIA's login service ($(curl_words "$RC")). $(no_answer_why "$TOKHOST")" ;;
+    0) abort "PIA's login service answered HTTP ${HTTP:-with nothing}, not a login token. The watchdog will try again." ;;
+  esac
+  abort "Couldn't get a login token from PIA: $(curl_words "$RC"). The watchdog will try again."
 fi
 rm -f "$TMPTOK"
 : > /jffs/curllst
@@ -3503,7 +3587,8 @@ if [ "$SRC" -ne 0 ] && [ -n "$RES" ]; then
   SRC=$?
 fi
 if [ "$SRC" -ne 0 ]; then
-  abort "could not fetch the PIA server list (curl exit $SRC: $(head -n 1 "$TMPERR" | cut -c1-120)). This is a network problem, not a region problem."
+  log "Server list: curl exit $SRC: $(head -n 1 "$TMPERR" | cut -c1-120)"
+  abort "Couldn't fetch PIA's server list ($(curl_words "$SRC")). This is a network problem, not a region problem. $(no_answer_why "$SLHOST")"
 fi
 # Only a list that carries PIA's signature is used (ID-325). One that fails gives way to the last
 # list that passed, checked again first, and every run that does that says so in the log and the
@@ -3577,7 +3662,10 @@ log "Registering public key with $BEST_IP ($BEST_CN)"
 # exit 35 TLS, 60 CA, 22 HTTP, 7 connect. -S so -s does not swallow the reason.
 REG="$($CURL -S --cacert "$CACERT" --resolve "$BEST_CN:1337:$BEST_IP" -G --data-urlencode "pt=$TOKEN" --data-urlencode "pubkey=$PUB" "https://$BEST_CN:1337/addKey" 2>"$TMPERR")"
 RC=$?
-[ $RC -eq 0 ] || abort "curl addKey failed (exit $RC: $(head -n 1 "$TMPERR" | cut -c1-160))"
+if [ $RC -ne 0 ]; then
+  log "addKey: curl exit $RC: $(head -n 1 "$TMPERR" | cut -c1-160)"
+  abort "Couldn't register this tunnel's new key with the PIA server $BEST_CN ($(curl_words "$RC")). The watchdog will try again."
+fi
 : > /jffs/curllst
 log "addKey response received"
 RSTATUS="$(echo "$REG" | "$JQ" -r '.status // empty')"
@@ -3705,6 +3793,8 @@ else
     case $? in
       0) DETAILV="reconfigured successfully on attempt $CNT, after its DNS server stopped answering; it answers again" ;;
       1) DETAILV="rebuilt on attempt $CNT, but its DNS server $DNS1 still does not answer through it, so devices pinned to it cannot look names up"
+         # The default connection's DNS is every unpinned device's too (ID-844).
+         [ "$ISDEF" = "1" ] && DETAILV="$DETAILV, and nor can any device not pinned to another tunnel, as this is the router's default connection"
          log "Rebuilt $IFACE, but $DNS1 still does not answer through it" ;;
       *) DETAILV="rebuilt on attempt $CNT after its DNS server stopped answering; whether it answers now could not be checked" ;;
     esac

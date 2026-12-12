@@ -33,6 +33,7 @@
 //    route in the table not through the tunnel, the LAN or the WireGuard server goes, except the
 //    tunnel's own endpoint.
 
+import 'fail_closed_guard.dart' show kCarrierSyncFunctions;
 import 'firmware.dart' show appVersionLabel, kRouterAppDir, kServicesStartPath;
 import 'merlin_vpn_director.dart'
     show VpnDirectorRule, kMerlinRouterExemptPriority, kVpnDirectorRulelistPath, merlinGuardPriority, serialiseVpnDirectorRules;
@@ -326,22 +327,10 @@ carrier_wanted() {
     echo "1011 $A prohibit"
   done
 }
-carrier_held() {
-  ip rule show | awk -v only="${GUARD_CARRIER_ADDRS:-}" '$2 == "from" && $3 == "all" && $4 == "to" && $6 == "iif" && $7 == "lo" && $1 ~ /^101[01]:$/ && (only == "" || index(" " only " ", " " $5 " ")) { p = $1; sub(":", "", p); if ($8 == "lookup") print p, $5, "lookup", $9; else print p, $5, $8 }'
-}
+''' '$kCarrierSyncFunctions' r'''
 carrier() {
   [ "$(carrier_choice)" = wan ] && carrier_wan_table
-  CW="$(carrier_wanted)"; CHD="$(carrier_held)"
-  echo "$CW" | while read -r P A K T; do
-    [ -n "$P" ] || continue
-    echo "$CHD" | grep -qxF "$P $A $K${T:+ $T}" && continue
-    ip rule add to "$A" iif lo priority "$P" $K $T 2>/dev/null && say "carrier: the router's lookups to $A: $K $T"
-  done
-  echo "$CHD" | while read -r P A K T; do
-    [ -n "$P" ] || continue
-    echo "$CW" | grep -qxF "$P $A $K${T:+ $T}" && continue
-    ip rule del to "$A" iif lo priority "$P" $K $T 2>/dev/null
-  done
+  carrier_sync
 }
 
 # The takeover (ID-652): Merlin adds a slot's route to its DNS address only as the slot starts, and only the first slot

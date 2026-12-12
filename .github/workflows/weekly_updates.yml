@@ -6,8 +6,8 @@ run-name: "Weekly updates - ${{ github.event_name }}"
 #  - packages (ID-411): `flutter pub upgrade` within pubspec.yaml's constraints, the Gradle lockfiles
 #    regenerated to match, and THIRD-PARTY-NOTICES.md regenerated - the three steps that had to be done
 #    together by hand, since release.yml refuses a stale notices file.
-#  - android-tools (ID-576): Gradle, the Android Gradle plugin and Kotlin to their latest releases, with
-#    the lockfiles and notices regenerated. Dependabot can't move them, as it can't rewrite the STRICT
+#  - android-tools (ID-576): Gradle, the Android Gradle plugin and Kotlin to their latest releases, Kotlin
+#    to the latest the CodeQL security check supports (ID-842), with the lockfiles and notices regenerated. Dependabot can't move them, as it can't rewrite the STRICT
 #    lockfiles. The PR says where each stands against the pinned Flutter's own known limits.
 #  - helpers (ID-834): jq and mailsend-go, the programs the app installs on stock routers, to each new
 #    release, once every download matches the hash its release publishes and the new version still takes
@@ -299,8 +299,11 @@ jobs:
           curl -sfL https://services.gradle.org/versions/current > gradle.json
           curl -sfL https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml > agp.xml
           curl -sfL https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml > kotlin.xml
+          # Kotlin is held to what the CodeQL security check supports, as the latest CodeQL release lists it (ID-842).
+          # Unread, the tool holds it to the last limit it knew.
+          curl -sfL --proto '=https' https://raw.githubusercontent.com/github/codeql/codeql-cli/latest/docs/codeql/reusables/supported-versions-compilers.rst > codeql.rst || rm -f codeql.rst
           root="$(dirname "$(dirname "$(command -v flutter)")")"
-          dart run tool/android_tools.dart --check --gradle-json gradle.json --agp-xml agp.xml --kotlin-xml kotlin.xml \
+          dart run tool/android_tools.dart --check --gradle-json gradle.json --agp-xml agp.xml --kotlin-xml kotlin.xml --codeql-rst codeql.rst \
             --flutter-utils "$root/packages/flutter_tools/lib/src/android/gradle_utils.dart" \
             --flutter "$(sed -nE 's/^  flutter: ([0-9.]+)$/\1/p' pubspec.yaml)"
 
@@ -325,7 +328,8 @@ jobs:
           sha="$(curl -sfL "https://services.gradle.org/distributions/gradle-$v-all.zip.sha256")"
           echo "$sha" | grep -qxE '[0-9a-f]{64}' || { echo "no checksum published for Gradle $v"; exit 1; }
           dart run tool/android_tools.dart --set --gradle "$v" --gradle-sha "$sha" \
-            --agp "${{ steps.plan.outputs.agp }}" --kotlin "${{ steps.plan.outputs.kotlin }}"
+            --agp "${{ steps.plan.outputs.agp }}" --kotlin "${{ steps.plan.outputs.kotlin }}" \
+            --codeql-kotlin-max "${{ steps.plan.outputs.codeql }}"
           git diff --stat -- android/
 
       # STRICT locking refuses a build whose dependencies differ from the lockfiles, so they are written
@@ -386,7 +390,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile')
+          git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile')
           git commit -m "Gradle, Android Gradle plugin and Kotlin, from the weekly check (ID-576)"
           git push origin "$BRANCH"
           draft=""

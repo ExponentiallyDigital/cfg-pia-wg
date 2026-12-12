@@ -91,12 +91,15 @@ class PiaLookup extends IpLookupService {
 /// The service in use. Change this, and only this, to change service.
 const IpLookupService kIpLookupService = PiaLookup();
 
+/// How long this device's own lookup waits for an answer.
+const Duration kPhoneLookupTimeout = Duration(seconds: 10);
+
 /// This device's own public address, by a request from the device. Throws when there's no answer, or
 /// an answer that isn't the service's. [client] stands in for the network in a test.
 Future<NetworkFacts> lookUpThisPhone({IpLookupService service = kIpLookupService, http.Client? client}) async {
   final http.Client c = client ?? http.Client();
   try {
-    final res = await c.get(Uri.https(service.host, service.path)).timeout(const Duration(seconds: 10));
+    final res = await c.get(Uri.https(service.host, service.path)).timeout(kPhoneLookupTimeout);
     if (res.statusCode != 200) throw Exception('${service.name} answered HTTP ${res.statusCode}');
     return service.parse(res.body) ?? (throw Exception('${service.name} sent something that is not an address'));
   } finally {
@@ -110,22 +113,35 @@ Future<NetworkFacts> lookUpThisPhone({IpLookupService service = kIpLookupService
 ///
 /// [host] names another server than [service]'s, for the speed test (ID-604), and [fallback] is the
 /// address to use when DNS gives none below 128.0.0.0 (its caller says it is one the host answers on).
+///
+/// [onFail] is told why there is none (ID-844): this device's DNS didn't answer, or every address it gave is one a
+/// tunnel doesn't carry. Until then both read "couldn't find an address for PIA that a tunnel carries", which on
+/// 2026-12-12 was this device having no DNS because the router's default connection was dead.
 Future<String?> tunnelLookupAddress({
   IpLookupService service = kIpLookupService,
   String? host,
   String? fallback,
   Future<List<InternetAddress>> Function(String host)? lookup,
+  void Function(String why)? onFail,
 }) async {
+  final name = host ?? service.host;
   try {
-    final found = await (lookup ?? InternetAddress.lookup)(host ?? service.host);
+    final found = await (lookup ?? InternetAddress.lookup)(name).timeout(const Duration(seconds: 10));
     for (final a in found) {
       if (a.type == InternetAddressType.IPv4 && a.rawAddress.first < 128) return a.address;
     }
+    if (fallback == null) onFail?.call(noCarriedAddress(name));
   } catch (_) {
-    // No DNS from here: the tunnel rows say so.
+    if (fallback == null) onFail?.call(noDnsAnswer(name));
   }
   return fallback;
 }
+
+/// Why no address: this device's DNS didn't answer for [host].
+String noDnsAnswer(String host) => "this device couldn't look up $host, as DNS didn't answer";
+
+/// Why no address: [host]'s addresses are all ones a tunnel doesn't carry (stock's tunnels carry `0.0.0.0/1`).
+String noCarriedAddress(String host) => "$host's addresses are all ones a tunnel doesn't carry";
 
 /// How one tunnel's lookup ended.
 enum TunnelLookupOutcome {
@@ -138,12 +154,18 @@ enum TunnelLookupOutcome {
 
   /// Sent through the tunnel, and no usable answer came back.
   failed,
+
+  /// Not sent: no address for the service could be found to aim it at (ID-844). [TunnelLookup.why] says why.
+  notChecked,
 }
 
 class TunnelLookup {
-  const TunnelLookup(this.outcome, [this.facts]);
+  const TunnelLookup(this.outcome, [this.facts, this.why = '']);
   final TunnelLookupOutcome outcome;
   final NetworkFacts? facts;
+
+  /// For [TunnelLookupOutcome.notChecked], why it wasn't sent.
+  final String why;
 }
 
 /// The marker that starts each tunnel's part of the router's reply.
