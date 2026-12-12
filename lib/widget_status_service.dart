@@ -120,8 +120,7 @@ class WidgetStatusService {
     return buildWidgetStatus(
       vpncClientlist: merlin ? parseMerlinSlots(at(12)).map((r) => r.serialise()).join('<') : at(0),
       devicePolicyList: merlin ? serialiseDevicePolicyList(merlinPolicies(parseVpnDirectorRules(at(13)))) : at(1),
-      upInterfaces: at(2),
-      handshakeAgesRaw: at(3),
+      live: (upInterfaces: at(2), handshakeAges: at(3)),
       devices: devices,
       checkedAt: clock(),
       brokenWatchdogs: brokenWatchdogSlots(cronList: at(9), headsAndTails: at(10)),

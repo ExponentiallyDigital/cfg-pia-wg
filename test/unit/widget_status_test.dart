@@ -29,8 +29,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: '${policy(kDesktop, 9)}<${policy(kTablet, 5)}',
-        upInterfaces: ' 12: wgc5: <POINTOPOINT> ',
-        handshakeAgesRaw: 'wgc5\tPEERKEY\t1700000000\n---\n1700000300',
+        live: (upInterfaces: ' 12: wgc5: <POINTOPOINT> ', handshakeAges: 'wgc5\tPEERKEY\t1700000000\n---\n1700000300'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -60,8 +59,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: '${policy(kDesktop, 9)}<${policy(kTablet, 5)}',
-        upInterfaces: ' wgc1: <> wgc5: <> ',
-        handshakeAgesRaw: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000',
+        live: (upInterfaces: ' wgc1: <> wgc5: <> ', handshakeAges: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -76,8 +74,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: '${policy(kDesktop, 7)}<${policy(kTablet, 5)}',
-        upInterfaces: ' wgc1: <> wgc5: <> ',
-        handshakeAgesRaw: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000',
+        live: (upInterfaces: ' wgc1: <> wgc5: <> ', handshakeAges: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -89,8 +86,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: '${policy(kDesktop, 0)}<${policy(kTablet, 7, enabled: false)}',
-        upInterfaces: ' wgc1: <> wgc5: <> ',
-        handshakeAgesRaw: '---\n1700000000',
+        live: (upInterfaces: ' wgc1: <> wgc5: <> ', handshakeAges: '---\n1700000000'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -101,8 +97,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: '',
         devicePolicyList: '',
-        upInterfaces: '',
-        handshakeAgesRaw: '---\n1700000000',
+        live: (upInterfaces: '', handshakeAges: '---\n1700000000'),
         devices: const [],
         checkedAt: kAt,
       );
@@ -115,8 +110,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: serialiseVpncClientlist([buildVpncRecord(slot: 1, desc: '', active: false)]),
         devicePolicyList: '',
-        upInterfaces: '',
-        handshakeAgesRaw: '---\n1700000000',
+        live: (upInterfaces: '', handshakeAges: '---\n1700000000'),
         devices: const [],
         checkedAt: kAt,
       );
@@ -128,8 +122,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: policy(kDesktop, 0),
-        upInterfaces: ' wgc1: wgc5: ',
-        handshakeAgesRaw: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000',
+        live: (upInterfaces: ' wgc1: wgc5: ', handshakeAges: 'wgc1\tPEERKEY\t1700000000\nwgc5\tPEERKEY\t1700000000\n---\n1700000000'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -143,8 +136,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: policy(kDesktop, 9, enabled: false),
-        upInterfaces: ' wgc1: ',
-        handshakeAgesRaw: 'wgc1\tPEERKEY\t1700000000\n---\n1700000000',
+        live: (upInterfaces: ' wgc1: ', handshakeAges: 'wgc1\tPEERKEY\t1700000000\n---\n1700000000'),
         devices: kDevices,
         checkedAt: kAt,
       );
@@ -156,8 +148,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: policy('192.168.1.33', 9),
-        upInterfaces: '',
-        handshakeAgesRaw: '---\n1700000000',
+        live: (upInterfaces: '', handshakeAges: '---\n1700000000'),
         devices: const [],
         checkedAt: kAt,
       );
@@ -169,8 +160,7 @@ void main() {
       final status = buildWidgetStatus(
         vpncClientlist: twoSlots(),
         devicePolicyList: '',
-        upInterfaces: ' wgc1: ',
-        handshakeAgesRaw: 'wgc1\tPEERKEY\t1700000000\n---\n1700000301', // 301s, one past the 300s bar
+        live: (upInterfaces: ' wgc1: ', handshakeAges: 'wgc1\tPEERKEY\t1700000000\n---\n1700000301'), // 301s, one past the 300s bar
         devices: const [],
         checkedAt: kAt,
       );

@@ -10,6 +10,20 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-12 v0.8.240 build 610 - Seven parameters at most, for the release of build 609's changes
+
+```play
+• When the default connection's VPN stops answering, the app, widget and emails say so plainly
+• Emails no longer wrongly say devices were online without a VPN while it was down
+• Speed tests are no longer overstated: they count only the test's data
+• Stock firmware: uninstall can't delete a startup script the router already had
+• DEVICES: a rule for an address no device has can be removed
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-862 MOD: SonarCloud found one new issue on release PR #103: `buildWidgetStatus` (`widget_status.dart`) took eight parameters, one over its limit of seven, after ID-844 added `defaultSlot`. CLAUDE.md asked for the limit to be checked by hand before a commit, and it wasn't, so build 609 couldn't be released.
+  - Closed 2026-12-12: the two liveness reads go in as one record, `live`, so it takes seven; `parameter_count_test.dart` fails on a function or method in `lib/` over seven, as SonarCloud counts them, with constructors and `copyWith` left out as it leaves them out (rung 3). The play note is build 609's, as this build is the release (ID-821).
+
 2026-12-11 v0.8.239 build 609 - Clear default connection outages, honest speed tests and a safer uninstall
 
 ```play
