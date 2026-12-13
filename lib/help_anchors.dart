@@ -22,6 +22,9 @@ import 'session_controller.dart';
 
 const String kReadmeUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md';
 
+/// The short guide the first-start pop-up offers (ID-866).
+const String kQuickStartUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/QUICKSTART.md';
+
 // The README's table of contents, which the main menu's HELP opens, then the preparation the app needs from the router.
 const String kHelpContents = 'contents';
 const String kHelpPrerequisites = 'help-prerequisites';

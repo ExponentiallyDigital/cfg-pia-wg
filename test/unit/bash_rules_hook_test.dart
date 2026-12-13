@@ -153,6 +153,29 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-863: on 2026-12-12 dart format relaid four whole files, about 1,200 lines of layout-only diff in build 610.
+  group('the formatter', () {
+    test('on a file git already has, or on a folder, it is denied', () {
+      for (final cmd in [
+        'dart format lib/a.dart',
+        'dart format --line-length 130 lib/a.dart',
+        'dart format -l 130 "lib/a.dart" && git diff --stat',
+        'dart format lib',
+        'flutter format .',
+      ]) {
+        expect(_pre(repo, cmd), allOf(contains(kDeny), contains('ID-863')), reason: cmd);
+      }
+    }, skip: skip);
+
+    test('on a new file, or as a check that writes nothing, it is allowed', () {
+      File('${repo.path}/lib/new.dart').writeAsStringSync('// new\n');
+      expect(_pre(repo, 'dart format -l 130 lib/new.dart'), isEmpty);
+      expect(_pre(repo, 'dart format --output=none --set-exit-if-changed lib'), isEmpty);
+      expect(_pre(repo, 'dart format -o none lib/a.dart'), isEmpty);
+      expect(_pre(repo, 'grep -n "dart format" BUILDING.md'), isEmpty);
+    }, skip: skip);
+  });
+
   group('the full tests before a commit, a push and a dry run', () {
     test('with none recorded, a commit, a branch push and a release dry run are denied', () {
       expect(_pre(repo, 'git commit -m "$kSubject"'), contains(kDeny));

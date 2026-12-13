@@ -10,6 +10,37 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-12 v0.8.241 build 611 - A quick start guide offered to new users
+
+```play
+• New: the app offers a quick start guide to help you set it up
+• The guide says up front what is free and what needs the unlock
+• It also covers DNS SETTINGS and speed testing your router and VPN
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-863 DOC: the session review of 2026-12-13: `dart format` relaid four whole files in build 610, about 1,200 lines of layout-only diff, because the project's files weren't laid out by today's formatter; a `git checkout` to undo it would have lost the edits in them too.
+  - Closed 2026-12-13: `check-bash-rules.sh` denies the formatter on a tracked file or a folder, allowing a new file and `--output=none` (rung 4); the formatter tests in `bash_rules_hook_test.dart` failed on the script before. Formatting every file once, with a CI check, was offered and declined for now.
+- ID-864 TST: the session review of 2026-12-13: SonarCloud's string literal rule (dart:S1192, three or more uses in a file) was still a hand check before a commit, the kind that let ID-862 reach a PR.
+  - Closed 2026-12-13: `string_literal_test.dart` fails on one, counting as SonarCloud was measured to (literals of four or more characters that aren't a single word), and finds the six SonarCloud flagged with its own counts; those, marked false positive there, are listed (rung 3). CLAUDE.md and CONTEXT section 1 point to it.
+- ID-865 DOC: the session review of 2026-12-13: two claims were written without counting: a report said six lessons were held by checks and listed five, and CONTEXT said every SonarCloud rule was a test while one was still a hand check.
+  - Closed 2026-12-13: CHANGE-PROCESS section 8 step 6 says a number, an "all" or an "every" in a report or a document is counted from the items it names, at the point of writing, and CONTEXT section 1 has the lesson (rung 2).
+- ID-867 BLD: the quality workflow's pinned `github/codeql-action` init, analyze and upload-sarif moved from v4.39.5 to v4.39.6 by Andrew's build.
+  - Closed 2026-12-13: the pinned SHA, 819595899d1c, is the v4.39.6 tag's commit, read from GitHub.
+- ID-868 DOC: QUICKSTART no longer calls Asuswrt-Merlin beta.
+  - Closed 2026-12-13: a search of README, ARCHITECTURE, QUICKSTART and `lib/` found no other wording calling Merlin beta.
+- ID-866 ADD: a new user is offered the quick start guide, and the guide says what is free and what needs the unlock, and covers DNS SETTINGS and the speed tests.
+  - Known: QUICKSTART named NETWORK only as step 9's check and DNS only as a tip linking README 4.2, and the app kept no first-run marker, only the remembered router address (`router_prefs.dart`). Help opens with `LaunchMode.platformDefault`, which can stay inside the app, while NETWORK's links use `externalApplication`.
+  - DoD: while no router address is remembered, each start offers QUICKSTART in the default browser until "Don't ask again" is ticked, and each case has a test. QUICKSTART.md matches the text agreed in the plan, and the documents that list what the app keeps name the new file.
+  - Plan: [plan_quickstart-popup.md](.claude/plans/plan_quickstart-popup.md)
+  - Partly done 2026-12-13: built, with 17 tests passing, the empty-file test seen to fail when the file is written to, and the full run passing; not published or tried on a device. Remainder: ID-869.
+- ID-870 DOC: SECURITY.md said the app keeps two values while listing three, and SECURITY-REPORT left PIA's server list out of what is remembered.
+  - Closed 2026-12-13: both now name the server list; SECURITY-REPORT.md is not tracked, so its change is local only.
+- ID-869 REL: the rest of ID-866: publish the changed privacy policy, and see the quick start pop-up on a device. Continues ID-866.
+  - Known: ID-466 records Andrew publishing the policy and it being read back, and CONTEXT section 1 (ID-856) that only Andrew logs the emulator in.
+  - DoD: the published policy names the empty file, and on a device the pop-up shows at a start with no remembered address and OK opens the guide in the browser, apart from the app.
+  - Closed 2026-12-13: Andrew saw on the emulator that the pop-up appeared, that once ticked it did not reappear and that OK opened the guide, and that the live policy shows the new date and the sentence.
+
 2026-12-12 v0.8.240 build 610 - Seven parameters at most, for the release of build 609's changes
 
 ```play

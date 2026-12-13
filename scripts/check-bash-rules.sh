@@ -78,6 +78,23 @@ case "$mode" in
       deny "BUILDING.md: run the launcher icons as dart run tool/launcher_icons.dart, never flutter_launcher_icons directly: version 0.14.4 rewrites lines of ios/Runner.xcodeproj/project.pbxproj it shouldn't, and the tool puts them back (ID-374). (Andrew, 2026-12-03)"
     fi
 
+    # The formatter run on a file git already has, or on a folder. The project's files were not laid out by today's
+    # formatter, so it relays far more than the lines changed: on 2026-12-12 four files gained about 1,200 lines of
+    # layout-only diff in build 610 (ID-863). A new file, and a check that writes nothing (--output=none), are fine.
+    fmt=$(printf '%s' "$cmd" | grep -Eo '(^|[;&|[:space:]])(dart|flutter)[[:space:]]+format([[:space:]][^;&|]*)?' | head -1)
+    if [ -n "$fmt" ] && ! printf '%s' "$fmt" | grep -Eq -e '--output(=|[[:space:]]+)none|-o[[:space:]]*none'; then
+      for tok in $(printf '%s' "$fmt" | sed -E 's/^.*format//'); do
+        case "$tok" in -*) continue ;; esac
+        tok=${tok%\"}
+        tok=${tok#\"}
+        tok=${tok%\'}
+        tok=${tok#\'}
+        if [ -d "$tok" ] || git ls-files --error-unmatch -- "$tok" > /dev/null 2>&1; then
+          deny "ID-863: never run the formatter on a file git already has, or on a folder: it relays far more than the lines you changed (build 610 gained about 1,200 lines of layout-only diff). Lay out what you wrote by hand to 130 columns; a new file may be formatted. '$tok' is tracked or a folder."
+        fi
+      done
+    fi
+
     # A command for the router: ssh with /bin/sh as the remote shell, the way this project reaches it, or the R helper.
     # BusyBox on the router has no seq, tee, uniq, logread, timeout or diff and no `command -v`; `sh` there is a memory
     # tool, not a shell; and stock's curl refuses a host given as an address (ARCHITECTURE 2, row 7). Each was used
