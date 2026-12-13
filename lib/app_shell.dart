@@ -27,6 +27,8 @@ import 'widgets/paywall.dart';
 import 'widgets/app_scaffold.dart';
 import 'background_refresh_log.dart';
 import 'widget_refresh.dart' show backgroundRefreshSupported, refreshWidgetOnOpen;
+import 'quickstart_prefs.dart';
+import 'widgets/quickstart_offer.dart';
 
 /// Keeps [SessionController.currentDestination] in sync with the route on top so the drawer can
 /// no-op when the current screen is re-selected.
@@ -136,7 +138,16 @@ class PiaWgApp extends StatefulWidget {
   /// Fonts to try for a symbol the monospace font lacks (see [buildAppTheme]); null on a phone.
   final List<String>? fontFamilyFallback;
 
-  const PiaWgApp({super.key, this.controller, this.sessionGrace = kBackgroundSessionGrace, this.fontFamilyFallback});
+  /// Where "Don't ask again" is kept. Null, as every test leaves it, offers no quick start; main() passes one (ID-866).
+  final QuickStartPrefs? quickStart;
+
+  const PiaWgApp({
+    super.key,
+    this.controller,
+    this.sessionGrace = kBackgroundSessionGrace,
+    this.fontFamilyFallback,
+    this.quickStart,
+  });
 
   @override
   State<PiaWgApp> createState() => _PiaWgAppState();
@@ -159,11 +170,22 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     _controller.onNotice = (m) => _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(m)));
     // The router address remembered from a previous session. Fire and forget: a router screen
     // reads it when it prefills, and the controller notifies if it arrives after that.
-    _controller.loadRememberedRouterIp();
+    final addressLoaded = _controller.loadRememberedRouterIp();
+    final quickStart = widget.quickStart;
+    if (quickStart != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(addressLoaded, quickStart)));
+    }
     unawaited(_startPurchasing());
     // ID-438: on iOS the widget is brought up to date as the app opens, until it can refresh itself.
     unawaited(refreshWidgetOnOpen());
     unawaited(_logBackgroundRefreshes());
+  }
+
+  /// ID-866: after the remembered address has been read, or a returning user would be asked too.
+  Future<void> _offerQuickStart(Future<void> addressLoaded, QuickStartPrefs prefs) async {
+    await addressLoaded;
+    final context = _navigatorKey.currentState?.overlay?.context;
+    if (context != null && context.mounted) await offerQuickStart(context, _controller, prefs);
   }
 
   /// ID-424: the last two days of background refreshes, into the LOG screen once per start, where

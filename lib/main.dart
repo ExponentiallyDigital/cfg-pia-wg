@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'app_shell.dart';
 import 'firmware.dart';
+import 'quickstart_prefs.dart';
 import 'share_cache.dart';
 import 'widget_refresh.dart' show reregisterWidgetRefresh;
 export 'app_shell.dart' show PiaWgApp;
@@ -36,7 +37,7 @@ void main() {
   // registered them, so an app update would leave a stale one behind and the widget would quietly
   // stop refreshing - with nothing on screen to say so, since a refresh has no UI to fail in.
   unawaited(reregisterWidgetRefresh());
-  runApp(const PiaWgApp());
+  runApp(PiaWgApp(quickStart: QuickStartPrefs()));
 }
 
 // Provenance for watchdog alert emails. Nothing reads it until a watchdog is deployed, minutes
