@@ -189,10 +189,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartssh2
-      sha256: "46ed08b006a0d941d96f120a2448b7cea0015db3e04544f3822bcf3720104174"
+      sha256: "2ab38df74ada0763aec26e0e8e6f68e5c1935c42acc0bae8ba3fbaae3b1220f4"
       url: "https://pub.dev"
     source: hosted
-    version: "4.3.0"
+    version: "4.4.0"
   equatable:
     dependency: transitive
     description:
@@ -529,10 +529,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_ui
-      sha256: a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
       url: "https://pub.dev"
     source: hosted
-    version: "1.13.0"
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -737,10 +737,10 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "931b6c927c80ddaee9915e494d5387b696c64c3f9569d90ef628fac8d7edbb88"
+      sha256: "4156552a853acea1819f5e3911b2bd59a9c83c74091285ef2632ef726b3f1c81"
       url: "https://pub.dev"
     source: hosted
-    version: "12.2.0"
+    version: "12.3.0"
   record_use:
     dependency: transitive
     description:
