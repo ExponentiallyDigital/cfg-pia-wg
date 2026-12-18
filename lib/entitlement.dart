@@ -101,6 +101,10 @@ abstract class Entitlement {
   /// A returning customer is covered by the SDK's own cache, so offline does not lock them out.
   static bool get isUnlocked => _override ?? (!purchasingAvailable || _held);
 
+  /// True when this copy was bought from a store: the build can sell and the unlock is held. The same test as ABOUT's "licensed"
+  /// (`licenceStatus`), so a copy built without a store key, "homegrown", is not (ID-888).
+  static bool get boughtFromStore => purchasingAvailable && isUnlocked;
+
   static bool _held = false;
   static bool? _override;
 

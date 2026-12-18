@@ -95,6 +95,26 @@ bool isRouterLogError(String line) => classifyLogLine(line) != RouterLogSource.o
 /// or on neither (ID-158).
 bool readsAsError(String text) => _errorPattern.hasMatch(text);
 
+/// How one line of the watchdog's own log reads (ID-117, ID-158): a fault, a rebuild that worked, or neither. The watchdog log
+/// screen and the HTML alert email (ID-884) both colour a line from this, so a line looks the same in both.
+enum WatchdogLogTone { error, success, normal }
+
+/// The tone of [line]: red for a fault by [readsAsError]'s own rule, teal for a rebuild that worked or an alert that got out.
+WatchdogLogTone watchdogLogTone(String line) {
+  if (readsAsError(line)) return WatchdogLogTone.error;
+  if (_wdSuccessPattern.hasMatch(line)) return WatchdogLogTone.success;
+  return WatchdogLogTone.normal;
+}
+
+final RegExp _wdSuccessPattern = RegExp(r'Deploy SUCCESS|Reconfig SUCCESS|Alert email sent \(SUCCESS\)');
+
+/// The two patterns of [watchdogLogTone] as POSIX extended expressions, for the watchdog script that colours the alert email's
+/// log box in shell (ID-885): `grep -iE` with the first, which has no `\b` because BusyBox's regex may not know it, and `grep -E` with
+/// the second. A test runs both against the Dart ones on the same lines.
+const String kShellLogErrorPattern =
+    '(^|[^A-Za-z0-9_])(error|failed)([^A-Za-z0-9_]|\$)|connectivity lost|down or absent|never answered|no internet';
+const String kShellLogSuccessPattern = r'Deploy SUCCESS|Reconfig SUCCESS|Alert email sent \(SUCCESS\)';
+
 final RegExp _errorPattern = RegExp(
   r'\berror\b|\bfailed\b|connectivity lost|down or absent|never answered|no internet',
   caseSensitive: false,

@@ -35,12 +35,11 @@ void main() {
     if (shell != null) h.dispose();
   });
 
-  /// The note's line in [mail], checked to be a paragraph of its own below the rows.
+  /// The note's line in [mail], checked to be a bar of its own below the rows (the email is HTML, ID-885).
   int noteAt(String mail, String note) {
-    final lines = mail.split('\n');
-    final at = lines.indexOf(note);
+    final lines = mailLines(mail);
+    final at = lines.indexWhere((l) => l == 'Default connection. $note');
     expect(at, greaterThan(0), reason: mail);
-    expect(lines[at - 1], '', reason: 'a paragraph of its own');
     expect(lines.indexWhere((l) => l.startsWith('Interval: ')), lessThan(at), reason: 'below the rows, not among them');
     final killSwitch = lines.firstWhere((l) => l.startsWith('Kill switch: '));
     expect(killSwitch, isNot(contains('default connection')), reason: 'the kill switch line is about the pinned devices only');
@@ -69,7 +68,7 @@ void main() {
     h.piaRejects();
     await h.run();
     final mail = h.mails.single;
-    expect(mail, contains('could NOT be rebuilt'), reason: mail);
+    expect(mailPlain(mail), contains('could NOT be rebuilt'), reason: mail);
     noteAt(mail, kDown);
     expect(mail, isNot(contains('without a VPN while this tunnel is down')));
   }, skip: skip);
@@ -89,8 +88,8 @@ void main() {
           'not at PIA\'s end. The watchdog will try again.');
       expect(h.log, contains(startsWith('Token fetch: curl exit 6')), reason: "curl's own words stay in the router log");
       final mail = h.mails.single;
-      expect(mail, contains("its own name lookups aren't answering"));
-      expect(mail.split('\n').takeWhile((l) => !l.startsWith('ROUTER LOG')).join('\n'), isNot(contains('exit 6')),
+      expect(mailPlain(mail), contains("its own name lookups aren't answering"));
+      expect(mailRows(mail).join('\n'), isNot(contains('exit 6')),
           reason: "the email's own text, above the log it carries");
     }, skip: skip);
 
@@ -109,7 +108,7 @@ void main() {
     h.dns('fail');
     await h.run();
     await h.run();
-    final event = h.mails.last.split('\n').firstWhere((l) => l.startsWith('Event: '));
+    final event = mailRows(h.mails.last).firstWhere((l) => l.startsWith('Event: '));
     expect(event, endsWith('so devices pinned to it cannot look names up, and nor can any device not pinned to another tunnel, as '
         "this is the router's default connection"));
   }, skip: skip);
@@ -119,7 +118,7 @@ void main() {
     h.dns('fail');
     await h.run();
     await h.run();
-    expect(h.mails.last.split('\n').firstWhere((l) => l.startsWith('Event: ')), endsWith('so devices pinned to it cannot look names up'));
+    expect(mailRows(h.mails.last).firstWhere((l) => l.startsWith('Event: ')), endsWith('so devices pinned to it cannot look names up'));
   }, skip: skip);
 
   test('control: when it is not, there is no such paragraph', () async {

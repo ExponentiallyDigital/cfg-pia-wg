@@ -29,6 +29,7 @@ import 'widgets/applying_panel.dart';
 import 'app_colors.dart';
 import 'firmware.dart';
 import 'default_connection.dart' show defaultConnectionOf;
+import 'entitlement.dart';
 import 'pia_service.dart';
 import 'input_checks.dart' show addressesIn;
 import 'router_slot_service.dart' show dnsAddressesIn, dnsSharedWithRouter, kSlotDescPrefix, slotDescFor, slotLabel;
@@ -398,6 +399,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         slotDns: _dnsCtrl.text,
         dohUrl: _dohUrlCtrl.text,
         dohIp: _dohIpCtrl.text,
+        storeBought: Entitlement.boughtFromStore,
       );
 
   /// The PIA region id a slot description names: the description without the app's prefix.

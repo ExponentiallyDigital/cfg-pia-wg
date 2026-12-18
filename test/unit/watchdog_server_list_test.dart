@@ -66,8 +66,8 @@ void main() {
       expect(h.log.last, 'Alert email sent (SUCCESS)');
       expect(h.savedServerList.readAsBytesSync(), real, reason: 'a list that fails never replaces it');
       expect(h.savedServerListDate.readAsStringSync().trim(), '2026-10-01 09:30 +1000');
-      final mail = h.mails.single;
-      expect(mail, contains('\nSERVER LIST\n'));
+      final mail = mailLines(h.mails.single).join('\n');
+      expect(mail, contains('Server list.'));
       expect(mail, contains("PIA's server list failed its signature check on this run, so it was not used"));
       expect(mail, contains('verified on 2026-10-01 09:30 +1000'));
       expect(mail, contains('PIA servers added or moved since then are not seen'));
@@ -79,7 +79,7 @@ void main() {
         ..tunnelUp(handshakeAgo: null);
       await h.run();
       expect(h.log, contains('Reconfig SUCCESS: region pia-nz via 192.0.2.51:1337'));
-      expect(h.mails.single, isNot(contains('SERVER LIST')));
+      expect(mailLines(h.mails.single).join(' '), isNot(contains('Server list.')));
     });
 
     test('a router that has never had a list pass refuses a tampered one outright', () async {

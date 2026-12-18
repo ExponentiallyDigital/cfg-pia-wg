@@ -269,7 +269,8 @@ void main() {
       expect(h, contains('Subject: Alert: TEST email - wgc1'));
       expect(h, contains('From: from@example.com'));
       expect(h, contains('To: to@example.com'));
-      expect(h, contains('Content-Type: text/plain; charset=utf-8'));
+      expect(h, contains('Content-Type: text/html; charset=utf-8'));
+      expect(h, contains('Content-Transfer-Encoding: 8bit'));
       expect(h, endsWith('\n\n'), reason: 'a blank line has to separate the headers from the body');
     });
 
@@ -371,6 +372,7 @@ void main() {
       // RUNMODE is the only thing that knows which it is; anything inferred from state would be
       // wrong on a router that happened to be offline when the watchdog was saved.
       for (final line in script.split('\n')) {
+        if (line.startsWith('LOGOK=')) continue;
         if (line.contains('Deploying: bringing') || line.contains('Deploy SUCCESS')) {
           final i = script.split('\n').indexOf(line);
           final before = script.split('\n').sublist((i - 4).clamp(0, i), i).join('\n');
@@ -470,13 +472,18 @@ void main() {
     // reads one and then the other is reading the same app.
     test('the deployed script carries the same footer and the same numbered steps', () {
       final s = buildWatchdogScript(_valid(slot: 1));
-      expect(s, contains(kEmailHowToDisable));
+      expect(s, contains(escapeHtml(kEmailFooterHead)));
       for (final step in kEmailWhatToDo) {
-        expect(s, contains(step));
+        // Each step's own words, past its number and the app's button names, which the HTML colours in spans.
+        expect(s, contains(escapeHtml(step.substring(step.indexOf('. ') + 2).split(RegExp('WATCHDOG|CREATE/EDIT|VIEW ROUTER')).first)));
       }
-      // Above the review line, sign-off last, exactly as buildEmailBody orders them.
-      expect(s.indexOf(kEmailHowToDisable), lessThan(s.indexOf(emailReviewLine())));
-      expect(s.indexOf(emailReviewLine()), lessThan(s.indexOf(kEmailSignOff.last)));
+      // The ask, then the sign-off, then the footer last, in the order buildEmailHtml puts them (2026-12-18).
+      final ask = s.indexOf('h_ending_review() {');
+      expect(ask, lessThan(s.indexOf('h_signoff() {')));
+      expect(s.indexOf('h_signoff() {'), lessThan(s.indexOf('h_footer() {')));
+      expect(s.indexOf('h_ending_review"'), lessThan(s.indexOf('h_signoff\n')));
+      expect(s.indexOf('h_signoff\n'), lessThan(s.indexOf('h_footer "')));
+      expect(s.indexOf('h_footer "'), lessThan(s.indexOf('h_close\n')));
     });
 
     // ID-812: both stores' links, whichever phone deployed the script; it used to follow that phone (ID-417), so an alert read
@@ -485,11 +492,12 @@ void main() {
       for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
         debugDefaultTargetPlatformOverride = platform;
         final s = buildWatchdogScript(_valid(slot: 1));
-        final body = buildEmailBody(opening: 'o', whatHappened: const ['w'], router: const ['r'], history: 'h');
+        final body = buildEmailHtml(const AlertEmail(
+            status: EmailStatus.success, slotLabel: 'wgc1', opening: 'o', whatHappened: ['w'], router: ['r']));
         debugDefaultTargetPlatformOverride = null;
         for (final text in [s, body]) {
-          expect(text, contains(kPlayStoreUrl), reason: '$platform');
-          expect(text, contains('the App Store at https://apps.apple.com/app/id6824823717'), reason: '$platform');
+          expect(text, contains(escapeHtml(kPlayStoreUrl)), reason: '$platform');
+          expect(text, contains('href="https://apps.apple.com/app/id6824823717"'), reason: '$platform');
         }
       }
     });
@@ -778,7 +786,7 @@ void main() {
       expect(s, isNot(contains('-debug')), reason: 'it buries the real error under the argument parse');
       expect(s, contains(r'-smtp "$SMTP_HOST" -port "$SMTP_PORT" -sub "$EMAIL_SUBJECT: $STATUS - $IFACE:$DESC"'));
       expect(s, contains(r'auth -user "$SMTP_USER" -pass "$SMTP_PASS"'));
-      expect(s, contains(r'body -file "$TMPMAIL"'));
+      expect(s, contains(r'body -mime-type text/html -file "$TMPMAIL"'));
       expect(s, isNot(contains('/usr/sbin/sendmail')));
       expect(s, isNot(contains('echo "MIME-Version: 1.0"')));
     });
@@ -848,7 +856,7 @@ void main() {
         // The gate sits between the interface check and the success lines, or it proves nothing.
         expect(script.indexOf('Interface \$IFACE is up'), lessThan(script.indexOf('Waiting for a handshake on')),
             reason: fw.name);
-        expect(script.indexOf('Waiting for a handshake on'), lessThan(script.indexOf('Reconfig SUCCESS')),
+        expect(script.indexOf('Waiting for a handshake on'), lessThan(script.indexOf('log "Reconfig SUCCESS')),
             reason: fw.name);
         // Ten tries, two seconds apart: 20 seconds, double what the app's own ENABLE allows.
         expect(script, contains(r'while [ "$HSTRY" -lt 10 ]'), reason: fw.name);
@@ -994,7 +1002,7 @@ void main() {
       expect(cmd, contains("-sub 'watchdog config test'"));
       expect(cmd, contains("-f 'from@example.com' -t 'to@example.com'"));
       expect(cmd, contains("auth -user 'smtpuser' -pass 'smtppass'"));
-      expect(cmd, endsWith('body -file /tmp/mail.txt'));
+      expect(cmd, endsWith('body -mime-type text/html -file /tmp/mail.txt'));
     });
 
     test('credentials are shell-quoted so a quote in a password cannot break out', () {

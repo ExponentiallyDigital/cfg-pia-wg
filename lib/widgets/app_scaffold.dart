@@ -194,7 +194,7 @@ class AppHeaderBar extends StatelessWidget {
                   child: FutureBuilder<PackageInfo>(
                     future: PackageInfo.fromPlatform(),
                     builder: (context, snap) => Text(
-                      snap.hasData ? 'v${snap.data!.version}' : 'v...',
+                      snap.hasData ? 'v${snap.data!.version} (${snap.data!.buildNumber})' : 'v...',
                       // Tappable, not underlined (ID-110).
                       style: const TextStyle(color: kMuted, fontSize: 11),
                     ),

@@ -10,6 +10,124 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-13 v0.8.242 build 612 - Alert emails are now rich HTML, with a timeline, likely cause and next attempt
+
+```play
+• New: watchdog alert emails are now rich HTML in the app's dark look, not plain text
+• Alert emails show how long a VPN was down, its new server, where traffic exits, the likely cause and the next attempt
+• An Internet outage is now noted in the next email alert
+• Screen headers include the build number
+• Packages and libraries updated
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-871 DOC: `promotion/posts.md` has the XDA and SNBForums release summaries of 2026-12-13 and that day's view counts.
+  - Closed 2026-12-13: SNBForums 779, XDA 262 and the main Reddit post 26k, as Andrew gave them.
+- ID-872 DOC: `promotion/posts.md` has the update Andrew added to the r/PrivateInternetAccess post of 2026-11-18.
+  - Closed 2026-12-14: recorded from the text he gave before posting it.
+- ID-873 DOC: `promotion/posts.md` has Andrew's comment of 2026-12-14 on the r/PrivateInternetAccess server reboot thread.
+  - Closed 2026-12-14: recorded from his last draft, with the thread's address as he gave it.
+- ID-874 REL: dartssh2 moves from 4.3.0 to 4.4.0, material_ui from 1.13.0 to 1.14.0 and purchases_flutter from 12.2.0 to 12.3.0, with the Gradle lockfile and licence notices regenerated; merged as PR #105 on 2026-12-15, with no app code changes. home_widget 0.11.0 is held back, as pubspec.yaml's constraints don't allow a major version.
+  - Partly done 2026-12-15: PR #105 is merged into `dev` and the bot's run passed analyze, tests and a debug build, with no local run or emulator check yet. Remainder: ID-875.
+- ID-876 BLD: a Claude Code hook denies an Edit or Write of CHANGELOG.md or BACKLOG.md until CHANGE-PROCESS.md has been read in this conversation since its last compaction, and denies an item inserted directly under the newest block's header, above the items already there. Raised 2026-12-15, when ID-874 was written without reading the file and at the top of the block, against section 1 and section 6.
+  - Known: ID-649's hooks only remind after an edit, and `scripts/check-bash-rules.sh` covers Bash, so nothing stopped an Edit of either file; an ascending-ID test was dropped because moved items sit at the bottom with lower IDs, as in build 611.
+  - DoD: `test/unit/process_read_hook_test.dart` shows the hook deny both files with no read, after a compaction with only an earlier read, and an insert under the header, and allow after a read, an insert at the bottom and any other file; each denial is seen to fail with the check removed.
+  - Closed 2026-12-15: `scripts/check-process-read.sh` and its ten tests pass, 4 fail with the denial removed and 1 with the compaction boundary removed, and the full suite passes (3299 tests); the hook is wired in `.claude/settings.json`, and CLAUDE.md and README's testing figures are updated.
+- ID-877 GUI: the header line of every screen shows the version with its build number in brackets, "v0.8.242 (612)" where it said "v0.8.242". Andrew's request, 2026-12-15; only that header line changes, and the screenshots are retaken later.
+  - Known: ID-110 made the version tappable and ARCHITECTURE section 13 sets its size and colour, which stay; ABOUT's own "vN build N" label (`appVersionLabel`) is a separate string and is not changed.
+  - DoD: `AppHeaderBar` shows `v<version> (<build>)` from the package's own version and build, and `v...` until they load, seen in a widget test that fails on the old text.
+  - Closed 2026-12-15: `AppHeaderBar` in `lib/widgets/app_scaffold.dart` builds the text from the package's version and build number, and the three tests in `test/widgets/app_header_version_test.dart` pass and fail on the old text.
+- ID-875 REL: the rest of ID-874: the app connects to the router on the emulator with dartssh2 4.4.0 and purchases_flutter 12.3.0, and the full test run and analyze pass on `dev`. Continues ID-874.
+  - Known: CI doesn't run on PRs into `dev`, dartssh2 carries every router call, and CONTEXT section 1 (ID-856) says only Andrew logs the emulator in.
+  - DoD: the app connects to the router and shows its status on the emulator, and the full `flutter test` and whole-project `flutter analyze --fatal-infos` pass on `dev`.
+  - Closed 2026-12-15: the emulator's package is 0.8.242 (612), and after Andrew logged in MANAGE CONFIGURATION listed the router's two active slots with their watchdog and email alerting; the full `flutter test` (3302) and `flutter analyze --fatal-infos` pass on `dev`.
+- ID-878 REL: upgrade every dependency that can move: dartssh2 4.4.0 to 4.4.1, analyzer 14.7.0 to 14.8.0 and home_widget 0.10.0 to 0.11.0, with the lockfiles and licence notices regenerated.
+  - Partly done 2026-12-16: all three are upgraded and the licence notices regenerated, the Gradle lockfiles came out unchanged, and the full `flutter test` (3302), `flutter analyze --fatal-infos` and an Android debug build pass. Remainder: ID-879.
+- ID-879 REL: the rest of ID-878: check the app and its home screen widget on the emulator with dartssh2 4.4.1 and home_widget 0.11.0. Continues ID-878.
+  - Known: home_widget 0.11.0 is marked as a breaking release, for its generated widgets, which the app doesn't use. CONTEXT section 1 (ID-856) says only Andrew logs the emulator in.
+  - DoD: on the emulator the app connects to the router, and the home screen widget shows the tunnels and opens the app when tapped.
+  - Closed 2026-12-16: after Andrew logged in, MANAGE CONFIGURATION listed the router's two active slots. Andrew confirmed the header reads v0.8.242 (612), and that the widget shows the tunnels and opens the app.
+- ID-880 DOC: ARCHITECTURE section 13 gives the colours the code uses today: the destination, slot and verb colours, and how the watchdog log is coloured. They had drifted, with WATCHDOG listed as green and VIEW ROUTER WATCHDOG LOG as grey where the code has blue and orange.
+  - Known: `lib/app_colors.dart` holds every colour and is the source, and section 13's own introduction says its values were read out of `lib/`.
+  - DoD: every hex value and colour name in 13.1 and its verb paragraph matches that file, checked by a script that reads both.
+  - Closed 2026-12-18: 13.1 now lists NETWORK, DNS, HELP, the slot colours and the corrected destination and verb colours, and the watchdog log's lavender; a script found all 33 colour values in 13.1 equal to `app_colors.dart`, and failed when one was changed back.
+- ID-881 TST: a test fails when a colour named in ARCHITECTURE section 13.1 differs from `lib/app_colors.dart`, so the document can't drift from the code again. Raised 2026-12-18, after ID-880 found WATCHDOG listed as green where the code has blue.
+  - Known: ID-880 made the two agree and checked it once with a script; the learning loop in CONTEXT section 1.1 says a rule broken again becomes a check.
+  - DoD: `test/unit/palette_doc_test.dart` passes on today's files and fails on the section as it stood before ID-880.
+  - Closed 2026-12-18: `test/unit/palette_doc_test.dart` passes on today's files, and run on the section as it stood before ID-880 it fails, naming `kWatchdogColour` as 8BC34A against 699CFC and the VIEW ROUTER WATCHDOG LOG verb; its own controls change a hex, a constant, a slot colour and a verb, and the full suite passes (3309 tests).
+- ID-884 ADD: the alert email's layout in Dart: one model of an email, a plain-text builder and an HTML builder in the app's dark look, with the new wording (the review and donation endings, the footer last, "reconfigures"). Designed with Andrew on a mock-up, 2026-12-18.
+  - Known: the plain-text email is built twice, in `watchdog_email_layout.dart` and in the router script, and the plan has every decision; mailsend-go's README doesn't say whether a two-part message can be sent.
+  - DoD: the HTML builder's output is read back by tests for its sections, colours from `lib/app_colors.dart`, escaping and the two endings, and the plain text carries the same wording.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Closed 2026-12-18: `lib/watchdog_email_html.dart` and the `AlertEmail` model in `watchdog_email_layout.dart` pass the new `test/unit/email_html_test.dart` and the reworked `email_layout_test.dart`, and the script's tail now carries the new wording; the suite went from 3309 to 3334 passed, `flutter analyze --fatal-infos` clean. Nothing is sent as HTML yet: that is ID-885.
+- ID-889 REL: the GitHub Actions pins move to their latest releases: subosito/flutter-action v2.23.0 to v2.24.0, SonarSource/sonarqube-scan-action v8.5.1 to v9.0.0, google/osv-scanner-action v2.7.1 to v2.8.0, github/codeql-action v4.39.6 to v4.39.7 and softprops/action-gh-release v3.0.5 to v3.0.6. Andrew ran `scripts/build.ps1` on 2026-12-18, which rewrote 21 lines in six workflow files.
+  - Known: the pins are commit SHAs with the version in a comment, so a bump is a changed SHA and comment in each place the action is used.
+  - DoD: each changed `uses:` line pairs a SHA with its version comment, and the weekly and quality workflows' next runs on GitHub pass.
+  - Closed 2026-12-18: `git diff` shows 21 lines changed in `pia_key_check.yml`, `play_listing.yml`, `quality_and_security.yml`, `release.yml`, `target_api_reminder.yml` and `weekly_updates.yml`, every one a pin and its comment; the runs on GitHub have not been seen, so the DoD's second half is open until the PR's checks pass.
+- ID-885 ADD: the watchdog script sends the HTML alert email, as HTML only, on both firmwares, and the test email does the same. Continues ID-884, which built the layout.
+  - Known: mailsend-go v1.0.15's README lists `body -msg`, `-file` and `-mime-type`, says `body` can't repeat and says nothing of multipart or of whether `-mime-type` goes into Content-Type verbatim; BusyBox sendmail takes whatever headers the script writes.
+  - DoD: a real alert from each firmware's router arrives in Gmail as the designed card, and a test shows the script reproduces the Dart constants for every HTML piece.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Now: measured 2026-12-18: Gmail showed the two-part test broken (`=` and `=E2=80=94` in the text, the styling lost) and the HTML-only one right, so the email goes as HTML only (`-mime-type text/html` on stock), as Andrew first asked.
+  - Partly done 2026-12-18: both firmwares send HTML only, the Dart builder and the script's shell functions agree on a whole FAILED document (`email_script_test.dart`), and the full suite passes at 3356; no email from a router has been seen in Gmail. Remainder: ID-890.
+- ID-886 ADD: the alert carries the new facts, each shown only when the script can read it: a timeline, the checks after a rebuild, the previous server, how long the tunnel was up, the likely cause and the next attempt's clock time. The exit IP and place come from PIA's own lookup through the tunnel, as NETWORK's do (Andrew, 2026-12-18), so no other party learns anything.
+  - Known: the script holds the last-good time, the backoff ladder and the attempt count today (`down_for`, `backoff_for`, `ATTEMPTV`), and nothing records the previous server or the uptime before a drop.
+  - DoD: each fact is read back from its source in a shell test, a fact that can't be read is left out of the email, and the next attempt's time matches the cron tick after the backoff.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Partly done 2026-12-18: 21 tests in `watchdog_alert_facts_test.dart` read each fact back from the fake router's state and leave it out when unreadable, and the next attempt's time is checked against the cron tick (`backoff_test.dart`); the date and arithmetic helpers have not run on the router's BusyBox. Remainder: ID-890.
+- ID-887 ADD: a WAN outage is recorded in a small file in /tmp and shown as one timeline entry in the next alert. Today a WAN outage sends nothing and logs "no Internet on WAN interface, exiting." (ID-064).
+  - Known: the script exits 0 on a WAN failure by design, and no state file records it; the plan has the file's name and lifetime.
+  - DoD: the file is written by a failed WAN check, read by the next alert, cleared after a SUCCESS or RECOVERED alert and kept after FAILED, each seen in a shell test and by `scripts/check-claims.sh` on the router.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Partly done 2026-12-18: a failed WAN check writes the file, the next alert shows it as a timeline entry, SUCCESS and RECOVERED clear it and FAILED keeps it, each seen in `watchdog_alert_facts_test.dart`; no `scripts/check-claims.sh` check exists yet. Remainder: ID-890.
+- ID-888 ADD: the alert ends with the review request when the app was bought from a store and with the donation request (PayPal and Patreon) when it was not. The app writes the flag at deploy, from `Entitlement.purchasingAvailable` and `isUnlocked`.
+  - Known: ABOUT's `licenceStatus` already tells them apart, "licensed" for a store purchase and "homegrown" for a copy built without a store key (Andrew, 2026-12-18); only "licensed" gets the review ask and everything else the donation ask.
+  - DoD: a store-bought build's email shows only the review ending and a self-built copy's only the donation ending, each seen in a test of the builder and on a router.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Partly done 2026-12-18: the flag is written at deploy as `wgcN_wd_store_bought` and the builder, the script and the test email show the review ending only for "1" and the donation ending otherwise, each seen in tests; a copy bought later keeps the donation ask until its next deploy, and no email has been seen on a router. Remainder: ID-890.
+- ID-890 TST: the HTML alert email is seen working on a router and in Gmail. Continues ID-885, ID-886, ID-887 and ID-888, whose tests all pass but which have not run on the router's BusyBox.
+  - Known: tests run the generated script under a POSIX shell with fake router commands, which cannot show BusyBox `date`, `grep -E` or `printf` behaviour or the script's size against its integrity check.
+  - DoD: a deployed watchdog's SUCCESS, FAILED and RECOVERED emails reach Gmail on the phone and the web, dark mode included, and `scripts/check-claims.sh` has a check for the WAN outage file seen failing and then passing on the router.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Partly done 2026-12-18: `check-claims.sh` section 1e, run on the router for wgc1, printed `PASS WANFILE` (two checks with no internet leave the file with a count of 2), `PASS WANFILE-clear` and `PASS WANFILE-off` (a copy with the write taken out leaves none); the build 612 script ran there under BusyBox with no error and sent `Alert email sent (RECOVERED)` after `Mail Sent Successfully`. The router also sent a FAILED (from a copy of the script stopped before any rebuild), a deploy SUCCESS and, from a real rebuild of wgc1, `Reconfig SUCCESS: region pia-nz via 158.173.167.211:1337` then `Alert email sent (SUCCESS)`; Andrew read the RECOVERED one and called it ok, the others are unread, and `check-claims.sh quick` has not been run. Remainder: ID-891.
+- ID-892 GUI: the label in each of the email's two ending buttons is centred in its cell. Andrew saw the labels left in stretched cells, on the donation buttons, on 2026-12-18.
+  - Known: the buttons sit in a full-width table whose cells stretch to fill it, and the cells had no alignment (`watchdog_email_html.dart`).
+  - DoD: both endings' buttons carry a centred cell in the builder and the script, and Andrew sees a licensed email with centred review buttons and a homegrown one with centred donation buttons.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Closed 2026-12-18: each button's cell is `width="50%" align="center"` with `text-align:center`, seen in `email_html_test.dart` for both endings; Andrew read the licensed email the router sent at 13:57 (script generated by this code, licence flag read as 1) and called it ok.
+- ID-894 DOC: CHANGE-PROCESS.md section 8 step 5 says to read SonarCloud through the SonarQube MCP server, with the `curl` calls as the fallback, and a memory note records how the server is set up. Andrew's request, 2026-12-18, after the server was fixed.
+  - Known: step 5 and CLAUDE.md name only `curl` calls; the server is the hosted HTTP one at `https://api.sonarcloud.io/mcp`, set in the user-level `~/.claude.json`, and needs no Docker (mcp.sonarqube.com/llms.txt).
+  - DoD: step 5 names the MCP tools to read a PR's issues, quality gate and `new_duplicated_lines`, and `change_process_test.dart` and the work-item tests pass.
+  - Closed 2026-12-18: CHANGE-PROCESS.md step 5 has a "How it is read" bullet, CLAUDE.md's Sonar line names the MCP first and `curl` as the fallback, and the memory note `sonarqube-mcp-is-the-hosted-server.md` is indexed in MEMORY.md; the tests are run below.
+- ID-893 DOC: README and the other markdown that show the watchdog's alert email show the new HTML emails (RECOVERED, FAILED and SUCCESS) in place of the text ones, with the router's name, address and devices changed to made-up ones. Not TESTING.md's "R6. Sending email by hand", which stays as it is (Andrew, 2026-12-18).
+  - Known: README section 5.3.1 held three text blocks and a fourth in 5.4.1, ARCHITECTURE.md and CONTEXT.md called the email plain text; Andrew's three real emails of 2026-12-18 show the layout, and only RECOVERED has the licensed (review) ending.
+  - DoD: no markdown or image outside R6 shows a text alert email, and none shows a real router name, MAC or LAN address.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Closed 2026-12-18: `images/alert-email-success.png`, `-failed.png` and `-recovered.png` are the app's own builder run on made-up data with the review ending, shown in README in place of the four text blocks, and ARCHITECTURE.md and CONTEXT.md now say HTML; a grep of the markdown finds no `Subject: cfg-pia-wg alert` block or `WHAT HAPPENED` line outside R6, the plans and the old run sheets, and none of the router's real names or addresses; the pictures were rendered with headless Chrome and not looked at.
+- ID-891 TST: `check-claims.sh quick` is run with its new WAN outage file check, and the emails are read in Gmail. Continues ID-890.
+  - Known: ID-890's Partly done line records what the router ran and sent on 2026-12-18; `check-claims.sh quick` stops a tunnel and uses a PIA login.
+  - DoD: `quick` ends with no FAIL, and Andrew has read the router's emails in Gmail.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Partly done 2026-12-18: `check-claims.sh quick`, run on the router with the build 612 script, ended `== 69 passed, 0 failed` and `== restored`, with `PASS WANFILE`, `PASS WANFILE-clear` and `PASS WANFILE-off` among them and wgc1 and wgc5 handshaking again afterwards; Andrew read the RECOVERED, FAILED, SUCCESS and licensed emails and called them ok. Remainder: ID-895.
+- ID-895 TST: Andrew looks at the alert emails in Gmail's dark mode on the phone and the web. Continues ID-891.
+  - Known: ID-891's Partly done line records that he read all four emails and called them ok; it does not say which Gmail theme he read them in.
+  - DoD: Andrew says the emails read well with Gmail's dark theme on and off.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Closed 2026-12-18: Andrew tested the emails in light and dark modes and said they appear correctly; he redeployed both watchdogs, and the deployed email he sent back has the centred buttons (ID-892).
+- ID-896 DOC: README section 5.3.1 shows a sample watchdog-deployed email after "...rather than months later during an outage:", as a picture. Andrew's request, 2026-12-18.
+  - Known: the section named the deployed email in words only; Andrew's raw copy of a deployed email shows its layout, a single "Connected to" tile and the default connection note.
+  - DoD: README has the picture, made from the app's builder on made-up data with the review ending, with no real router name or address.
+  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Closed 2026-12-18: `images/alert-email-deployed.png` is in README after that sentence, now ending in a colon; the picture was rendered with headless Chrome and not looked at.
+- ID-897 REL: the packages `flutter pub outdated` shows behind move to their latest within `pubspec.yaml`'s constraints, with the Gradle lockfile and licence notices regenerated; none is a major version. Andrew's request, 2026-12-18.
+  - Known: ID-831 moved purchases_flutter to 12 and ID-833 recorded what a RevenueCat bump leaves behind: the two iOS `Package.resolved` files pin its native bridge and can be regenerated only on the Mac, so the iOS job on GitHub is where a stale one shows.
+  - DoD: `pubspec.lock`, the Gradle lockfile and THIRD-PARTY-NOTICES.md agree, analyze and the full suite pass, and the iOS `Package.resolved` files either match what purchases_flutter's iOS package asks for or a work item says they need the Mac.
+  - Partly done 2026-12-18: `flutter pub upgrade` moved 11 packages, among them dartssh2 4.4.1 to 4.5.0, purchases_flutter 12.3.0 to 12.4.0 and path_provider 2.1.6 to 2.1.7, and `flutter pub outdated` now lists no direct or dev package behind; the Gradle lockfile (RevenueCat's Android bridge 21.9.0 to 21.10.0) and the notices were regenerated, analyze and 3357 tests pass and the debug APK builds; Kotlin stays at 2.4.21, the newest CodeQL supports (ID-841, the earlier trouble after an upgrade), as the weekly job holds it (ID-842) and no package moves it; the iOS `Package.resolved` files still pin `purchases-hybrid-common` 21.7.0 where purchases_flutter 12.4.0 asks for exactly 21.10.0. Remainder: ID-898.
+- ID-898 BLD: the iOS `Package.resolved` files pin RevenueCat's iOS bridge at the version purchases_flutter 12.4.0 asks for, regenerated on the Mac. Continues ID-897 and repeats ID-833.
+  - Known: ID-833 and `plan_rearchitect-cicd.md`'s iOS job: Xcode keeps two copies of `Package.resolved`, and purchases_flutter's `ios/purchases_flutter/Package.swift` names `purchases-hybrid-common` `exact:` 21.10.0 in 12.4.0 (21.9.0 in 12.3.0), where the committed files said 21.7.0.
+  - DoD: on the Mac, Xcode resolves `purchases-hybrid-common` 21.10.0 and the iOS simulator build passes, with only the two `Package.resolved` files changed.
+  - Closed 2026-12-18: on the Mac, in a scratch copy of this working tree with the ID-897 packages, CI's own steps (`flutter pub get --enforce-lockfile`, `dart run tool/launcher_icons.dart`, `flutter build ios --simulator --debug --no-codesign`) built `Runner.app`, and Xcode resolved `purchases-hybrid-common` 21.10.0 and `purchases-ios-spm` 5.110.0; both files changed in those two versions' `revision` and `version` lines alone, and the scratch copy was deleted.
+
 2026-12-12 v0.8.241 build 611 - A quick start guide offered to new users
 
 ```play

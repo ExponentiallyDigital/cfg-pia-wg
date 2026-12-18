@@ -1412,7 +1412,7 @@ void main() {
     final c = RecordingSSHClient();
     await _wd(c).testEmail(cfg(slot: 1, email: true), desc: 'pia-aus_perth');
     expect(c.ran('TEST email - wgc1:pia-aus_perth'), isTrue);
-    expect(c.ran('Watchdog: wgc1:pia-aus_perth'), isTrue);
+    expect(c.ran('>wgc1:pia-aus_perth</span>'), isTrue);
     expect(c.ran('region not yet set'), isFalse);
   });
 
@@ -1617,7 +1617,7 @@ void main() {
       expect(c.ran('$kStockMailsendPath -ssl -verifyCert'), isTrue);
       expect(c.ran("-sub 'Alert: TEST email - wgc1'"), isTrue);
       expect(c.ran("auth -user 'smtpuser' -pass 'smtppass'"), isTrue);
-      expect(c.ran('body -file /tmp/mail.txt'), isTrue);
+      expect(c.ran('body -mime-type text/html -file /tmp/mail.txt'), isTrue);
       expect(c.ran('/usr/sbin/sendmail'), isFalse);
       // No RFC-822 headers in the body file — mailsend-go writes its own.
       final write = c.commands.firstWhere((cmd) => cmd.startsWith("cat > '/tmp/mail.txt'"));

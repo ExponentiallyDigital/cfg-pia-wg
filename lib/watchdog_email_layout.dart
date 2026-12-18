@@ -16,99 +16,197 @@
 // Moved out of router_watchdog.dart in build 522 (ID-447), unchanged. router_watchdog.dart exports it,
 // so everything that used these through that file still does.
 
-import 'review_service.dart' show kAppStoreListingUrl;
+import 'dart:ui' show Color;
+
+import 'app_colors.dart' show kWarn;
 
 // ─── Email layout ────────────────────────────────────────────────────────────────
 //
 // One layout, two languages: the deployed script writes alert bodies in shell, the app writes the
 // test email here in Dart. Everything both must agree on - the section headings and their order,
-// the WHAT TO DO steps, the review ask, the sign-off - lives in these constants, and a test asserts
-// the generated script reproduces them. Plain text throughout: mailsend-go sends the file verbatim
-// and the Merlin path declares text/plain, so markup would render literally. Lines are left
-// unwrapped for the reader's mail client to fold.
+// the WHAT TO DO steps, the review and donation asks, the sign-off - lives in these constants, and a test asserts
+// the generated script reproduces them. An email is one [AlertEmail], and `buildEmailHtml` (watchdog_email_html.dart) writes it as
+// HTML, the only form it is sent in (ID-884, ID-885): mailsend-go cannot send a two-part message that Gmail reads, measured 2026-12-18.
 
 const String kPlayStoreUrl =
     'https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true';
 
+/// The two ways to give, from README section 12 (ID-884).
+const String kPayPalUrl = 'https://www.paypal.com/donate/?hosted_button_id=QJYPGRLG2RPBS';
+const String kPatreonUrl = 'https://www.patreon.com/cw/ExponentiallyDigital';
+
+/// Where "Report" in an email's footer goes: a new issue, not the list.
+const String kReportProblemUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/issues/new';
+
+const String kWebsiteUrl = 'https://exponentiallydigital.com';
+
 /// Section headings, in the order every email presents them: the answer first, the action second,
 /// the evidence last. WHAT TO DO and ROUTER LOG appear on failures only.
 const String kSectionWhatHappened = 'WHAT HAPPENED';
+const String kSectionChecks = 'CHECKS AFTER THE REBUILD';
 const String kSectionWhatToDo = 'WHAT TO DO';
+const String kSectionTimeline = 'TIMELINE';
 const String kSectionRouter = 'ROUTER';
 const String kSectionHistory = 'HISTORY';
 const String kSectionRouterLog = 'ROUTER LOG (last 10 lines)';
 
+/// The banner's heading for each kind of alert: the status, a dot, and what became of the tunnel (ID-885). The two deploy ones are
+/// for the first run after SAVE & DEPLOY, which rebuilds nothing.
+const String kHeadlineSuccess = '✓  SUCCESS · TUNNEL REBUILT';
+const String kHeadlineRecovered = '✓  RECOVERED · NO REBUILD NEEDED';
+const String kHeadlineFailed = '✗  FAILED · TUNNEL NOT REBUILT';
+const String kHeadlineTest = '✓  TEST EMAIL';
+const String kHeadlineDeployed = '✓  SUCCESS · WATCHDOG DEPLOYED';
+const String kHeadlineDeployFailed = '✗  FAILED · TUNNEL NOT BROUGHT UP';
+
+/// The likely cause the banner of a FAILED alert gives when the script's own words for the failure name one (ID-886), and only then.
+const String kEmailCausePiaDown =
+    "PIA's login service isn't answering. This is at PIA's end and usually fixes itself. The watchdog retries automatically, you don't need to do anything.";
+const String kEmailCauseLogin =
+    'PIA turned the login down: the username and password stored on this router may be wrong, or PIA may be limiting repeated requests. See WHAT TO DO below.';
+
 /// Each button named here is one the WATCHDOG screen shows, word for word: the email named
-/// "CONFIGURE" and "VIEW WATCHDOG LOG" long after both were renamed (ID-263).
+/// "CONFIGURE" and "VIEW WATCHDOG LOG" long after both were renamed (ID-263). The full path through the app is given, as
+/// Andrew asked on 2026-12-18, and the HTML email colours each name as the app does.
 const List<String> kEmailWhatToDo = [
-  '1. Check your PIA username and password in the app, under WATCHDOG, CREATE/EDIT.',
-  '2. Open VIEW ROUTER WATCHDOG LOG in the app for the full history.',
+  '1. Check your PIA username and password in the app: open WATCHDOG, select the slot, then CREATE/EDIT.',
+  '2. For the full history, open WATCHDOG in the app, select the slot, then VIEW ROUTER WATCHDOG LOG.',
   '3. PIA rate-limits repeated token requests; if the code above is 403, wait 30 minutes before intervening.',
   '4. Review your router log.',
   '5. Is your PIA user account active?',
 ];
 
-/// The footer on every ALERT email. Not on the test email: that one is sent from the very screen
+/// The footer of every ALERT email, last in it. Not on the test email: that one is sent from the very screen
 /// this sentence points at, with the checkbox on it, so telling the reader where to find it would
 /// be telling them where they already are.
 ///
 /// Alerts are different. They arrive hours or days later, at an address that may not even be the
 /// phone the app is on, and an alert nobody can see how to stop is one people silence at the mail
-/// client instead - which loses the next one too.
-const String kEmailHowToDisable =
-    'Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".';
+/// client instead - which loses the next one too. [slotLabel] is `wgcN:region`, so a reader with two tunnels knows which
+/// alerts this stops.
+String emailHowToDisable(String slotLabel) => '$kEmailFooterHead$slotLabel$kEmailFooterTail';
 
-/// The review ask near the foot of every email, with both stores' links (ID-812). It used to follow the phone that deployed
-/// the watchdog (ID-417), so an alert read on an iPhone from a watchdog deployed from Android had Play's link alone; an alert
-/// can be read on any device, and the app is on both stores.
-String emailReviewLine() =>
-    'If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, '
-    'or via the Play Store at $kPlayStoreUrl or the App Store at $kAppStoreListingUrl';
+const String kEmailFooterHead = 'You are receiving this email because alerts are enabled for ';
+const String kEmailFooterTail = ' on this router. To turn them off, open WATCHDOG, CREATE/EDIT, then deselect "Enable email alerts".';
+
+/// "Report" is the link in the HTML email; the plain text spells the address out.
+const String kEmailReportLead = 'Report';
+const String kEmailReportRest = ' a problem with cfg-pia-wg.';
+
+/// The review ask (ID-812, reworded 2026-12-18). It used to follow the phone that deployed the watchdog (ID-417), so an alert
+/// read on an iPhone from a watchdog deployed from Android had Play's link alone; an alert can be read on any device, and the
+/// app is on both stores.
+const String kEmailReviewText =
+    "Reviews are how other people find cfg-pia-wg. If it's kept your VPN up, a quick 30-second review really helps both "
+    'the community and me. I read every review.';
+
+/// The part of [kEmailReviewText] shown in bold in the HTML email.
+const String kEmailReviewBold = 'a quick 30-second review';
+
+/// The donation ask, shown in place of the review ask when the app was not bought from a store (ID-888).
+const String kEmailDonationText = 'Please make a donation to keep this app free and available to the community.';
 
 const List<String> kEmailSignOff = ['Thank you,', 'cfg-pia-wg by Exponentially Digital'];
+
+/// Which request ends the email: the review one when the app was bought from a store, the donation one when it was not.
+enum EmailEnding { review, donation }
 
 /// The sentence used when a watchdog has never been saved, so no interval is actually scheduled.
 const String kIntervalNotSet = 'Interval: not set, watchdog has yet to be saved and deployed';
 
-/// Assembles the plain-text body from already-rendered `Label: value` rows.
-String buildEmailBody({
-  required String opening,
-  required List<String> whatHappened,
-  required List<String> router,
-  required String history,
-  List<String> whatToDo = const [],
-  String? routerLog,
-  bool howToDisable = true,
-}) {
-  final b = StringBuffer()
-    ..writeln(opening)
-    ..writeln();
-  void section(String heading, Iterable<String> rows) {
-    b.writeln(heading);
-    for (final r in rows) {
-      b.writeln(r);
-    }
-    b.writeln();
-  }
+/// What the email is about. The word is the subject's STATUS, apart from the test email's.
+enum EmailStatus { success, recovered, failed, test }
 
-  section(kSectionWhatHappened, whatHappened.where((r) => r.isNotEmpty));
-  if (whatToDo.isNotEmpty) section(kSectionWhatToDo, whatToDo);
-  section(kSectionRouter, router.where((r) => r.isNotEmpty));
-  section(kSectionHistory, [history]);
-  if (routerLog != null) section(kSectionRouterLog, [routerLog.trimRight()]);
-  if (howToDisable) {
-    b
-      ..writeln(kEmailHowToDisable)
-      ..writeln();
-  }
-  b
-    ..writeln(emailReviewLine())
-    ..writeln();
-  for (final l in kEmailSignOff) {
-    b.writeln(l);
-  }
-  return b.toString();
+/// A tile under the status banner: a label, a figure and bullets beneath it.
+class EmailTile {
+  const EmailTile({required this.label, required this.figure, this.figureColour = kWarn, this.bullets = const []});
+  final String label, figure;
+  final Color figureColour;
+  final List<String> bullets;
 }
+
+/// One entry of the TIMELINE: when, what, and in what colour. A [pending] entry is one that has not happened yet.
+class EmailTimelineEntry {
+  const EmailTimelineEntry({required this.time, required this.text, required this.colour, this.pending = false});
+  final String time, text;
+  final Color colour;
+  final bool pending;
+}
+
+/// One line of CHECKS AFTER THE REBUILD: a tick when [ok], a cross when not.
+class EmailCheck {
+  const EmailCheck(this.text, {required this.ok});
+  final String text;
+  final bool ok;
+}
+
+/// A note under WHAT HAPPENED, in an amber bar: the default connection, or the server list fallback.
+class EmailNote {
+  const EmailNote(this.title, this.text);
+  final String title, text;
+}
+
+/// Everything an email says, which [buildEmailHtml] draws.
+class AlertEmail {
+  const AlertEmail({
+    required this.status,
+    required this.slotLabel,
+    required this.opening,
+    required this.whatHappened,
+    required this.router,
+    this.slot = 0,
+    this.headline = '',
+    this.preheader = '',
+    this.likelyCause = '',
+    this.tiles = const [],
+    this.notes = const [],
+    this.checks = const [],
+    this.whatToDo = const [],
+    this.timeline = const [],
+    this.historyCounts = (ok: '0', failed: '0', since: ''),
+    this.missedLine = '',
+    this.routerLog,
+    this.howToDisable = true,
+    this.ending = EmailEnding.review,
+  });
+
+  final EmailStatus status;
+
+  /// `wgcN:region`, or `wgcN` before a region is set. [slot] is N, for the slot's colour; 0 when unknown.
+  final String slotLabel;
+  final int slot;
+
+  /// The banner's sentence, under the slot label.
+  final String opening;
+
+  /// The banner's heading, such as "SUCCESS - TUNNEL REBUILT". Empty takes the status's own.
+  final String headline;
+
+  /// The line an inbox shows beside the subject; hidden in the email itself.
+  final String preheader;
+
+  /// Why it failed, in a sentence, when the script can say; empty otherwise.
+  final String likelyCause;
+  final List<EmailTile> tiles;
+
+  /// `Label: value` rows, an empty one dropped.
+  final List<String> whatHappened;
+  final List<EmailNote> notes;
+  final List<EmailCheck> checks;
+  final List<String> whatToDo;
+  final List<EmailTimelineEntry> timeline;
+  final List<String> router;
+
+  /// The numbers for the HISTORY section's two tiles, and the date they count from.
+  final ({String ok, String failed, String since}) historyCounts;
+  final String missedLine;
+  final String? routerLog;
+  final bool howToDisable;
+  final EmailEnding ending;
+}
+
+/// `wgcN:region`, or `wgcN` before the slot has a region.
+String emailSlotLabel(int slot, String region) => region.isEmpty ? 'wgc$slot' : 'wgc$slot:$region';
 
 /// Router-side facts every email carries, read in a single round trip by [RouterWatchdog].
 /// The deployed script reads the same values for itself.
@@ -169,8 +267,9 @@ class RouterEmailFacts {
   String? get shortHistoryLine =>
       sinceDate.isEmpty ? null : 'Since $sinceDate: $okCount successful & $failCount unsuccessful reconfigures';
 
-  String get historyLine => 'Since ${sinceDate.isEmpty ? 'today' : sinceDate} this router has recorded '
-      '$okCount successful and $failCount failed reconfigurations.';
+  /// The same counters for the HTML email's two tiles.
+  ({String ok, String failed, String since}) get historyCounts =>
+      (ok: okCount, failed: failCount, since: sinceDate.isEmpty ? 'today' : sinceDate);
 
   /// Read from NVRAM, never from the unsaved dialog, so an email can never state a schedule that is
   /// not actually running.

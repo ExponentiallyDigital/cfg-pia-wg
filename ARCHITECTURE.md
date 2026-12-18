@@ -1659,7 +1659,7 @@ Times carry a **numeric UTC offset** (`+1000`), never a zone name. `%Z` prints w
 
 An alert that **could not be sent** is counted in `/tmp/watchdog_unsent_wgcN` and reported by the next email that does get through (`2 earlier alert(s) could not be sent, the most recent at ...`). An alert about lost connectivity can be undeliverable for the reason it fired - one on 2026-09-06 failed with `lookup smtp.gmail.com ... server misbehaving` - and a stale alert arriving hours later is worse than a line of context on a live one. The cause that day is not known. It was not the default connection: traffic the router creates never follows it, the watchdog resolves through `/etc/resolv.conf` (the WAN's DNS first on the test router), and on 2026-09-14 a test email was sent while a tunnel's encrypted DNS was blocked. So that the next one explains itself, a failed send also logs `Email diag: resolv.conf [...] via <interface>; <SMTP host> resolves to [...]` - the nameservers in `/etc/resolv.conf`, the interface the first one is reached through (never the whole route, which names the WAN address and would travel in the next failure email's log excerpt), and what the SMTP host resolved to at that moment.
 
-Every message is plain text with four sections — `WHAT HAPPENED`, `ROUTER`, `HISTORY`, and on failures `WHAT TO DO` and `ROUTER LOG` — ordered answer first, action second, evidence last. `HISTORY` reports the lifetime counters from [Router WireGuard NVRAM fields](#router-wireguard-nvram-fields). Worked examples are in [README.md, Email alerts](README.md#531-email-alerts).
+Every message is HTML only, on both firmwares (ID-885): a banner, two tiles, `WHAT HAPPENED`, `WHAT TO DO` (failures), `CHECKS AFTER THE REBUILD` (SUCCESS), `TIMELINE`, `ROUTER`, `HISTORY`, `ROUTER LOG` (failures) and an ending, ordered answer first, action second, evidence last. One set of pieces in `lib/watchdog_email_html.dart` makes both the test email in Dart and the shell functions the watchdog script writes it with, and `test/unit/email_script_test.dart` fails if the two differ. A two-part message was tried first and Gmail showed it broken, because mailsend-go quoted-printable-encodes its whole body, so there is no plain-text part; the rare fault email stays plain text. `HISTORY` reports the lifetime counters from [Router WireGuard NVRAM fields](#router-wireguard-nvram-fields). Worked examples are in [README.md, Email alerts](README.md#531-email-alerts).
 
 > [!NOTE]
 > The failure email's router-log excerpt can contain the PIA **username** (`Requesting PIA token for user ...`). It never contains the password or the token — the script logs the token's length only.
@@ -2281,15 +2281,23 @@ All of it is `lib/app_colors.dart`. Nothing in a screen may inline a hex value (
 | Destination | Constant | Hex |
 | --- | --- | --- |
 | STANDALONE | `kHighlight` | `#00D4AA` |
-| MANAGE | `kManageColour` | `#29B6F6` |
-| WATCHDOG | `kWatchdogColour` | `#8BC34A` |
-| DEVICES | `kAssignColour` | `#FFB300` |
-| ROUTER LOG | `kRouterLogColour` | `#8E5499` |
-| APP LOG | `kAppLogColour` | `#6052FF` |
-| SETTINGS and ABOUT | `kUtilityColour` | `#8A97A0` |
+| MANAGE | `kManageColour` | `#19B3EE` |
+| WATCHDOG | `kWatchdogColour` | `#699CFC` |
+| DEVICES | `kAssignColour` | `#A288FC` |
+| NETWORK | `kNetworkColour` | `#E550FC` |
+| DNS | `kDnsColour` | `#FD55AC` |
+| ROUTER LOG | `kRouterLogColour` | `#FD932F` |
+| APP LOG | `kAppLogColour` | `#F4CE1F` |
+| SETTINGS | `kSettingsColour` | `#4EE11C` |
+| ABOUT | `kAboutColour` | `#2EFAF3` |
+| HELP | `kHelpColour` | `#FFC9A3` |
 | EXIT | `kError` | `#FF5C5C` |
 
-**Slot-action verb colours** (`kSlotActionColours`), keyed by the button's label: CREATE and CREATE/EDIT green, ENABLE teal, EDIT blue, DISABLE amber, DELETE red, VIEW ROUTER WATCHDOG LOG grey. A verb keeps the colour of the thing it acts on.
+DNS has three screens of its own colour, `kDnsRowColours`: DNS SETTINGS takes `kDnsColour`, DNS STATUS `kDnsStatusColour` (`#FA54FC`) and DNS PATHS `kDnsRoutingColour` (`#A554FC`). SETTINGS gives each of its rows a colour too, `kSettingsRowColours`.
+
+**Slot colours** (`kSlotColours`): each of the five VPN slots has one, and the label `wgc5:pia-aus_melbourne` takes it whole, region included, wherever it appears, in both logs too (`SlotText`, ID-515). wgc5 is lime `#BBDC17`, wgc4 pink `#FE7CE8`, wgc3 violet `#AC88FD`, wgc2 blue `#80B3FD` and wgc1 cyan `#19D7F9`.
+
+**Slot-action verb colours** (`kSlotActionColours`), keyed by the button's label: CREATE and CREATE/EDIT `kWatchdogColour` blue, ENABLE `kHighlight` teal, EDIT `kManageColour` light blue, DISABLE `kAssignColour` violet, DELETE `kError` red, VIEW ROUTER WATCHDOG LOG `kRouterLogColour` orange (it was grey, which read as a disabled button, ID-168). A verb keeps the colour of the thing it acts on.
 
 ### 13.2. The type scale
 
@@ -2345,7 +2353,7 @@ Padding is 14 vertical, 16 horizontal; the border is 1px in the role colour; `bu
 
 **Every screen names itself** with a `ScreenHeading`: 12px, w700, `letterSpacing: 1.5`, in that destination's colour.
 
-**The app log** colours by outcome: success white, error `kError`, warning `kWarn`, everything else `kHighlight`, each with its own icon. **The router log** colours by author: the app's lines teal, the watchdog's `kWatchdogText`, errors red, the firmware's own lines plain. **The watchdog log** colours by outcome: errors red, the three SUCCESS lines teal, rebuild steps amber, routine checks plain.
+**The app log** colours by outcome: success white, error `kError`, warning `kWarn`, everything else `kHighlight`, each with its own icon. **The router log** colours by author: the app's lines teal, the watchdog's `kWatchdogText`, errors red, the firmware's own lines plain. **The watchdog log** colours by outcome: errors red, by the router log's own rule (`readsAsError`: error, failed, connectivity lost, down or absent, never answered, no internet), the three SUCCESS lines teal, and every other line `kWatchdogText` lavender, so a routine check is never amber, which means a warning everywhere else (ID-158). Slot labels in both logs take their slot's colour.
 
 ### 13.5. Layout constants
 

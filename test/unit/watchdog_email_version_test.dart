@@ -34,14 +34,15 @@ void main() {
     if (shell != null) h.dispose();
   });
 
-  String row(String mail) => mail.split('\n').firstWhere((l) => l.startsWith('Watchdog:'), orElse: () => '(no Watchdog row)');
+  String row(String mail) =>
+      [...mailRows(mail), ...mail.split('\n')].firstWhere((l) => l.startsWith('Watchdog:'), orElse: () => '(no Watchdog row)');
 
   test('a SUCCESS email, after a rebuild, names the version and build that deployed the script', () async {
     h.tunnelDown();
     final r = await h.run();
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
     final mail = h.mails.single;
-    expect(mail, contains('has been rebuilt'), reason: mail);
+    expect(mailPlain(mail), contains('has been rebuilt'), reason: mail);
     expect(row(mail), contains('deployed by cfg-pia-wg $_build'), reason: mail);
   }, skip: skip);
 
@@ -51,7 +52,7 @@ void main() {
     final r = await h.run();
     expect(r.exitCode, isNot(2), reason: '${r.stdout}${r.stderr}');
     final mail = h.mails.single;
-    expect(mail, contains('could NOT be rebuilt'), reason: mail);
+    expect(mailPlain(mail), contains('could NOT be rebuilt'), reason: mail);
     expect(row(mail), contains('deployed by cfg-pia-wg $_build'), reason: mail);
   }, skip: skip);
 
@@ -59,7 +60,7 @@ void main() {
     h.backoff(2, 60);
     await h.run();
     final mail = h.mails.single;
-    expect(mail, contains('working again without a rebuild'), reason: mail);
+    expect(mailPlain(mail), contains('working again without a rebuild'), reason: mail);
     expect(row(mail), contains('deployed by cfg-pia-wg $_build'), reason: mail);
   }, skip: skip);
 

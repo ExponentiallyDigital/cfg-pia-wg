@@ -35,7 +35,7 @@ import '../device_assignment.dart' show joinNames;
 import '../firmware.dart';
 import '../input_checks.dart';
 import '../pia_service.dart';
-import '../router_log_paging.dart' show readsAsError;
+import '../router_log_paging.dart' show WatchdogLogTone, watchdogLogTone;
 import '../router_slot_service.dart';
 import '../router_watchdog.dart';
 import '../screens/slot_params_editor.dart';
@@ -1397,14 +1397,11 @@ class _FormDialog extends StatelessWidget {
 /// It used to have a scheme of its own: amber for the steps of a rebuild, which everywhere else in
 /// this app means a warning, and red for "Not connected yet", which is what a first deploy says
 /// before its tunnel has come up.
-Color watchdogLogLineColour(String line) {
-  if (readsAsError(line)) return kError;
-  if (_wdSuccessPattern.hasMatch(line)) return kHighlight;
-  return kWatchdogText;
-}
-
-/// Teal: the tunnel is up and, for the email, the alert got out.
-final RegExp _wdSuccessPattern = RegExp(r'Deploy SUCCESS|Reconfig SUCCESS|Alert email sent \(SUCCESS\)');
+Color watchdogLogLineColour(String line) => switch (watchdogLogTone(line)) {
+      WatchdogLogTone.error => kError,
+      WatchdogLogTone.success => kHighlight,
+      WatchdogLogTone.normal => kWatchdogText,
+    };
 
 /// The watchdog log, full screen.
 ///
