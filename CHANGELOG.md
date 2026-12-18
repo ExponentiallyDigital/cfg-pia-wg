@@ -10,6 +10,22 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-18 v0.8.244 build 614 - iOS builds move to the iOS 27 SDK that Apple requires from April 2027
+
+```play
+• Behind the scenes: the iOS app is now built with Apple's iOS 27 SDK, which Apple requires from April 2027
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-901 DOC: CLAUDE.md now carries the rule that a release Andrew asks for is driven to the end and watched directly, from the tag to both stores promoted. The rule was already in CONTEXT.md section 1 (2026-11-17), and was broken again on 2026-12-18, when the run was left to a background watch and the promotion was not started until Andrew said so.
+  - Known: CONTEXT.md section 1 says to poll the run in the foreground and end the turn only when the stores are promoted or something blocks; CLAUDE.md did not repeat it, and section 1.1 says a rule broken again becomes a check.
+  - DoD: a check makes the end of a release turn without both stores promoted impossible to miss, or Andrew rules it out.
+  - Now: the CLAUDE.md line is written; whether a hook can check it is open.
+- ID-631 BLD: both iOS jobs, the pull request's simulator build and the signed release build, now run on GitHub's `xcode-27` runner, so the app is built with the iOS 27 SDK that Apple requires from April 2027 (ITMS-90725, warned again for build 613 on 2026-12-18). The image is macOS 27.0.1 with Xcode 27 and the iOS 27 SDKs, from the runner-images README.
+  - Known: the simulator build already passed on the Mac with Xcode 27.2 and Flutter 3.50.3 (ID-898); nothing recorded on the signed build with Xcode 27.
+  - DoD: the simulator build passes on `xcode-27`, a dry run of the release builds and exports the signed archive on it, and a TestFlight upload from it brings no ITMS-90725 email.
+  - Now: workflow lines changed; the pull request's simulator build and a dry run are still to be seen.
+
 2026-12-18 v0.8.243 build 613 - Three SonarCloud issues fixed, for the release of build 612's alert emails
 
 ```play

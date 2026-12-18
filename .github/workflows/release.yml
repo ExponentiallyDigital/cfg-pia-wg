@@ -595,7 +595,8 @@ jobs:
     name: Signed iOS build
     needs: [version-check, find-verified]
     if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-latest
+    # xcode-27 carries Xcode 27 and the iOS 27 SDK, which Apple requires from April 2027 (ID-631).
+    runs-on: xcode-27
     # The archive takes about 20 minutes, and the TestFlight notes wait up to 40 for Apple.
     timeout-minutes: 90
     # One iOS job at a time on the Apple account (ID-625). Each makes development certificates and

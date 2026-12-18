@@ -292,7 +292,8 @@ jobs:
     # Only when the iOS side changed, never in a release run or the weekly scan (ID-630): the release's signed
     # iOS build is stricter, and the scan looks for new vulnerabilities in code that has not changed.
     if: ${{ needs.changes.outputs.ios == 'true' && inputs.release_run != true && github.event_name != 'schedule' }}
-    runs-on: macos-latest
+    # xcode-27 carries Xcode 27 and the iOS 27 SDK, which Apple requires from April 2027 (ID-631).
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout code
