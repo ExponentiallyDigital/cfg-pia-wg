@@ -204,7 +204,8 @@ void main() {
     });
 
     test('control: a job without its release_run condition, or an iOS build with no filter, fails the check', () {
-      expect(jobBlock(checks.replaceFirst("if: \${{ inputs.release_run != true }}\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout code\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n\n      - name: Set up Java", "runs-on: ubuntu-latest\n    steps:\n      - name: Checkout code\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n\n      - name: Set up Java"), 'build-debug'),
+      // build-debug is the job with the 20-minute limit (ID-906), so its condition is found by that and not by the steps after it.
+      expect(jobBlock(checks.replaceFirst("if: \${{ inputs.release_run != true }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n", "runs-on: ubuntu-latest\n    timeout-minutes: 20\n"), 'build-debug'),
           isNot(contains('release_run')));
       expect(jobBlock(checks.replaceFirst("needs.changes.outputs.ios == 'true' && ", ''), 'ios-build'),
           isNot(contains("needs.changes.outputs.ios == 'true'")));

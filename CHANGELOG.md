@@ -10,6 +10,62 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-18 v0.8.246 build 616 - Sonar's Dart rules are screened before a push, a release is never left at its tag, iOS 15 kept
+
+```play
+• Behind the scenes: the iOS app is now built with Apple's iOS 27 SDK, which Apple requires from April 2027
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-903 BLD: every SonarCloud Dart rule that has a Dart lint is now switched on in `analysis_options.yaml`, so `flutter analyze --fatal-infos` fails on what SonarCloud would raise on a pull request, and a test and a script keep the list in step with SonarCloud's profile. Tests and live tests are exempt from the two `const` lints, as SonarCloud does not raise them there.
+  - Known: build 612's pull request found three S7112 issues that analyze could not see, because `flutter_lints` 6.0.0 enables only `prefer_const_constructors_in_immutables`, and four tests mirrored four of the profile's 118 rules (CHANGE-PROCESS.md section 8 step 5).
+  - DoD: build 612's version of `watchdog_email_html.dart` fails analyze on its three S7112 sites, every rule in the profile is mapped to a lint, a test or a reason, and a script fails when SonarCloud's profile gains a rule the map lacks.
+  - Now: the lints are on and `lib/` passes all of them, build 612's file fails analyze on exactly its three sites, the map agrees with SonarCloud's 118 rules, and its test (21 tests) and its script were each seen to fail with a rule taken out. The weekly job `sonar-rules` has not run on GitHub, as a schedule runs only from the default branch.
+- ID-904 DOC: CHANGE-PROCESS.md section 8 step 5 says the release commit carries no code, so SonarCloud reads it on the draft pull request first, and that a Sonar issue found on a pull request is fixed in a new build without asking.
+  - Known: step 5 let code ride in the release commit, which SonarCloud cannot read first, and said a fix after it is a new build; on 2026-12-18 Andrew was asked instead of told, and a memory note was the only record of the answer.
+  - DoD: step 5 carries both rules and the memory note is deleted, since the tracked copy wins (CONTEXT.md section 1.1).
+  - Now: step 5 carries both rules, CLAUDE.md points at the map, and the memory note is deleted.
+- ID-905 BLD: a Stop hook blocks ending a turn in which a release tag was pushed and no `promote.yml` run was started after it, so a release cannot be left at the tag again.
+  - Known: CONTEXT.md section 1 has said since 2026-11-17 that a release is driven to the end, CLAUDE.md repeated it for ID-901, and it was broken on 2026-12-18; section 1.1 says a rule broken twice as a sentence moves to a check.
+  - DoD: the hook blocks once on a transcript with a tag push and no later promote dispatch, and lets a transcript through that has one, or no tag push, or is already blocked once; each is shown by a run.
+  - Now: the hook is a Stop hook in `.claude/settings.json` and its 10 tests pass, with 4 of them failing when the hook is disabled; it reads the transcript, so a tag pushed another way is not seen, and it has not yet met a real release.
+- ID-906 TST: a test fails any workflow job with no `timeout-minutes`, and CHANGE-PROCESS.md says a runner or workflow change is tried first by dispatching `quality_and_security.yml` on `dev`, before it is committed as a build.
+  - Known: ID-902 recorded the `xcode-27` simulator step stalling for the job's 45 minutes with no log, and the dry run of the release builds the signed archive but runs no simulator tests.
+  - DoD: the test fails on a job without a limit and every job has one, and a dispatch of `quality_and_security.yml` is shown to run the iOS simulator job.
+  - Now: the test failed on 11 jobs in three workflows, which now have limits of 10 to 60 minutes from their observed times, and `release_gate_test.dart`'s control was updated for the new line. Dispatch run 50299451094 on `dev` ran the iOS simulator build job, which passed, its test step in 5 minutes 12 seconds.
+- ID-907 BLD: the iOS project takes Xcode 27.3's project upgrade (format, scheme versions, a new compiler warning, the team set once at project level) and not its change of the app's minimum iOS from 15.0 to 17.0, and a test fails if that change comes back.
+  - Known: Xcode 27.3 offered "update to recommended settings" on 2026-12-19, and its `IPHONEOS_DEPLOYMENT_TARGET = $(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)` lines would have raised Runner and RunnerTests from 15.0 to 17.0, which drops iOS 15 and 16 devices; Andrew chose to keep them (2026-12-19).
+  - DoD: `xcodebuild -showBuildSettings` gives 15.0 for Runner and RunnerTests, 17.0 for the widget and the same team for all three, and a test fails on any other minimum or on a recommended-target line.
+  - Now: done on the Mac and copied here, the resolved values are as the DoD says, the new test fails with Xcode's line put back, and on the Mac with Xcode 27.3 the simulator build took 1 minute 19 seconds and the 4 iOS tests passed in 1 minute 38 seconds. The pull request's checks on Xcode 27.1 have not yet seen the project file.
+
+2026-12-18 v0.8.245 build 615 - The iOS simulator tests get a time limit and a log, to find why they hang on Xcode 27
+
+```play
+• Behind the scenes: the iOS app is now built with Apple's iOS 27 SDK, which Apple requires from April 2027
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-902 BLD: the pull request's "Run the iOS tests on a simulator" step hung on the `xcode-27` runner until the job's 45 minutes ended, with no log kept, so it now has a 20-minute limit of its own, lists the simulators first and keeps the xcodebuild log whatever happens. The same build and tests pass on the Mac with Xcode 27.2 (exit 0, 4 tests), so the cause lies in the image, and is not yet shown.
+  - Known: ID-631 moved both iOS jobs to `xcode-27`; its simulator build passed and the tests step never finished, and GitHub kept no log of the cancelled job. The job's last step, Post Checkout code, began at 08:02:46 and was never recorded as finished before GitHub ended the job at 08:11:44.
+  - DoD: the step passes on `xcode-27`, or its log names the cause and the cause is fixed.
+  - Now: the step passed with 4 tests in 15 minutes 46 seconds on build 615's run and in 5 minutes 12 seconds on a dispatch run of `dev`, against about 9 on `macos-latest`, so the first run's stall is not shown to repeat and its cause is not known. If the step cancels at its 20 minutes again, its kept log is the evidence to read.
+
+2026-12-18 v0.8.244 build 614 - iOS builds move to the iOS 27 SDK that Apple requires from April 2027
+
+```play
+• Behind the scenes: the iOS app is now built with Apple's iOS 27 SDK, which Apple requires from April 2027
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-901 DOC: CLAUDE.md now carries the rule that a release Andrew asks for is driven to the end and watched directly, from the tag to both stores promoted. The rule was already in CONTEXT.md section 1 (2026-11-17), and was broken again on 2026-12-18, when the run was left to a background watch and the promotion was not started until Andrew said so.
+  - Known: CONTEXT.md section 1 says to poll the run in the foreground and end the turn only when the stores are promoted or something blocks; CLAUDE.md did not repeat it, and section 1.1 says a rule broken again becomes a check.
+  - DoD: a check makes the end of a release turn without both stores promoted impossible to miss, or Andrew rules it out.
+  - Now: the CLAUDE.md line is written, and ID-905's Stop hook checks it.
+- ID-631 BLD: both iOS jobs, the pull request's simulator build and the signed release build, now run on GitHub's `xcode-27` runner, so the app is built with the iOS 27 SDK that Apple requires from April 2027 (ITMS-90725, warned again for build 613 on 2026-12-18). The image is macOS 27.0.1 with Xcode 27 and the iOS 27 SDKs, from the runner-images README.
+  - Known: the simulator build already passed on the Mac with Xcode 27.2 and Flutter 3.50.3 (ID-898); nothing recorded on the signed build with Xcode 27.
+  - DoD: the simulator build passes on `xcode-27`, a dry run of the release builds and exports the signed archive on it, and a TestFlight upload from it brings no ITMS-90725 email.
+  - Now: a dry run passed on Xcode 27.1, signing and archiving the app, and the simulator build passed, but its simulator test step stalled once and then passed slowly on the `xcode-27` image (ID-902); the TestFlight upload is still to come.
+
 2026-12-18 v0.8.243 build 613 - Three SonarCloud issues fixed, for the release of build 612's alert emails
 
 ```play

@@ -1,0 +1,9 @@
+# Test code takes the project's lints (../analysis_options.yaml) except the two that ask for `const`, which
+# SonarCloud does not raise on test files: its project has no open issue while 70 of these stand in test/ and
+# live/ (ID-903). Adding `const` to tests would change 15 files for a rule the quality gate does not apply.
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    prefer_const_constructors: false
+    prefer_const_declarations: false

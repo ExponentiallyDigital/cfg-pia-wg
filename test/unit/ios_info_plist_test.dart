@@ -71,10 +71,14 @@ void main() {
 
   // ID-422. Andrew's individual membership, 2026-10-20. The Team ID, not the enrolment ID
   // (5N82LGHKZ2), which was briefly taken for it.
+  // ID-907: Xcode 27.3 sets the team once on the project, in its Debug, Profile and Release configurations, and the three
+  // targets inherit it; before, each target carried its own, nine in all. `xcodebuild -showBuildSettings` gives the same team
+  // for Runner, RunnerTests and the widget either way. What must hold is that nothing names another team.
   test('every target signs with team RL4UB6WKMV', () {
     final pbxproj = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     final teams = [for (final m in RegExp(r'DEVELOPMENT_TEAM = ([^;]+);').allMatches(pbxproj)) m.group(1)!];
-    expect(teams, List.filled(9, 'RL4UB6WKMV'), reason: 'Runner, RunnerTests and the widget, Debug, Profile and Release');
+    expect(teams.toSet(), {'RL4UB6WKMV'}, reason: 'one team, and no target names another');
+    expect(teams.length, greaterThanOrEqualTo(3), reason: 'set on the project in Debug, Profile and Release, or on every target');
   });
 
   // ID-424. iOS runs a background task only if Info.plist permits its identifier and the app asked for

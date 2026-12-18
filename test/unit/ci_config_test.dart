@@ -68,7 +68,8 @@ void main() {
     expect(start, greaterThan(0), reason: 'no ios-build job');
     final next = yaml.indexOf(RegExp(r'^  [a-z-]+:', multiLine: true), start + 1);
     final job = yaml.substring(start, next < 0 ? yaml.length : next);
-    expect(job, contains('runs-on: macos-'));
+    // ID-631: the Xcode 27 runner, so the build uses the iOS 27 SDK Apple requires from April 2027.
+    expect(job, contains('runs-on: xcode-27'));
     expect(job, contains('flutter build ios --simulator'));
     expect(job, contains('flutter-version-file: pubspec.yaml'));
   });
@@ -80,7 +81,8 @@ void main() {
     expect(start, greaterThan(0), reason: 'no ios-release job');
     final next = yaml.indexOf(RegExp(r'^  [a-z-]+:', multiLine: true), start + 1);
     final job = yaml.substring(start, next < 0 ? yaml.length : next);
-    expect(job, contains('runs-on: macos-'));
+    // ID-631: the Xcode 27 runner, so the upload is built with the iOS 27 SDK (ITMS-90725).
+    expect(job, contains('runs-on: xcode-27'));
     // ID-630: it builds beside the checks and waits for them before it publishes (release_gate_test.dart).
     expect(job, contains('needs: [version-check, find-verified]'));
     expect(job, contains('sh scripts/wait-for-checks.sh'));
