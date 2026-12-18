@@ -53,6 +53,7 @@ jobs:
   changes:
     name: Did iOS change
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       ios: ${{ steps.filter.outputs.ios }}
     steps:
@@ -91,6 +92,7 @@ jobs:
     name: Quality & static analysis
     needs: osv-scan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -178,6 +180,7 @@ jobs:
     needs: osv-scan
     if: ${{ inputs.release_run != true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -237,6 +240,7 @@ jobs:
     # Not in a release run, where the signed bundle runs R8 with the real key, nor in the weekly scan (ID-630).
     if: ${{ inputs.release_run != true && github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -394,6 +398,7 @@ jobs:
   security:
     name: MobSF security scan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: build-debug
     if: ${{ inputs.release_run != true }}
     steps:
@@ -423,6 +428,7 @@ jobs:
     name: CodeQL (${{ matrix.language }})
     needs: osv-scan
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       security-events: write
       packages: read

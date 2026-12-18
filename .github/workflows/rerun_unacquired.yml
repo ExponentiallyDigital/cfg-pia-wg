@@ -28,6 +28,7 @@ jobs:
     # A finished run that did not succeed, on its first attempt.
     if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1 }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Look for a job that was not acquired, and re-run the failed jobs once
         env:

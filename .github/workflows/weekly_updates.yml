@@ -1,7 +1,7 @@
 name: "Weekly updates"
 run-name: "Weekly updates - ${{ github.event_name }}"
 
-# Four pull requests into dev, each only when there is something to bring:
+# Four pull requests into dev, each only when there is something to bring (and a fifth job, sonar-rules, that opens none):
 #  - flutter (ID-410): a newer Flutter stable than the one pinned in pubspec.yaml.
 #  - packages (ID-411): `flutter pub upgrade` within pubspec.yaml's constraints, the Gradle lockfiles
 #    regenerated to match, and THIRD-PARTY-NOTICES.md regenerated - the three steps that had to be done
@@ -547,3 +547,19 @@ jobs:
           for n in $old; do
             gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves to newer versions."
           done
+
+  # Opens no pull request (ID-903): fails the run when SonarCloud's Dart profile has a rule that
+  # scripts/sonar-dart-rules.json does not map to a lint, a test or a reason, so a new rule is found in a week, not on a
+  # release pull request.
+  sonar-rules:
+    name: SonarCloud rules still mapped?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+
+      - name: Compare the profile with the map
+        run: sh scripts/check-sonar-rules.sh

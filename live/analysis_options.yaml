@@ -1,0 +1,8 @@
+# Live tests take the project's lints (../analysis_options.yaml) except the two that ask for `const`, as
+# test/analysis_options.yaml does and for the same reason (ID-903).
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    prefer_const_constructors: false
+    prefer_const_declarations: false
