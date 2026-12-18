@@ -195,6 +195,8 @@ if [ "$2" = "127.0.0.1" ]; then
   [ -f "$STATE/resolver_down" ] && exit 1
   echo "Name: $1"; echo "Address 1: 192.0.2.81"; exit 0
 fi
+# PIA's own host, asked of the router's resolver for the exit lookup (ID-886): an address below 128.0.0.0, which a tunnel carries.
+if [ -z "$2" ] && [ "$1" = "www.privateinternetaccess.com" ]; then echo "Name: $1"; echo "Address 1: 104.16.8.9 a.example"; exit 0; fi
 echo "$(ip route get "$2")" >> "$STATE/lookups"
 case "$(cat "$STATE/dns" 2>/dev/null)" in
   fail) exit 1 ;;
@@ -278,6 +280,10 @@ case "$url" in
     fi
     [ -n "$out" ] && echo '{"token":"tok123"}' > "$out"; [ -n "$fmt" ] && printf '200 exit=0 connects=1 err='; exit 0 ;;
   *serverlist*) [ -n "$out" ] && cp "$STATE/serverlist" "$out"; exit 0 ;;
+  *get-location-info*)
+    # PIA's lookup of the caller's address, asked through the tunnel (ID-886); a test can make it fail.
+    [ -f "$STATE/no_exit_lookup" ] && { echo "curl: (22) The requested URL returned error: 503" >&2; exit 22; }
+    echo '{"ip":"203.0.113.27","cty":"Auckland","cn":"New Zealand","isp":"x"}'; exit 0 ;;
   *addKey*)
     # A DELETE made while the rebuild is under way (ID-331): the watchdog's settings go now.
     [ -f "$STATE/delete_during_rebuild" ] && rm -f "$STATE"/nv/*_wd_check_interval
@@ -311,6 +317,9 @@ if [ "$mode" = "base64" ]; then [ -f "$f" ] && base64 < "$f" | tr -d '\n' && ech
 const String _jq = r'''#!/bin/sh
 IN="$(cat)"
 case "$*" in
+  *"'.ip // empty'"*|*'.ip // empty'*) case "$IN" in *203.0.113.27*) echo 203.0.113.27 ;; esac ;;
+  *'.cty // empty'*) case "$IN" in *Auckland*) echo Auckland ;; esac ;;
+  *'.cn // empty'*) case "$IN" in *"New Zealand"*) echo "New Zealand" ;; esac ;;
   *'.token'*) case "$IN" in *tok123*) echo tok123 ;; esac ;;
   *'.servers.wg'*) case "$IN" in *FORGED-SERVER*) echo "198.51.100.66 FORGED-SERVER" ;; *) echo "192.0.2.51 server-51" ;; esac ;;
   *'.regions[].id'*) echo nz ;;
@@ -319,6 +328,34 @@ case "$*" in
 esac
 exit 0
 ''';
+
+/// [html] without its tags and with the five escapes undone, as a reader sees the words.
+String mailPlain(String html) => html
+    .replaceAll(RegExp('<[^>]*>'), '')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&zwnj;', '')
+    .replaceAll('&ldquo;', '“')
+    .replaceAll('&rdquo;', '”')
+    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m.group(1)!)))
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
+
+final RegExp _mailRowPattern = RegExp(r'<tr><td width="110"[^>]*>(.*?)</td><td[^>]*>(.*?)</td></tr>', dotAll: true);
+
+/// The rows of an alert email's tables, WHAT HAPPENED and ROUTER, as `Label: value` lines (the email is HTML, ID-885).
+List<String> mailRows(String html) => [
+      for (final m in _mailRowPattern.allMatches(html.replaceAll('\n style=', ' style=')))
+        '${mailPlain(m.group(1)!)}: ${mailPlain(m.group(2)!)}',
+    ];
+
+/// An alert email as lines of text: its rows as `Label: value`, and a line for each other block, so a test can ask where one sits.
+List<String> mailLines(String html) {
+  final flat = html.replaceAll('\n style=', ' style=');
+  final withRows = flat.replaceAllMapped(_mailRowPattern, (m) => '${m.group(1)}: ${m.group(2)}\n');
+  return mailPlain(withRows.replaceAll(RegExp(r'</div>|</tr>|<br>|</li>'), '\n')).split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+}
 
 /// One fake router and one generated script. Build a fresh one per test.
 class WatchdogHarness {

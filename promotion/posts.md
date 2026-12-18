@@ -4,6 +4,12 @@ Every post, message and thread about the app: where it went, when, where it stan
 
 | Date | Where | What | Status | Link |
 | --- | --- | --- | --- | --- |
+| 2026-12-17 | r/PrivateInternetAccess, his comment on another person's thread "is PIA ever going to offer a wireguard", edited | Originally only "See" and a link to his main Reddit post; replaced with the same text as his comment of 2026-12-17 on the config expiry thread, [below](#rprivateinternetaccess-comment-on-the-config-expiry-thread-posted-2026-12-17) | Edited on 2026-12-17 | [1m79jzt](https://www.reddit.com/r/PrivateInternetAccess/comments/1m79jzt/is_pia_ever_going_to_offer_a_wireguard/) |
+| 2026-12-17 | r/PrivateInternetAccess, comment on another person's thread about PIA WireGuard configs expiring | Points to his own post for the app and its watchdog, names DEVICES, DNS and speed testing, and gives the word counts of the documentation; text [below](#rprivateinternetaccess-comment-on-the-config-expiry-thread-posted-2026-12-17) | Posted | [1ygnk6y](https://www.reddit.com/r/PrivateInternetAccess/comments/1ygnk6y/pia_wireguard_is_an_absolute_nightmarewill_expire) |
+| 2026-12-14 | r/PrivateInternetAccess, comment on another person's thread "PIA WireGuard servers being rebooted/refreshed almost daily?" | Answers the question, gives watchdog advice, then the app, the command line tool and his own post; text [below](#rprivateinternetaccess-comment-on-the-server-reboot-thread-posted-2026-12-14) | Posted | [1yg9iv1](https://www.reddit.com/r/PrivateInternetAccess/comments/1yg9iv1/pia_wireguard_servers_being_rebootedrefreshed/) |
+| 2026-12-14 | r/PrivateInternetAccess, the 2026-11-18 post edited | An update added for what has changed since, the pitch and links first, and the old quality line replaced; text [below](#rprivateinternetaccess-post-updated-2026-12-14) | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
+| 2026-12-13 | XDA Forums, release summary since v0.8.225 | What is new since his 2026-11-28 post, most important first, with the test and quality figures; text [below](#xda-forums-release-summary-posted-2026-12-13) | Posted | [thread 4809593](https://xdaforums.com/t/app-cfg-pia-wg-self-healing-always-on-pia-wireguard-asus-routers-stock-and-merlin.4809593/) |
+| 2026-12-13 | SNBForums, release summary since v0.8.216 | The same for readers whose last post from him was about build 586; text [below](#snbforums-release-summary-posted-2026-12-13) | Posted | [thread 98266](https://www.snbforums.com/threads/cfg-pia-wg-always-on-pia-wireguard-stock-and-merlin.98266/) |
 | 2026-11-28 | r/WireGuard, post, flair Tools and Software | "Self-healing config for PIA on ASUS routers": a short post that points readers to a link; text [below](#rwireguard-post-posted-2026-11-28) | Posted | [1y794bn](https://www.reddit.com/r/WireGuard/comments/1y794bn/selfhealing_config_for_pia_on_asus_routers) |
 | 2026-11-28 | r/PrivateInternetAccess, comment on his own thread | The summary of builds 590 to 595 with an opening on why a VPN, why on a router and what the app does for DNS, and a line on moving devices on, off and between tunnels; text [below](#rprivateinternetaccess-comment-builds-590-to-595-posted-2026-11-28) | Posted | - |
 | 2026-11-28 | XDA Forums and SNBForums, release summary of builds 590 to 595 | What is new since build 589, most important first, with the test and quality figures; text [below](#xda-forums-and-snbforums-builds-590-to-595-posted-2026-11-28) | Posted | - |
@@ -12,7 +18,7 @@ Every post, message and thread about the app: where it went, when, where it stan
 | 2026-11-22 | r/PrivateInternetAccess, comment | A correction to his own 2026-11-20 comments on DNS: they described stock firmware only, Asuswrt-Merlin differs, measured on 388.13 on one router, with a link to the project's repository; text [below](#dns-clarifications-posted-2026-11-22-id-637-and-id-662) | Posted on 2026-11-22; the thread's figures were not read that day | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-21 | SNBForums, Asus-Merlin Addon Software Catalog, post #90 by Viktor Jaep (not Andrew's post) | The catalog's maintainer lists cfg-pia-wg among the scripts "added or modified to the Asus-Merlin Addon Software Catalog": "cfg-pia-wg - Github - Dev: @Exponentially Digital", with a welcome to the add-ons section. Seen by Andrew at 1:10 PM on the day, as the forum showed it | Listed by a third party, so Merlin users can now find the app from the catalog; the thread's address isn't recorded | - |
 | 2026-11-21 | LinkedIn, comment on his post that links the "Tunnel or nothing" blog | Why anyone should care: the data retention laws of Australia (two years of connection records) and the UK (up to 12 months, including connection records), the US having no such mandate, and why he runs a VPN on his router; text [below](#linkedin-comment-posted-2026-11-21) | Posted on 2026-11-21 | - |
-| 2026-11-21 | XDA Forums, new thread | "[app] [cfg-pia-wg] Self-healing always-on PIA WireGuard, ASUS routers stock and Merlin": the long-form post with four images, text [below](#xda-forums-post-posted-2026-11-21) | Posted on 2026-11-21, after he read the forum's rules, with the Merlin bullet already corrected (the kill switch gap and "next release" wording removed before posting) | [thread 4809593](https://xdaforums.com/t/app-cfg-pia-wg-self-healing-always-on-pia-wireguard-asus-routers-stock-and-merlin.4809593/) |
+| 2026-11-21 | XDA Forums, new thread | "[app] [cfg-pia-wg] Self-healing always-on PIA WireGuard, ASUS routers stock and Merlin": the long-form post with four images, text [below](#xda-forums-post-posted-2026-11-21) | Posted on 2026-11-21, after he read the forum's rules, with the Merlin bullet already corrected (the kill switch gap and "next release" wording removed before posting); 262 views on 2026-12-13 | [thread 4809593](https://xdaforums.com/t/app-cfg-pia-wg-self-healing-always-on-pia-wireguard-asus-routers-stock-and-merlin.4809593/) |
 | 2026-11-20 | r/PrivateInternetAccess, comment | His own reply on DNS: on stock ASUS firmware a router VPN carries your traffic but not necessarily your DNS lookups, told with the hotel taxi and concierge, with the Merlin clause, why DEVICES and DNS PATHS exist, and a link to ROUTER-DNS.md | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-20 | r/PrivateInternetAccess, comment | Reply to "if your router supports such speeds over WG": speed is a bonus, the benefit is privacy across the LAN, which holds only while tunnels stay up (renewal, a kill switch that holds, seeing where traffic and DNS go), all from a phone app, with one screenshot | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-19 | r/PrivateInternetAccess, comment | Reply to a commenter who said protecting traffic from the ISP only moves the trust to PIA: the data retention laws of Australia (two years), the UK (up to 12 months) and the US (none), checked against the legislation | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
@@ -20,13 +26,13 @@ Every post, message and thread about the app: where it went, when, where it stan
 | 2026-11-19 | r/PrivateInternetAccess, comment | Reply to "that's great if you are the only one at home": devices are set one by one, several tunnels run at once, moving one device restarts nothing; links README 5.4.3 | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-19 | r/PrivateInternetAccess, comment | Reply to a commenter who finds a router VPN a hassle to switch off: DEVICES "Internet (no VPN)", with the README 5.4.2 how-to link | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-18 | r/PrivateInternetAccess, comment | A reply to the earlier "Call for testers: configure PIA WireGuard Android" thread, holding only the address of the new post above, so that thread's readers find it | Posted | [comment n0rnm261mph](https://www.reddit.com/r/PrivateInternetAccess/comments/1ujhgb6/call_for_testers_configure_pia_wireguard_android/?c=n0rnm261mph) |
-| 2026-11-18 | r/PrivateInternetAccess, post | Run PIA on your router: every device protected, at full WireGuard speed; the need, the speed measured in README section 1, three benefits, a quality line, the disclosure, and GitHub and both store links | Posted with the "Solved" flair, without waiting for the modmail reply | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
+| 2026-11-18 | r/PrivateInternetAccess, post | Run PIA on your router: every device protected, at full WireGuard speed; the need, the speed measured in README section 1, three benefits, a quality line, the disclosure, and GitHub and both store links | Posted with the "Solved" flair, without waiting for the modmail reply; 26k views on 2026-12-13 | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
 | 2026-11-11 | LinkedIn, post | Eight wrong guesses: the measuring lessons and the captain and the engine, with the featured image; the blog link in the first comment | Posted | [activity 7526156146374656000](https://www.linkedin.com/feed/update/urn:li:activity:7526156146374656000/) |
 | 2026-11-11 | exponentiallydigital.com, blog | Tunnel or nothing: the story of cfg-pia-wg, the sequel to May's cfg-pia-wg-cmd post; text in [blog/article.md](blog/article.md) | Published; 2026-11-12, "Merlin works too, in beta" changed to tested on 388.11 and 388.12, DEVICES on Merlin next | [tunnel-or-nothing-wireguard-kill-switch](https://www.exponentiallydigital.com/tunnel-or-nothing-wireguard-kill-switch) |
 | 2026-11-11 | r/ASUS, modmail | Asks whether a how-to post fits rules 5 and 6 (no spam, no selling), and which flair | Sent, awaiting reply | - |
 | 2026-11-11 | r/WireGuard, modmail | Asks whether a post linking only GitHub fits Rule 2 (free software only) | Sent, awaiting reply | - |
 | 2026-11-11 | r/PrivateInternetAccess, modmail | Asks whether a [GUIDES] post fits Rule 7 (no solicitation) | Sent; no reply by 2026-11-18, when the post went up | - |
-| 2026-11-12 | SNBForums, same thread, reworked | Retitled "[cfg-pia-wg] Always-on PIA WireGuard, stock and Merlin"; first post rewritten around always-on PIA, stock and Merlin, after the first reply showed most readers run Merlin or OpenWrt (ID-552) | Edited; 91 views, 2 likes, 1 reply when checked | [thread 98266](https://www.snbforums.com/threads/cfg-pia-wg-always-on-pia-wireguard-stock-and-merlin.98266/) |
+| 2026-11-12 | SNBForums, same thread, reworked | Retitled "[cfg-pia-wg] Always-on PIA WireGuard, stock and Merlin"; first post rewritten around always-on PIA, stock and Merlin, after the first reply showed most readers run Merlin or OpenWrt (ID-552) | Edited; 91 views, 2 likes, 1 reply when checked; 779 views on 2026-12-13 | [thread 98266](https://www.snbforums.com/threads/cfg-pia-wg-always-on-pia-wireguard-stock-and-merlin.98266/) |
 | 2026-11-11 | SNBForums, Wi-Fi Networking > ASUS Wi-Fi > ASUSWRT - Official | Release thread: the kill switch for stock firmware, the DNS angle, how to check it all, and the price | Posted; superseded by the 2026-11-12 rework | [thread 98266](https://www.snbforums.com/threads/cfg-pia-wg-a-kill-switch-for-pia-wireguard-on-stock-asus-firmware.98266/) |
 | About 2026-06 (Reddit showed "5mo ago" on 2026-11-18) | r/PrivateInternetAccess, post | Call for testers - "Configure PIA WireGuard" Android app: the Play Store closed test needed 12 testers for 14 days; Android only, Merlin, "no plans for an iOS release" | Posted with the "SOLVED" flair; 3.8K views, 5 upvotes and 3 downvotes, 2 comments from others on 2026-11-18 | [1ujhgb6](https://www.reddit.com/r/PrivateInternetAccess/comments/1ujhgb6/call_for_testers_configure_pia_wireguard_android/) |
 
@@ -37,6 +43,178 @@ How these are written:
 - Answer the likely objections in the post itself, under "Before you ask".
 - Check each figure on the day of posting, and each forum's rules before posting.
 - Bugs and feature requests go to GitHub Issues, never a forum thread.
+
+## r/PrivateInternetAccess comment on the config expiry thread (posted 2026-12-17)
+
+```text
+See
+
+https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/
+
+for an open source Android and iOS app I built to act as a watchdog to automatically recreate WireGuard configs when PIA keys inevitably expire.
+
+Includes DEVICES which allows you to independently move a device on/off a tunnel without restarting the whole network and DNS which allows you to set up secure DNS from within the app, in-built speed testing plus a bunch of other handy features, too many to go into here.
+
+Free and open source, ad free, no tracking or advertising ID. Full step-by-step build instructions with extensive quickstart, user and technical documentation:
+
+Architecture 40,510. Testing 36,715. README (user guide) 21,521. Router DNS 9,387. Build instructions 4,978. Security 3,405. Quick start 997. Total words 117,513.
+
+Precompiled builds available as a lifetime paid app on Play and App stores; looking is free, writing to your router requires the one-time unlock. Requires an ASUS router (allows programmatic manipulation of the router). Also simply and easily create WireGuard configs to be deployed manually to any router.
+
+I feel your pain, I experienced it too, now every device on my home network is continuously VPN protected with a fast protocol.
+```
+
+## r/PrivateInternetAccess comment on the server reboot thread (posted 2026-12-14)
+
+Claude drafted it and Andrew edited it; this is his last draft with the two sentences changed as suggested, so if the posted text differs, he says so and it is corrected.
+
+```text
+It's normal in my experience. A PIA WireGuard config only works while the server remembers your key, and when the server is rebooted or the key rotated, the tunnel stops. PIA's own app quietly registers again, so users never notice. On a router, something has to do that for you.
+
+If you're writing your own watchdog: test that traffic really passes (the interface can look up while the tunnel is dead), fetch a fresh server list, register a new key, and leave a gap between retries.
+
+If you have an ASUS router (stock or Merlin), I wrote an open-source app for Android and iOS, cfg-pia-wg, that handles this and more:
+
+Tunnels that look after themselves
+- A watchdog on the router checks each tunnel, rebuilds it when it dies, and can email you when it has.
+- Create and manage your PIA tunnels from the app, several at once, using the fastest server in your chosen region.
+
+Leak protection
+- A device assigned to a tunnel gets that tunnel or no internet, even while the router restarts.
+- Its DNS lookups go through the same tunnel, or nowhere.
+- You can also choose what carries the router's own lookups, so they don't have to go to your ISP.
+
+Devices
+- Choose a tunnel, or no VPN, for each device without restarting anyone else's connection.
+- Rename devices, or switch off a device's internet.
+
+See what's going on
+- Each tunnel's public address, region, handshake and data transferred.
+- Speed tests for each tunnel, and for your connection without the VPN.
+- DNS screens that show where each lookup goes and who can see it, and let you set all of your router's DNS.
+
+The protection covers IPv4, so turn IPv6 off on the router.
+
+No ASUS router?
+You can make a PIA WireGuard config for any router or device, free, in two ways:
+- The app's STANDALONE screen, on your phone or tablet.
+- cfg-pia-wg-cmd, my open-source command line tool for Windows and Linux: https://github.com/ExponentiallyDigital/cfg-pia-wg-cmd
+
+Either way, you add the config to your router yourself, and renew it when it stops working.
+
+I'm not affiliated with PIA or ASUS. cfg-pia-wg is on Google Play and the App Store. In the store versions, looking at your router is free and making changes is a one-time unlock.
+
+More detail:
+
+https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/
+
+Source code: https://github.com/ExponentiallyDigital/cfg-pia-wg
+```
+
+## r/PrivateInternetAccess post, updated (2026-12-14)
+
+Claude drafted the update from the release notes, and Andrew edited his post of 2026-11-18 to read as below. The title is unchanged, as Reddit does not allow editing one; section headings are bold on Reddit.
+
+```text
+Update, December 2026: a lot has changed since I posted this. See "What's new" below.
+Run PIA on your router and everything on your network is protected, including the TV, the console and the devices that can't run a VPN app. WireGuard makes it fast: on my 500/50 Mbps plan, 136 Mbps at peak on OpenVPN became 499 Mbps. The catch is that PIA's WireGuard configs expire anywhere from a day to a week, and your tunnel dies with them, and creating a router config by hand is non-trivial.
+cfg-pia-wg, an Android and iOS app for ASUS routers (stock and Merlin), removes those barriers:
+- It renews dead tunnels for you, and emails you what happened.
+- You choose per device: the laptop through the nearest region, the console straight out, the TV through an unblocked one.
+- A kill switch that holds: a pinned device gets its tunnel or no internet, even when the router restarts.
+I'm the developer, and I'm not affiliated with PIA, just a paying customer. It's open source (GPLv3) and free to build, with no ads, no ad ID and no tracking. In the store versions, reading your router is free and writing to it is a one-time unlock.
+- GitHub: https://github.com/ExponentiallyDigital/cfg-pia-wg
+- Google Play: https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga
+- App Store: https://apps.apple.com/app/cfg-pia-wg/id6824823717
+---
+What's new:
+See what your router is doing:
+- NETWORK screen: your router's WAN address, DDNS name, hostname, domain and LAN address, and where your phone is exiting from. Each tunnel shows its PIA region, handshake age, server, data transferred and watchdog restarts since midnight.
+- Speed tests: test each tunnel, or your internet connection without the VPN, to compare. Reports Mbps, latency and jitter, using Cloudflare's speed test.
+DNS:
+- A new DNS menu: DNS SETTINGS sets all of your router's DNS from the app, DNS PATHS shows where each lookup goes and who can see it, and DNS STATUS shows what the router is doing right now.
+- Stock firmware: choose what carries the router's own lookups: a tunnel, your internet connection, or let the router choose.
+- Merlin: while a tunnel that shares your router's DNS is down, the router's own lookups are refused, not sent from your home address.
+Devices:
+- Merlin VPN Director: DEVICES shows your single-address rules, and lists your other rules with a switch and delete, warning if one overrides a pin.
+- Fixes: the router's device list is read correctly, stock shows switched-off devices, and you can remove a rule for an address no device has.
+- Your router's own VPN server: on stock, phones and laptops connected to it can now reach your home network while a tunnel is the default connection.
+When things go wrong:
+- Clearer outages: if your default connection's VPN stops answering, the app, widget and emails say so plainly.
+- Second WAN: if your router fails over to a backup connection, such as a phone on USB tethering, the app reports the one in use.
+- Safer uninstall: on stock, it can't delete a startup script your router already had, and it puts the VPN limit back to 2.
+Easier to start:
+- A ten-minute quick start guide, offered to first-time users.
+- A HELP button on every screen and pop-up, opening the guide at that section.
+- Simpler quick start and router DNS guides.
+- Use Gmail for alert emails: Outlook and Hotmail no longer work, as Microsoft removed app passwords.
+Built to a professional standard:
+This app changes your router and protects your traffic, so it's held to a higher standard than a hobby script:
+- 3,288 automated tests run on every build, with 97.4% line coverage and 90.1% branch coverage. There are more lines of tests (54,701) than lines of code (41,696).
+- 204 hand tests, 200 of them on a real router, on a public run sheet, so you can see exactly what's checked: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md
+- The kill switch is tested by breaking things: scripts on the router deliberately break the protected path and confirm nothing gets out.
+- Every release is scanned by SonarQube (code quality, rated A), CodeQL (security analysis), MobSF (mobile app security) and OSV (vulnerable dependencies), with Dependabot keeping dependencies current.
+- Locked-down build pipeline: every GitHub Action is pinned to an exact version by its hash.
+- Verified downloads: the two helper programs installed on stock routers are checked against a SHA-256 built into the app, and PIA's server list is checked against PIA's signature.
+- Nothing hidden: open source under GPLv3, with no ads, no ad ID and no tracking, and a published security policy for reporting problems.
+Full changelog: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+## XDA Forums release summary (posted 2026-12-13)
+
+Claude drafted it from the release notes, and Andrew reordered and reworded it; this is the posted text as he pasted it back. It has bullets on the forum, put back here since the paste dropped them.
+
+```text
+Seven builds released between v0.8.225 and v0.8.241. Most important first:
+- A new DNS menu - see where your router's lookups go and who can see them, and you can now set up all of your router DNS settings from within the app. DNS SETTINGS changes it, DNS PATHS shows who can see each lookup, and DNS STATUS shows what the router is doing right now.
+- Stock: choose what carries the router's own DNS lookups - a VPN tunnel, your internet connection, or let the router choose.
+- Help where you need it - a HELP button on every screen and pop-up opens the guide at that section.
+- New here? - the app now offers first time users the ten minute quick start guide with hotlinks to the full details in README.
+- Stock fix: VPN server clients can reach LAN devices - phones and laptops connected to the router's own VPN server now reach devices on your home network while a tunnel is the default connection.
+- Clearer outages - when the default connection's VPN stops answering, the app, widget and emails say so plainly. Emails no longer wrongly say devices were online without a VPN while it was down.
+- More honest speed tests - they now count only the test's data, so figures are no longer overstated. Latency and jitter are more accurate, and you can watch the test's progress.
+- Speed test your router too - NETWORK can now test the internet connection without the VPN, to compare with each tunnel. It also shows how many watchdog rebuilds have succeeded and failed.
+- DEVICES fixes - on stock, switched-off devices are listed and the list matches the router's web page. A rule for an address no device has can now be removed.
+- Merlin - routers start normally after a reboot when a tunnel carries their DNS, DEVICES lists your other VPN Director rules with a switch and delete, and an alert email that arrived is no longer logged as failed.
+- Safer uninstall (stock) - it can't delete a startup script your router already had, and it sets the VPN limit back to 2.
+- Updated mailsend-go - stock users are offered v1.0.15, which sends the watchdog's alerts and has a security fix. The prompt shows the version you have and the new one.
+- Dependencies - updated Flutter, the SSH and in-app purchase libraries, and Android build tools.
+- Testing - added 464 automated and 11 manual tests.
+Repo stats:
+- Line coverage of 97.42%, and branch coverage 90.1%.
+- 41,696 lines of code and 54,701 lines of tests.
+- 3,288 automated and 204 manual tests.
+```
+
+## SNBForums release summary (posted 2026-12-13)
+
+Claude drafted it from the release notes, and Andrew reworded it; this is the posted text as he pasted it. It has bullets on the forum, put back here since the paste dropped them.
+
+```text
+13 releases since v0.8.216. Most important first:
+- A new NETWORK screen - your router's WAN address, DDNS name, hostname, domain and LAN address, and where this device is exiting from. Each tunnel shows its PIA region, handshake age, server, data transferred and watchdog restarts since midnight.
+- A new DNS menu - see where your router's lookups go and who can see them, and set all of your router's DNS settings from within the app. DNS SETTINGS changes it, DNS PATHS shows who can see each lookup, and DNS STATUS shows what the router is doing right now.
+- TEST SPEED - runs Cloudflare's speed test through a tunnel, or over your internet connection, without the VPN, to compare. Reports Mbps, latency and jitter, and you can see the test's progress.
+- Merlin: router DNS protection - while a slot that shares your router's DNS is down, the router's own lookups are refused, not sent from your home address. The watchdog still rebuilds the slot.
+- Merlin: VPN Director in DEVICES - DEVICES shows your single-address rules, and lists your other rules with a switch and delete, warning if one overrides a pin.
+- Stock: choose what carries the router's own DNS lookups - a VPN tunnel, your internet connection, or let the router choose.
+- Stock fix: VPN server clients can reach LAN devices - phones and laptops connected to the router's own VPN server now reach devices on your home network while a tunnel is the default connection.
+- Second WAN support - if your primary WAN fails over to another, such as a phone on USB tethering, NETWORK and DNS report the connection in use.
+- Clearer outages - when the default connection's VPN stops answering, the app, widget and emails say so correctly.
+- DEVICES fixes - the router's device list is read correctly, switched-off devices are listed on stock, and a rule for an address no device has can now be removed.
+- Help where you need it - a HELP button on every screen and pop-up opens the guide at that section.
+- New here? - the app now offers first-time users the ten-minute quick start guide.
+- Safer uninstall (stock) - it can't delete a startup script your router already had, and it sets the VPN limit back to 2.
+- Updated mailsend-go - stock users are offered v1.0.15, which sends the watchdog's alerts and has a security fix.
+- Also - a Merlin reboot fix when a tunnel carries its DNS, Merlin alert emails that arrived are no longer logged as failed, reboot time is shown in the app log, and the app says when it updates the fail-closed guard.
+- Documentation - the quick start and router DNS guides are simpler. Use Gmail for alert emails: Outlook/Hotmail no longer work, as Microsoft removed app passwords :/
+- Dependencies - updated Flutter, the SSH and in-app purchase libraries, and Android build tools.
+- Testing - added 929 automated and 14 manual tests.
+Repo stats:
+- Line coverage now 97.42% (up from 95.88%) and branch coverage 90.1%.
+- 41,696 lines of code and 54,701 lines of tests.
+- 3,288 automated and 204 manual tests.
+```
 
 ## r/WireGuard post (posted 2026-11-28)
 

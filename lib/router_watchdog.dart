@@ -14,6 +14,7 @@
 // Copyright (C) 2026 Andrew Newbury.
 //
 
+export 'watchdog_email_html.dart';
 export 'watchdog_email_layout.dart';
 import 'input_checks.dart';
 import 'dart:async';
@@ -39,6 +40,7 @@ import 'router_slot_service.dart'
         slotLabel;
 import 's50_template.dart';
 import 'router_script_integrity.dart';
+import 'watchdog_email_html.dart';
 import 'watchdog_email_layout.dart';
 import 'script_fingerprint.dart' show kFingerprintPlaceholder, scriptFingerprint;
 import 'server_list_signature.dart' show kPiaServerListKeyPem;
@@ -178,7 +180,12 @@ class WatchdogConfig {
     this.slotDns = '',
     this.dohUrl = '',
     this.dohIp = '',
+    this.storeBought = false,
   });
+
+  /// Whether this copy of the app was bought from a store, written to the router with the rest and read by the script, whose
+  /// alert email then ends with the review ask (true) or the donation ask (false) (ID-888).
+  final bool storeBought;
 
   // Human-readable validation errors; an empty list means the config is valid. In the form's order:
   // the checks, the PIA login, then the email settings.
@@ -268,6 +275,7 @@ class WatchdogConfig {
         // router rather than leaving the old one in place.
         'wgc${slotIndex}_wd_doh_url': dohUrl.trim(),
         'wgc${slotIndex}_wd_doh_ip': normaliseAddressList(dohIp),
+        'wgc${slotIndex}_wd_store_bought': storeBought ? '1' : '0',
       };
 
   // Rebuilds a config from a map of nvram values (per-slot wgcN_wd_* + global PIA keys).
@@ -291,6 +299,7 @@ class WatchdogConfig {
       slotDns: nv['wgc${slot}_dns'] ?? '',
       dohUrl: g('doh_url'),
       dohIp: g('doh_ip'),
+      storeBought: g('store_bought') == '1',
     );
   }
 
@@ -311,6 +320,7 @@ class WatchdogConfig {
     String? slotDns,
     String? dohUrl,
     String? dohIp,
+    bool? storeBought,
   }) =>
       WatchdogConfig(
         slotIndex: slotIndex ?? this.slotIndex,
@@ -329,6 +339,7 @@ class WatchdogConfig {
         slotDns: slotDns ?? this.slotDns,
         dohUrl: dohUrl ?? this.dohUrl,
         dohIp: dohIp ?? this.dohIp,
+        storeBought: storeBought ?? this.storeBought,
       );
 
   // Splits "host:port" on the LAST colon; defaults the port to 465 (implicit TLS).
@@ -383,6 +394,7 @@ const List<String> kWatchdogSlotNvramFields = [
   'wd_smtp_pass',
   'wd_smtp_server',
   'wd_smtp_user',
+  'wd_store_bought',
 ];
 
 String get kUninstallNvramCommand {
@@ -600,7 +612,8 @@ String buildMailHeaders(WatchdogConfig c, {required String subject, DateTime? no
       'Date: ${_rfc2822Date(t)}\n'
       'Message-ID: <${t.millisecondsSinceEpoch ~/ 1000}.${c.slotIndex}@$host>\n'
       'MIME-Version: 1.0\n'
-      'Content-Type: text/plain; charset=utf-8\n'
+      'Content-Type: text/html; charset=utf-8\n'
+      'Content-Transfer-Encoding: 8bit\n'
       '\n';
 }
 
@@ -613,7 +626,7 @@ String buildMailsendGoCommand(String host, int port, WatchdogConfig c, {required
     '-smtp ${shellSingleQuote(host)} -port $port -sub ${shellSingleQuote(subject)} '
     '-f ${shellSingleQuote(c.emailFrom)} -t ${shellSingleQuote(c.emailTo)} '
     'auth -user ${shellSingleQuote(c.smtpUsername)} -pass ${shellSingleQuote(c.smtpPassword)} '
-    'body -file /tmp/mail.txt';
+    'body -mime-type text/html -file /tmp/mail.txt';
 
 /// The command that asks the mailer for the certificate the SMTP server presents (ID-305): `-info` connects, says EHLO and
 /// quits, sending no mail and no login, and `-printCerts` adds the TLS version and the chain, without `-verifyCert` so an untrusted
@@ -653,7 +666,8 @@ const String _kMailHdrMerlin = r'''  {
     echo "Date: $(date -R 2>/dev/null || date)"
     echo "Message-ID: <$(date +%s).$SLOT@$(uname -n)>"
     echo "MIME-Version: 1.0"
-    echo "Content-Type: text/plain; charset=utf-8"
+    echo "Content-Type: text/html; charset=utf-8"
+    echo "Content-Transfer-Encoding: 8bit"
     echo ""
   } > "$TMPMAIL"
 ''';
@@ -840,7 +854,12 @@ const String _kMailCmdStock = '''  $kStockMailsendPath -ssl -verifyCert \\
     -smtp "\$SMTP_HOST" -port "\$SMTP_PORT" -sub "\$EMAIL_SUBJECT: \$STATUS - \$IFACE:\$DESC" \\
     -f "\$EMAIL_FROM" -t "\$EMAIL_TO" \\
     auth -user "\$SMTP_USER" -pass "\$SMTP_PASS" \\
-    body -file "\$TMPMAIL" 2>"\$TMPERR"''';
+    body -mime-type text/html -file "\$TMPMAIL" 2>"\$TMPERR"''';
+
+// The fault email, "this watchdog could not do its job", stays plain text: it is a few lines that sit inside the script's first
+// 7,940 bytes (ID-484), where the HTML pieces do not, and a client shows plain text as it is written.
+final String _kMailCmdStockText = _kMailCmdStock.replaceFirst('body -mime-type text/html -file', 'body -file');
+final String _kMailHdrMerlinText = _kMailHdrMerlin.replaceFirst('text/html', 'text/plain').replaceFirst('    echo "Content-Transfer-Encoding: 8bit"\n', '');
 
 /// How the script restarts a rewritten tunnel on MERLIN: the commands it has always used.
 const String _kRestartMerlin = r'''
@@ -1025,10 +1044,6 @@ const List<DohResolver> kDohResolvers = [
 const DohResolver kDefaultDohResolver =
     DohResolver('Cloudflare (blocks malware)', 'https://security.cloudflare-dns.com/dns-query', '1.1.1.2');
 
-// Shell appending a fixed block of lines. Generated from the same constants [buildEmailBody] uses,
-// so the script's wording and the app's cannot drift apart.
-String _echoBlock(Iterable<String> lines) => lines.map((l) => '  echo ${shellSingleQuote(l)} >> "\$TMPMAIL"').join('\n');
-
 // The full watchdog_wgcN.sh body (see watchdogScriptPath). Slot-parameterised via __SLOT__; the jq path and
 // the two mail blocks are resolved from [firmware] (the detected one by default).
 String buildWatchdogScript(WatchdogConfig c, {RouterFirmware? firmware}) {
@@ -1083,9 +1098,13 @@ String _watchdogScriptText(WatchdogConfig c, RouterFirmware fw) {
       .replaceAll('__RRTAIL__', DnsWording(fw).watchdogResolverTail)
       .replaceAll('__APPVER__', appVersionLabel)
       .replaceAll('__KILLSW__', stock ? _kKillSwitchStock : _kKillSwitchMerlin)
+      .replaceAll('__FAULTHDR__', stock ? _kMailHdrStock : _kMailHdrMerlinText)
+      .replaceAll('__FAULTCMD__', stock ? _kMailCmdStockText : _kMailCmdMerlin)
       .replaceAll('__MAILHDR__', stock ? _kMailHdrStock : _kMailHdrMerlin)
-      .replaceAll('__WHATTODO__', _echoBlock(['', kSectionWhatToDo, ...kEmailWhatToDo]))
-      .replaceAll('__SIGNOFF__', _echoBlock(['', kEmailHowToDisable, '', emailReviewLine(), '', ...kEmailSignOff]))
+      // The email's pieces and the texts it hands them, from the same builders the test email uses (ID-885).
+      .replaceAll('__EMAILFUNCS__', emailShellFunctions(c.slotIndex))
+      .replaceAll('__CAUSEDOWN__', kEmailCausePiaDown)
+      .replaceAll('__CAUSEAUTH__', kEmailCauseLogin)
       .replaceAll('__MAILCMD__', stock ? _kMailCmdStock : _kMailCmdMerlin);
 }
 
@@ -2397,17 +2416,7 @@ class RouterWatchdog {
         final region = desc.trim().isNotEmpty ? desc.trim() : facts.desc;
         final subject = buildMailSubject(config, status: 'TEST email', desc: region);
 
-        final body = buildEmailBody(
-          opening: 'This is a test email from cfg-pia-wg. Your SMTP settings work; watchdog alerts '
-              'will reach this address.',
-          whatHappened: [
-            'Event: test email sent by hand from the watchdog configuration screen',
-            facts.intervalRow,
-          ],
-          router: facts.routerRows(config.slotIndex, desc: region, sentBy: appVersionLabel),
-          history: facts.historyLine,
-          howToDisable: false,
-        );
+        final body = _testEmailBody(config, facts, region);
         // sendmail wants the RFC-822 headers inline; mailsend-go takes them as flags.
         final file = stock ? body : '${buildMailHeaders(config, subject: subject)}$body';
         for (final cmd in heredocWriteCommands('/tmp/mail.txt', file)) {
@@ -2435,6 +2444,23 @@ class RouterWatchdog {
         await _run('rm -f /tmp/mail.txt /tmp/wd_smtp_err');
         return false;
       });
+
+  /// The test email as the router will send it: the same layout as an alert, ASCII only.
+  String _testEmailBody(WatchdogConfig config, RouterEmailFacts facts, String region) => emailAscii(buildEmailHtml(AlertEmail(
+        status: EmailStatus.test,
+        slot: config.slotIndex,
+        slotLabel: emailSlotLabel(config.slotIndex, region),
+        opening: 'This is a test email from cfg-pia-wg. Your SMTP settings work; watchdog alerts '
+            'will reach this address.',
+        whatHappened: [
+          'Event: test email sent by hand from the watchdog configuration screen',
+          facts.intervalRow,
+        ],
+        router: facts.routerRows(config.slotIndex, desc: region, sentBy: appVersionLabel),
+        historyCounts: facts.historyCounts,
+        howToDisable: false,
+        ending: config.storeBought ? EmailEnding.review : EmailEnding.donation,
+      )));
 
   /// Why a test email failed, as far as the router can tell: the mailer's own errors, then one
   /// openssl probe of [host]:[port] that says whether it can be reached and how its TLS answers.
@@ -2617,7 +2643,7 @@ fault_mail() {
   TMPMAIL="/tmp/mail_fault_${IFACE}.txt"
   TMPERR="/tmp/mail_fault_${IFACE}.err"
   SMTPCONN="-connect $SMTP_HOST:$SMTP_PORT -servername $SMTP_HOST -verify_hostname $SMTP_HOST"
-__MAILHDR__
+__FAULTHDR__
   {
     echo "This watchdog could not do its job as it should, so it may not be looking after this tunnel."
     echo ""
@@ -2632,7 +2658,7 @@ __MAILHDR__
     echo ""
     echo "Further emails about this wait longer each time while it lasts."
   } >> "$TMPMAIL"
-__MAILCMD__
+__FAULTCMD__
   FRC=$?
   rm -f "$TMPMAIL"
   if [ "$FRC" -eq 0 ]; then
@@ -2698,6 +2724,13 @@ done
 
 STATUSFILE="/tmp/watchdog_last_ping_success_${IFACE}"
 BACKOFFFILE="/tmp/watchdog_backoff_${IFACE}"
+# What the alert email says about an outage (ID-886, ID-887), each kept in /tmp and gone at a reboot, and each left out of the
+# email when it is not there: when the tunnel came up, the server it was on, the first failed check of this outage and why, and the
+# WAN outage that stopped a run before it could rebuild (first check, last check, checks).
+UPFILE="/tmp/watchdog_up_since_${IFACE}"
+SERVERFILE="/tmp/watchdog_last_server_${IFACE}"
+FIRSTFAILFILE="/tmp/watchdog_first_fail_${IFACE}"
+WANDOWNFILE="/tmp/watchdog_wan_down_${IFACE}"
 # The backoff file has three lines: the attempts made (the ladder), when the last was made, and the
 # FAILED alerts sent since the outage began (ID-650). The first two climb with every attempt and are
 # cleared only by a healthy check, so a tunnel that is rebuilt and fails again keeps climbing. The
@@ -2803,6 +2836,9 @@ REGION="${DESC#pia-}"
 ENFORCE="$(nvram get ${K}enforce)"
 [ -n "$ENFORCE" ] || ENFORCE=0
 INTERVAL="$(nvram get ${K}wd_check_interval)"
+# Whether this copy of the app was bought from a store, written when it deployed this script (ID-888): "1" ends the email with a
+# review ask, anything else with a donation ask.
+STOREBOUGHT="$(nvram get ${K}wd_store_bought)"
 __KILLSW__
 PIA_USER="$(nvram get cfg_pia_wg_user)"
 PIA_PASS="$(nvram get cfg_pia_wg_password)"
@@ -2847,21 +2883,326 @@ bump() {
   nvram commit
 }
 
-# "6m 12s (last seen good ...)". The status file lives in /tmp and does not survive a reboot, and
-# one written by an older build carries no epoch - say so rather than printing a made-up duration.
-down_for() {
-  if [ ! -f "$STATUSFILE" ]; then
-    echo "unknown (no successful check since the router last rebooted)"
-    return 0
+__EMAILFUNCS__
+
+# Seconds since midnight, on this router's clock, at the epoch time $1. Worked out from today's clock, so BusyBox's date needs no -d.
+tod_secs() {
+  TS_E="$1"
+  TS_N="$(date +%s)"
+  set -- $(date '+%H %M %S')
+  TS_H="${1#0}"
+  TS_M="${2#0}"
+  TS_S="${3#0}"
+  TS_T=$(( (${TS_H:-0} * 3600 + ${TS_M:-0} * 60 + ${TS_S:-0} + TS_E - TS_N) % 86400 ))
+  [ "$TS_T" -ge 0 ] || TS_T=$((TS_T + 86400))
+  echo "$TS_T"
+}
+
+# HH:MM:SS at the epoch time $1.
+clk() {
+  CK_T="$(tod_secs "$1")"
+  printf '%02d:%02d:%02d' $((CK_T / 3600)) $((CK_T % 3600 / 60)) $((CK_T % 60))
+}
+
+# "5m 06s", "2h 05m" or "3d 4h" for $1 seconds.
+dur() {
+  DU_S="$1"
+  if [ "$DU_S" -ge 86400 ]; then
+    printf '%dd %dh' $((DU_S / 86400)) $((DU_S % 86400 / 3600))
+  elif [ "$DU_S" -ge 3600 ]; then
+    printf '%dh %02dm' $((DU_S / 3600)) $((DU_S % 3600 / 60))
+  else
+    printf '%dm %02ds' $((DU_S / 60)) $((DU_S % 60))
   fi
+}
+
+# HH:MM of the first cron tick at or after the epoch time $1: the schedule is */INTERVAL, so a tick is a minute of the hour that
+# INTERVAL divides. NEXTIN is how many minutes away that is.
+next_tick() {
+  NT_T="$(tod_secs "$1")"
+  NT_NOW="$(tod_secs "$(date +%s)")"
+  case "$INTERVAL" in ''|*[!0-9]*|0) NT_I=1 ;; *) NT_I="$INTERVAL" ;; esac
+  NT_MIN=$(( (NT_T + 59) / 60 ))
+  NT_H=$((NT_MIN / 60))
+  NT_M=$(( (NT_MIN % 60 + NT_I - 1) / NT_I * NT_I ))
+  if [ "$NT_M" -ge 60 ]; then NT_H=$((NT_H + 1)); NT_M=0; fi
+  NT_AT=$(( (NT_H * 3600 + NT_M * 60) % 86400 ))
+  NEXTIN=$(( ((NT_AT - NT_NOW + 86400) % 86400 + 30) / 60 ))
+  NEXTAT="$(printf '%02d:%02d' $((NT_AT / 3600)) $((NT_AT % 3600 / 60)))"
+}
+
+# What is known of the outage, from the status file (/tmp, gone at a reboot, and one written by an older build carries no epoch):
+# DOWNDUR how long, LASTGOODE and LASTGOODT when the tunnel was last seen good, UPFOR how long it had been up before that.
+# All empty when unknown, and the email then leaves them out rather than print a made-up duration.
+down_calc() {
+  DOWNDUR=""
+  LASTGOODE=""
+  LASTGOODT=""
+  UPFOR=""
+  [ -f "$STATUSFILE" ] || return 1
   read -r LGE LGD < "$STATUSFILE"
-  case "$LGE" in ''|*[!0-9]*)
-    echo "unknown (no successful check since the router last rebooted)"
-    return 0 ;;
+  case "$LGE" in ''|*[!0-9]*) return 1 ;; esac
+  DN_S=$(( $(date +%s) - LGE ))
+  [ "$DN_S" -ge 0 ] || DN_S=0
+  DOWNDUR="$(dur "$DN_S")"
+  LASTGOODE="$LGE"
+  LASTGOODT="$LGD $(date '+%z')"
+  if [ -f "$UPFILE" ]; then
+    read -r UPE < "$UPFILE"
+    case "$UPE" in ''|*[!0-9]*) UPE="" ;; esac
+    if [ -n "$UPE" ] && [ $((LGE - UPE)) -ge 60 ]; then UPFOR="$(dur $((LGE - UPE)))"; fi
+  fi
+  return 0
+}
+
+# The address traffic through the tunnel leaves from, and where that is, from PIA's own lookup asked through the tunnel, as NETWORK
+# asks it (network_lookup.dart): no one else is told anything. The request is aimed by a rule for its one address into the tunnel's
+# table, read back before anything is sent (a route not through the tunnel is never used), and taken out after. EXITIP and EXITPLACE
+# stay empty when any step fails, and EXITASKED says a request went out, so a failure of it can be told from a skipped one.
+exit_info() {
+  EXITIP=""
+  EXITPLACE=""
+  EXITASKED=0
+  XR=""
+  XH="www.privateinternetaccess.com"
+  XA="$(doh_a "$XH" 2>/dev/null)" || XA=""
+  if [ -z "$XA" ]; then
+    XA="$(nslookup "$XH" 2>/dev/null | awk '/^Name:/ {n = 1} n && /^Address/ {for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) print $i}' | awk -F. '$1 < 128 && !f {print; f = 1}')"
+  fi
+  case "$XA" in ''|*[!0-9.]*) return 0 ;; esac
+  while ip rule del to "$XA" iif lo lookup "$DNSTABLE" priority 1004 2>/dev/null; do :; done
+  ip rule add to "$XA" iif lo lookup "$DNSTABLE" priority 1004 2>/dev/null
+  if ip route get "$XA" 2>/dev/null | grep -qE " dev $IFACE( |\$)"; then
+    EXITASKED=1
+    XR="$($CURLPLAIN --fail --resolve "$XH:443:$XA" "https://$XH/site-api/get-location-info" 2>/dev/null)"
+  fi
+  while ip rule del to "$XA" iif lo lookup "$DNSTABLE" priority 1004 2>/dev/null; do :; done
+  [ -n "$XR" ] || return 0
+  EXITIP="$(echo "$XR" | $JQ -r '.ip // empty' 2>/dev/null)"
+  case "$EXITIP" in ''|*[!0-9.]*) EXITIP=""; return 0 ;; esac
+  XC="$(echo "$XR" | $JQ -r '.cty // empty' 2>/dev/null)"
+  XN="$(echo "$XR" | $JQ -r '.cn // empty' 2>/dev/null)"
+  EXITPLACE="${XC}${XC:+${XN:+, }}${XN}"
+}
+
+# The server the tunnel was on before this rebuild, "name address:port", or empty.
+prev_server() {
+  PREVSERVER=""
+  [ -f "$SERVERFILE" ] && read -r PREVSERVER < "$SERVERFILE"
+}
+
+# A likely cause, only when the failure's own words name it (ID-886); empty otherwise, and the email says nothing of a cause.
+cause_for() {
+  case "$1" in
+    *"login service isn't answering"*) echo "__CAUSEDOWN__" ;;
+    *"rejected the username and password"*) echo "__CAUSEAUTH__" ;;
+    *) echo "" ;;
   esac
-  D=$(( $(date +%s) - LGE ))
-  [ "$D" -ge 0 ] || D=0
-  printf '%dm %02ds (last seen good %s %s)\n' $((D / 60)) $((D % 60)) "$LGD" "$(date '+%z')"
+}
+
+# The email's body is HTML, written by the functions above, one for each piece of the page and each filling in what it is passed
+# (ID-885). A row or a bullet with no value is dropped rather than printed empty, and a fact the script could not read is simply
+# not passed: the email never says what the script does not know (ID-886).
+lrow() { [ -n "$2" ] && h_lrow "$1" "$2"; return 0; }
+BUL=""
+addli() { [ -n "$1" ] && BUL="$BUL$(h_li "$1")"; return 0; }
+bul_html() { [ -n "$BUL" ] && h_ul "$BUL"; return 0; }
+TLN=0
+tl() {
+  [ "$TLN" -gt 0 ] && h_tl_rule
+  h_tl_row "$1" "$2" "$3" "$4" "${5:-$C_MUTED}"
+  TLN=$((TLN + 1))
+}
+
+# The tile for how long the tunnel was down: the figure, then when it was last seen good and how long it had been up before.
+tile_down() {
+  BUL=""
+  if [ -n "$DOWNDUR" ]; then
+    addli "last seen good $LASTGOODT"
+    [ -n "$UPFOR" ] && addli "tunnel was up for $UPFOR"
+    h_tile "$1" "$DOWNDUR" "$2" "$(bul_html)" "$TW"
+  else
+    addli "no successful check since the router last rebooted"
+    h_tile "$1" "unknown" "$2" "$(bul_html)" "$TW"
+  fi
+}
+
+# The tile for the server the tunnel is on, with what is known of it.
+tile_server() {
+  BUL=""
+  [ -n "$SRVRTT" ] && addli "$SRVRTT ms ping to the server"
+  [ -n "$SRVNAME" ] && addli "$SRVADDR"
+  [ -z "$SRVNAME" ] && [ -n "$HSDESC" ] && addli "handshake ${AGE}s ago"
+  [ -n "$PREVSERVER" ] && addli "was $PREVSERVER"
+  [ -n "$EXITIP" ] && addli "traffic now exits from $EXITIP${EXITPLACE:+, $EXITPLACE}"
+  h_tile "$1" "${SRVNAME:-$SRVADDR}" "$C_OK" "$(bul_html)" "$TW"
+}
+
+# The line an inbox shows beside the subject.
+preheader_line() {
+  case "$STATUS" in
+    SUCCESS)
+      if [ "$RUNMODE" = "deploy" ]; then echo "Watchdog deployed; the tunnel is up on ${SRVNAME:-$SRVADDR}."
+      else echo "Down ${DOWNDUR:-for an unknown time}, rebuilt on ${SRVNAME:-$SRVADDR}. Nothing for you to do."; fi ;;
+    RECOVERED) echo "Back without a rebuild after ${DOWNDUR:-an unknown time}. Nothing for you to do." ;;
+    *)
+      if [ "$RUNMODE" = "deploy" ]; then echo "Watchdog deployed, but the tunnel could not be brought up."
+      else echo "The tunnel could not be rebuilt${NEXTAT:+; next attempt at approximately $NEXTAT}."; fi ;;
+  esac
+}
+
+# The headline tiles under the banner.
+alert_tiles() {
+  TW="50%"
+  BUL=""
+  if [ "$RUNMODE" = "deploy" ]; then
+    TW="100%"
+    [ "$STATUS" = "SUCCESS" ] || return 0
+    h_tiles_open
+    tile_server "Connected to"
+  elif [ "$STATUS" = "RECOVERED" ]; then
+    h_tiles_open
+    tile_down "Tunnel was down for" "$C_WARN"
+    h_tiles_gap
+    BUL=""
+    addli "it recovered before the next one"
+    h_tile "Failed rebuilds" "$PRIORFAILS" "$C_WARN" "$(bul_html)" "$TW"
+  elif [ "$STATUS" = "SUCCESS" ]; then
+    h_tiles_open
+    tile_down "Tunnel was down for" "$C_WARN"
+    h_tiles_gap
+    tile_server "Reconnected to"
+  else
+    h_tiles_open
+    tile_down "Tunnel has been down for" "$C_ERR"
+    h_tiles_gap
+    BUL=""
+    addli "since the last success"
+    h_tile "Attempt" "#${CNT:-1}" "$C_WARN" "$(bul_html)" "$TW"
+  fi
+  h_tiles_close
+}
+
+# What the script itself checked after a rebuild, each ticked or crossed, and only the ones it ran.
+alert_checks() {
+  [ "$STATUS" = "SUCCESS" ] && [ "$RUNMODE" != "deploy" ] || return 0
+  h_sec_open "CHECKS AFTER THE REBUILD"
+  h_check "$C_OK" "$TICK" "Handshake with ${SRVNAME:-the server} completed"
+  case "$POSTDNS" in
+    0) h_check "$C_OK" "$TICK" "Name lookups are answered through the tunnel" ;;
+    1) h_check "$C_ERR" "$CROSS" "Name lookups: $DNS1 does not answer through the tunnel" ;;
+  esac
+  if [ -n "$EXITIP" ]; then
+    h_check "$C_OK" "$TICK" "A request through the tunnel reached PIA and came back from $EXITIP"
+  elif [ "$EXITASKED" = "1" ]; then
+    h_check "$C_ERR" "$CROSS" "A request through the tunnel to PIA got no answer"
+  fi
+  h_sec_close
+}
+
+# Times the script holds: the last good check, the first failed one, a WAN outage on the way, this attempt, and how it ended.
+alert_timeline() {
+  [ "$RUNMODE" != "deploy" ] || return 0
+  h_sec_open "TIMELINE"
+  TLN=0
+  [ -n "$LASTGOODE" ] && tl "$(clk "$LASTGOODE")" "Last seen good" "$C_OK" "$DOT"
+  [ -n "$FIRSTE" ] && tl "$(clk "$FIRSTE")" "First check failed: $FIRSTWHY" "$C_WARN" "$DOT"
+  if [ -n "$WANF" ]; then
+    tl "$(clk "$WANF")" "The router had no internet on its WAN: $WANC check(s) found it down, the last at $(clk "$WANL")" "$C_WARN" "$DOT"
+  fi
+  if [ "$STATUS" != "RECOVERED" ] && [ -n "$ATTSTART" ]; then
+    if [ "$DNSDEAD" = "1" ]; then ATTWORD="Name resolution lost"; else ATTWORD="Connectivity lost"; fi
+    tl "$(clk "$ATTSTART")" "$ATTWORD; reconfiguring (attempt #${CNT:-1})" "$C_ERR" "$DOT"
+  fi
+  NOWC="$(clk "$(date +%s)")"
+  case "$STATUS" in
+    SUCCESS) tl "$NOWC" "VPN is now active and operating again on ${SRVNAME:-$SRVADDR}.${DOWNDUR:+ This VPN was down for $DOWNDUR}" "$C_OK" "$DOT" ;;
+    RECOVERED) tl "$NOWC" "The tunnel passed its check again without a rebuild.${DOWNDUR:+ This VPN was down for $DOWNDUR}" "$C_OK" "$DOT" ;;
+    *)
+      tl "$NOWC" "Attempt #${CNT:-1} failed: $DETAIL" "$C_ERR" "$DOT"
+      [ -n "$NEXTAT" ] && tl "$NEXTAT" "Next attempt at approximately $NEXTAT, in $NEXTIN minutes" "$C_WARN" "$DOTP" "$C_WARN" ;;
+  esac
+  h_sec_close
+}
+
+# The last lines of the router log, each in the tone the watchdog log screen gives it.
+alert_log() {
+  [ "$UPSTATUS" != "1" ] || return 0
+  h_log_open
+  LOGFIRST=1
+  tail -10 "$LOGFILE" | while IFS= read -r LOGL; do
+    [ "$LOGFIRST" = "1" ] || printf '\n'
+    LOGFIRST=0
+    if echo "$LOGL" | grep -qiE "$LOGERR"; then h_log_error "$LOGL"
+    elif echo "$LOGL" | grep -qE "$LOGOK"; then h_log_success "$LOGL"
+    else h_log_normal "$LOGL"; fi
+  done
+  h_log_close
+}
+
+# The whole message, in the order buildEmailHtml puts the pieces.
+alert_body() {
+  case "$STATUS" in
+    SUCCESS) BANNER=h_banner_success; HL="$HL_SUCCESS"; [ "$RUNMODE" = "deploy" ] && HL="$HL_DEPLOYED" ;;
+    RECOVERED) BANNER=h_banner_recovered; HL="$HL_RECOVERED" ;;
+    *) BANNER=h_banner_failed; HL="$HL_FAILED"; [ "$RUNMODE" = "deploy" ] && HL="$HL_DEPLOYFAIL" ;;
+  esac
+  CAUSE=""
+  [ "$STATUS" = "FAILED" ] && [ "$RUNMODE" != "deploy" ] && CAUSE="$(cause_for "$DETAIL")"
+  # The first failed check of this outage, and the WAN outage that stopped any run before a rebuild.
+  FIRSTE=""
+  FIRSTWHY=""
+  WANF=""
+  WANL=""
+  WANC=""
+  if [ "$RUNMODE" != "deploy" ]; then
+    [ -f "$FIRSTFAILFILE" ] && { read -r FIRSTE; read -r FIRSTWHY; } < "$FIRSTFAILFILE"
+    case "$FIRSTE" in ''|*[!0-9]*) FIRSTE=""; FIRSTWHY="" ;; esac
+    [ -f "$WANDOWNFILE" ] && { read -r WANF; read -r WANL; read -r WANC; } < "$WANDOWNFILE"
+    case "$WANF$WANL$WANC" in *[!0-9]*) WANF=""; WANL=""; WANC="" ;; esac
+    [ -n "$WANF" ] && [ -n "$WANL" ] && [ -n "$WANC" ] || { WANF=""; WANL=""; WANC=""; }
+  fi
+  h_open "$(preheader_line)" "$IFACE:$DESC"
+  $BANNER "$HL" "$IFACE:$DESC" "$OPENING"
+  [ -n "$CAUSE" ] && h_cause "$CAUSE"
+  h_banner_end
+  alert_tiles
+  h_sec_open "WHAT HAPPENED"
+  lrow "Event" "$DETAIL"
+  lrow "Failed check" "$FIRSTWHY"
+  lrow "Kill switch" "$KILLSW"
+  lrow "Attempt" "$ATTEMPTV"
+  lrow "Next attempt" "$NEXTV"
+  lrow "Interval" "$INTERVALV"
+  h_sec_close
+  # Only when this tunnel is the default connection; never set on Merlin.
+  [ -n "$DEFNOTE" ] && h_note "Default connection." "$DEFNOTE"
+  # Every run that falls back says so, in the email it sends anyway (ID-325).
+  if [ -n "$SLFALLBACK" ]; then
+    h_note "Server list." "PIA's server list failed its signature check on this run, so it was not used: a list that fails PIA's signature check might have been tampered with. The server was chosen from the last list that passed, verified on $SLFALLBACK. PIA servers added or moved since then are not seen until a new list passes."
+  fi
+  alert_checks
+  [ "$UPSTATUS" = "1" ] || h_whattodo
+  alert_timeline
+  h_sec_open "ROUTER"
+  lrow "Name" "$RNAME ($LANIP)"
+  lrow "Model" "$(nvram get productid), firmware $(nvram get firmver).$(nvram get buildno)_$(nvram get extendno)"
+  lrow "Time" "$(date '+%Y-%m-%d %H:%M:%S %z')"
+  lrow "Uptime" "$(uptime | sed 's/^ *//')"
+  lrow "Watchdog" "$WDROW"
+  h_sec_close
+  MISSLINE=""
+  if [ "$MISSED" -gt 0 ]; then
+    MISSLINE="$(h_missed "$MISSED earlier alert(s) could not be sent, the most recent at ${MISSEDAT:-an unknown time} - the router could not reach the mail server.")"
+  fi
+  h_history "$OKN" "$FAILN" "$SDATE" "$MISSLINE"
+  alert_log
+  # The ask at the end follows how this copy of the app was got (ID-888): a store's review ask for a store purchase, a donation
+  # ask for any other. The app wrote it when it deployed this script.
+  if [ "$STOREBOUGHT" = "1" ]; then h_ending_review; else h_ending_donation; fi
+  h_signoff
+  h_footer "$IFACE:$DESC"
+  h_close
 }
 
 # Email alert
@@ -2926,49 +3267,7 @@ send_alert() {
   fi
 
 __MAILHDR__
-  # A row with no value is dropped rather than printed empty.
-  row() { [ -n "$2" ] && printf '%s: %s\n' "$1" "$2" >> "$TMPMAIL"; return 0; }
-
-  printf '%s\n\nWHAT HAPPENED\n' "$OPENING" >> "$TMPMAIL"
-  row "Event" "$DETAIL"
-  row "$CONNLABEL" "$CONNVALUE"
-  row "$DOWNLABEL" "$DOWNFOR"
-  row "Kill switch" "$KILLSW"
-  row "Attempt" "$ATTEMPTV"
-  row "Interval" "$INTERVALV"
-  # Only when this tunnel is the default connection; never set on Merlin.
-  [ -n "$DEFNOTE" ] && printf '\n%s\n' "$DEFNOTE" >> "$TMPMAIL"
-
-  # Every run that falls back says so, in the email it sends anyway (ID-325).
-  if [ -n "$SLFALLBACK" ]; then
-    printf '\nSERVER LIST\n%s\n' "PIA's server list failed its signature check on this run, so it was not used: a list that fails PIA's signature check might have been tampered with. The server was chosen from the last list that passed, verified on $SLFALLBACK. PIA servers added or moved since then are not seen until a new list passes." >> "$TMPMAIL"
-  fi
-
-  if [ "$UPSTATUS" != "1" ]; then
-__WHATTODO__
-  fi
-
-  echo "" >> "$TMPMAIL"
-  echo "ROUTER" >> "$TMPMAIL"
-  row "Name" "$RNAME ($LANIP)"
-  row "Model" "$(nvram get productid), firmware $(nvram get firmver).$(nvram get buildno)_$(nvram get extendno)"
-  row "Time" "$(date '+%Y-%m-%d %H:%M:%S %z')"
-  row "Uptime" "$(uptime | sed 's/^ *//')"
-  row "Watchdog" "$WDROW"
-
-  printf '\nHISTORY\nSince %s this router has recorded %s successful and %s failed reconfigurations.\n' \
-    "$SDATE" "$OKN" "$FAILN" >> "$TMPMAIL"
-  if [ "$MISSED" -gt 0 ]; then
-    printf '%s earlier alert(s) could not be sent, the most recent at %s - the router could not reach the mail server.\n' \
-      "$MISSED" "${MISSEDAT:-an unknown time}" >> "$TMPMAIL"
-  fi
-
-  if [ "$UPSTATUS" != "1" ]; then
-    printf '\nROUTER LOG (last 10 lines)\n' >> "$TMPMAIL"
-    tail -10 "$LOGFILE" >> "$TMPMAIL"
-  fi
-
-__SIGNOFF__
+  alert_body >> "$TMPMAIL"
 
   TMPERR="/tmp/wd_smtp_err_$$"
   # ID-077: the address first, then the mailer, then the entry goes straight back out.
@@ -3254,13 +3553,18 @@ abort() {
   # A deploy that could not bring the tunnel up has no outage and no attempt history to report -
   # it is the first run. Both rows are left out rather than filled with nonsense.
   if [ "$RUNMODE" != "deploy" ]; then
-    DOWNLABEL="Tunnel has been down for"
-    DOWNFOR="$(down_for)"
-    # The next attempt is whichever comes later: the backoff expiring, or the next cron tick.
+    down_calc
+    prev_server
+    # The next attempt is whichever comes later: the backoff expiring, or the next cron tick, and the clock time is that
+    # tick's: this attempt began at ATTSTART, and the backoff counts from it.
     NEXTWAIT="$(backoff_for "${CNT:-1}")"
     case "$INTERVAL" in ''|*[!0-9]*) TICK=300 ;; *) TICK=$((INTERVAL * 60)) ;; esac
     [ "$NEXTWAIT" -ge "$TICK" ] || NEXTWAIT="$TICK"
-    ATTEMPTV="${CNT:-1} since the last success, retrying per schedule, $((NEXTWAIT / 60)) minutes"
+    ATTEMPTV="${CNT:-1} since the last success"
+    if [ -n "$ATTSTART" ]; then
+      next_tick $((ATTSTART + NEXTWAIT))
+      NEXTV="approximately $NEXTAT, in $NEXTIN minutes"
+    fi
     # One more FAILED alert on record, for the RECOVERED that follows if the tunnel mends itself.
     fails_get
     fails_set "$((FAILN + 1))"
@@ -3286,6 +3590,7 @@ log "Checking $IFACE $DESC connectivity"
 if ! ip -o link show up 2>/dev/null | grep -q " $IFACE:"; then
   # A deploy run starts before the tunnel exists: there that is the expected state, not a fault (ID-048).
   if [ "$RUNMODE" = "deploy" ]; then log "Interface $IFACE is not up yet"; else log "Interface $IFACE is down or absent"; fi
+  FAILWHY="the interface $IFACE is down or absent"
 else
   # A handshake is the peer answering; ping -I is not a liveness test on stock, where the
   # router's own traffic is not routed into wgcN. Ping kept as a fallback for Merlin.
@@ -3305,6 +3610,7 @@ else
     log "Not connected yet: no handshake, and no answer from $PRIMARY_IP or $SECONDARY_IP"
   else
     log "No handshake and both pings failed ($PRIMARY_IP, $SECONDARY_IP)"
+    FAILWHY="no handshake, and both pings failed ($PRIMARY_IP, $SECONDARY_IP)"
   fi
 fi
 
@@ -3324,6 +3630,7 @@ if [ "$FAIL" = "0" ]; then
       # Two in a row before acting: one lost packet must not bounce a working tunnel.
       if [ "$DNSFAILS" -ge 2 ]; then
         log "$IFACE is up and handshaking, but $DNS1 has answered nothing twice in a row"
+        FAILWHY="the tunnel is up and handshaking, but its DNS server $DNS1 has answered nothing twice in a row"
         DNSDEAD=1
         FAIL=1
       else
@@ -3347,26 +3654,37 @@ if [ "$FAIL" = "0" ]; then
     fails_get
     PRIORFAILS="$FAILN"
   fi
-  if [ "$PRIORFAILS" -gt 0 ]; then DOWNFOR="$(down_for)"; fi
+  # The outage and the uptime before it are worked out before the status file is stamped, or they always read zero.
+  if [ "$PRIORFAILS" -gt 0 ]; then down_calc; prev_server; fi
   date '+%s %Y-%m-%d %H:%M:%S' > "$STATUSFILE"
   printf '0\n0\n' > "$BACKOFFFILE"
   # Not the DNS strike file: the check above already cleared it on an answer (ID-192).
   # A deploy run always emails: it proves alerting works. No addKey here, so the endpoint is NVRAM's.
   if [ "$RUNMODE" = "deploy" ]; then
-    CONNLABEL="Connected to"
-    CONNVALUE="$(nvram get ${K}ep_addr):$(nvram get ${K}ep_port)$HSDESC"
+    SRVNAME=""
+    SRVADDR="$(nvram get ${K}ep_addr):$(nvram get ${K}ep_port)"
+    SRVRTT=""
     INTERVALV="$INTERVAL minutes"
     send_alert SUCCESS "watchdog deployed"
   elif [ "$PRIORFAILS" -gt 0 ]; then
     # Once: the reset above clears the count, so the next pass finds nothing to report.
     ATTEMPTWORD="attempts"
     [ "$PRIORFAILS" = "1" ] && ATTEMPTWORD="attempt"
-    DOWNLABEL="Tunnel was down for"
     ATTEMPTV="$PRIORFAILS failed since the last success; it recovered before the next one"
     INTERVALV="$INTERVAL minutes"
     send_alert RECOVERED "$IFACE passed its check again with no rebuild$HSDESC; $PRIORFAILS earlier $ATTEMPTWORD to rebuild it failed"
+    # The outage is over, so what the alert said about it goes, and the tunnel is up from now.
+    date +%s > "$UPFILE"
   fi
+  # A healthy check closes any outage on record, and the first one after a boot or an update starts the clock on the uptime.
+  rm -f "$FIRSTFAILFILE" "$WANDOWNFILE"
+  [ -f "$UPFILE" ] || date +%s > "$UPFILE"
   exit 0
+fi
+
+# The first failed check of an outage, and why, for the alert's timeline (ID-886): kept until a healthy check ends the outage.
+if [ "$RUNMODE" != "deploy" ] && [ ! -f "$FIRSTFAILFILE" ]; then
+  printf '%s\n%s\n' "$(date +%s)" "${FAILWHY:-the check failed}" > "$FIRSTFAILFILE"
 fi
 
 # The WAN first, above the backoff ladder: a WAN outage is not the tunnel's fault and must not
@@ -3375,6 +3693,17 @@ if ping -c 1 -W 2 "$PRIMARY_IP" >/dev/null 2>&1 || ping -c 1 -W 2 "$SECONDARY_IP
   log "WAN has internet connectivity"
 else
   log "no Internet on WAN interface, exiting."
+  # A run with no internet can send no email, so the outage is written down for the next one that can (ID-887): when it began,
+  # the latest check that found it, and how many did. Accurate to one check interval.
+  if [ "$RUNMODE" != "deploy" ]; then
+    WANNOW="$(date +%s)"
+    WANF=""
+    WANC=""
+    [ -f "$WANDOWNFILE" ] && { read -r WANF; read -r WANL; read -r WANC; } < "$WANDOWNFILE"
+    case "$WANF" in ''|*[!0-9]*) WANF="$WANNOW" ;; esac
+    case "$WANC" in ''|*[!0-9]*) WANC=0 ;; esac
+    printf '%s\n%s\n%s\n' "$WANF" "$WANNOW" "$((WANC + 1))" > "$WANDOWNFILE"
+  fi
   exit 0
 fi
 
@@ -3387,6 +3716,7 @@ if [ -f "$BACKOFFFILE" ]; then
   case "$LAST" in ''|*[!0-9]*) LAST=0 ;; esac
 fi
 NOW="$(date +%s)"
+ATTSTART="$NOW"
 WAIT="$(backoff_for "$CNT")"
 ELAPSED=$((NOW - LAST))
 if [ "$LAST" -ne 0 ] && [ "$ELAPSED" -lt "$WAIT" ]; then
@@ -3779,18 +4109,23 @@ else
 fi
 bump cfg_pia_wg_reconfig_ok
 rm -f "$DNSFAILFILE"
-CONNVALUE="$BEST_CN ($BEST_IP:$SERVER_PORT), ${BEST_RTT} ms"
+SRVNAME="$BEST_CN"
+SRVADDR="$BEST_IP:$SERVER_PORT"
+SRVRTT="$BEST_RTT"
+# The server before this one, read before it is replaced below.
+prev_server
 if [ "$RUNMODE" = "deploy" ]; then
   # No outage to report: the tunnel was simply not up yet when the watchdog was saved. The server
   # and its latency are real and stay - only the event and the outage line change.
   DETAILV="watchdog deployed"
-  CONNLABEL="Connected to"
 else
+  # The name check after a rebuild, ticked or crossed in the email (ID-886): 0 answered, 1 did not, 2 could not be asked.
+  dns_probe
+  POSTDNS=$?
   if [ "$DNSDEAD" = "1" ]; then
     # Rebuilt because its DNS server stopped answering: ask it again before saying that is fixed
     # (ID-329). A new key and a handshake prove the tunnel, not that its DNS server answers.
-    dns_probe
-    case $? in
+    case $POSTDNS in
       0) DETAILV="reconfigured successfully on attempt $CNT, after its DNS server stopped answering; it answers again" ;;
       1) DETAILV="rebuilt on attempt $CNT, but its DNS server $DNS1 still does not answer through it, so devices pinned to it cannot look names up"
          # The default connection's DNS is every unpinned device's too (ID-844).
@@ -3801,17 +4136,21 @@ else
   else
     DETAILV="reconfigured successfully on attempt $CNT"
   fi
-  CONNLABEL="Reconnected to"
-  DOWNLABEL="Tunnel was down for"
   # Measure the outage before stamping the status file, or it always reads zero.
-  DOWNFOR="$(down_for)"
+  down_calc
 fi
 date '+%s %Y-%m-%d %H:%M:%S' > "$STATUSFILE"
 INTERVALV="$INTERVAL minutes"
+# Where traffic through the tunnel now leaves from, for the email. Only when an email will be sent: it is one request to PIA.
+[ "$EMAIL_ON" = "1" ] && exit_info
 # This SUCCESS closes the outage and any FAILED alerts before it: the attempts stay on record for the
 # backoff ladder, the next healthy check emails nothing (ID-650).
 fails_set 0
 send_alert SUCCESS "$DETAILV"
+# The tunnel is up from now, on this server, and the outage is over.
+date +%s > "$UPFILE"
+printf '%s %s\n' "$BEST_CN" "$SRVADDR" > "$SERVERFILE"
+rm -f "$FIRSTFAILFILE" "$WANDOWNFILE"
 exit 0
 __ENDLINE__
 ''';

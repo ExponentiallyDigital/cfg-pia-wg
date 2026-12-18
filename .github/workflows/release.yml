@@ -217,7 +217,7 @@ jobs:
             android/**/*.lockfile
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
@@ -554,7 +554,7 @@ jobs:
 
       - name: Upload release assets to GitHub
         if: ${{ inputs.dry_run != true }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ steps.tag.outputs.val }}
           name: ${{ steps.play_info.outputs.gh_release_name }}
@@ -620,7 +620,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally.
           flutter-version-file: pubspec.yaml

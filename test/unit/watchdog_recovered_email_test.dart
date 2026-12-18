@@ -39,9 +39,9 @@ void main() {
     h.backoff(3, 120);
     final r = await h.run();
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
-    final mail = h.mails.single;
+    final mail = mailLines(h.mails.single).join('\n');
     expect(mail, contains('Connectivity was lost and the tunnel is working again without a rebuild.'), reason: mail);
-    expect(mail, contains('Tunnel was down for: 5m'), reason: mail);
+    expect(mail, contains('Tunnel was down for\n5m'), reason: mail);
     expect(mail, contains('Attempt: 3 failed since the last success'), reason: mail);
     expect(mail, contains('3 earlier attempts to rebuild it failed'), reason: mail);
     expect(mail, contains(RegExp(r'\(handshake 3\ds ago\)')), reason: 'the handshake age, a second or so after the 30 set');
@@ -53,7 +53,7 @@ void main() {
     lastGoodFiveMinutesAgo();
     h.backoff(2, 60);
     await h.run();
-    final mail = h.mails.single;
+    final mail = mailLines(h.mails.single).join('\n');
     expect(mail, isNot(contains('WHAT TO DO')));
     expect(mail, isNot(contains('ROUTER LOG')));
     expect(mail, isNot(contains('could NOT')));
@@ -64,7 +64,7 @@ void main() {
     lastGoodFiveMinutesAgo();
     h.backoff(1, 60);
     await h.run();
-    expect(h.mails.single, contains('1 earlier attempt to rebuild it failed'));
+    expect(mailLines(h.mails.single).join(' '), contains('1 earlier attempt to rebuild it failed'));
   }, skip: skip);
 
   test('it is sent once: the next healthy check finds nothing on record', () async {
@@ -84,7 +84,7 @@ void main() {
       final rebuilt = await h.run();
       expect(rebuilt.exitCode, 0, reason: '${rebuilt.stdout}${rebuilt.stderr}');
       expect(h.mails, hasLength(1));
-      expect(h.mails.single, contains('reconfigured successfully on attempt 1'));
+      expect(mailLines(h.mails.single).join(' '), contains('reconfigured successfully on attempt 1'));
       expect(h.backoffFile, matches(RegExp(r'^1\n\d+\n0\n$')),
           reason: 'the attempt stays on record for the backoff ladder; no FAILED alert was sent');
       h.tunnelUp(handshakeAgo: 42);
@@ -106,7 +106,7 @@ void main() {
       h.tunnelUp(handshakeAgo: 30);
       await h.run();
       expect(h.mails, hasLength(2));
-      expect(h.mails.last, contains('1 earlier attempt to rebuild it failed'));
+      expect(mailLines(h.mails.last).join(' '), contains('1 earlier attempt to rebuild it failed'));
     }, skip: skip);
 
     test('FAILED, then a rebuild that succeeds, then a healthy check: the SUCCESS closed it, no RECOVERED', () async {
@@ -146,7 +146,7 @@ void main() {
     lastGoodFiveMinutesAgo();
     h.backoff(3, 120);
     await h.run(mode: 'deploy');
-    final mail = h.mails.single;
+    final mail = mailLines(h.mails.single).join('\n');
     expect(mail, contains('Watchdog deployed and the tunnel is up.'));
     expect(mail, isNot(contains('RECOVERED')));
   }, skip: skip);

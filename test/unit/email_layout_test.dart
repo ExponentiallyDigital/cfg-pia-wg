@@ -7,6 +7,8 @@
 // for the deployed script - so the wording is generated from shared constants and asserted to
 // match. Second, a value that is missing at runtime (no addKey on a deploy run, no status file
 // after a reboot) must drop its row rather than print an empty one.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
@@ -44,36 +46,7 @@ String _factsReply({
     [ddns, lanHost, lanIp, model, firmware, time, uptime, sdate, ok, fail, desc, interval].map((f) => '|$f').join('\n');
 
 void main() {
-  group('buildEmailBody', () {
-    String body({List<String> whatToDo = const [], String? log, bool howToDisable = true}) => buildEmailBody(
-          opening: 'Connectivity was lost and the tunnel has been rebuilt.',
-          whatHappened: const ['Event: reconfigured successfully on attempt 2', 'Interval: 5 minutes'],
-          router: const ['Name: r (192.168.1.1)', 'Time: 2026-09-05 14:32:53 AEST'],
-          history: 'Since 2026-09-01 this router has recorded 4 successful and 1 failed reconfigurations.',
-          whatToDo: whatToDo,
-          routerLog: log,
-          howToDisable: howToDisable,
-        );
-
-    test('sections run answer, action, evidence - and the failure-only ones stay out of a success', () {
-      final s = body();
-      expect(s.indexOf(kSectionWhatHappened), lessThan(s.indexOf(kSectionRouter)));
-      expect(s.indexOf(kSectionRouter), lessThan(s.indexOf(kSectionHistory)));
-      expect(s.indexOf(kSectionHistory), lessThan(s.indexOf(emailReviewLine())));
-      expect(s, isNot(contains(kSectionWhatToDo)));
-      expect(s, isNot(contains(kSectionRouterLog)));
-    });
-
-    test('a failure carries what to do and the evidence, in that order', () {
-      final s = body(whatToDo: kEmailWhatToDo, log: '14:32:46 ERROR: failed to obtain PIA token\n');
-      expect(s.indexOf(kSectionWhatHappened), lessThan(s.indexOf(kSectionWhatToDo)));
-      expect(s.indexOf(kSectionWhatToDo), lessThan(s.indexOf(kSectionRouter)));
-      expect(s.indexOf(kSectionHistory), lessThan(s.indexOf(kSectionRouterLog)));
-      expect(s.indexOf(kSectionRouterLog), lessThan(s.indexOf(emailReviewLine())));
-      expect(s, contains('4. Review your router log.'));
-      expect(s, contains('5. Is your PIA user account active?'));
-    });
-
+  group('the email layout', () {
     // The steps are numbered in the text, so inserting one means renumbering the rest. A duplicate
     // or a gap is the failure mode, and it reads as sloppy in the one email a user reads carefully.
     test('the steps are numbered 1..n with no gaps or repeats', () {
@@ -84,46 +57,40 @@ void main() {
     // An alert arrives hours later, at an address that may not be the phone the app is on. One that
     // does not say how to stop it gets silenced at the mail client instead, which loses the next
     // one too.
-    test('an alert says how to turn alerts off; the test email does not', () {
-      expect(body(whatToDo: kEmailWhatToDo), contains(kEmailHowToDisable));
-      expect(body(howToDisable: false), isNot(contains(kEmailHowToDisable)));
+    test('an alert says how to turn alerts off, naming its slot', () {
+      final footer = emailHowToDisable('wgc5:pia-aus_melbourne');
+      expect(footer, startsWith('You are receiving this email because alerts are enabled for wgc5:pia-aus_melbourne on this router.'));
       // Named exactly as the app labels them, or the instruction sends the reader hunting.
-      expect(kEmailHowToDisable, contains('WATCHDOG'));
-      expect(kEmailHowToDisable, contains('CREATE/EDIT'));
-      expect(kEmailHowToDisable, contains('Enable email alerts'));
+      expect(footer, contains('WATCHDOG'));
+      expect(footer, contains('CREATE/EDIT'));
+      expect(footer, contains('Enable email alerts'));
     });
 
-    test('the footer sits above the review line, and the sign-off stays last', () {
-      final s = body(whatToDo: kEmailWhatToDo);
-      expect(s.indexOf(kEmailHowToDisable), lessThan(s.indexOf(emailReviewLine())));
-      expect(s.trimRight(), endsWith(kEmailSignOff.last));
+    test('the donation links are the ones README section 12 gives', () {
+      final readme = File('README.md').readAsStringSync();
+      final section = readme.substring(readme.indexOf('## 12. Donations'));
+      expect(section, contains(kPayPalUrl));
+      expect(section, contains(kPatreonUrl));
     });
 
-    test('every section is separated by a blank line', () {
-      for (final heading in [kSectionRouter, kSectionHistory]) {
-        expect(body(), contains('\n\n$heading\n'), reason: '$heading needs air above it');
-      }
-    });
-
-    // The plan called for real line feeds: mailsend-go sends the file verbatim and the Merlin path
-    // declares text/plain, so <br> and markdown links would reach the reader as literal characters.
-    test('plain text only - no markup, and the store link is a bare URL', () {
-      final s = body(whatToDo: kEmailWhatToDo);
-      expect(s, isNot(contains('<br>')));
-      expect(s, isNot(contains('](')));
-      expect(s, contains(kPlayStoreUrl));
-      expect(s.trimRight(), endsWith(kEmailSignOff.last));
+    test('the history counters say reconfigures, as the app does', () {
+      expect(File('lib/watchdog_email_html.dart').readAsStringSync(), contains("'successful reconfigures'"));
+      expect(File('lib/watchdog_email_html.dart').readAsStringSync(), contains("'failed reconfigures'"));
+      expect(File('lib/router_watchdog.dart').readAsStringSync(), isNot(contains('failed reconfigurations')));
     });
 
     test('an empty row is dropped rather than printed as a dangling label', () {
-      final s = buildEmailBody(
+      final s = buildEmailHtml(const AlertEmail(
+        status: EmailStatus.success,
+        slotLabel: 'wgc1',
         opening: 'o',
-        whatHappened: const ['Event: x', '', 'Kill switch: ON'],
-        router: const ['Name: r', ''],
-        history: 'h',
-      );
-      expect(s, isNot(contains('\n\n\nKill switch')));
-      expect(s, contains('Event: x\nKill switch: ON'));
+        whatHappened: ['Event: x', '', 'Kill switch: ON'],
+        router: ['Name: r', ''],
+      ));
+      expect(RegExp('<tr><td[^>]*></td><td').hasMatch(s), isFalse, reason: 'no row with an empty label');
+      expect(s, contains('>Event</td>'));
+      expect(s, contains('>Kill switch</td>'));
+      expect(RegExp('<tr><td width="110"[^>]*></td>').hasMatch(s), isFalse);
     });
   });
 
@@ -157,7 +124,7 @@ void main() {
 
     test('missing counters read as zero, not as blanks in a sentence', () {
       final f = RouterEmailFacts.parse(_factsReply(ok: '', fail: '', sdate: ''));
-      expect(f.historyLine, 'Since today this router has recorded 0 successful and 0 failed reconfigurations.');
+      expect(f.historyCounts, (ok: '0', failed: '0', since: 'today'));
     });
 
     test('a short reply leaves the rest empty rather than throwing', () {
@@ -188,23 +155,35 @@ void main() {
   group('the deployed script writes the same email', () {
     String script(RouterFirmware fw) => buildWatchdogScript(_cfg(), firmware: fw);
 
-    // The anti-drift check. The script's wording is generated from the same constants
-    // buildEmailBody uses, so a change to one cannot silently leave the other behind.
-    test('headings, steps, review ask and sign-off come from the shared constants', () {
+    // The anti-drift check. The script's functions are made from the same builders buildEmailHtml uses, so a change to one cannot
+    // silently leave the other behind; email_script_test.dart runs them in a shell and compares the two documents whole. Here: the
+    // pieces are in the script, each firmware's.
+    test('headings, both endings and the sign-off come from the shared builders', () {
       for (final fw in RouterFirmware.values) {
         final s = script(fw);
-        for (final heading in [kSectionWhatHappened, kSectionWhatToDo, kSectionRouter, kSectionHistory]) {
+        for (final heading in [kSectionWhatHappened, kSectionWhatToDo, kSectionRouter, kSectionHistory, kSectionRouterLog]) {
           expect(s, contains(heading), reason: '$fw is missing $heading');
         }
-        expect(s, contains(kSectionRouterLog));
-        for (final step in kEmailWhatToDo) {
-          expect(s, contains(step), reason: '$fw is missing a WHAT TO DO step');
+        for (final fn in ['h_open', 'h_banner_success', 'h_tile', 'h_lrow', 'h_whattodo', 'h_tl_row', 'h_history', 'h_log_open', 'h_signoff', 'h_footer', 'h_close']) {
+          expect(s, contains('$fn() {'), reason: '$fw is missing $fn');
         }
-        expect(s, contains(kPlayStoreUrl));
-        for (final line in kEmailSignOff) {
-          expect(s, contains(line));
-        }
+        expect(s, contains(escapeHtml(kPlayStoreUrl)));
+        expect(s, contains(escapeHtml(kPayPalUrl)));
+        // The apostrophe of "it's" is escaped for HTML, and the text splits at the bold words.
+        expect(s, contains(escapeHtml(kEmailReviewText.substring(0, kEmailReviewText.indexOf(kEmailReviewBold)))));
+        expect(s, contains(escapeHtml(kEmailDonationText)));
+        expect(s, contains(escapeHtml(kEmailSignOff.first)));
       }
+    });
+
+    // HTML only, as Gmail showed on 2026-12-18 (ID-885): the type is stated on each firmware's path.
+    test('the message is sent as text/html on both firmwares', () {
+      expect(script(RouterFirmware.stock), contains('body -mime-type text/html -file'));
+      expect(script(RouterFirmware.merlin), contains('echo "Content-Type: text/html; charset=utf-8"'));
+      expect(script(RouterFirmware.merlin), contains('echo "Content-Transfer-Encoding: 8bit"'));
+      // The one plain-text message is the rare fault email, which has no layout to show.
+      expect('text/plain'.allMatches(script(RouterFirmware.merlin)), hasLength(1));
+      expect(buildMailHeaders(_cfg(), subject: 's'), contains('Content-Type: text/html; charset=utf-8'));
     });
 
     test('the run mode is read before send_alert can shadow it', () {
@@ -218,7 +197,7 @@ void main() {
       final s = script(RouterFirmware.merlin);
       expect(s, contains('send_alert SUCCESS "watchdog deployed"'));
       // ...from NVRAM, because no addKey ran on that path.
-      expect(s, contains(r'CONNVALUE="$(nvram get ${K}ep_addr):$(nvram get ${K}ep_port)$HSDESC"'));
+      expect(s, contains(r'SRVADDR="$(nvram get ${K}ep_addr):$(nvram get ${K}ep_port)"'));
       expect(s, contains('Watchdog deployed and the tunnel is up.'));
       expect(s, contains('Watchdog deployed but the tunnel could NOT be brought up.'));
     });
@@ -337,18 +316,21 @@ void main() {
       expect(s, contains(r'''date '+%s %Y-%m-%d %H:%M:%S' > "$STATUSFILE"'''));
       expect(s, isNot(contains(r'''date '+%Y-%m-%d %H:%M:%S' > "$STATUSFILE"''')));
       // Measured before the file is re-stamped, or the outage always reads zero.
-      expect(s.indexOf(r'DOWNFOR="$(down_for)"'), lessThan(s.lastIndexOf(r'> "$STATUSFILE"')));
+      expect(s.indexOf('then down_calc; prev_server; fi'), lessThan(s.indexOf(r'''date '+%s %Y-%m-%d %H:%M:%S' > "$STATUSFILE"''')));
+      expect(s.indexOf('  down_calc\nfi\ndate'), isNot(-1));
     });
 
     test('a missing status file says so rather than inventing a duration', () {
-      expect(script(RouterFirmware.merlin), contains('unknown (no successful check since the router last rebooted)'));
+      expect(script(RouterFirmware.merlin), contains('no successful check since the router last rebooted'));
+      expect(script(RouterFirmware.merlin), contains('[ -f "\$STATUSFILE" ] || return 1'));
     });
 
     // The wait is whichever of the backoff and the next cron tick comes later - promising the bare
     // check interval became a lie once the backoff ladder landed in 405. See backoff_test.dart.
     test('a failure names the attempt and the real wait, not a made-up retry time', () {
-      expect(script(RouterFirmware.merlin),
-          contains(r'ATTEMPTV="${CNT:-1} since the last success, retrying per schedule, $((NEXTWAIT / 60)) minutes"'));
+      expect(script(RouterFirmware.merlin), contains(r'ATTEMPTV="${CNT:-1} since the last success"'));
+      // The clock time is the cron tick after the backoff, counted from the start of this attempt.
+      expect(script(RouterFirmware.merlin), contains(r'next_tick $((ATTSTART + NEXTWAIT))'));
     });
 
     test('the app version is stamped in when known and left out when not', () {
@@ -385,8 +367,8 @@ void main() {
       final s = script();
       expect(s, contains(r'if [ "$RUNMODE" != "deploy" ]; then'), reason: 'the abort path');
       // The server and its latency are real on that path and stay.
-      expect(s, contains('CONNLABEL="Connected to"'));
-      expect(s, contains('CONNLABEL="Reconnected to"'));
+      expect(s, contains('tile_server "Connected to"'));
+      expect(s, contains('tile_server "Reconnected to"'));
     });
 
     // curl that could not resolve the host never creates the file, and `< "$TMPTOK"` fails in the
@@ -424,7 +406,7 @@ void main() {
       // this log is quoted in failure emails.
       expect(s, contains(r'''if ($i == "dev") {print $(i + 1); f = 1; break}'''));
       // Read before the body is built, so the line describes alerts missed BEFORE this one.
-      expect(s.indexOf('{ read -r MISSED; read -r MISSEDAT; }'), lessThan(s.indexOf('earlier alert(s)')));
+      expect(s.indexOf('{ read -r MISSED; read -r MISSEDAT; }'), lessThan(s.indexOf(r'alert_body >> "$TMPMAIL"')));
     });
   });
   group('subject and headers', () {

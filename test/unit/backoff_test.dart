@@ -127,7 +127,9 @@ backoff_for() {
       final s = script();
       expect(s, contains(r'NEXTWAIT="$(backoff_for "${CNT:-1}")"'));
       expect(s, contains(r'[ "$NEXTWAIT" -ge "$TICK" ] || NEXTWAIT="$TICK"'));
-      expect(s, contains(r'retrying per schedule, $((NEXTWAIT / 60)) minutes'));
+      // The email names the clock time of the tick that follows the wait, counted from the start of this attempt (ID-886).
+      expect(s, contains(r'next_tick $((ATTSTART + NEXTWAIT))'));
+      expect(s, contains(r'NEXTV="approximately $NEXTAT, in $NEXTIN minutes"'));
       // An unset or junk interval must not make the arithmetic fail.
       expect(s, contains(r"case " '"\$INTERVAL" in ' r"''|*[!0-9]*) TICK=300 ;;"));
     });

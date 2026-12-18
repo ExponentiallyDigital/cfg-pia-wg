@@ -162,7 +162,7 @@ void main() {
     test('the resolver is restarted after the handshake and before the success is logged, which is before the email', () {
       final handshake = merlin.indexOf('no handshake in 20s)"');
       final fresh = merlin.indexOf('\nresolver_fresh\n');
-      final success = merlin.indexOf('Reconfig SUCCESS');
+      final success = merlin.indexOf('log "Reconfig SUCCESS');
       expect(handshake, greaterThan(0));
       expect(fresh, greaterThan(handshake));
       expect(success, greaterThan(fresh));

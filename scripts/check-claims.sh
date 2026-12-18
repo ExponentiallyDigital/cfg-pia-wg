@@ -30,7 +30,8 @@
 # DNS address a slot shares with the router (ID-636): a stand-in address held by the same rule, a probe to it
 # seen to leave by the WAN with the rule off and not with it on, and the rule through a firewall rebuild. Quick and full also leave an error
 # for a watchdog's next run to report, and show the check finds no report from a copy without it
-# (ID-485), with that slot's alert emails off for the run.
+# (ID-485), with that slot's alert emails off for the run. And that a run with no internet writes the WAN
+# outage file for the next alert, and a healthy check clears it (ID-887).
 #
 # On Merlin (ID-353) the firmware-neutral checks run as they are: TLS, secrets, DNS-over-TLS. Mail is
 # checked as Merlin sends it, openssl naming the server. There is no guard or filter to check; Merlin's
@@ -376,6 +377,50 @@ if [ "$MODE" != dry ]; then
     fi
     rm -f "$EF" /tmp/check-claims-noreport.sh
     nvram set "wgc${ES}_wd_email_enabled=$E0"
+  fi
+fi
+
+# ---- 1e. A WAN outage is written down, and a healthy check clears it (ID-887) --------------------
+# A run with no internet can send no email, so it leaves a file for the next alert to read. Made here
+# with a copy of a watchdog whose interface check fails and whose WAN pings go to an address that
+# answers nothing (192.0.2.0/24 is reserved for documentation), alerts off for the run, so nothing
+# is rebuilt, emailed or put on the ladder. Then the real script, its tunnel answering, must clear
+# the file. And a copy with the write taken out must leave none, or this could not tell.
+if [ "$MODE" != dry ]; then
+  WS=""
+  for S in 1 2 3 4 5; do whole "$D/watchdog_wgc$S.sh" "watchdog_wgc$S.sh" && handshake "wgc$S" && grep -q 'WANDOWNFILE' "$D/watchdog_wgc$S.sh" && { WS=$S; break; }; done
+  if [ -z "$WS" ]; then
+    info "WANFILE" "no watchdog with the WAN outage file and its tunnel answering: not checked"
+  else
+    E0="$(nvram get "wgc${WS}_wd_email_enabled")"
+    printf 'nvram set %s=%s\n' "wgc${WS}_wd_email_enabled" "'$E0'" >> "$RESTORE"
+    nvram set "wgc${WS}_wd_email_enabled=0"
+    WF="/tmp/watchdog_wan_down_wgc$WS"
+    rm -f "$WF"
+    sed -e 's#^PRIMARY_IP=.*#PRIMARY_IP="192.0.2.1"#' -e 's#^SECONDARY_IP=.*#SECONDARY_IP="192.0.2.2"#' \
+        -e 's#grep -q " \$IFACE:"#grep -q " check-claims-absent:"#' "$D/watchdog_wgc$WS.sh" > /tmp/check-claims-wan.sh
+    T=120; bounded /bin/sh /tmp/check-claims-wan.sh foreground
+    T=120; bounded /bin/sh /tmp/check-claims-wan.sh foreground
+    if [ -f "$WF" ] && [ "$(sed -n 3p "$WF")" = 2 ] && [ "$(sed -n 1p "$WF")" -le "$(sed -n 2p "$WF")" ]; then
+      pass "WANFILE" "two checks with no internet leave wgc$WS's outage file: first, latest and a count of 2"
+    else
+      fail "WANFILE" "two checks with no internet leave wgc$WS's outage file" "file=$([ -f "$WF" ] && tr '\n' ' ' < "$WF" || echo none)"
+    fi
+    T=120; bounded /bin/sh "$D/watchdog_wgc$WS.sh" foreground
+    if [ ! -f "$WF" ]; then
+      pass "WANFILE-clear" "a healthy check clears the outage file"
+    else
+      fail "WANFILE-clear" "a healthy check clears the outage file" "still there: $(tr '\n' ' ' < "$WF")"
+    fi
+    sed -e 's#^\( *\)printf .%s.n%s.n%s.n. "\$WANF" "\$WANNOW" .*WANDOWNFILE"$#\1:#' /tmp/check-claims-wan.sh > /tmp/check-claims-wan-off.sh
+    T=120; bounded /bin/sh /tmp/check-claims-wan-off.sh foreground
+    if [ -f "$WF" ]; then
+      fail "WANFILE-off" "with the write taken out of a copy, no file is left" "a file was left"
+    else
+      pass "WANFILE-off" "with the write taken out of a copy, no file is left: it can tell"
+    fi
+    rm -f "$WF" /tmp/check-claims-wan.sh /tmp/check-claims-wan-off.sh "/tmp/watchdog_first_fail_wgc$WS"
+    nvram set "wgc${WS}_wd_email_enabled=$E0"
   fi
 fi
 

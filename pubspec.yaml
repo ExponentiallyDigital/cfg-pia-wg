@@ -1,6 +1,6 @@
 name: cfg_pia_wg
 description: cfg-pia-wg
-version: 0.8.241+611
+version: 0.8.243+613
 environment:
   sdk: ">=3.14.0 <4.0.0"
   flutter: 3.50.3
@@ -9,7 +9,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.0.0
-  home_widget: ^0.10.0
+  home_widget: ^0.11.0
   http: ^1.2.0
   package_info_plus: ^10.1.0
   path_provider: ^2.1.0

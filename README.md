@@ -157,7 +157,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [Dependabot](https://docs.github.com/code-security/dependabot) - automates updates to monitor and patch insecure or outdated dependencies;
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - performs static binary security analysis on the app's source code checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
-  - Testing: across 41696 lines of code and 54701 lines of tests, and as at build 611 (13 December 2026), 3288 automated tests run on every build against a line-coverage target of 80%, actual 97.42 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.1% (4223 of 4686 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 204 manual end-to-end tests, 200 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 42761 lines of code and 55910 lines of tests, and as at build 612 (18 December 2026), 3357 automated tests run on every build against a line-coverage target of 80%, actual 97.45 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.1% (4223 of 4686 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 204 manual end-to-end tests, 200 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -519,7 +519,7 @@ This manages a self-healing watchdog. When your WireGuard configurations inevita
   Email alerting
 </p><br>
 
-If you elect to `enable email alerts`, the router will send you a plain-text email whenever it rebuilds a tunnel, and if it tries and fails. Alerts come from your own SMTP account, with nothing routed through a third party. When a watchdog is saved, these settings are stored in your router's non-volatile memory and prefilled when creating another watchdog - saves typing! **No** watchdog credentials - not your PIA login, not your SMTP password - are stored on your phone/tablet, see [ARCHITECTURE.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md) and [SECURITY.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/SECURITY.md) for details.
+If you elect to `enable email alerts`, the router will send you an HTML email in a dark theme that looks the same in every mail app whenever it rebuilds a tunnel, and if it tries and fails. Alerts come from your own SMTP account, with nothing routed through a third party. When a watchdog is saved, these settings are stored in your router's non-volatile memory and prefilled when creating another watchdog - saves typing! **No** watchdog credentials - not your PIA login, not your SMTP password - are stored on your phone/tablet, see [ARCHITECTURE.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md) and [SECURITY.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/SECURITY.md) for details.
 
 To set up email alerting, you'll need a Gmail **`app password`**, _not_ your "normal" one, as Gmail won't accept your normal password. Alerts can be sent to any address, but they can only be sent **from** Gmail. How to make one: <https://myaccount.google.com/apppasswords>
 
@@ -544,112 +544,40 @@ Tap **TEST EMAIL** before **SAVE & DEPLOY**. If the test fails, **APP LOG** says
 
 Use the **TEST EMAIL** button, per the screenshot above, before you save the watchdog. This helps ensure that you'll reliably receive alerts. The test email uses the same type of message and sends through the same path as alerts, so a test that arrives is a strong indication that alerts will too. But hey, I'm not a postmaster :-).
 
-Every email has the same sections: what happened, what to do about it (failures only), which router this is, and a running count of how well the watchdog is earning its keep.
+Every email has the same sections: a banner saying what happened and, for a failure, the likely cause; two tiles with the figures that matter; what happened; what to do about it (failures only); the checks made after a rebuild (SUCCESS only); a timeline; which router this is; a running count of how well the watchdog is earning its keep; and, for a failure, the end of the router log.
 
 **When a tunnel is rebuilt:**
 
-```text
-Subject: cfg-pia-wg alert: SUCCESS - wgc1:pia-region_name
+<br>
+<p align="center">
+  <img src="./images/alert-email-success.png" alt="The SUCCESS email, with the tiles, what happened, the checks after the rebuild and the timeline" width="600">
+  <br>
+  A SUCCESS email, as it appears in a mail app. The router name, addresses and device are invented.
+</p><br>
 
-Connectivity was lost and the tunnel has been rebuilt.
+**When it cannot be rebuilt** two additional sections are populated: what to try, and a tail of the router's watchdog log so you can see the what happened rather than take the summary on trust:
 
-WHAT HAPPENED
-Event: reconfigured successfully on attempt 2
-Reconnected to: region_name408 (45.134.140.101:1337), 9 ms
-Tunnel was down for: 6m 12s (last seen good 2026-09-05 14:26:41 +1000)
-Kill switch: ON in the router's settings; what Merlin blocked while the tunnel was down was not checked
-Interval: 5 minutes
+<br>
+<p align="center">
+  <img src="./images/alert-email-failed.png" alt="The FAILED email, with the likely cause, what to do and the end of the router log" width="600">
+  <br>
+  A FAILED email, with the likely cause, the steps to take and the end of the router log
+</p><br>
 
-ROUTER
-Name: my-router.asuscomm.com (192.168.50.1)
-Model: <your router model>, firmware <your firmware version>
-Time: 2026-09-05 14:32:53 +1000
-Uptime: 14:32:53 up 19:21,  load average: 2.55, 2.39, 2.36
-Watchdog: wgc1:pia-region_name, deployed by cfg-pia-wg <version> build <number>
+**When a tunnel mends itself** after you've been told it couldn't be rebuilt, you get one more email, so a FAILED alert is never left open. It happens when the VPN tunnel is up again after a failure: nothing needed rebuilding, so there's no SUCCESS email sent. It says how long the tunnel was down and how many attempts had failed:
 
-HISTORY
-Since 2026-09-01 this router has recorded 4 successful and 1 failed reconfigurations.
-
-Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
-
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
-
-Thank you,
-cfg-pia-wg by Exponentially Digital
-```
-
-**When it cannot be rebuilt** two additional sections are populated: what to try, and a tail of the router's watchdog log so you can see the attempt rather than take the summary on trust:
-
-```text
-Subject: cfg-pia-wg alert: FAILED - wgc1:pia-region_name
-
-Connectivity was lost and the tunnel could NOT be rebuilt.
-
-WHAT HAPPENED
-Event: PIA's login service isn't answering (HTTP 504). This is at PIA's end; the watchdog will try again.
-Tunnel has been down for: 41m 09s (last seen good 2026-09-05 13:58:12 +1000)
-Kill switch: the app's guard is keeping TABLET, PHONE pinned to this tunnel, and off the internet until it is back
-Attempt: 8 since the last success, retrying per schedule, 5 minutes
-
-WHAT TO DO
-1. Check your PIA username and password in the app, under WATCHDOG, CREATE/EDIT.
-2. Open VIEW ROUTER WATCHDOG LOG in the app for the full history.
-3. PIA rate-limits repeated token requests; if the code above is 403, wait 30 minutes before intervening.
-4. Review your router log.
-5. Is your PIA user account active?
-
-ROUTER
-Name: my-router.asuscomm.com (192.168.50.1)
-Model: <your router model>, firmware <your firmware version>
-Time: 2026-09-05 14:39:02 +1000
-Uptime: 14:39:02 up 19:27,  load average: 1.02, 1.15, 1.09
-Watchdog: wgc1:pia-region_name, deployed by cfg-pia-wg <version> build <number>
-
-HISTORY
-Since 2026-09-01 this router has recorded 4 successful and 2 failed reconfigurations.
-
-ROUTER LOG (last 10 lines)
-2026-09-05 14:34:03 Alert email sent (FAILED)
-2026-09-05 14:37:00 Watchdog started for wgc1 [script <version> build <number>]
-2026-09-05 14:37:00 Checking wgc1 pia-region_name connectivity
-2026-09-05 14:37:12 No handshake and both pings failed (8.8.8.8, 1.1.1.1)
-2026-09-05 14:37:13 WAN has internet connectivity
-2026-09-05 14:37:13 Connectivity lost; reconfiguring (attempt #8) [script <version> build <number>]
-2026-09-05 14:37:13 Using cached CA cert
-2026-09-05 14:37:13 Name lookups encrypted via security.cloudflare-dns.com (1.1.1.2)
-2026-09-05 14:37:14 Requesting PIA token for user p123456789
-2026-09-05 14:38:15 ERROR: PIA's login service isn't answering (HTTP 504). This is at PIA's end; the watchdog will try again.
-
-Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
-
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
-
-Thank you,
-cfg-pia-wg by Exponentially Digital
-```
-
-**When a tunnel mends itself** after you've been told it couldn't be rebuilt, you get one more email, so a FAILED alert is never left open. It happens when the server comes back between two attempts: nothing needed rebuilding, so there's no SUCCESS. It says how long the tunnel was down and how many attempts had failed, and it has no steps to take:
-
-```text
-Subject: cfg-pia-wg alert: RECOVERED - wgc1:pia-region_name
-
-Connectivity was lost and the tunnel is working again without a rebuild.
-
-WHAT HAPPENED
-Event: wgc1 passed its check again with no rebuild (handshake 33s ago); 4 earlier attempts to rebuild it failed
-Tunnel was down for: 29m 41s (last seen good 2026-09-05 18:55:07 +1000)
-Kill switch: the app's guard kept TABLET, PHONE pinned to this tunnel, and off the internet while this tunnel was down
-Attempt: 4 failed since the last success; it recovered before the next one
-Interval: 5 minutes
-```
-
-The ROUTER and HISTORY sections follow, as in the others.
+<br>
+<p align="center">
+  <img src="./images/alert-email-recovered.png" alt="The RECOVERED email, saying how long the tunnel was down and how many rebuilds failed" width="600">
+  <br>
+  A RECOVERED email
+</p><br>
 
 How to interpret these emails:
 
 - **Kill switch** answers the question that most often matters when a tunnel drops: did anything leave the router unprotected, in the raw, so to speak? The line reports the state your router was actually in, not a generic warning.
   - On **Merlin**, which has a kill switch: on, or available but not enabled.
-  - On **stock**, which has none, it reports the app's own guard ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)): the devices pinned to that tunnel it kept off the internet, by the names DEVICES shows, or that nothing is pinned there. If part of the guard is missing, say after a reboot before the app or a watchdog has put it back, it says so and tells you how to fix it.
+  - On **stock**, which has none, it reports the app's own guard ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)): the devices pinned to that tunnel it kept off the internet, by the names DEVICES shows, or that nothing is pinned there. If part of the guard is missing, eg. after a reboot before the app or a watchdog has put it back, it says so and tells you how to fix it.
 - **Interval** is read from the router, so it can never claim a schedule that is not actually running.
 - **Since `date`** counts every re-configuration this router has made, across all slots, from the day the app first configured itself.
 - The router log excerpt includes your **PIA username** (never the password, and never the token). The email travels through your own mail provider, but bear that in mind before forwarding it on.
@@ -657,7 +585,14 @@ How to interpret these emails:
 > [!NOTE]
 > **An alert can only be sent if the router can still reach your chosen mail server.** If it cannot because its internet connection is down, or it cannot look up your mail server's name at that moment, then that alert never leaves the router. The attempt is always recorded in the router-side watchdog log, and the next email that does get through says how many were missed.
 
-The first email you receive will be the deployment itself - `Event: watchdog deployed` - sent even though there was nothing to fix. That is deliberate: it confirms the whole alerting path works, at the moment you set it up rather than months later during an outage.
+The first email you receive will be the deployment itself - `Event: watchdog deployed` - sent even though there was nothing to fix. That is deliberate: it confirms the whole alerting path works, at the moment you set it up rather than months later during an outage:
+
+<br>
+<p align="center">
+  <img src="./images/alert-email-deployed.png" alt="The email sent when a watchdog is deployed, with the tunnel's server, the default connection note and the router's details" width="600">
+  <br>
+  The email sent when a watchdog is deployed. The router name, addresses and device are invented.
+</p><br>
 
 What about rate limiting? No one wants to wake up to an inbox full of alerts! `cfg-pia-wg` employs an intelligent rate limit with an exponential backoff between retries capped at 90 minutes per send interval. WAN down? Email alerts are held over until WAN connectivity is regained, and on resumption you get an alert per interval, again capped. See ARCHITECTURE.md's section on [email alerting](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) and [the backoff process](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing) for full details.
 
@@ -733,37 +668,14 @@ The same goes on Merlin, for a different reason. Merlin's VPN Director page appl
   TABLET and LAPTOP pinned to wgc1 and guarded, then the watchdog rebuilding wgc1 overnight
 </p><br>
 
-And the email that rebuild sent. Alert emails are plain text:
+And the email that rebuild sent:
 
-```text
-Subject: cfg-pia-wg alert: SUCCESS - wgc1:pia-nz
-
-Connectivity was lost and the tunnel has been rebuilt.
-
-WHAT HAPPENED
-Event: reconfigured successfully on attempt 1
-Reconnected to: auckland411 (192.0.2.52:1337), 29 ms
-Tunnel was down for: 5m 29s (last seen good 2026-09-30 03:35:00 +1000)
-Kill switch: the app's guard kept TABLET, LAPTOP pinned to this tunnel, and off the internet while this tunnel was down
-Interval: 5 minutes
-
-ROUTER
-Name: my-router.asuscomm.com (192.168.1.1)
-Model: <your router model>, firmware <your firmware version>
-Time: 2026-09-30 03:40:33 +1000
-Uptime: 03:40:33 up 6 days, 11:02,  load average: 0.41, 0.52, 0.49
-Watchdog: wgc1:pia-nz, deployed by cfg-pia-wg v0.8.102 build 472
-
-HISTORY
-Since 2026-09-26 this router has recorded 3 successful and 4 failed reconfigurations.
-
-Email alerting can be disabled in the app via WATCHDOG, CREATE/EDIT, then deselecting "Enable email alerts".
-
-If cfg-pia-wg is useful to you, please consider submitting a review by tapping on the home screen link, or via the Play Store at https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga&showAllReviews=true or the App Store at https://apps.apple.com/app/id6824823717
-
-Thank you,
-cfg-pia-wg by Exponentially Digital
-```
+<br>
+<p align="center">
+  <img src="./images/alert-email-success.png" alt="The SUCCESS email, with the tiles, what happened, the checks after the rebuild and the timeline" width="600">
+  <br>
+  A SUCCESS email, as it appears in a mail app. The router name, addresses and device are invented.
+</p><br>
 
 **What it doesn't cover.**
 
@@ -894,7 +806,7 @@ Where does each tunnel actually come out? NETWORK answers that as soon as you op
 <p align="center">
   <img src="./images/04.5-network.png" alt="NETWORK" width="300">
   <br>
-  NETWORK (the addresses and providers here are made up)
+  NETWORK - the addresses and providers here are invented.
 </p>
 
 - **Router** is the box at the top when you are logged in to your router: its WAN address, DDNS name, hostname, domain name and LAN address, read from the router itself with nothing sent anywhere. The DDNS and domain name lines are left out when you have none.

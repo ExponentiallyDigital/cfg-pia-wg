@@ -24,6 +24,17 @@
             "statusMessage": "Checking the working rules"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-process-read.sh\" pre 2>/dev/null || true",
+            "timeout": 15,
+            "statusMessage": "Checking CHANGE-PROCESS.md was read"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
