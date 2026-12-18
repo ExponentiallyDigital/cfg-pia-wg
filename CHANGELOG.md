@@ -10,6 +10,18 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-18 v0.8.245 build 615 - The iOS simulator tests get a time limit and a log, to find why they hang on Xcode 27
+
+```play
+• Behind the scenes: the iOS app is now built with Apple's iOS 27 SDK, which Apple requires from April 2027
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-902 BLD: the pull request's "Run the iOS tests on a simulator" step hung on the `xcode-27` runner until the job's 45 minutes ended, with no log kept, so it now has a 20-minute limit of its own, lists the simulators first and keeps the xcodebuild log whatever happens. The same build and tests pass on the Mac with Xcode 27.2 (exit 0, 4 tests), so the cause lies in the image, and is not yet shown.
+  - Known: ID-631 moved both iOS jobs to `xcode-27`; its simulator build passed and the tests step never finished, and GitHub kept no log of the cancelled job.
+  - DoD: the step passes on `xcode-27`, or its log names the cause and the cause is fixed.
+  - Now: the diagnostic change is pushed; the next run's log is still to be read.
+
 2026-12-18 v0.8.244 build 614 - iOS builds move to the iOS 27 SDK that Apple requires from April 2027
 
 ```play
@@ -24,7 +36,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-631 BLD: both iOS jobs, the pull request's simulator build and the signed release build, now run on GitHub's `xcode-27` runner, so the app is built with the iOS 27 SDK that Apple requires from April 2027 (ITMS-90725, warned again for build 613 on 2026-12-18). The image is macOS 27.0.1 with Xcode 27 and the iOS 27 SDKs, from the runner-images README.
   - Known: the simulator build already passed on the Mac with Xcode 27.2 and Flutter 3.50.3 (ID-898); nothing recorded on the signed build with Xcode 27.
   - DoD: the simulator build passes on `xcode-27`, a dry run of the release builds and exports the signed archive on it, and a TestFlight upload from it brings no ITMS-90725 email.
-  - Now: workflow lines changed; the pull request's simulator build and a dry run are still to be seen.
+  - Now: a dry run passed on Xcode 27.1, signing and archiving the app, and the simulator build passed, but its simulator test step hangs on the `xcode-27` image (ID-902); the TestFlight upload is still to come.
 
 2026-12-18 v0.8.243 build 613 - Three SonarCloud issues fixed, for the release of build 612's alert emails
 
