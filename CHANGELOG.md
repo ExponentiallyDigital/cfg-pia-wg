@@ -10,6 +10,22 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-18 v0.8.243 build 613 - Three SonarCloud issues fixed, for the release of build 612's alert emails
+
+```play
+• New: watchdog alert emails are now rich HTML in the app's dark look, not plain text
+• Alert emails show how long a VPN was down, its new server, where traffic exits, the likely cause and the next attempt
+• An Internet outage is now noted in the next email alert
+• Screen headers include the build number
+• Packages and libraries updated
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-900 FIX: three `AlertEmail` objects in `lib/watchdog_email_html.dart` are now `const`, the three SonarCloud issues (rule dart:S7112) found on build 612's PR #106.
+  - Known: CHANGE-PROCESS.md section 8 step 5 says a fix after the release commit is a new build, whose play note covers the whole release; the local screen did not catch S7112, which `flutter analyze` does not flag.
+  - DoD: SonarCloud shows no new issue and `new_duplicated_lines` 0 on the dev-to-main PR.
+  - Closed 2026-12-18: full `flutter test` and whole-project `flutter analyze --fatal-infos` pass with the change; SonarCloud on the new PR is read before the merge.
+
 2026-12-13 v0.8.242 build 612 - Alert emails are now rich HTML, with a timeline, likely cause and next attempt
 
 ```play

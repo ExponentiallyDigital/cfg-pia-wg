@@ -502,12 +502,12 @@ String emailShellFunctions(int slot) {
     'h_lrow': _labelRowParts(m(1), m(2, 's')),
     'h_note': _noteBar(m(1), m(2)),
     'h_check': _checkRow(m(1, 'h'), m(2, 'h'), m(3)),
-    'h_whattodo': _whatToDo(AlertEmail(
+    'h_whattodo': _whatToDo(const AlertEmail(
       status: EmailStatus.failed,
       slotLabel: '',
       opening: '',
-      whatHappened: const [],
-      router: const [],
+      whatHappened: [],
+      router: [],
       whatToDo: kEmailWhatToDo,
     )),
     'h_tl_row': _timelineRow(m(1), m(2), m(3, 'h'), m(4, 'h'), m(5, 'h')),
@@ -519,14 +519,14 @@ String emailShellFunctions(int slot) {
     'h_log_success': _logLine(WatchdogLogTone.success, m(1, 's')),
     'h_log_normal': _logLine(WatchdogLogTone.normal, m(1, 's')),
     'h_log_close': logClose,
-    'h_ending_review': _ending(AlertEmail(
-        status: EmailStatus.failed, slotLabel: '', opening: '', whatHappened: const [], router: const [])),
-    'h_ending_donation': _ending(AlertEmail(
+    'h_ending_review': _ending(const AlertEmail(
+        status: EmailStatus.failed, slotLabel: '', opening: '', whatHappened: [], router: [])),
+    'h_ending_donation': _ending(const AlertEmail(
         status: EmailStatus.failed,
         slotLabel: '',
         opening: '',
-        whatHappened: const [],
-        router: const [],
+        whatHappened: [],
+        router: [],
         ending: EmailEnding.donation)),
     'h_signoff': _signOff(),
     'h_footer': _footer(footer),
