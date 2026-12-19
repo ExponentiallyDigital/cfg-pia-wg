@@ -158,7 +158,7 @@ void main() {
       expect(calls().any((c) => c.contains('name=verified-$_tree')), isTrue);
     }, skip: skip);
 
-    test('anything but a tag run never looks, so a dry run or a manual run always runs the checks', () async {
+    test('anything but a tag run never looks, so a trial build or a manual run always runs the checks', () async {
       set('artifacts-verified-$_tree', '555 dev\n');
       set('run-555', '$_ok\n');
       await run('verified', tag: false);

@@ -64,3 +64,13 @@ Then a dry run and the next real release have to pass. These are settings on Git
 ## Log
 
 - 2026-12-19: plan written. Nothing changed on GitHub.
+- 2026-12-19, after build 617 was pushed: both environments made, then four rulesets (`main`, `dev`, and two for `v*` tags, since making one may be bypassed by an admin and moving or deleting one by nobody).
+  - Runs on `dev`: the release dry run (50471687833), `quality_and_security.yml` with the iOS simulator tests (50472892595) and `weekly_updates.yml` (50474546588) all passed. The dry run removed its signing files and revoked the one certificate it made.
+  - Refused, on throwaway names the same rules were pointed at: a force push (`Cannot force-push to this branch`), a direct push, deleting the branch, moving a tag and deleting it. With the rules taken off, the branch and the tag could be deleted.
+  - Refused: a job on `try/gates` naming `store-upload` (`not allowed to deploy to store-upload due to environment protection rules`), and a `v*` tag from a workflow's token, which could make and delete another tag in the same job.
+  - The workflow token can read the rulesets and environments: the weekly job read all 12 in place. That settles the first of "Not known yet".
+  - The secrets are still in the repository, where any branch's workflow can read them, so the environments protect nothing until Andrew has moved them.
+- 2026-12-19, later: all nine secrets are in `store-upload` and the four in `store-production`, read back by name. The repository's copies are still there, so nothing is protected yet.
+  - The promotion dry run (50483800558, build 613, internal to alpha) passed on both stores, and the release dry run (50483886932) passed with its signed iOS build. Its bundle carries the same signing certificate as the bundle of run 50471687833, which used the repository's secrets.
+  - Not tested: `store-production`'s copies, which only a production promotion reads, and `APP_REVIEW_PHONE`, which only the App Store listing run reads.
+  - Andrew deleted the repository's nine copies; six unrelated secrets remain. The promotion dry run after that (50486542893) passed on both stores, so the environments alone now supply the store keys. Left: a real release.

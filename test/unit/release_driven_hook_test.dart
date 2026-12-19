@@ -132,6 +132,20 @@ void main() {
     expect(_stop(repo, [_prompt(), mention]), isEmpty, reason: 'a test or an echo that only mentions a tag');
   }, skip: skip);
 
+  test('a tag push written into a file beside a command is not one that was run (ID-956)', () {
+    final text = ['git pu', 'sh origin $kTag'].join();
+    Map<String, Object> use(String name, Map<String, String> input) => {'type': 'tool_use', 'name': name, 'input': input};
+    String line(List<Map<String, Object>> content) => jsonEncode({
+          'type': 'assistant',
+          'message': {'content': content},
+        });
+    final write = use('Write', {'file_path': 'a_test.dart', 'content': "const tag = '$text';\n$text\n"});
+    expect(_stop(repo, [_prompt(), line([write, use('Bash', {'command': 'git status; git push origin dev'})])]), isEmpty);
+    expect(_stop(repo, [_prompt(), _call("echo '$text'")]), isEmpty, reason: 'printed, not run');
+    expect(_stop(repo, [_prompt(), line([write, use('Bash', {'command': 'git fetch && $text'})])]), contains(kBlock),
+        reason: 'the control: one that was run, on the same line');
+  }, skip: skip);
+
   test('a PowerShell call counts as a push, as a Bash call does', () {
     final ps = _call(['git pu', 'sh origin $kTag'].join(), tool: 'PowerShell');
     expect(_stop(repo, [_prompt(), ps]), contains(kBlock));

@@ -26,7 +26,7 @@
 // can't, as it can't rewrite the STRICT lockfiles (ID-411).
 // The pinned Flutter's own known limits (flutter_tools' gradle_utils.dart) are reported, not obeyed:
 // the project ran past them from ID-479 on with every build and release passing, so the job's analyze,
-// tests and debug build are the gate, and the release dry run the check a debug build can't make
+// tests and debug build are the gate, and the release pull request, which builds a release bundle, the check a debug build can't make
 // (Andrew's decision, 2026-11-14).
 
 import 'dart:convert';

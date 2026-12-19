@@ -17,12 +17,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: GitHub runs the copy it is given, so none of this could be seen before build 617 was pushed; the workflows' text is held by tests.
   - DoD: the rules and both environments exist, a force push, an outside tag and a store job on another branch are refused, the store secrets are only in the environments, and a dry run, the weekly workflow and the next release pass.
   - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
-  - Now: waits for build 617 to be pushed.
-
-- ID-947 TST: continues ID-945: the checks of build 617 that need Andrew's hand or login.
-  - Known: an install logs the emulator out of the router and only Andrew logs in (ID-856); the script needs the router's web password.
-  - DoD: `webui-presence.ps1` with the router's own fingerprint reads the client list after Andrew's login, and the changed screens have been looked at.
-  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Now: the rules and both environments are on and were seen to refuse, and the dry run, quality and weekly runs passed on 2026-12-19, as did the dry runs with the store secrets in the environments. The repository's copies are deleted and a promotion dry run passed without them; left: a real release.
 
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
   - Now: left open and watching, Andrew's decision of 2026-12-12: both upstream fixes were still open that day (workmanager PR #748, home_widget #503) and Flutter hadn't broken the build, so the plugins aren't patched ahead of need.
@@ -32,20 +27,15 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
   - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
 
-- ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's release dry run.
+- ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's trial build.
   - Known: ID-841 and ID-842; read 2026-12-18, CodeQL's supported-compilers list for its latest CLI (v2.27.7) still says "Kotlin 1.8.0 to 2.4.2x", and 2.5.0 is the newest Kotlin on Maven, with 2.4.21 the newest 2.4.x.
-  - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and a release dry run pass on it.
+  - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and the release pull request's bundle pass on it.
   - Now: left open and watching: the weekly Android tools job (ID-842) opens the PR itself when CodeQL's list takes in 2.5.0, so this item is the reminder and is closed when that PR merges.
 
 - ID-908 BLD: continues ID-631: a TestFlight upload built on the `xcode-27` runner arrives without Apple's ITMS-90725 email about the iOS SDK.
   - Known: ID-631's dry run signed and archived the app on Xcode 27.1, and ITMS-90725 was sent for build 613, built on the iOS 26.5 SDK, which Apple will refuse from April 2027.
   - DoD: a TestFlight upload from the release job on `xcode-27` is processed, and no ITMS-90725 email follows it.
   - Now: waits for the next release, which Andrew decides, and there is nothing to run until then.
-
-- ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
-  - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
-  - DoD: the step passes on `xcode-27` run after run, or one stall's kept log names a cause and the cause is fixed.
-  - Now: left open and watching; the two runs since the stall have passed.
 
 - ID-910 BLD: continues ID-903: the weekly `sonar-rules` job is seen to run on `main` and pass.
   - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
@@ -89,6 +79,11 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
   - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
   - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
+
+- ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
+  - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
+  - DoD: the step passes on `xcode-27` run after run, or one stall's kept log names a cause and the cause is fixed.
+  - Now: not seen again, and nobody has reproduced it. Moved here on 2026-12-20, Andrew's decision; the limit and the kept log stay for the next one.
 
 ### 3.2. FTR - future implementation
 

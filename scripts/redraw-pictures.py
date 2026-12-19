@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Redraws every picture of the app and its emails, the README's and both stores', at the build pubspec.yaml names (ID-949).
+
+Usage:  python scripts/redraw-pictures.py
+
+Always the whole set: each picture shows the build in its header, so one redrawn alone disagrees with the rest. Stops at
+the first step that fails. The last step reads them back as text (ID-954), on Windows only. How they look is still for a
+person to judge. Needs Flutter, Chrome and Pillow.
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILDS = os.path.join(ROOT, 'test', 'release', 'picture_builds.json')
+
+
+def main():
+    flutter = shutil.which('flutter')
+    if not flutter:
+        sys.exit('flutter is not on the PATH')
+    if os.path.exists(BUILDS):
+        os.remove(BUILDS)  # so a picture that is no longer drawn is not still listed
+    steps = [
+        [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true'],
+        [sys.executable, 'scripts/readme-crops.py'],
+        [sys.executable, 'scripts/play-screenshots.py'],
+        [sys.executable, 'scripts/app-store-screenshots.py'],
+        [flutter, 'test', 'test/release/email_pictures_test.dart', '--dart-define=README_SHOT=true'],
+        [sys.executable, 'scripts/email-pictures.py'],
+    ]
+    if sys.platform == 'win32':
+        steps.append([sys.executable, 'scripts/check_pictures.py'])
+    else:
+        print('NOT CHECKED: reading the pictures back needs Windows; run scripts/check_pictures.py there')
+    for step in steps:
+        print('==', ' '.join(step[1:]), flush=True)
+        if subprocess.run(step, cwd=ROOT).returncode:
+            sys.exit('FAILED: the pictures are part drawn; fix it and run this again')
+    print('Every picture is redrawn. Now look at them.')
+
+
+if __name__ == '__main__':
+    main()

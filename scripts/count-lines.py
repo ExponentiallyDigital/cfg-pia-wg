@@ -22,7 +22,7 @@ NATIVE_DIRS = ('android/', 'ios/', 'macos/', 'windows/', 'linux/')
 
 # Scripts that check, verify, probe or measure behaviour (CLAUDE.md, ID-679).
 TEST_SCRIPTS = {
-    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh', 'scripts/test_app_store_connect.py',
+    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh', 'scripts/test_app_store_connect.py', 'scripts/test_check_pictures.py',
     'scripts/mailsend-go_test.sh', 'scripts/verify-device-assignment.sh', 'scripts/check-reboot.sh',
     'scripts/guard-watch.sh', 'scripts/move-watch.sh', 'scripts/presence-probe.sh', 'scripts/probe-claims.sh',
     'scripts/probe-device-assignment.sh', 'scripts/pktrunner-order.sh', 'scripts/runner-host-table.sh',

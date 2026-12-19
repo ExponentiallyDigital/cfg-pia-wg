@@ -6,10 +6,9 @@
 // Skipped unless asked for, since it writes into images/ and needs real fonts (a Mac's, or Windows').
 // Then the crops, then both stores' sets, which are built from these:
 //
-//   flutter test test/release/readme_screenshots_test.dart --update-goldens --dart-define=README_SHOT=true
-//   python scripts/readme-crops.py
-//   python scripts/play-screenshots.py
-//   python scripts/app-store-screenshots.py
+//   python scripts/redraw-pictures.py
+//
+// Always the whole set, never one picture: each carries the build in its header, and a set drawn at two builds shows it (ID-949).
 //
 // Phone shots are drawn at the Pixel 7 Pro's 1440 x 3120 the README's first screenshots were taken at,
 // tablet ones at play-store/screenshots/tablet-source/'s 1600 x 2560. Flutter draws only the app, so the
@@ -52,6 +51,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../router_dns_fixtures.dart';
 import '../watchdog_test_utils.dart';
+import 'picture_build.dart';
 
 const _wanted = bool.fromEnvironment('README_SHOT');
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
@@ -60,6 +60,13 @@ final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifac
 final _symbols = Platform.isWindows ? 'C:/Windows/Fonts/seguisym.ttf' : '/System/Library/Fonts/Apple Symbols.ttf';
 final _mono = Platform.isWindows ? '${Platform.environment['LOCALAPPDATA']}/Microsoft/Windows/Fonts/DroidSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
 var _realShot = 'images/02.0-router-slot-management.png';
+
+/// Draws what is on screen to [path], and records the build it was drawn at: test/unit/picture_builds_test.dart fails when they differ.
+Future<void> _draw(String path) async {
+  await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));
+  if (!autoUpdateGoldenFiles) return;
+  recordPicture(path);
+}
 
 /// The phone's own bars in [_realShot], in pixels: the status bar above the header, the gesture handle below.
 double _statusBar = 145, _gestureBar = 80;
@@ -217,7 +224,7 @@ void main() {
     addTearDown(c.dispose);
     await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
     await settle(tester, real);
-    await expectLater(find.byType(Stack).first, matchesGoldenFile('../../images/00.0-main-menu.png'));
+    await _draw('images/00.0-main-menu.png');
     await tester.pumpWidget(const SizedBox());
   }, skip: !_wanted || !fontsThere);
 
@@ -260,7 +267,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('network_heading')));
     await tester.pumpAndSettle();
-    await expectLater(find.byType(Stack).first, matchesGoldenFile('../../images/04.5-network.png'));
+    await _draw('images/04.5-network.png');
     await tester.pumpWidget(const SizedBox());
   }, skip: !_wanted || !fontsThere);
 
@@ -300,7 +307,7 @@ void main() {
         ));
     await tester.pumpAndSettle();
     if (then != null) await then();
-    await expectLater(find.byType(Stack).first, matchesGoldenFile(name.contains('/') ? '../../$name' : '../../images/$name'));
+    await _draw(name.contains('/') ? name : 'images/$name');
     await tester.pumpWidget(const SizedBox());
   }
 
@@ -498,48 +505,48 @@ void main() {
     ..routerConnected = true;
 
   // ROUTER LOG: images/05.02's own lines, already invented (documentation addresses, made-up names).
-  const guardLog = 'Sep 29 21:04:11 dropbear[3112]: Password auth succeeded for router-admin from 192.168.1.20\n'
-      'Sep 29 21:04:15 cfg-pia-wg: TABLET: default - wgc5:pia-aus_melbourne -> wgc1:pia-uk reassigned\n'
-      'Sep 29 21:04:15 cfg-pia-wg: LAPTOP: Internet -> wgc1:pia-uk reassigned\n'
-      'Sep 29 21:04:16 rc_service: service 20417:notify_rc restart_dnsmasq\n'
-      'Sep 29 21:04:17 cfg-pia-wg: Fail-closed guard on for TABLET 192.168.1.21 (wgc1)\n'
-      'Sep 29 21:04:17 cfg-pia-wg: Fail-closed guard on for LAPTOP 192.168.1.22 (wgc1)\n'
-      'Sep 29 21:05:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 29 21:05:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
-      'Sep 29 21:05:00 cfg-pia-wg: wgc1: Handshake 52s ago\n'
-      'Sep 29 21:05:01 cfg-pia-wg: wgc1: Router resolver OK\n'
-      'Sep 30 03:40:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 30 03:40:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
-      'Sep 30 03:40:12 cfg-pia-wg: wgc1: No handshake and both pings failed (8.8.8.8, 1.1.1.1)\n'
-      'Sep 30 03:40:13 cfg-pia-wg: wgc1: WAN has internet connectivity\n'
-      'Sep 30 03:40:13 cfg-pia-wg: wgc1: Connectivity lost; reconfiguring (attempt #1) [script v0.8.194 build 564]\n'
-      'Sep 30 03:40:13 cfg-pia-wg: wgc1: Name lookups encrypted via security.cloudflare-dns.com (1.1.1.2)\n'
-      'Sep 30 03:40:14 cfg-pia-wg: wgc1: Requesting PIA token for user p123456789\n'
-      'Sep 30 03:40:15 cfg-pia-wg: wgc1: PIA token obtained (len=128)\n'
-      'Sep 30 03:40:16 cfg-pia-wg: wgc1: Servers: 2 candidates\n'
-      'Sep 30 03:40:17 cfg-pia-wg: wgc1: Latency to 192.0.2.51 (auckland404): 31ms\n'
-      'Sep 30 03:40:17 cfg-pia-wg: wgc1: Latency to 192.0.2.52 (auckland411): 29ms\n'
-      'Sep 30 03:40:19 rc_service: service 20981:notify_rc restart_vpnc\n'
-      'Sep 30 03:40:25 cfg-pia-wg: wgc1: Interface wgc1 is up\n'
-      'Sep 30 03:40:29 cfg-pia-wg: wgc1: Handshake 2s ago after 4s\n'
-      'Sep 30 03:40:29 cfg-pia-wg: wgc1: Reconfig SUCCESS: region pia-uk via 192.0.2.52:1337\n'
-      'Sep 30 03:40:33 cfg-pia-wg: wgc1: Alert email sent (SUCCESS)\n'
-      'Sep 30 03:45:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 30 03:45:00 cfg-pia-wg: wgc1: Handshake 31s ago';
-  const plainLog = 'Sep 30 07:58:02 kernel: wgc5: renamed from wg0\n'
-      'Sep 30 07:58:04 rc_service: service 1903:notify_rc restart_vpnrouting0\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc5: Watchdog started for wgc5 [script v0.8.194 build 564]\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc5: Checking wgc5 pia-aus_melbourne connectivity\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc5: Handshake 14s ago\n'
-      'Sep 30 08:00:01 cfg-pia-wg: wgc5: Router resolver OK\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script v0.8.194 build 564]\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
-      'Sep 30 08:00:00 cfg-pia-wg: wgc1: Handshake 47s ago\n'
-      'Sep 30 08:00:01 cfg-pia-wg: wgc1: Router resolver OK\n'
-      'Sep 30 08:02:37 dropbear[4120]: Password auth succeeded for router-admin from 192.168.1.20\n'
-      'Sep 30 08:02:41 cfg-pia-wg: Connected from cfg-pia-wg v0.8.194 build 564\n'
-      'Sep 30 08:05:00 cfg-pia-wg: wgc5: Watchdog started for wgc5 [script v0.8.194 build 564]\n'
-      'Sep 30 08:05:00 cfg-pia-wg: wgc5: Handshake 19s ago';
+  final guardLog = '$pictureDayBefore 21:04:11 dropbear[3112]: Password auth succeeded for router-admin from 192.168.1.20\n'
+      '$pictureDayBefore 21:04:15 cfg-pia-wg: TABLET: default - wgc5:pia-aus_melbourne -> wgc1:pia-uk reassigned\n'
+      '$pictureDayBefore 21:04:15 cfg-pia-wg: LAPTOP: Internet -> wgc1:pia-uk reassigned\n'
+      '$pictureDayBefore 21:04:16 rc_service: service 20417:notify_rc restart_dnsmasq\n'
+      '$pictureDayBefore 21:04:17 cfg-pia-wg: Fail-closed guard on for TABLET 192.168.1.21 (wgc1)\n'
+      '$pictureDayBefore 21:04:17 cfg-pia-wg: Fail-closed guard on for LAPTOP 192.168.1.22 (wgc1)\n'
+      '$pictureDayBefore 21:05:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script $pictureLabel]\n'
+      '$pictureDayBefore 21:05:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
+      '$pictureDayBefore 21:05:00 cfg-pia-wg: wgc1: Handshake 52s ago\n'
+      '$pictureDayBefore 21:05:01 cfg-pia-wg: wgc1: Router resolver OK\n'
+      '$pictureDay 03:40:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script $pictureLabel]\n'
+      '$pictureDay 03:40:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
+      '$pictureDay 03:40:12 cfg-pia-wg: wgc1: No handshake and both pings failed (8.8.8.8, 1.1.1.1)\n'
+      '$pictureDay 03:40:13 cfg-pia-wg: wgc1: WAN has internet connectivity\n'
+      '$pictureDay 03:40:13 cfg-pia-wg: wgc1: Connectivity lost; reconfiguring (attempt #1) [script $pictureLabel]\n'
+      '$pictureDay 03:40:13 cfg-pia-wg: wgc1: Name lookups encrypted via security.cloudflare-dns.com (1.1.1.2)\n'
+      '$pictureDay 03:40:14 cfg-pia-wg: wgc1: Requesting PIA token for user p123456789\n'
+      '$pictureDay 03:40:15 cfg-pia-wg: wgc1: PIA token obtained (len=128)\n'
+      '$pictureDay 03:40:16 cfg-pia-wg: wgc1: Servers: 2 candidates\n'
+      '$pictureDay 03:40:17 cfg-pia-wg: wgc1: Latency to 192.0.2.51 (london404): 31ms\n'
+      '$pictureDay 03:40:17 cfg-pia-wg: wgc1: Latency to 192.0.2.52 (london411): 29ms\n'
+      '$pictureDay 03:40:19 rc_service: service 20981:notify_rc restart_vpnc\n'
+      '$pictureDay 03:40:25 cfg-pia-wg: wgc1: Interface wgc1 is up\n'
+      '$pictureDay 03:40:29 cfg-pia-wg: wgc1: Handshake 2s ago after 4s\n'
+      '$pictureDay 03:40:29 cfg-pia-wg: wgc1: Reconfig SUCCESS: region pia-uk via 192.0.2.52:1337\n'
+      '$pictureDay 03:40:33 cfg-pia-wg: wgc1: Alert email sent (SUCCESS)\n'
+      '$pictureDay 03:45:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script $pictureLabel]\n'
+      '$pictureDay 03:45:00 cfg-pia-wg: wgc1: Handshake 31s ago';
+  final plainLog = '$pictureDay 07:58:02 kernel: wgc5: renamed from wg0\n'
+      '$pictureDay 07:58:04 rc_service: service 1903:notify_rc restart_vpnrouting0\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc5: Watchdog started for wgc5 [script $pictureLabel]\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc5: Checking wgc5 pia-aus_melbourne connectivity\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc5: Handshake 14s ago\n'
+      '$pictureDay 08:00:01 cfg-pia-wg: wgc5: Router resolver OK\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc1: Watchdog started for wgc1 [script $pictureLabel]\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc1: Checking wgc1 pia-uk connectivity\n'
+      '$pictureDay 08:00:00 cfg-pia-wg: wgc1: Handshake 47s ago\n'
+      '$pictureDay 08:00:01 cfg-pia-wg: wgc1: Router resolver OK\n'
+      '$pictureDay 08:02:37 dropbear[4120]: Password auth succeeded for router-admin from 192.168.1.20\n'
+      '$pictureDay 08:02:41 cfg-pia-wg: Connected from cfg-pia-wg $pictureLabel\n'
+      '$pictureDay 08:05:00 cfg-pia-wg: wgc5: Watchdog started for wgc5 [script $pictureLabel]\n'
+      '$pictureDay 08:05:00 cfg-pia-wg: wgc5: Handshake 19s ago';
   RecordingSSHClient logRouter(String body) => RecordingSSHClient(responder: (cmd) {
         if (cmd.contains('wc -c')) return '${body.length}\n0';
         if (cmd.contains('tail -c')) return body;
@@ -662,10 +669,10 @@ void main() {
           'versionName': v.group(1)!,
           'buildNumber': v.group(2)!,
           'installer': 'Google Play',
-          'buildTimestamp': '2026-11-04 09:12:40 UTC',
+          'buildTimestamp': '$pictureIsoDay 09:12:40 UTC',
           'buildType': 'release',
           'commitHash': '0a1b2c3',
-          'commitDate': '2026-11-04T19:58:02+11:00',
+          'commitDate': '${pictureIsoDay}T19:58:02+11:00',
           'gitBranch': 'v${v.group(1)}',
           'runnerId': '41500000000',
           'cpuAbi': 'arm64-v8a',
@@ -693,7 +700,7 @@ void main() {
     await settle(tester, real);
     await tester.tap(find.byIcon(Icons.menu).first);
     await tester.pumpAndSettle();
-    await expectLater(find.byType(Stack).first, matchesGoldenFile('../../images/99.02-hamburger-menu.png'));
+    await _draw('images/99.02-hamburger-menu.png');
     await tester.pumpWidget(const SizedBox());
   }, skip: !_wanted || !fontsThere);
 
@@ -727,14 +734,14 @@ void main() {
         if (cmd == "[ -d '$kStockBootDir' ] && echo 1 || echo 0") return '1';
         // ABOUT's facts: a watchdog script from an older build, so UPDATE WATCHDOG VERSION shows.
         if (cmd.contains('@@CFGPIAWGABOUT@@')) {
-          return '/jffs/cfg-pia-wg/watchdog_wgc5.sh:# watchdog_wgc5.sh - auto-generated by cfg-pia-wg v0.8.190 build 560; '
+          return '/jffs/cfg-pia-wg/watchdog_wgc5.sh:# watchdog_wgc5.sh - auto-generated by cfg-pia-wg $pictureLabelBefore; '
               '*do* *not* edit.\n@@CFGPIAWGABOUT@@\n2026-09-19@@7@@2@@RT-ABCD@@3.0.0.4.388_24385-g3fd7311@@';
         }
         if (cmd.contains('/tmp/watchdog_wgc1.log')) {
           return guardLog.split('\n').where((l) => l.contains('wgc1:')).map((l) => l.replaceFirst(RegExp(r'^(\S+ \S+ \S+) cfg-pia-wg: wgc1: '), r'$1 ')).join('\n');
         }
         if (cmd.contains('watchdog_wgc\$S.sh')) {
-          return 'wgc5|1|1|7940|# watchdog_wgc5.sh - auto-generated by cfg-pia-wg v0.8.190 build 560; *do* *not* edit.|'
+          return 'wgc5|1|1|7940|# watchdog_wgc5.sh - auto-generated by cfg-pia-wg $pictureLabelBefore; *do* *not* edit.|'
               '# end of watchdog_wgc5.sh';
         }
         return '';

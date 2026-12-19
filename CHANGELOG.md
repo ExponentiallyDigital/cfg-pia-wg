@@ -10,6 +10,64 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-19 v0.8.248 build 618 - Pictures at the current build, emails included; RevenueCat update; one build for each release
+
+```play
+• Safer VPN changes: the app warns if a device assigned to a VPN could lose its protection
+• Fix: changing the router's DNS server no longer lets its lookups bypass your VPN
+• Stock: a warning if Download Master, needed for protection, is off
+• Copying the router log removes passwords and device names
+• The watchdog log shows any unencrypted lookup
+• Uninstall removes all the app's routing rules
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-948 FIX: the watchdog's log in the README and store pictures shows pia-uk reconnecting to servers named for Auckland; they are named for London.
+  - Closed 2026-12-19: the two invented server names in `readme_screenshots_test.dart` are London's, no `auckland` is left in that file, and the eight pictures drawn from the log are redrawn (03.02, 05.02, tablet source 07 and the five store slides 07). The redrawn pictures have not been looked at; ID-947 tracks that.
+
+- ID-949 FIX: every README and store picture of the app shows the same, current build, in its header and in the log lines on it.
+  - Closed 2026-12-19: versions and dates in `readme_screenshots_test.dart` come from pubspec.yaml and CHANGELOG, and `scripts/redraw-pictures.py` redrew the whole set, 79 files, at build 618. `picture_builds_test.dart` fails on a set drawn at two builds and on a typed version; ID-947 tracks the look at the pictures.
+
+- ID-951 REL: whether to redraw the README and store pictures is asked before each commit, with a recommendation. Andrew's decision, 2026-12-20.
+  - Closed 2026-12-20: CHANGE-PROCESS.md section 8 step 2 has the question, and `check-bash-rules.sh` puts a release's merge and tag to Andrew while a picture on `origin/dev` is at another build. `bash_rules_hook_test.dart` sees it ask with one old picture and not with none.
+
+- ID-952 BLD: purchases_flutter moves from 12.4.0 to 12.5.0, the weekly package update of PR #108, with the iOS `Package.resolved` files regenerated to match.
+  - Known: ID-898: the plugin's iOS package names `purchases-hybrid-common` `exact:` 21.12.0 in 12.5.0, where the two committed files pin 21.10.0, and they are regenerated only on the Mac.
+  - DoD: on the Mac, the iOS simulator build passes and resolves 21.12.0, with only those two files changed; analyze and the full suite pass here.
+  - Closed 2026-12-20: on the Mac, in a scratch copy since deleted, the iOS simulator build passed and Xcode resolved `purchases-hybrid-common` 21.12.0 and `purchases-ios-spm` 5.112.0, with only the two files changed. The debug APK builds with the updated lockfile, and analyze and the full suite pass.
+
+- ID-947 TST: continues ID-945: the checks of build 617 that need Andrew's hand or login.
+  - Known: an install logs the emulator out of the router and only Andrew logs in (ID-856); the script needs the router's web password.
+  - DoD: `webui-presence.ps1` with the router's own fingerprint reads the client list after Andrew's login, and the changed screens have been looked at.
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Closed 2026-12-20: COPY's message and SETTINGS' note were read on the emulator, GENERATE's new key updated its widget, the script refused a wrong fingerprint and Andrew's run with the right one passed, and Andrew looked at the pictures and called them OK.
+
+- ID-950 DOC: the four alert email pictures in README are redrawn with every other picture, at the same build, by `scripts/redraw-pictures.py`.
+  - Known: ID-893 and ID-896 made them by hand on 2026-12-18 with the app's own email builder and headless Chrome, and three of the four name build 612; ID-949 put the app's own screens at one build.
+  - DoD: one command draws all of them from made-up data kept in the repo, and `picture_builds_test.dart` fails when an email picture's build differs from the rest.
+  - Closed 2026-12-20: `email_pictures_test.dart` holds the made-up emails and `redraw-pictures.py` draws them with the rest, and `picture_builds_test.dart` requires all four at the set's build.
+
+- ID-953 DOC: "dry run" means only a promotion that moves nothing, and `release.yml` building and signing with nothing published is a trial build, run only when the keys, the release workflow or its build machine change.
+  - Closed 2026-12-20: BUILDING.md 2.1.10, CONTEXT.md, CLAUDE.md, the weekly pull requests' text and the workflow's labels say so. The input is still named `dry_run`, which the checks and tests read.
+
+- ID-954 TST: the redraw command reads every picture back as text and fails on a wrong version or build, or on a server named for a city its region isn't in.
+  - Closed 2026-12-20: `check_pictures.py` uses Windows' own text recognition, so nothing leaves the PC, and it runs last in `redraw-pictures.py`. Its tests find an old header, an old log line and the Auckland server of ID-948.
+
+- ID-955 TST: a test fails when the iOS `Package.resolved` files don't pin the RevenueCat bridge that purchases_flutter asks for, which a package update has left behind three times (ID-833, ID-898, ID-952).
+  - Closed 2026-12-20: `ios_package_versions_test.dart` reads the fetched package's own `Package.swift`, and fails with the files of build 617 put back.
+
+- ID-956 FIX: the hook that keeps a release from being left at its tag counts only commands that were run, not a tag push written into a file.
+  - Closed 2026-12-20: it reads the Bash and PowerShell commands out of the transcript; the new test fails on the old script, which took a test file's text for a push, and a push that was run is still caught.
+
+- ID-957 DOC: a release is one commit and one build, and a second is made only when SonarCloud finds something on the pull request. Andrew's decision, 2026-12-20, replacing ID-904's rule.
+  - Closed 2026-12-20: CHANGE-PROCESS.md section 8 step 5 says so.
+
+- ID-958 DOC: a reported fault is looked for in the rest of what it was found in, and in every other one of its kind, before it is called fixed.
+  - Closed 2026-12-20: CONTEXT.md section 1 has the rule, with the pictures of ID-948 and ID-949 as the case.
+
+- ID-959 FIX: the check that a partly done item's remainder is tracked follows it into CHANGELOG once it is built.
+  - Closed 2026-12-20: `closing_lines_test.dart` failed ID-945 when its remainder ID-947 closed, and now passes it, while a remainder in neither file, or in CHANGELOG with no closing line, is still named.
+
 2026-12-19 v0.8.247 build 617 - Security review fixes: a stronger guard, private router files, and a log copy safe to share
 
 ```play

@@ -5,7 +5,7 @@
 name: "Build and release"
 # The tagged commit's message, which starts "vX build N", so the Actions list says which build was
 # pushed (ID-142). A tag on a merge commit shows GitHub's merge message with the PR title after it.
-run-name: "Release ${{ github.ref_name }} - ${{ github.event.head_commit.message || inputs.tag_name || github.event_name }}"
+run-name: "Release ${{ github.ref_name }} - ${{ github.event.head_commit.message || inputs.tag_name || github.event_name }}${{ inputs.dry_run && ' (trial build)' || '' }}"
 
 on:
   push:
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run without creating a release"
+        description: "A trial build: build and sign both apps, and publish nothing"
         type: boolean
         required: false
         default: false
@@ -28,7 +28,7 @@ on:
         required: false
         default: ""
       testflight:
-        description: "Upload the signed iOS build to TestFlight, even on a dry run (ID-431)"
+        description: "Upload the signed iOS build to TestFlight, even on a trial build (ID-431)"
         type: boolean
         required: false
         default: false
@@ -92,7 +92,7 @@ jobs:
   # =================================================================
   # A release run on dev records "the checks passed for tree T" as an artifact. A tag run on the same tree
   # (a merge of dev into main has the same tree as dev's last commit) finds it and does not run them again.
-  # Only a tag run looks, so a dry run or a manual run always runs the checks, which is how they get
+  # Only a tag run looks, so a trial build or a manual run always runs the checks, which is how they get
   # recorded. The record must come from a successful release.yml run on dev, main or a tag: the refs only a
   # writer can push to. With none, the checks run as always.
   find-verified:
@@ -546,8 +546,8 @@ jobs:
           persist-credentials: false
 
       # The checks run beside the build. This step ends the job at once if any of them has failed, and waits for
-      # the rest, so no step below runs for a build the checks did not pass. A dry run waits too, which is how
-      # a dry run shows the gate works.
+      # the rest, so no step below runs for a build the checks did not pass. A trial build waits too, which is
+      # how it shows the gate works.
       - name: Wait for the quality and security checks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -576,7 +576,7 @@ jobs:
           path: build/app/outputs/flutter-apk/
 
       # After the checks, and only for a bundle that is being published (ID-921): an attestation says this project released
-      # it, and a dry run's bundle, or one whose checks failed, is not a release.
+      # it, and a trial build's bundle, or one whose checks failed, is not a release.
       - name: Attest AAB
         if: ${{ inputs.dry_run != true }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -597,9 +597,9 @@ jobs:
           # Only files named whatsnew-<locale> are read from it, so the listing files beside the note are ignored.
           whatsNewDirectory: ${{ runner.temp }}/android/
 
-      - name: Dry run notice
+      - name: Trial build notice
         if: ${{ inputs.dry_run == true }}
-        run: echo "Dry run completed -- no release was created."
+        run: echo "Trial build completed -- no release was created."
 
       - name: Upload release assets to GitHub
         if: ${{ inputs.dry_run != true }}
@@ -651,7 +651,7 @@ jobs:
     timeout-minutes: 90
     # One iOS job at a time on the Apple account (ID-625). Each makes development certificates and
     # revokes the ones it made at the end, so two overlapping revoked each other's mid-build, as a
-    # re-run, a dry run and a tag run did on 2026-11-17. A job waits for the one running. GitHub
+    # re-run, a trial build and a tag run did on 2026-11-17. A job waits for the one running. GitHub
     # keeps one waiting job per group, so a third replaces the second: start release runs one at a time.
     concurrency:
       group: apple-account

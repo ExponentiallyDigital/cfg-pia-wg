@@ -66,7 +66,7 @@ void main() {
       expect(body, contains('| Flutter | 3.50.1 | 3.50.2 |'));
       expect(body, contains('`flutter upgrade`'));
       expect(body, contains('github.com/flutter/flutter/blob/stable/CHANGELOG.md'), reason: "a patch's fixes are in the changelog");
-      expect(body, contains('dry_run=true'), reason: 'a Flutter move is one CONTEXT section 1 asks a dry run for');
+      expect(body, contains('builds the release bundle'), reason: 'where an R8 failure shows (ID-623)');
       expect(body, contains('**Replaces** #95, now closed.'));
       expect(body, isNot(contains('ID-410')), reason: "the workflow's work items aren't Andrew's business here");
     });
@@ -90,7 +90,7 @@ void main() {
       expect(pr.body, contains('Gradle, Android Gradle plugin and Kotlin are newer than Flutter 3.50.1 has been tested with'));
       expect(pr.body, isNot(contains('ID-')), reason: "the workflow's work items aren't Andrew's business here");
       expect(pr.body, contains('**Replaces** #97, now closed.'));
-      expect(pr.body, contains('dry_run=true'));
+      expect(pr.body, contains('builds the release bundle'));
     });
 
     test("a tool that doesn't move is in the table and not the title, and no limit passed means no warning", () {

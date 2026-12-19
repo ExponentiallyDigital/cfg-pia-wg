@@ -1,0 +1,44 @@
+"""Tests for scripts/check_pictures.py (ID-954), on the text Windows' recognition gave for the real pictures."""
+import unittest
+
+from check_pictures import problems
+
+HOME = 'images/00.0-main-menu.png'
+LOG = 'images/03.02-watchdog-log.png'
+
+
+class Problems(unittest.TestCase):
+    def check(self, path, text):
+        return problems(path, text, 248, 618)
+
+    def test_the_right_build_passes_as_it_is_misread(self):
+        self.assertEqual(self.check(HOME, 'cfg-pia-wg vo.8.248'), [])
+        self.assertEqual(self.check(LOG, 'VO. 8.248 [script vo. 8. 248 build 618]'), [])
+
+    def test_an_old_header_or_log_line_is_found(self):
+        self.assertIn('0.8.235', self.check(HOME, 'vo.8.235')[0])
+        self.assertIn('build 564', self.check(LOG, 'vo.8.248 [script build 564]')[0])
+
+    def test_a_header_with_no_version_is_found_unless_the_picture_has_none(self):
+        self.assertEqual(len(self.check(HOME, 'MANAGE WATCHDOG')), 1)
+        self.assertEqual(self.check('images/02.02-pia-creds.png', 'PIA username'), [])
+
+    def test_the_build_before_is_allowed_only_where_about_offers_the_update(self):
+        text = 'vo.8.248 build 618 vo.8.247 build 617'
+        self.assertEqual(self.check('images/07.02-about-update-watchdog.png', text), [])
+        self.assertEqual(len(self.check(LOG, text)), 2)
+
+    def test_a_server_in_another_region_is_found(self):
+        self.assertIn('Auckland', self.check(LOG, 'vo.8.248 Checking wgc1 pia-uk Latency to 192.0.2.51 (auckland404)')[0])
+        self.assertEqual(self.check(LOG, 'vo.8.248 Checking wgc1 pia- uk Latency to 192.0.2.51 (london404)'), [])
+
+    def test_an_email_must_name_the_build(self):
+        self.assertEqual(self.check('images/alert-email-failed.png', 'deployed by cfg-pia-wg vOA248 build 618'), [])
+        self.assertEqual(len(self.check('images/alert-email-failed.png', 'wgc1:pia-nz')), 1)
+
+    def test_the_router_s_own_pages_need_no_version(self):
+        self.assertEqual(self.check('images/dm-install-1.png', 'Download Master'), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -180,7 +180,7 @@ void main() {
   });
 
   // ID-576: Gradle, the Android Gradle plugin and Kotlin move weekly too, to their latest releases, gated
-  // on the job's own checks, with the release dry run named as the check a debug build can't make.
+  // on the job's own checks, with the release pull request named as the check a debug build can't make.
   test('the weekly Android tools update moves all three, regenerates what follows, and opens a draft on failure', () {
     final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
     final start = yaml.indexOf('\n  android-tools:');
@@ -203,7 +203,7 @@ void main() {
     expect(job, contains(r'CODEQL: ${{ steps.plan.outputs.codeql }}'));
     expect(job, contains(r'--codeql-kotlin-max "$CODEQL"'));
     expect(job, contains(r'echo "$ready" > "$d/ready.txt"'), reason: 'open-bot-pr.sh opens a draft unless it is true');
-    // The PR names the release dry run: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
+    // The PR names the release bundle: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
     expect(job, contains('dart run tool/bot_pr.dart android --tools android_tools.json'));
     expect(job, contains('flutter-version-file: pubspec.yaml'));
   });

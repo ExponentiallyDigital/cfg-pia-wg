@@ -100,7 +100,7 @@ void main() {
       expect(publish, contains('needs: [find-verified, android-build]'));
       expect(publish.indexOf('sha256sum -c -'), inExclusiveRange(0, publish.indexOf('uses: actions/attest-build-provenance@')));
       expect(RegExp(r"if: \$\{\{ inputs\.dry_run != true \}\}\n        uses: actions/attest-build").hasMatch(publish), isTrue,
-          reason: 'a dry run releases nothing, so it attests nothing');
+          reason: 'a trial build releases nothing, so it attests nothing');
     });
 
     // ID-920.
@@ -155,7 +155,7 @@ void main() {
       // The wait taken out of its place and put after the Play upload is no gate.
       final moved = release
           .replaceFirst('run: sh scripts/wait-for-checks.sh', 'run: true')
-          .replaceFirst('- name: Dry run notice', '- name: Wait late\n        run: sh scripts/wait-for-checks.sh\n\n      - name: Dry run notice');
+          .replaceFirst('- name: Trial build notice', '- name: Wait late\n        run: sh scripts/wait-for-checks.sh\n\n      - name: Trial build notice');
       expect(waitsBeforePublishing(moved, 'release', androidPublishes), isFalse);
       expect(buildsBesideTheChecks(release.replaceAll('needs: [version-check, find-verified]\n    if: \${{ starts', 'needs: quality-and-security\n    if: \${{ starts')), isFalse);
     });
