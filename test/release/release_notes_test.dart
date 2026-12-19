@@ -181,7 +181,9 @@ void main() {
 
     test("release.yml gives the upload action the note's own folder, and nothing names the old one", () {
       final workflow = File('.github/workflows/release.yml').readAsStringSync();
-      expect(workflow, contains('whatsNewDirectory: $folder\n'));
+      // The job that uploads has no checkout (ID-921), so the note travels with the bundle, under the name the action reads.
+      expect(workflow, contains('cp github_release_notes.txt $kPlayNotePath "\$RUNNER_TEMP/android/"'));
+      expect(workflow, contains(r'whatsNewDirectory: ${{ runner.temp }}/android/'));
       expect(workflow, isNot(contains('distribution/')));
     });
 

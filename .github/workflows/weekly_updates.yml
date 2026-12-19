@@ -1,7 +1,7 @@
 name: "Weekly updates"
 run-name: "Weekly updates - ${{ github.event_name }}"
 
-# Four pull requests into dev, each only when there is something to bring (and a fifth job, sonar-rules, that opens none):
+# Four pull requests into dev, each only when there is something to bring (and two jobs, sonar-rules and repo-gates, that open none):
 #  - flutter (ID-410): a newer Flutter stable than the one pinned in pubspec.yaml.
 #  - packages (ID-411): `flutter pub upgrade` within pubspec.yaml's constraints, the Gradle lockfiles
 #    regenerated to match, and THIRD-PARTY-NOTICES.md regenerated - the three steps that had to be done
@@ -13,7 +13,7 @@ run-name: "Weekly updates - ${{ github.event_name }}"
 #    release, once every download matches the hash its release publishes and the new version still takes
 #    the options the app uses. A router with an older one is then offered the new one by the app.
 #
-# Neither job commits to dev or main, or makes a build: every commit there is a build, and builds are
+# No job commits to dev or main, or makes a build: every commit there is a build, and builds are
 # Andrew's. He merges the PR into dev and it goes out in his next build.
 #
 # Each job runs analyze, the tests and a debug build itself, and the PR says how they went (a draft when
@@ -30,16 +30,16 @@ on:
     - cron: "30 8 * * 1"
   workflow_dispatch:
 
+# Read only (ID-922). These jobs run code nobody here has read yet, so they hold no token that can change anything: each
+# leaves a patch and the words for its PR, and a second job, which runs none of that code, checks the patch and opens the
+# PR (scripts/open-bot-pr.sh). Until build 617 one job did both, with a token that could push in every step's environment.
 permissions:
-  contents: write # to push the bot/ branches
-  pull-requests: write # to open and update their PRs
+  contents: read
+  pull-requests: read # to see whether a version was proposed before
 
 concurrency:
   group: weekly-updates
   cancel-in-progress: false
-
-env:
-  GH_TOKEN: ${{ github.token }}
 
 # Named, so GitHub runs it with pipefail: without it `flutter pub upgrade | tee upgrade.txt` passes
 # even when the upgrade fails.
@@ -51,18 +51,21 @@ jobs:
   flutter:
     name: Newer Flutter stable?
     runs-on: ubuntu-latest
+    outputs:
+      proposed: ${{ steps.propose.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Set up Flutter (the pinned version)
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
       - name: Compare the pin with the latest stable
         id: pin
@@ -74,15 +77,20 @@ jobs:
       - name: Already proposed?
         id: seen
         if: steps.pin.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.pin.outputs.latest }}
         run: |
-          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "bot/flutter-${{ steps.pin.outputs.latest }}" --state all --json number -q length)
+          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "bot/flutter-$LATEST" --state all --json number -q length)
           echo "PRs for this version: $n"
           echo "count=$n" >> "$GITHUB_OUTPUT"
 
       - name: Move the pin
         id: move
         if: steps.pin.outputs.newer == 'true' && steps.seen.outputs.count == '0'
-        run: dart run tool/flutter_pin.dart --set "${{ steps.pin.outputs.latest }}"
+        env:
+          LATEST: ${{ steps.pin.outputs.latest }}
+        run: dart run tool/flutter_pin.dart --set "$LATEST"
 
       - name: Set up Java
         if: steps.move.outcome == 'success'
@@ -97,7 +105,7 @@ jobs:
         with:
           flutter-version: ${{ steps.pin.outputs.latest }}
           channel: "stable"
-          cache: true
+          cache: false
 
       - name: Fetch dependencies
         if: steps.move.outcome == 'success'
@@ -133,9 +141,11 @@ jobs:
         continue-on-error: true
         run: dart run tool/third_party_notices.dart
 
-      - name: Open the PR
+      - name: Write the proposal
+        id: propose
         if: steps.move.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}
           PINNED: ${{ steps.pin.outputs.pinned }}
           LATEST: ${{ steps.pin.outputs.latest }}
           ANALYZE: ${{ steps.analyze.outcome }}
@@ -144,36 +154,70 @@ jobs:
           NOTICES: ${{ steps.notices.outcome }}
         run: |
           branch="bot/flutter-$LATEST"
-          # An open PR for an older Flutter is replaced by this one, and closed once it is open (ID-828).
+          # The open PR this one will replace, so its words can say so (ID-828). open-bot-pr.sh closes it.
           old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
             -q '.[] | select(.headRefName | startswith("bot/flutter-")) | "\(.number) \(.headRefName)"' |
             awk -v b="$branch" '$2 != b {print $1}' | tr '\n' ' ')
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md
-          git commit -m "Flutter $LATEST, from the weekly check (ID-410)"
-          git push origin "$branch"
-          draft=""
-          [ "$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccess" ] || draft="--draft"
           # The title and body, in plain words: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart flutter --pinned "$PINNED" --latest "$LATEST" --replaces "$old" \
             --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "$(cat title.txt)" --body-file body.md
-          new=$(gh pr view "$branch" --repo "$GITHUB_REPOSITORY" --json number -q .number)
-          for n in $old; do
-            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves Flutter to $LATEST."
-          done
+          ready=false
+          [ "$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccess" ] && ready=true
+          d="$RUNNER_TEMP/proposal"
+          mkdir -p "$d"
+          git diff -- pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md > "$d/change.patch"
+          echo "$branch" > "$d/branch.txt"
+          echo "$ready" > "$d/ready.txt"
+          mv title.txt body.md "$d/"
+
+      - name: Keep the proposal
+        if: steps.propose.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal-flutter
+          path: ${{ runner.temp }}/proposal/*
+          retention-days: 7
+          if-no-files-found: error
+
+  flutter-pr:
+    name: Open the pull request (Flutter)
+    needs: flutter
+    if: ${{ needs.flutter.outputs.proposed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the bot/ branch
+      pull-requests: write # to open the PR, and close the one it replaces
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Fetch the proposal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal-flutter
+          path: ${{ runner.temp }}/proposal
+
+      - name: Check it, and open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/open-bot-pr.sh flutter "$RUNNER_TEMP/proposal"
 
   packages:
     name: Packages, lockfiles and notices
     runs-on: ubuntu-latest
+    outputs:
+      proposed: ${{ steps.propose.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -185,7 +229,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
       # Within pubspec.yaml's constraints: a major version stays a deliberate step, listed in the PR.
       - name: Upgrade packages
@@ -238,8 +282,8 @@ jobs:
         continue-on-error: true
         run: flutter build apk --debug
 
-      # One branch, rebuilt from dev each week, so there is only ever one of these PRs.
-      - name: Open or update the PR
+      - name: Write the proposal
+        id: propose
         if: steps.diff.outputs.changed == 'true'
         env:
           FILES: ${{ steps.diff.outputs.files }}
@@ -247,36 +291,68 @@ jobs:
           TEST: ${{ steps.test.outcome }}
           BUILD: ${{ steps.build.outcome }}
         run: |
-          branch="bot/weekly-packages"
           locks=true
           git diff --quiet -- $(git ls-files 'android/*.lockfile') && locks=false
           # The title and body, in plain words: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart packages --upgrade upgrade.txt --pubspec pubspec.yaml --lockfiles-changed "$locks" \
             --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$branch"
-          git add -- $FILES
-          git commit -m "Weekly package, lockfile and notices update (ID-411)"
-          git push --force origin "$branch"
-          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number -q length)
-          if [ "$n" = "0" ]; then
-            draft=""
-            [ "$ANALYZE$TEST$BUILD" = "successsuccesssuccess" ] || draft="--draft"
-            gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$branch" $draft --title "$(cat title.txt)" --body-file body.md
-          else
-            gh pr edit "$branch" --repo "$GITHUB_REPOSITORY" --title "$(cat title.txt)" --body-file body.md
-          fi
+          ready=false
+          [ "$ANALYZE$TEST$BUILD" = "successsuccesssuccess" ] && ready=true
+          d="$RUNNER_TEMP/proposal"
+          mkdir -p "$d"
+          git diff -- $FILES > "$d/change.patch"
+          echo "bot/weekly-packages" > "$d/branch.txt"
+          echo "$ready" > "$d/ready.txt"
+          mv title.txt body.md "$d/"
+
+      - name: Keep the proposal
+        if: steps.propose.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal-packages
+          path: ${{ runner.temp }}/proposal/*
+          retention-days: 7
+          if-no-files-found: error
+
+  packages-pr:
+    name: Open the pull request (packages)
+    needs: packages
+    if: ${{ needs.packages.outputs.proposed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the bot/ branch
+      pull-requests: write # to open the PR, and close the one it replaces
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Fetch the proposal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal-packages
+          path: ${{ runner.temp }}/proposal
+
+      - name: Check it, and open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/open-bot-pr.sh packages "$RUNNER_TEMP/proposal"
 
   android-tools:
     name: Gradle, Android Gradle plugin and Kotlin
     runs-on: ubuntu-latest
+    outputs:
+      proposed: ${{ steps.propose.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -288,7 +364,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
       # Each to its latest release; the pinned Flutter's own limits are reported in the PR, not obeyed
       # (Andrew's decision, 2026-11-14). tool/android_tools.dart says why.
@@ -311,8 +387,13 @@ jobs:
       - name: Already proposed?
         id: seen
         if: steps.plan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GRADLE: ${{ steps.plan.outputs.gradle }}
+          AGP: ${{ steps.plan.outputs.agp }}
+          KOTLIN: ${{ steps.plan.outputs.kotlin }}
         run: |
-          branch="bot/android-tools-${{ steps.plan.outputs.gradle }}-${{ steps.plan.outputs.agp }}-${{ steps.plan.outputs.kotlin }}"
+          branch="bot/android-tools-$GRADLE-$AGP-$KOTLIN"
           n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number -q length)
           echo "PRs for these versions: $n"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
@@ -322,14 +403,18 @@ jobs:
       - name: Move them
         id: move
         if: steps.plan.outputs.changed == 'true' && steps.seen.outputs.count == '0'
+        env:
+          GRADLE: ${{ steps.plan.outputs.gradle }}
+          AGP: ${{ steps.plan.outputs.agp }}
+          KOTLIN: ${{ steps.plan.outputs.kotlin }}
+          CODEQL: ${{ steps.plan.outputs.codeql }}
         run: |
-          v="${{ steps.plan.outputs.gradle }}"
+          v="$GRADLE"
           # services.gradle.org answers this with a 301: without -L, curl hands back its HTML page.
           sha="$(curl -sfL "https://services.gradle.org/distributions/gradle-$v-all.zip.sha256")"
           echo "$sha" | grep -qxE '[0-9a-f]{64}' || { echo "no checksum published for Gradle $v"; exit 1; }
           dart run tool/android_tools.dart --set --gradle "$v" --gradle-sha "$sha" \
-            --agp "${{ steps.plan.outputs.agp }}" --kotlin "${{ steps.plan.outputs.kotlin }}" \
-            --codeql-kotlin-max "${{ steps.plan.outputs.codeql }}"
+            --agp "$AGP" --kotlin "$KOTLIN" --codeql-kotlin-max "$CODEQL"
           git diff --stat -- android/
 
       # STRICT locking refuses a build whose dependencies differ from the lockfiles, so they are written
@@ -370,9 +455,11 @@ jobs:
         continue-on-error: true
         run: dart run tool/third_party_notices.dart
 
-      - name: Open the PR
+      - name: Write the proposal
+        id: propose
         if: steps.move.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.seen.outputs.branch }}
           LOCKS: ${{ steps.locks.outcome }}
           ANALYZE: ${{ steps.analyze.outcome }}
@@ -380,26 +467,57 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           NOTICES: ${{ steps.notices.outcome }}
         run: |
-          # An open PR for an older set of versions is replaced by this one, and closed once it is open (ID-828).
+          # The open PR this one will replace, so its words can say so (ID-828). open-bot-pr.sh closes it.
           old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
             -q '.[] | select(.headRefName | startswith("bot/android-tools-")) | "\(.number) \(.headRefName)"' |
             awk -v b="$BRANCH" '$2 != b {print $1}' | tr '\n' ' ')
           # The title and body, in plain words, from what android_tools.dart --check found: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart android --tools android_tools.json --replaces "$old" \
             --checks "lockfiles=$LOCKS;analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile')
-          git commit -m "Gradle, Android Gradle plugin and Kotlin, from the weekly check (ID-576)"
-          git push origin "$BRANCH"
-          draft=""
-          [ "$LOCKS$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccesssuccess" ] || draft="--draft"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $draft --title "$(cat title.txt)" --body-file body.md
-          new=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)
-          for n in $old; do
-            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves to newer versions."
-          done
+          ready=false
+          [ "$LOCKS$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccesssuccess" ] && ready=true
+          d="$RUNNER_TEMP/proposal"
+          mkdir -p "$d"
+          git diff -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile') > "$d/change.patch"
+          echo "$BRANCH" > "$d/branch.txt"
+          echo "$ready" > "$d/ready.txt"
+          mv title.txt body.md "$d/"
+
+      - name: Keep the proposal
+        if: steps.propose.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal-android-tools
+          path: ${{ runner.temp }}/proposal/*
+          retention-days: 7
+          if-no-files-found: error
+
+  android-tools-pr:
+    name: Open the pull request (Android tools)
+    needs: android-tools
+    if: ${{ needs.android-tools.outputs.proposed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the bot/ branch
+      pull-requests: write # to open the PR, and close the one it replaces
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Fetch the proposal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal-android-tools
+          path: ${{ runner.temp }}/proposal
+
+      - name: Check it, and open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/open-bot-pr.sh android-tools "$RUNNER_TEMP/proposal"
 
   # ID-834: these run as root on users' routers, so nothing here merges itself, and nothing is pinned that its release's own
   # published hash doesn't match. The new version is also run on the runner, from the same release's linux-amd64 build, to
@@ -407,21 +525,26 @@ jobs:
   helpers:
     name: Router helpers (jq, mailsend-go)
     runs-on: ubuntu-latest
+    outputs:
+      proposed: ${{ steps.propose.outcome == 'success' }}
     timeout-minutes: 30
     steps:
       - name: Checkout dev
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
       - name: Newer releases?
         id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           flutter pub get --enforce-lockfile
           jq_tag=$(gh api repos/jqlang/jq/releases/latest -q .tag_name)
@@ -433,8 +556,12 @@ jobs:
       - name: Already proposed?
         id: seen
         if: steps.plan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JQ_NEW: ${{ steps.plan.outputs.jq }}
+          MS_NEW: ${{ steps.plan.outputs.mailsend }}
         run: |
-          branch="bot/helpers-jq${{ steps.plan.outputs.jq }}-mailsend${{ steps.plan.outputs.mailsend }}"
+          branch="bot/helpers-jq$JQ_NEW-mailsend$MS_NEW"
           n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number -q length)
           echo "PRs for these versions: $n"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
@@ -521,32 +648,65 @@ jobs:
         continue-on-error: true
         run: flutter test
 
-      - name: Open the PR
+      - name: Write the proposal
+        id: propose
         if: steps.pin.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.seen.outputs.branch }}
           ANALYZE: ${{ steps.analyze.outcome }}
           TEST: ${{ steps.test.outcome }}
         run: |
-          # An open PR for older helper versions is replaced by this one, and closed once it is open (ID-828).
+          # The open PR this one will replace, so its words can say so (ID-828). open-bot-pr.sh closes it.
           old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
             -q '.[] | select(.headRefName | startswith("bot/helpers-")) | "\(.number) \(.headRefName)"' |
             awk -v b="$BRANCH" '$2 != b {print $1}' | tr '\n' ' ')
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add lib/binary_installer.dart
-          git commit -m "Router helpers, from the weekly check (ID-834)"
-          git push origin "$BRANCH"
-          draft=""
-          [ "$ANALYZE$TEST" = "successsuccess" ] || draft="--draft"
           dart run tool/bot_pr.dart helpers --helpers helpers.json --replaces "$old" \
             --checks "checksums=success;options the app uses=success;analyze=$ANALYZE;tests=$TEST"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $draft --title "$(cat title.txt)" --body-file body.md
-          new=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)
-          for n in $old; do
-            gh pr close "$n" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Replaced by #$new, which moves to newer versions."
-          done
+          ready=false
+          [ "$ANALYZE$TEST" = "successsuccess" ] && ready=true
+          d="$RUNNER_TEMP/proposal"
+          mkdir -p "$d"
+          git diff -- lib/binary_installer.dart > "$d/change.patch"
+          echo "$BRANCH" > "$d/branch.txt"
+          echo "$ready" > "$d/ready.txt"
+          mv title.txt body.md "$d/"
+
+      - name: Keep the proposal
+        if: steps.propose.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal-helpers
+          path: ${{ runner.temp }}/proposal/*
+          retention-days: 7
+          if-no-files-found: error
+
+  helpers-pr:
+    name: Open the pull request (router helpers)
+    needs: helpers
+    if: ${{ needs.helpers.outputs.proposed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the bot/ branch
+      pull-requests: write # to open the PR, and close the one it replaces
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Fetch the proposal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal-helpers
+          path: ${{ runner.temp }}/proposal
+
+      - name: Check it, and open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/open-bot-pr.sh helpers "$RUNNER_TEMP/proposal"
 
   # Opens no pull request (ID-903): fails the run when SonarCloud's Dart profile has a rule that
   # scripts/sonar-dart-rules.json does not map to a lint, a test or a reason, so a new rule is found in a week, not on a
@@ -560,6 +720,28 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Compare the profile with the map
         run: sh scripts/check-sonar-rules.sh
+
+  # ID-919: the rules on the branches, the tags and the two store environments are settings on GitHub, which no test can
+  # hold. This reads them every week and fails, naming the one that is gone.
+  repo-gates:
+    name: GitHub rules still in place?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to read the environments
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Read the rules and the environments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/check-repo-gates.sh

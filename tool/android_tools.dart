@@ -32,6 +32,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'flutter_pin.dart' show checkedVersion;
+
 const String kWrapperPath = 'android/gradle/wrapper/gradle-wrapper.properties';
 const String kSettingsPath = 'android/settings.gradle.kts';
 const String kAgpId = 'com.android.application';
@@ -99,8 +101,8 @@ String? codeqlKotlinMax(String rst) {
 String withCodeqlMax(String source, String version) => source.replaceFirst(
     RegExp(r"^const String kCodeqlKotlinMax = '[^']+';$", multiLine: true), "const String kCodeqlKotlinMax = '$version';");
 
-/// Gradle's current release from services.gradle.org/versions/current.
-String? latestGradle(String json) => (jsonDecode(json) as Map<String, dynamic>)['version'] as String?;
+/// Gradle's current release from services.gradle.org/versions/current. Throws when what it names is not a version (ID-923).
+String? latestGradle(String json) => checkedVersion('Gradle', (jsonDecode(json) as Map<String, dynamic>)['version'] as String?);
 
 /// The newest Kotlin the CodeQL security check builds with, from CodeQL's supported compilers (github/codeql,
 /// docs/codeql/reusables/supported-versions-compilers.rst). On 2.5.0 its java-kotlin build failed with "Kotlin version

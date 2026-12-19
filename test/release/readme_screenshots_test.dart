@@ -513,7 +513,6 @@ void main() {
       'Sep 30 03:40:12 cfg-pia-wg: wgc1: No handshake and both pings failed (8.8.8.8, 1.1.1.1)\n'
       'Sep 30 03:40:13 cfg-pia-wg: wgc1: WAN has internet connectivity\n'
       'Sep 30 03:40:13 cfg-pia-wg: wgc1: Connectivity lost; reconfiguring (attempt #1) [script v0.8.194 build 564]\n'
-      'Sep 30 03:40:13 cfg-pia-wg: wgc1: Using cached CA cert\n'
       'Sep 30 03:40:13 cfg-pia-wg: wgc1: Name lookups encrypted via security.cloudflare-dns.com (1.1.1.2)\n'
       'Sep 30 03:40:14 cfg-pia-wg: wgc1: Requesting PIA token for user p123456789\n'
       'Sep 30 03:40:15 cfg-pia-wg: wgc1: PIA token obtained (len=128)\n'

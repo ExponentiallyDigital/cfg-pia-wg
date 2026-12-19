@@ -21,7 +21,11 @@
 // says when the key has changed, so a build with the new key can follow, and says NOTHING otherwise:
 // Andrew's requirement, 2026-10-16, is an email if and only if the key changes.
 //
-// Either of two signals means it changed:
+// Since ID-927 the app and the watchdog also carry PIA's CA certificate, which a tunnel's key registration
+// trusts and nothing else. A new one at PIA would stop every rebuild until a build carries it, with nothing
+// to fall back on, so this compares ours with the copy PIA publishes, and says when they differ.
+//
+// Either of two signals means the key changed:
 //  1. The key PIA publishes - `Environment::defaultRegionsListPublicKey` in pia-foss/desktop's
 //     `daemon/src/environment.cpp` - isn't ours.
 //  2. PIA's live list downloads but fails our check, on this run and the last one too. One failure
@@ -37,11 +41,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/server_list_verify.dart';
 
 const String kPublishedKeySource = 'https://raw.githubusercontent.com/pia-foss/desktop/master/daemon/src/environment.cpp';
 const String kServerListUrl = 'https://serverlist.piaservers.net/vpninfo/servers/v6';
-const String kIssueTitle = 'PIA server list key changed';
+const String kIssueTitle = 'PIA key or certificate changed';
 
 /// What the published key says.
 enum PublishedKey { matches, differs, unavailable }
@@ -70,6 +75,22 @@ String swappedKey(String pem) {
   final at = pem.indexOf('\n', pem.indexOf('\n') + 1) + 10; // in the second base64 line: the modulus
   return pem.replaceRange(at, at + 1, pem[at] == 'A' ? 'B' : 'A');
 }
+
+/// PIA's published CA certificate against the one the app carries, line endings aside: anything that isn't a certificate
+/// at all, an error page say, is unavailable and never a finding.
+PublishedKey compareCa(String? published, String ourPem) {
+  if (published == null || !published.contains('-----BEGIN CERTIFICATE-----')) return PublishedKey.unavailable;
+  return keyBody(published) == keyBody(ourPem) ? PublishedKey.matches : PublishedKey.differs;
+}
+
+/// The report's part about the CA certificate: nothing unless it differs.
+String caReport(PublishedKey ca) => ca != PublishedKey.differs
+    ? ''
+    : "\nPIA's CA certificate ($kPiaCaPublishedUrl) DIFFERS from the one the app carries. Once PIA's servers use a "
+        "certificate it signed, no tunnel's key can be registered, so no expired tunnel can be rebuilt, until a build "
+        'carries the new one.\n\n'
+        "To do: confirm the new certificate with PIA, put it and its SHA-256 in lib/pia_ca.dart (the watchdog takes it from "
+        'there), run the tests, and release. Then close this issue.\n';
 
 PublishedKey comparePublished(String? cpp, String ourPem) {
   final published = cpp == null ? null : publishedKeyFromSource(cpp);
@@ -162,19 +183,26 @@ Future<({bool changed, LiveList live, String report})> runCheck({
         'the source has moved or changed shape, so only the live list is being checked');
   }
   final live = checkLive(await fetch(Uri.parse(kServerListUrl)), ours);
-  final changed = keyChanged(published, live, listFailedLastTime: listFailedLastTime);
-  log('published key: ${published.name}; live list: ${live.name}; '
+  final caBytes = await fetch(Uri.parse(kPiaCaPublishedUrl));
+  final ca = compareCa(caBytes == null ? null : utf8.decode(caBytes, allowMalformed: true), kPiaCaPem);
+  final listKeyChanged = keyChanged(published, live, listFailedLastTime: listFailedLastTime);
+  final changed = listKeyChanged || ca == PublishedKey.differs;
+  log('published key: ${published.name}; live list: ${live.name}; CA certificate: ${ca.name}; '
       'failed last time: $listFailedLastTime; changed: $changed${swapKey ? ' (TEST: swapped key)' : ''}');
   return (
     changed: changed,
     live: live,
-    report: report(
-      published: published,
-      live: live,
-      listFailedLastTime: listFailedLastTime,
-      publishedPem: cpp == null ? null : publishedKeyFromSource(cpp),
-      swapped: swapKey,
-    ),
+    report: [
+      if (listKeyChanged || ca != PublishedKey.differs)
+        report(
+          published: published,
+          live: live,
+          listFailedLastTime: listFailedLastTime,
+          publishedPem: cpp == null ? null : publishedKeyFromSource(cpp),
+          swapped: swapKey,
+        ),
+      caReport(ca),
+    ].join(),
   );
 }
 

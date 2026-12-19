@@ -1372,18 +1372,13 @@ class RouterSlotService {
   // ── Disable ─────────────────────────────────────────────────────────────────────────
   /// Returns false when the interface was still up after the stop, so the caller can say so
   /// rather than leave the ACTIVE badge to imply it (ID-124).
-  Future<bool> disableSlot(int slot) async {
+  ///
+  /// [onceHeld] runs after the guard is known to hold every pinned device and before the tunnel stops: pausing the slot's
+  /// watchdog, which must stay running if the DISABLE doesn't go ahead (ID-931).
+  Future<bool> disableSlot(int slot, {Future<void> Function()? onceHeld}) async {
     onLog?.call('Disabling ${await _label(slot)}...');
-    // Before the tunnel stops, not after: a reboot clears the guard's rules, and a DISABLE is when
-    // they matter. Without them the devices pinned here would fall through to the default
-    // connection - in the clear when that is Internet (ID-213).
-    // On Merlin, its own kill switch goes with the slot, so the app's hold is what keeps the devices
-    // VPN Director sends here offline (ID-567). Put in place now, for rules made in the web page too.
-    if (isStockFirmware) {
-      await _guard.ensure();
-    } else {
-      await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).ensure(quiet: true);
-    }
+    await _requireGuard(slot, 'DISABLE');
+    await onceHeld?.call();
     await _run('nvram set wgc${slot}_enable=0');
     await _setVpncActive(slot, false);
     await _run('nvram commit');
@@ -1405,11 +1400,38 @@ class RouterSlotService {
     return down;
   }
 
+  /// Puts the guard in place and throws, with nothing changed, when it doesn't hold every pinned device (ID-931).
+  ///
+  /// Before the tunnel stops, not after: a reboot clears the guard's rules, and a DISABLE is when
+  /// they matter. Without them the devices pinned here would fall through to the default
+  /// connection - in the clear when that is Internet (ID-213).
+  /// On Merlin, its own kill switch goes with the slot, so the app's hold is what keeps the devices
+  /// VPN Director sends here offline (ID-567). Put in place now, for rules made in the web page too.
+  Future<void> _requireGuard(int slot, String action) async {
+    final GuardResult held;
+    if (isStockFirmware) {
+      held = await _guard.ensure();
+    } else {
+      held = await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).ensure(quiet: true);
+    }
+    if (held.complete) return;
+    final said = '$action stopped: ${held.shortfall}, so switching ${await _label(slot)} off could let '
+        '${held.held == null ? 'them' : 'the others'} out.';
+    onLog?.call(said, isError: true);
+    await _logRouter(said);
+    final names = held.unheld.isEmpty ? '' : ' Not held: ${held.unheld.join(', ')}.';
+    throw GuardIncompleteException('$said$names Nothing was changed. Try again in a minute.');
+  }
+
   // ── Delete (clear the slot's WireGuard config) ──────────────────────────────────────
-  Future<void> deleteSlot(int slot) async {
+  /// [onceHeld] is as for [disableSlot]: here it removes the slot's watchdog. [requireGuard] is false only for a slot that
+  /// was empty until a failed deploy, which no device's pin relied on and which must not be left half-built.
+  Future<void> deleteSlot(int slot, {Future<void> Function()? onceHeld, bool requireGuard = true}) async {
     // Read the label before the description is unset, so the later lines can still name the slot.
     final label = await _label(slot);
     onLog?.call('Deleting $label configuration...');
+    if (requireGuard) await _requireGuard(slot, 'DELETE');
+    await onceHeld?.call();
     await _run('nvram set wgc${slot}_enable=0');
     // Must precede removeVpncRecord below: on stock the unit is the row's index, so dropping the row
     // first would lose it.

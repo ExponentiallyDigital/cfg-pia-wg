@@ -123,4 +123,12 @@ void main() {
   test('a version is never moved backwards', () {
     expect(const ToolMove('Gradle', '9.8.2', '9.8.1', '9.3.1').target, '9.8.2');
   });
+
+  // ID-923: a version read from the internet goes into workflow steps and branch names, so only the shape of one is taken.
+  test('what is not a version number is refused, and the refusal does not repeat it', () {
+    expect(latestGradle(jsonEncode({'version': '9.6.1'})), '9.6.1');
+    for (final bad in ['1.2.3; echo x', r'$(id)', '1.2.3\nnewer=true', '`id`', '1.2.3"', '', '1', '../1.2']) {
+      expect(() => latestGradle(jsonEncode({'version': bad})), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('not a version number'))), reason: bad);
+    }
+  });
 }

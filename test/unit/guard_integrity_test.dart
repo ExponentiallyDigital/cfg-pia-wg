@@ -63,7 +63,7 @@ void main() {
   });
 
   group('a damaged guard.sh (ID-484)', () {
-    test('logs a red ERROR, asks each guarded slot to email, and adds no rule', () async {
+    test('logs a red ERROR, asks each guarded slot to email, and blocks the pinned device', () async {
       g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
       fakeWatchdog(1);
       fakeWatchdog(5);
@@ -76,6 +76,44 @@ void main() {
       expect(isRouterLogError('Oct 29 15:10:00 cfg-pia-wg: $line'), isTrue);
       expect(faultCalls(), hasLength(1), reason: 'wgc1 guards the pinned device; wgc5 guards nothing');
       expect(faultCalls().single, startsWith('wgc1 fault guard.sh is damaged ('));
+      expect(line, contains('. 1 pinned device(s) blocked.'));
+      expect(g.rules(), ['91: from 192.0.2.50 blackhole'], reason: 'ID-930: after a reboot there is nothing else to hold it');
+    }, skip: skip);
+
+    // ID-930: a WireGuard pin and one to a profile that is gone are held; a pin to an OpenVPN profile, to the internet, or
+    // switched off is not the guard's.
+    test('blocks exactly the devices the whole guard would hold, once each', () async {
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9><1>192.0.2.51>>7><1>192.0.2.52>>3><1>192.0.2.53>>0><0>192.0.2.54>>9>');
+      g.script.writeAsStringSync(cutShort(kGuardScript));
+      await g.run();
+      await g.run(['soon']);
+      expect(g.rules(), ['91: from 192.0.2.50 blackhole', '91: from 192.0.2.51 blackhole']);
+      expect(g.log().last, contains('. 2 pinned device(s) blocked.'));
+    }, skip: skip);
+
+    test('a device whose rules are all in place keeps its tunnel, and is not called blocked', () async {
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
+      await g.run();
+      final before = g.rules();
+      g.script.writeAsStringSync(cutShort(kGuardScript));
+      await g.run();
+      expect(g.rules(), before);
+      expect(g.log().last, contains('. 0 pinned device(s) blocked.'));
+    }, skip: skip);
+
+    test('"clear" on a damaged script adds nothing: UNINSTALL is taking the rules out', () async {
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
+      g.script.writeAsStringSync(cutShort(kGuardScript));
+      await g.run(['clear']);
+      expect(g.rules(), isEmpty);
+    }, skip: skip);
+
+    test('control: without the fallback, the device has no rule at all after a reboot', () async {
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>9>');
+      g.script.writeAsStringSync(cutShort(kGuardScript.replaceFirst(
+          'ip rule show | grep -q "^91:.*from \$IP blackhole" || ip rule add from "\$IP" blackhole priority 91\n    case', ':\n    case')));
+      await g.run();
+      expect(g.log().any((l) => l.contains('is damaged')), isTrue, reason: 'the control ran the opening part');
       expect(g.rules(), isEmpty);
     }, skip: skip);
 

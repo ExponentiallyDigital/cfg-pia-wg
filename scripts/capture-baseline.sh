@@ -22,8 +22,16 @@
 #
 # Snapshots go to /jffs/baseline (or /tmp if /jffs is not writable yet - copy them somewhere safe
 # in that case, /tmp does not survive a reboot).
+#
+# NO SECRETS (ID-944). The router's settings hold every password and private key it has, and a
+# snapshot sits on its flash until someone deletes it. So a setting whose name says it is a secret, a
+# list that carries logins inside it, and a line that is part of a longer value are stored as
+# `sha256:` and the start of a salted hash: a change still shows, and the value does not. The salt is
+# random, made once and kept beside the snapshots, because a short password could be guessed from a
+# bare hash. The folder is readable by root only.
 
 set -u
+umask 077
 
 LABEL="${1:-}"
 PREV="${2:-}"
@@ -45,12 +53,49 @@ if ! mkdir -p "$OUT" 2>/dev/null || ! touch "$OUT/.w" 2>/dev/null; then
     echo "NOTE: /jffs is not writable, using $OUT - this does NOT survive a reboot."
 fi
 rm -f "$OUT/.w"
+chmod 700 "$OUT"
 D="$OUT/$LABEL"
 mkdir -p "$D" || exit 1
+chmod 700 "$D"
+
+[ -s "$OUT/.salt" ] || openssl rand -hex 16 > "$OUT/.salt" 2>/dev/null
+SALT="$(cat "$OUT/.salt" 2>/dev/null)"
+if [ -z "$SALT" ]; then
+    echo "ERROR: openssl made no salt, so secrets could not be hidden. Nothing was saved." >&2
+    exit 1
+fi
+
+# hashed <value>: what is stored in its place.
+hashed() {
+    H="$(printf '%s%s' "$SALT" "$1" | openssl dgst -sha256 2>/dev/null)"
+    H="${H##* }"
+    printf 'sha256:%.12s' "${H:-unreadable}"
+}
+
+# hide: the settings on stdin with every secret hashed. An empty one stays empty, so "not set" shows.
+hide() {
+    while IFS= read -r L; do
+        K="${L%%=*}"
+        V="${L#*=}"
+        case "$L" in
+            *=*) ;;
+            *) printf '(part of a longer value) %s\n' "$(hashed "$L")"; continue ;;
+        esac
+        case "$K" in
+            *[!A-Za-z0-9_.:-]*) printf '(part of a longer value) %s\n' "$(hashed "$L")"; continue ;;
+        esac
+        [ -n "$V" ] || { printf '%s\n' "$L"; continue; }
+        case "$K" in
+            *[Pp][Aa][Ss][Ss]*|*pwd*|*priv*|*psk*|*key*|*token*|*ticket*|*user*|*auth*|*secret*|*cert*|*crt*|*_pin|*acc_list*|*acc_webdav*|vpnc_clientlist|pptpd_clientlist|vpn_serverx_clientlist|ipsec_*|httpd_captcha_list|cfg_group|aae_*)
+                printf '%s=%s\n' "$K" "$(hashed "$V")" ;;
+            *) printf '%s\n' "$L" ;;
+        esac
+    done
+}
 
 echo "== capturing '$LABEL' into $D =="
 
-nvram show 2>/dev/null | sort > "$D/nvram"
+nvram show 2>/dev/null | hide | sort > "$D/nvram"
 
 # The keys this project actually touches or reads, pulled out separately so a human can read them
 # without wading through two thousand lines.
@@ -65,13 +110,14 @@ nvram show 2>/dev/null | sort > "$D/nvram"
         echo "wgc${s}_enable=$(nvram get "wgc${s}_enable")"
         echo "wgc${s}_desc=$(nvram get "wgc${s}_desc")"
     done
-} > "$D/keys"
+} | hide > "$D/keys"
 
 # Anything at all in the namespaces this app writes. On a factory-fresh router this should be
 # EMPTY - if it is not, a factory reset did not remove the app's keys, which is the claim the
 # README section 6 warning makes about credential exposure when a router changes hands. The
-# watchdog keys are the ones that matter: wgcN_wd_smtp_pass holds an SMTP password in plaintext.
-nvram show 2>/dev/null | grep -E "^(cfg_pia_wg_|wgc[1-9]_wd_|arc_test_)" | sort > "$D/ourkeys"
+# watchdog keys are the ones that matter: wgcN_wd_smtp_pass holds an SMTP password in plaintext on
+# the router, and only its hash here.
+grep -E "^(cfg_pia_wg_|wgc[1-9]_wd_|arc_test_)" "$D/nvram" > "$D/ourkeys"
 
 # Filesystem and runtime state. The DownloadMaster diff lives here more than in nvram.
 {
@@ -88,6 +134,8 @@ nvram show 2>/dev/null | grep -E "^(cfg_pia_wg_|wgc[1-9]_wd_|arc_test_)" | sort 
     echo "--- ip rule show"; ip rule show 2>/dev/null
     echo "--- ip route show"; ip route show 2>/dev/null
 } > "$D/system" 2>&1
+
+chmod 600 "$D"/* "$OUT/.salt"
 
 echo "  nvram keys : $(grep -c '=' "$D/nvram" 2>/dev/null)"
 echo "  written    : $D/nvram, $D/keys, $D/ourkeys, $D/system"
@@ -107,6 +155,7 @@ echo "$LABEL" > "$OUT/.last"
 if [ -z "$PREV" ] || [ ! -f "$OUT/$PREV/nvram" ]; then
     echo
     echo "No previous snapshot to compare against - this is the baseline."
+    echo "Snapshots are in $OUT, with secrets hashed. Remove them with: rm -rf $OUT"
     exit 0
 fi
 
@@ -157,3 +206,4 @@ echo
 echo "=========================================================================="
 echo "Full snapshots kept in $OUT. Compare any two later with:"
 echo "  sh capture-baseline.sh <newlabel> <oldlabel>"
+echo "Secrets in them are hashed. Remove them all with: rm -rf $OUT"

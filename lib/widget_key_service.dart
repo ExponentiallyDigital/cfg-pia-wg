@@ -28,7 +28,7 @@ import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 
-import 'firmware.dart' show kRouterAppDir;
+import 'firmware.dart' show kMakeRouterAppDir, kRouterScriptMode;
 import 'router_command.dart';
 import 'router_watchdog.dart' show buildLoggerCommand, heredocWriteCommands;
 import 'widget_key.dart';
@@ -67,7 +67,7 @@ class WidgetKeyRouterService {
   static String _keys(int n) => '$n widget key${n == 1 ? '' : 's'}';
 
   /// Installs [publicKeyLine] (from `widgetKeyRestriction` and `openSshPublicKeyLine`, with
-  /// [kWidgetKeyComment] as its comment), replacing an earlier copy of the same key, and this
+  /// [widgetKeyComment] as its comment), replacing an earlier copy of the same key, and this
   /// phone's previous key, [replacing], if it had one. Other devices' widget keys stay (ID-398).
   /// Throws a plain-English reason if the router doesn't hold the new key afterwards (ID-407).
   Future<void> install(String publicKeyLine, {Uint8List? replacing}) async {
@@ -114,11 +114,11 @@ class WidgetKeyRouterService {
   /// The widget's read script, as this app version has it, in the app's folder (ID-467). Throws a
   /// plain-English reason if the router doesn't hold it afterwards.
   Future<void> writeScript() async {
-    await _run('mkdir -p $kRouterAppDir');
+    await _run(kMakeRouterAppDir);
     for (final cmd in heredocWriteCommands(kWidgetReadScriptPath, kWidgetReadScript)) {
       await _run(cmd);
     }
-    await _run('chmod 755 $kWidgetReadScriptPath');
+    await _run('chmod $kRouterScriptMode $kWidgetReadScriptPath');
     if (!await _scriptCurrent()) {
       throw const WidgetKeyRouterException("The router didn't keep the widget's read script, so nothing was saved on this phone. Try again.");
     }
@@ -186,9 +186,10 @@ class WidgetKeyRouterService {
 }
 
 /// This phone's widget key line for [publicKeyBytes]: the read script as its only command (ID-467),
-/// with the four flags measured to hold, and the comment every widget line shares.
-String widgetKeyLine(Uint8List publicKeyBytes) =>
-    openSshPublicKeyLine(publicKeyBytes, restriction: widgetKeyRestriction(kWidgetKeyCommand), comment: kWidgetKeyComment);
+/// with the four flags measured to hold, and [comment]. A new key passes [widgetKeyComment]; a key moved from the long
+/// form keeps the plain comment, since the day it was made isn't known.
+String widgetKeyLine(Uint8List publicKeyBytes, {String comment = kWidgetKeyComment}) =>
+    openSshPublicKeyLine(publicKeyBytes, restriction: widgetKeyRestriction(kWidgetKeyCommand), comment: comment);
 
 /// The router's key list, as NVRAM keeps it.
 const String _kReadAuthKeys = 'nvram get sshd_authkeys';

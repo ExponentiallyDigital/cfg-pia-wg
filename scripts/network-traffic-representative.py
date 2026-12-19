@@ -55,10 +55,10 @@ text(620, 72, '<tspan font-weight="700">Note:</tspan> all IP addresses shown are
 
 # tunnel overlay
 add('  <rect x="300" y="100" width="755" height="80" rx="40" fill="#4CAF50" fill-opacity="0.10" stroke="#2E7D32" stroke-width="2" stroke-dasharray="9 5"/>')
-pill(400, 130, '7', '#4CAF50')
+pill(400, 130, '6', '#4CAF50')
 text(690, 130, 'WireGuard tunnel: router to a PIA server, encrypted, on the port PIA returns (1337)', anchor='middle', style="font:700 13px 'Segoe UI',Arial,sans-serif;fill:#1B5E20", cls='')
 text(677, 150, "carries the phone's traffic when the phone uses this slot, and the watchdog's name check", 'ns', 'middle', 'fill:#2E7D32')
-pill(933, 150, '9', '#9E9E9E')
+pill(933, 150, '8', '#9E9E9E')
 text(677, 167, "does not carry the router's own traffic: the watchdog's calls to PIA, DoH, email and downloads", 'ns', 'middle', 'fill:#2E7D32')
 add('  <path class="flow" stroke="#2E7D32" marker-start="url(#ag)" marker-end="url(#ag)" d="M345,180 L345,318"/>')
 add('  <g><rect class="lbg" x="350" y="238" width="70" height="17" rx="4"/><text x="354" y="251" class="lb" fill="#2E7D32">encrypt ⇕</text></g>')
@@ -76,7 +76,7 @@ text(92, 368, 'this app', 'nss')
 text(50, 402, '192.168.1.100', 'nss')
 text(50, 416, "follows the phone's route:", 'nss')
 x = 50
-for n, c in [('2-6', '#1E88E5'), ('13', '#1E88E5'), ('14', '#1E88E5'), ('15', '#9E9E9E')]:
+for n, c in [('2-5', '#1E88E5'), ('12', '#1E88E5'), ('13', '#1E88E5'), ('14', '#9E9E9E')]:
     x += pill(x, 438, n, c) + 4
 add('  <path d="M255,338 L255,452 L415,452 L415,338 L403,328 L391,338 L379,328 L367,338 L355,328 L343,338 L331,328 L319,338 L307,328 L295,338 L283,328 L271,338 L259,328 Z" fill="#ffffff" stroke="#F44336" stroke-width="2"/>')
 text(266, 360, 'ASUS router', 'nt', style='font-size:12px')
@@ -105,8 +105,8 @@ add('  <rect x="885" y="300" width="235" height="165" rx="11" fill="#ffffff" str
 add('  <rect x="885" y="300" width="7" height="165" rx="3" fill="#7B1FA2"/>')
 text(1002, 324, 'PIA WireGuard server', 'nt', 'middle', 'font-size:12.5px')
 text(1002, 343, 'tunnel endpoint, e.g. 143.244.50.40', 'nss', 'middle')
-text(1002, 360, ':1337 UDP tunnel (7)', 'nss', 'middle')
-text(1002, 376, ':1337 probe and addKey (5, 6)', 'nss', 'middle')
+text(1002, 360, ':1337 UDP tunnel (6)', 'nss', 'middle')
+text(1002, 376, ':1337 probe and addKey (4, 5)', 'nss', 'middle')
 text(1002, 396, 'serverlist.piaservers.net :443 (2)', 'nss', 'middle')
 text(1002, 412, 'privateinternetaccess.com :443 (3)', 'nss', 'middle')
 text(1002, 440, '↳ the tunnel ends here: decrypt', 'nss', 'middle', 'fill:#2E7D32')
@@ -117,7 +117,7 @@ for d in ['M415,382 L485,382', 'M600,382 L632,380', 'M812,380 L885,382']:
 for d in ['M415,412 L485,412', 'M600,412 L640,410']:
     add(f'  <path class="flow" stroke="#1E88E5" marker-start="url(#ab)" marker-end="url(#ab)" d="{d}"/>')
 text(640, 478, 'green: the tunnel, encrypted, over your internet connection', 'nss', anchor='middle', style='fill:#2E7D32')
-text(640, 494, "blue: the router's own traffic, straight out (2-6, 8, 10-12)", 'nss', anchor='middle', style='fill:#1565C0')
+text(640, 494, "blue: the router's own traffic, straight out (2-5, 7, 9-11)", 'nss', anchor='middle', style='fill:#1565C0')
 
 # exit
 add('  <path class="flow" stroke="#2E7D32" marker-start="url(#ag)" marker-end="url(#ag)" d="M1002,465 L1002,525"/>')
@@ -134,9 +134,9 @@ add('  <path class="flow" stroke="#455A64" marker-start="url(#asl)" marker-end="
 add('  <path class="flow" stroke="#455A64" marker-start="url(#asl)" marker-end="url(#asl)" d="M790,425 Q790,640 884,720"/>')
 add('  <rect x="885" y="690" width="235" height="250" rx="11" fill="#ffffff" stroke="#90A4AE" stroke-width="2"/>')
 text(1002, 714, 'Internet services', 'nt', 'middle', 'font-size:12.5px')
-svc = [('4', '#1E88E5', 'PIA CA cert, GitHub'), ('8', '#1E88E5', 'DoH resolver, e.g. 1.1.1.2'), ('11', '#795548', 'your mail server'),
-       ('10', '#FFC107', 'check targets, e.g. 8.8.8.8'), ('12', '#1E88E5', 'github.com releases'), ('13', '#1E88E5', 'RevenueCat, Play, App Store'),
-       ('14', '#1E88E5', 'README, store listing'), ('9', '#9E9E9E', "a slot's DNS server"), ('15', '#9E9E9E', 'DNS servers')]
+svc = [('7', '#1E88E5', 'DoH resolver, e.g. 1.1.1.2'), ('10', '#795548', 'your mail server'),
+       ('9', '#FFC107', 'check targets, e.g. 8.8.8.8'), ('11', '#1E88E5', 'github.com releases'), ('12', '#1E88E5', 'RevenueCat, Play, App Store'),
+       ('13', '#1E88E5', 'README, store listing'), ('8', '#9E9E9E', "a slot's DNS server"), ('14', '#9E9E9E', 'DNS servers')]
 for i, (n, c, t) in enumerate(svc):
     y = 736 + i * 21
     pill(900, y, n, c)
@@ -147,17 +147,17 @@ text(1002, 928, 'see your home address, or PIA\'s pool', 'nss', 'middle', 'fill:
 py = 520
 rows = [
     ('1', '#F44336', 'SSH 22', "the app's router commands", 'lan'),
-    ('2-6', '#1E88E5', 'PIA, from the phone', 'STANDALONE and CREATE: list, token, CA, probes, addKey', 'phone'),
-    ('2-6', '#9C27B0', 'PIA, from the watchdog', 'a rebuild: list, token, CA, pings, addKey', 'wan'),
-    ('7', '#4CAF50', 'WireGuard', 'the tunnel itself, router to PIA', 'tun'),
-    ('8', '#1E88E5', 'DoH 443', "the watchdog's own lookups, encrypted", 'wan*'),
-    ('9', '#9E9E9E', 'DNS 53', "the watchdog's name check, through the slot", 'tun'),
-    ('10', '#FFC107', 'ICMP', 'check targets (Merlin also pings through the tunnel)', 'wan'),
-    ('11', '#795548', 'SMTP, TLS', 'alert emails and TEST EMAIL', 'wan*'),
-    ('12', '#1E88E5', 'HTTPS 443', 'jq and mailsend-go downloads (stock)', 'wan'),
-    ('13', '#1E88E5', 'HTTPS 443', 'RevenueCat, Google Play Billing, App Store', 'phone'),
-    ('14', '#1E88E5', 'HTTPS 443', 'links opened in the browser', 'phone'),
-    ('15', '#9E9E9E', 'DNS 53', "the phone's resolver / the router's DNS Server", 'mixed'),
+    ('2-5', '#1E88E5', 'PIA, from the phone', 'STANDALONE and CREATE: list, token, probes, addKey', 'phone'),
+    ('2-5', '#9C27B0', 'PIA, from the watchdog', 'a rebuild: list, token, pings, addKey', 'wan'),
+    ('6', '#4CAF50', 'WireGuard', 'the tunnel itself, router to PIA', 'tun'),
+    ('7', '#1E88E5', 'DoH 443', "the watchdog's own lookups, encrypted", 'wan*'),
+    ('8', '#9E9E9E', 'DNS 53', "the watchdog's name check, through the slot", 'tun'),
+    ('9', '#FFC107', 'ICMP', 'check targets (Merlin also pings through the tunnel)', 'wan'),
+    ('10', '#795548', 'SMTP, TLS', 'alert emails and TEST EMAIL', 'wan*'),
+    ('11', '#1E88E5', 'HTTPS 443', 'jq and mailsend-go downloads (stock)', 'wan'),
+    ('12', '#1E88E5', 'HTTPS 443', 'RevenueCat, Google Play Billing, App Store', 'phone'),
+    ('13', '#1E88E5', 'HTTPS 443', 'links opened in the browser', 'phone'),
+    ('14', '#9E9E9E', 'DNS 53', "the phone's resolver / the router's DNS Server", 'mixed'),
 ]
 chips = {
     'lan': ('LAN only', '#C62828'),

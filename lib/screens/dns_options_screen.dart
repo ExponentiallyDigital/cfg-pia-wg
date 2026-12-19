@@ -575,9 +575,10 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       final out = await _applyChanges(c, changes, s, e);
       if (lookupWorked(out)) {
         c.logEntry('DNS SETTINGS: saved, and a lookup from the router worked.', isSuccess: true);
+        notice = _carrierNotice(c, out);
       } else {
         c.logEntry('DNS SETTINGS: a lookup failed with the new settings, so the previous ones are being put back.', isWarning: true);
-        await _run(dnsRestoreCommand(s.unit));
+        _carrierNotice(c, await _run(dnsRestoreCommand(s.unit)));
         notice = (
           'Previous settings put back',
           'A lookup from the router failed with the new settings, so they were undone. Check the resolver, the TLS hostname and the port, and that port 853 is not blocked.'
@@ -588,6 +589,20 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       notice = ('The save did not complete', plainError(err));
     }
     await _finish(notice);
+  }
+
+  /// Says whether the router's rules keep its lookups in the chosen tunnel, read back after the save (ID-918), and returns what to show
+  /// when they don't.
+  (String, String)? _carrierNotice(SessionController c, String out) {
+    final held = carrierReadBack(out);
+    if (held == null) return null;
+    if (held.missing == 0) {
+      c.logEntry("DNS SETTINGS: the router's lookups to ${held.servers} server(s) are kept in ${held.tunnel}.", isSuccess: true);
+      return null;
+    }
+    final said = "${held.missing} of the router's ${held.servers} DNS servers have no rule keeping them in ${held.tunnel}";
+    c.logEntry('DNS SETTINGS: $said.', isError: true);
+    return ('Lookups are not all in the tunnel', '$said, so lookups to them can leave by the internet connection. Save again, or restart the router.');
   }
 
   /// Stops the spinner, then says what happened if it needs saying, and reads the router again.
@@ -608,6 +623,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     (String, String)? notice;
     try {
       final out = await _run(dnsRestoreCommand(_s!.unit));
+      notice = _carrierNotice(c, out);
       c.logEntry(noBackup(out) ? 'DNS SETTINGS: there was no backup to restore.' : 'DNS SETTINGS: the previous settings were put back.',
           isWarning: noBackup(out));
     } catch (err) {

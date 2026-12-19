@@ -62,6 +62,14 @@ String firmwareLabel(RouterFirmware? firmware) => switch (firmware) {
 /// The app's own directory on the router. Holds the binaries the user installs for stock
 /// (`jq`, `mailsend-go`) and the cached PIA CA certificate, on both firmwares.
 const String kRouterAppDir = '/jffs/cfg-pia-wg';
+
+/// Every script, boot file and helper program the app puts on the router can be read, changed and run by root alone
+/// (ID-925). A number and never `+x`: the router's SSH sessions have a umask of 0000, so `+x` gave 777.
+const String kRouterScriptMode = '700';
+
+/// Makes the app's folder on the router, and closes it to every process but root, whatever made it (ID-925): until build
+/// 617 it was 777, as that umask leaves it.
+const String kMakeRouterAppDir = "mkdir -p '$kRouterAppDir' && chmod 755 '$kRouterAppDir'";
 const String kStockJqPath = '$kRouterAppDir/jq';
 const String kStockMailsendPath = '$kRouterAppDir/mailsend-go';
 

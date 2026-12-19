@@ -125,7 +125,7 @@ void main() {
           dohIp: '1.1.1.2',
         );
 
-    const piaHosts = ['raw.githubusercontent.com', 'www.privateinternetaccess.com', 'serverlist.piaservers.net'];
+    const piaHosts = ['www.privateinternetaccess.com', 'serverlist.piaservers.net'];
 
     test('with the router resolver down, every PIA name is found over DoH and the rebuild succeeds', () async {
       h.tunnelUp(handshakeAgo: null);
@@ -145,8 +145,8 @@ void main() {
       h.tunnelUp(handshakeAgo: null);
       h.noCachedCert();
       await h.run(config: withDoh());
-      expect(h.dohQueries.first, queryFor('raw.githubusercontent.com'));
-      expect(h.dohQueries[1], queryFor('www.privateinternetaccess.com'));
+      expect(h.dohQueries.first, queryFor('www.privateinternetaccess.com'));
+      expect(h.dohQueries[1], queryFor('serverlist.piaservers.net'));
     });
   }, skip: shell == null ? 'no POSIX shell' : false);
 }

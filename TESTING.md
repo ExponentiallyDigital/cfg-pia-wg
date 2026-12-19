@@ -1191,7 +1191,7 @@ nohup sh /jffs/cfg-pia-wg/presence-probe.sh "$TMAC" > /tmp/presence.log 2>&1 &
 - Do: on DESKTOP, in PowerShell in the repo, with the router's web login when it asks. The address is the web interface's, as you open it in a browser; change it if yours differs. It logs each change in what the web interface shows for TABLET.
 
 ```powershell
-pwsh scripts/webui-presence.ps1 -Router https://192.168.1.1:8443 -Mac AA:BB:CC:00:00:20
+pwsh scripts/webui-presence.ps1 -Router https://192.168.1.1:8443 -Mac AA:BB:CC:00:00:20 -Thumbprint <fingerprint>
 ```
 
 - Do: switch TABLET off. Leave both running until the web interface and `cache` both say offline (about 30 seconds on Wi-Fi). Switch TABLET on, and leave them another 5 minutes.
@@ -1538,10 +1538,13 @@ GRD-4 shows the guard is back after a boot. This watches the boot itself, from t
 ROUTER_SSH='ssh -o ConnectTimeout=3 admin@192.168.1.1' scripts/check-reboot.sh
 ```
 
-- See: the router reboots, and about two minutes later a PASS or FAIL line. It fetches Cloudflare's trace page by IP address once a second and records which public address answered.
+- See: the router reboots, and about two minutes later a PASS or FAIL line. It fetches Cloudflare's trace page by IP address once a second and records which public address answered. From build 617 a UDP probe and a ping go beside it, each with a line of its own (ID-936): `REBOOT` for TCP, `REBOOT-udp` and `REBOOT-ping`.
 - Pass if: PASS: no answer came from the router's WAN address. Its INFO lines say how many probes were blocked and when the tunnel carried DESKTOP again.
 - Note: run it three times. It's a race: before build 488, 4 boots in 6 leaked for 3 to 6 seconds, and the other two passed. Since build 488 the router's Network Services Filter holds from boot (ID-348), and three in a row passed on 2026-10-01. Those three were read by a version of the script that counted any answer but the WAN address from before the reboot as the tunnel; the router's WAN address can change at a reboot, so they were rerun with the fixed script on 2026-11-29 (ID-578): three of three passed on stock 3.0.0.4.388_24386, build 599, with the router's WAN address changing at every reboot and no probe answered from any WAN address or from any other address (blocked for 87, 89 and 58 seconds, the tunnel back at 89, 91 and 59 seconds). The script now records the address that answered each probe, and fails on one that is neither the tunnel's nor the router's WAN address, before or after the reboot.
 - Note: on Merlin, "pinned" means VPN Director sends the device to a tunnel, by its own rule or a whole-network one; the script asks the router which (ID-569).
+- Do: once more with SECURE STARTUP the other way. With it on, `REBOOT-ping` must PASS: no ping left by the WAN. With it off, pings do leave for a few seconds, and `REBOOT-ping-control` says when, which shows the check can see one. Passed both ways on stock 3.0.0.4.388 on 2026-12-19 (build 617): TCP and UDP blocked for 76 to 82 seconds and then the tunnel, and three pings out by the WAN with it off.
+- Do: `scripts/check-reboot.sh dns`, with the same `ROUTER_SSH`. No reboot: it stops DESKTOP's tunnel for about 20 seconds and starts it again.
+- Pass if: `DNS-stopped` and `DNS-stopped-control` both PASS: with the tunnel stopped DESKTOP's lookups go nowhere, and with the guard's rules out for a moment the router counts them leaving.
 
 **GRD-8** The router's filter holds pinned devices, and pings are the user's choice [script]
 
@@ -1605,7 +1608,7 @@ fi
 logger "**GRD-10 END** A damaged guard says so"
 ```
 
-- See: `exit 1`, and ROUTER LOG, in red, "ERROR: guard.sh is damaged (4000 bytes, and its last line is missing), so the fail-closed guard is not running."
+- See: `exit 1`, and ROUTER LOG, in red, "ERROR: guard.sh is damaged (4000 bytes, and its last line is missing), so the fail-closed guard is not running." From build 617 it goes on "N pinned device(s) blocked.", which is 0 here, since the rules from before the cut are still in place (ID-930); `check-claims.sh` GUARD-damaged takes them out first and sees the device blocked.
 - See: one alert email from wgc1's settings and one from wgc5's, each with that sentence as its Event.
 - Pass if: the last line printed is `guarded N of N`, with the whole guard back.
 
@@ -1651,8 +1654,9 @@ logger "**GRD-10 END** A damaged guard says so"
 
 **LOG-6** Router log copy and refresh [hand]
 
-- Do: COPY.
-- See: "Router log copied.", everything loaded, no countdown.
+- Do: COPY, then paste it into a note.
+- See: "Copied. Passwords, MAC addresses, public addresses and device names were taken out (N).", everything loaded, no countdown.
+- Pass if: the note has `<mac-1>`, `<ip-1>` and `<device-1>` where the screen shows an address or a name, your own network's `192.168` addresses are still there, and no device's name is (ID-937).
 - Do: REFRESH.
 - See: back at the newest lines.
 
@@ -1711,7 +1715,7 @@ logger "**GRD-10 END** A damaged guard says so"
 - Do: again.
 - See: "No cached PIA certificate on the router."
 - Pass if, on the router, `ls /jffs/cfg-pia-wg/pia_ca.rsa.4096.crt` says there is no such file.
-- See: the next watchdog rebuild - the next one that runs, from BRK or from a check that fails - logs that it is downloading the certificate rather than reusing a cached one. If nothing rebuilds while you are on this screen, mark this line SKIP and look for it the next time one does.
+- See: the next watchdog rebuild - the next one that runs, from BRK or from a check that fails - logs "PIA's CA certificate written to" that path: the copy comes with the script, and nothing is downloaded (from build 617, ID-927). If nothing rebuilds while you are on this screen, mark this line SKIP and look for it the next time one does.
 
 **SET-5** Max active VPNs [hand]
 
@@ -1809,7 +1813,7 @@ The widget is the one part of the app that keeps a login, so these check what it
 - Pass if: the dialog says it is installed, and **the widget fills in within a few seconds** - a row per configured tunnel, the badge, and a footer reading "Router checked HH:MM" at the current time. An answering tunnel's row names the devices pinned to it, as DEVICES names them, `wgc1 · up · TABLET`; one with none reads `0 pinned` (ID-587). It must not sit empty waiting for the schedule: a key install reads the router straight away for exactly this reason. Stock: the widget on the emulator's home screen read `wgc1 · up · TABLET` and `wgc5 · up` followed by the other pinned devices' names, "Router checked 22:32" after Check the router now, on 3.0.0.4.388_24386 on 2026-11-29 (the key was already installed, so GENERATE itself was not re-run) (ID-588).
 - See: the footer is a clock time, never "just now". It is written once and nothing redraws it until the next refresh, so an age there would be a lie within minutes (ID-376, 2026-10-12).
 - Do: on the router, `nvram get sshd_authkeys`.
-- Pass if: one line ending `cfg-pia-wg-widget`, under 250 characters, carrying `command="/bin/sh /jffs/cfg-pia-wg/widget-read.sh"`, `no-port-forwarding`, `no-agent-forwarding`, `no-X11-forwarding` and `no-pty`, and any key of your own is still there untouched. `cat /jffs/cfg-pia-wg/widget-read.sh` shows the read, under a header naming it (ID-467).
+- Pass if: one line ending `cfg-pia-wg-widget android` and today's date (`ios` on an iPhone; from build 617, ID-940), under 250 characters, carrying `command="/bin/sh /jffs/cfg-pia-wg/widget-read.sh"`, `no-port-forwarding`, `no-agent-forwarding`, `no-X11-forwarding` and `no-pty`, and any key of your own is still there untouched. `cat /jffs/cfg-pia-wg/widget-read.sh` shows the read, under a header naming it (ID-467).
 - Do: in the router's web interface, Administration, System, and scroll to Authorized Keys. Don't click Apply.
 - Pass if: you can type in the box. Until ID-467 four widget keys filled it past its 2,999 characters, and it took no more.
 
@@ -1840,7 +1844,7 @@ The one failure no test can reach, and the one that would be silent. WorkManager
 - Do: SETTINGS, HOME SCREEN WIDGET KEY, REMOVE.
 - Pass if: it says it was removed from both, and the dialog now offers GENERATE again.
 - Do: on the router, `nvram get sshd_authkeys` and `cat ~/.ssh/authorized_keys`.
-- Pass if: no line ends `cfg-pia-wg-widget` in either, and any key of your own is still there. Since build 500 REMOVE takes every device's widget key (ID-407), so with a second device set up as in WGT-6, its line is gone too.
+- Pass if: no line holds `cfg-pia-wg-widget` in either, and any key of your own is still there. Since build 500 REMOVE takes every device's widget key (ID-407), so with a second device set up as in WGT-6, its line is gone too.
 - See: the widget is still on the home screen and still opens the app when tapped. It simply stops refreshing on its own, which is WGT-1's state again.
 
 **WGT-6** Two devices, each with its own widget key (ID-398) [hand]
@@ -2521,7 +2525,7 @@ cru l                                    # no watchdog entries
 nvram show | grep cfg_pia_wg             # nothing
 nvram show | grep -E 'wgc[1-9]_wd_'      # nothing
 ls /jffs/cfg-pia-wg                      # gone, guard.sh with it
-ip rule show | grep -E '^9[01]:'         # nothing: the guard's rules went first
+ip rule show | grep -E '^(80|88|89|90|91|1010|1011|1045|1046|1047|1048|1049):'   # nothing of the app's: a rule you made yourself at one of these stays (ID-935)
 for N in 201 202 203 204 205; do ip route show table $N; done   # nothing: and its tables
 wg show interfaces                       # UNCHANGED: the tunnels are not the app's to remove
 nvram get vpnc_max_conn                  # back to 2, if the app raised it (SET-5); untouched if you set it yourself
@@ -2983,8 +2987,14 @@ Some automated tests can only check that a command is written a certain way: tha
 | `test/router_watchdog_service_test.dart`: `nvram unset cfg_pia_wg_password` | the credentials go when the last watchdog is deleted | by hand, after deleting the last watchdog: `nvram get cfg_pia_wg_password` prints nothing. END-1 covers UNINSTALL |
 | `test/unit/router_dns_test.dart`, `test/screens/router_dns_screen_test.dart`: the "encrypted" tags | the router's own lookups really are encrypted | check-claims `DNS-DoT`: with DNS-over-TLS on, fresh lookups send nothing to port 53 on the WAN, and a direct plain query is counted, as the control |
 | `test/unit/email_layout_test.dart`: the kill-switch line counts rules | the email's "kept off the internet" line | BRK-1 checks TABLET is offline and its exit IP; nothing checks the line's own words |
-| `test/unit/s50_template_test.dart`: the boot hook runs `guard.sh`, and asks for a run on firewall-start | nothing leaks during a boot, and the router's events put the guard back | GRD-7 (`scripts/check-reboot.sh`), from a pinned device, three times; check-claims `GUARD-boot`, `GUARD-hook` and `GUARD-event`, and `GUARD-wgcN-back` after a tunnel restart |
+| `test/unit/s50_template_test.dart`: the boot hook runs `guard.sh`, and asks for a run on firewall-start | nothing leaks during a boot, and the router's events put the guard back | GRD-7 (`scripts/check-reboot.sh`), from a pinned device, three times; check-claims `GUARD-boot`, `GUARD-hook` and `GUARD-event`, and `GUARD-wgcN-back` after a tunnel restart. `GUARD-bootrun` and `GUARD-bootevent` run the boot file as the firmware does with a rule taken out, `GUARD-bootrun-off` the control (ID-936) |
 | `test/unit/guard_filter_test.dart` and `guard_filter_more_test.dart`: the Network Services Filter against a fake `nvram`, `service` and `iptables` | the router drops a pinned device's traffic out of the WAN from boot, and only the app's entries are touched | check-claims `FILTER-*`, read from the firewall itself; GRD-7 and GRD-8 |
+| `test/unit/guard_lock_test.dart` and `guard_integrity_test.dart`: two runs of the guard, and one cut short | only one run changes the rules at a time, and a damaged guard leaves pinned devices blocked | check-claims `GUARD-lock` (ID-929), and `GUARD-damaged` with `GUARD-damaged-off` as its control (ID-930) |
+| `test/unit/check_claims_verdicts_test.dart`: the verdicts alone | a pinned device is held while the router restarts its network for a DNS change | check-claims `PINNED-*` (full), several samples a second of the route and the filter, `PINNED-control` the control (ID-936) |
+| `test/unit/dns_options_test.dart`: the put-back's text | a DNS save that stops the router's lookups is undone | check-claims `DNS-undo` (full): DNS servers that answer nobody are saved, the lookups are seen to fail, and the app's own put-back returns the old settings (ID-936) |
+| `test/unit/router_file_modes_test.dart`: the modes the scripts set | only root can read or change the app's files on the router | check-claims `FILES-modes`, with `FILES-modes-off` as its control (ID-925) |
+| `test/router_watchdog_unit_test.dart`: PIA's token on `curl`'s input | the token is on no command line | check-claims `SECRET-token` (full) reads the record stock's `curl` keeps of a whole rebuild, `SECRET-token-control` the control (ID-926) |
+| `test/router_watchdog_unit_test.dart`: the certificate the script carries | only PIA's own certificate authority is trusted | check-claims `CA-pin-*`, and `CA-rebuild` with `CA-off` as its control (full), each with another authority's certificate put in its place (ID-927) |
 | `test/unit/fail_closed_guard_test.dart` and `guard_orphan_wan_test.dart`: `guard.sh` against a fake `ip` | the kernel honours the guard's rules | check-claims `GUARD-*`: `ip route get` from every pinned device to the internet and every address main sends out of the WAN, with a rule wiped and repaired by the router's own firewall restart, a WAN route planted in the guard's table, the table emptied with its tunnel up, and the tunnel stopped, rule 91 taken away for a moment to show the leak it stops (ID-364). GRD-2, GRD-3, GRD-9 and DEF-7 by hand |
 | `test/unit/device_assignment_service_test.dart`: the stale rule is deleted | a moved device really moves | DEV-5, DEV-6 and DEV-8: `e2e.sh` counts the rules and checks the exit IP |
 | `test/unit/watchdog_server_list_test.dart`: the real script and PIA's real list, checked by the test machine's openssl | the watchdog uses only a server list that carries PIA's signature | check-claims `SIGLIST-*`, with `SIGLIST-0` as its control, runs the deployed watchdog's own check with the router's openssl; `SIG-*` (full) in three real rebuilds, `SIG-nocheck` the control. BRK-10 |

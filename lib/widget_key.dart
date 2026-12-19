@@ -32,6 +32,7 @@
 // survives a reboot - is ID-376's next slice. Nothing here assumes what that command will be.
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:pinenacl/ed25519.dart';
@@ -168,11 +169,19 @@ String widgetKeyRestriction(String statusCommand) {
   return 'command="$escaped",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty';
 }
 
-/// The comment every widget key line ends with, on every device's line alike, so a person reading
-/// the router's keys can see which are the widget's. It does not tell one device's line from
-/// another's - the key itself does ([sshKeyBlob], ID-398). Pass this, not a free-form comment, as
-/// [openSshPublicKeyLine]'s `comment` for the line that is actually installed.
+/// What every widget key line's comment starts with, on every device's line alike, so a person reading
+/// the router's keys can see which are the widget's. The app tells one device's line from another's by
+/// the key itself ([sshKeyBlob], ID-398). Until build 617 this was the whole comment, so a line is
+/// known as a widget's by its start, never its end.
 const String kWidgetKeyComment = 'cfg-pia-wg-widget';
+
+/// The comment a new widget key gets: [kWidgetKeyComment], the kind of device and the day it was made,
+/// `cfg-pia-wg-widget android 2026-12-19` (ID-940), so the keys can be told apart by eye after a phone is
+/// lost. Never the device's name: the router's web page shows the line to anyone who opens it.
+String widgetKeyComment({bool? ios, DateTime? now}) {
+  final day = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
+  return '$kWidgetKeyComment ${ios ?? Platform.isIOS ? 'ios' : 'android'} $day';
+}
 
 /// The base64 key on an `ssh-ed25519` line - the part after `ssh-ed25519 ` - or null for a line
 /// without one. Every phone or tablet makes its own widget key, so this, not the comment they all
@@ -210,7 +219,10 @@ String removeAllWidgetKeyLines(String current) =>
 /// How many widget key lines [current] holds.
 int widgetKeyLineCount(String current) => current.split('\n').map((l) => l.trim()).where(_isWidgetLine).length;
 
-bool _isWidgetLine(String l) => l.endsWith(' $kWidgetKeyComment');
+/// A line whose comment is [kWidgetKeyComment], alone or with more after it. Read from after the key, so the same
+/// words inside another key's options don't count.
+bool _isWidgetLine(String l) => _widgetComment.hasMatch(l);
+final RegExp _widgetComment = RegExp(r'(?:^|\s)ssh-ed25519\s+\S+\s+' '$kWidgetKeyComment' r'(?:\s|$)');
 
 List<String> _linesWithout(String current, String? keyBlob) => current
     .split('\n')

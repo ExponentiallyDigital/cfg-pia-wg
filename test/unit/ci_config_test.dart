@@ -176,7 +176,7 @@ void main() {
     final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
     final flutterJob = yaml.substring(yaml.indexOf('\n  flutter:'), yaml.indexOf('\n  packages:'));
     expect(flutterJob, contains('run: dart run tool/third_party_notices.dart'));
-    expect(flutterJob, contains('git add pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md'));
+    expect(flutterJob, contains('git diff -- pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md > "\$d/change.patch"'));
   });
 
   // ID-576: Gradle, the Android Gradle plugin and Kotlin move weekly too, to their latest releases, gated
@@ -195,13 +195,14 @@ void main() {
     expect(job, contains("grep -qxE '[0-9a-f]{64}'"), reason: 'the checksum is checked to be one before it is used');
     expect(job, contains('--write-locks'));
     expect(job, contains('run: dart run tool/third_party_notices.dart'));
-    expect(job, contains('git add -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts '
+    expect(job, contains('git diff -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts '
         'tool/android_tools.dart THIRD-PARTY-NOTICES.md'));
     // ID-842: Kotlin is held to CodeQL's list, read from the latest release's docs, and the PR moves the limit too.
     expect(job, contains(kCodeqlCompilersUrl));
     expect(job, contains('--codeql-rst codeql.rst'));
-    expect(job, contains(r'--codeql-kotlin-max "${{ steps.plan.outputs.codeql }}"'));
-    expect(job, contains('draft="--draft"'));
+    expect(job, contains(r'CODEQL: ${{ steps.plan.outputs.codeql }}'));
+    expect(job, contains(r'--codeql-kotlin-max "$CODEQL"'));
+    expect(job, contains(r'echo "$ready" > "$d/ready.txt"'), reason: 'open-bot-pr.sh opens a draft unless it is true');
     // The PR names the release dry run: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
     expect(job, contains('dart run tool/bot_pr.dart android --tools android_tools.json'));
     expect(job, contains('flutter-version-file: pubspec.yaml'));
@@ -256,11 +257,13 @@ void main() {
       expect(job, contains('dart run tool/bot_pr.dart $name'), reason: name);
       expect(job, contains('startswith("$prefix")'), reason: '$name finds the open PRs of its own kind');
       expect(job, contains('--replaces "\$old"'), reason: '$name says in the new PR which it replaces');
-      expect(job, contains('gh pr close "\$n"'), reason: '$name closes them');
-      expect(job, contains('--title "\$(cat title.txt)"'), reason: name);
+      expect(job, contains('mv title.txt body.md "\$d/"'), reason: '$name leaves its words for open-bot-pr.sh');
     }
+    // The second job opens the PR and closes the ones it replaces (ID-922): open_bot_pr_test.dart runs it.
+    final open = File('scripts/open-bot-pr.sh').readAsStringSync();
+    expect(open, contains(r'gh pr close "$N"'));
     expect(packages, contains('dart run tool/bot_pr.dart packages'));
-    expect(packages, contains('gh pr edit "\$branch" --repo "\$GITHUB_REPOSITORY" --title "\$(cat title.txt)"'),
+    expect(open, contains(r'gh pr edit "$BRANCH" --repo "$GITHUB_REPOSITORY" --title "$TITLE"'),
         reason: 'the one packages PR is updated in place, title and all');
     expect(yaml, isNot(contains('echo "Checked in this run')), reason: 'no body is written by echo in the YAML any more');
   });

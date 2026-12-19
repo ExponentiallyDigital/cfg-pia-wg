@@ -22,6 +22,7 @@ import 'dart:typed_data';
 import 'package:x25519/x25519.dart' as x25519;
 
 import 'default_connection.dart';
+import 'pia_ca.dart';
 import 'server_list_signature.dart';
 import 'plain_error.dart';
 
@@ -108,7 +109,6 @@ class PiaService {
   // ─── PIA negotiation endpoints (mirrored from router_watchdog.dart) ─────────────────
   static const _serverListUrl = 'https://serverlist.piaservers.net/vpninfo/servers/v6';
   static const _tokenUrl = 'https://www.privateinternetaccess.com/gtoken/generateToken';
-  static const _caCertUrl = 'https://raw.githubusercontent.com/pia-foss/manual-connections/master/ca.rsa.4096.crt';
 
   // PIA WireGuard servers listen on 1337; probeLatency measures TCP connect time to it.
   static const int defaultProbePort = 1337;
@@ -125,7 +125,7 @@ class PiaService {
   /// The port addKey is sent to: PIA's 1337. A test seam, as [probePort] is.
   final int registerPort;
 
-  /// Where PIA's CA certificate comes from. A test seam: a test serves its own CA.
+  /// The CA [registerKey] trusts: PIA's, which the app carries ([kPiaCaPem], ID-927). A test seam: a test serves its own CA.
   final Future<String> Function()? caCertLoader;
 
   /// Where the last server list that passed PIA's signature check is kept (ID-325). A test seam.
@@ -174,16 +174,6 @@ class PiaService {
   }
 
   final HttpClient _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-
-  // Helper for native GET request strings
-  Future<String> _httpGet(String url) async {
-    final request = await _client.getUrl(Uri.parse(url));
-    final response = await request.close();
-    if (response.statusCode != 200) {
-      throw Exception('HTTP ${response.statusCode}');
-    }
-    return response.transform(utf8.decoder).join();
-  }
 
   // The bytes as sent: the signature is over bytes, and a decode and re-encode needn't give them back.
   Future<Uint8List> _httpGetBytes(String url) async {
@@ -357,7 +347,7 @@ class PiaService {
   /// certificate that fails - an untrusted chain included - so a self-signed certificate that merely
   /// named the server was accepted (claims audit #3). There is no callback now, and no fallback.
   Future<RegResponse> registerKey(WgServer server, String token, String publicKeyB64, {void Function(String)? onProgress}) async {
-    final caCertPem = await (caCertLoader ?? () => _httpGet(_caCertUrl))();
+    final caCertPem = await caCertLoader?.call() ?? kPiaCaPem;
     onProgress?.call('Registering key with ${server.ip}...');
 
     final secCtx = SecurityContext(withTrustedRoots: false)..setTrustedCertificatesBytes(utf8.encode(caCertPem));

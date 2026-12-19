@@ -10,6 +10,172 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-19 v0.8.247 build 617 - Security review fixes: a stronger guard, private router files, and a log copy safe to share
+
+```play
+• COPY in ROUTER LOG takes out passwords, public addresses and device names
+• DISABLE and DELETE stop, and APPLY says so, if a pinned device isn't protected
+• A new router DNS server stays in the tunnel you chose
+• A warning if Download Master is switched off
+• PIA's certificate now comes with the app
+• New widget keys name the kind of device, in case you lose a phone
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-911 TST: a test fails when a finished release block, from build 614 on, has an item with neither a `Closed` nor a `Partly done` line, or a `Partly done` line whose remainder is not an item in BACKLOG.md.
+  - Known: CHANGE-PROCESS.md section 1 rule 2 and section 3 say an unfinished item is split and its remainder tracked; on 2026-12-19 eight items of builds 614 to 616 were committed with only a `Now:` line, and Andrew found ID-631 among them.
+  - DoD: the test fails on a block with an unclosed item and on a remainder that is not tracked, each shown on a synthetic block, and passes on builds 614 to 616 as they now stand.
+  - Closed 2026-12-19: the 4 tests of `closing_lines_test.dart` fail on a synthetic block with an unclosed item and on an untracked remainder, the check named exactly the eight unclosed items of builds 614 to 616 on the file as committed, and it passes on them now that ID-631, ID-902 and ID-903 are split with remainders ID-908, ID-909 and ID-910.
+- ID-912 TST: a hook denies an Edit, a Write or a commit until `.claude/CONTEXT.md` section 1 has been read, and for a commit CHANGE-PROCESS.md too, since the last compaction.
+  - Known: CLAUDE.md names both files to read before starting work, and `check-process-read.sh` (ID-876) already does this for CHANGE-PROCESS.md before CHANGELOG.md or BACKLOG.md is edited; on 2026-12-19 work resumed after a compaction on the summary alone and broke written rules, and Andrew said so.
+  - DoD: on a made-up transcript the hook denies each call without the read, allows it with the read (the whole of section 1, in one read or several), ignores a read from before the last compaction, and allows a file outside the repository.
+  - Closed 2026-12-19: the 12 tests of `docs_read_hook_test.dart` pass on the script and fail when it is replaced by one that allows everything, and run on this session's own transcript it allowed an Edit and a commit after CONTEXT.md and CHANGE-PROCESS.md were read and denied the Edit before the read. Its first version called `sort`, which Windows shadows with its own, so the join of reads is done in awk.
+- ID-913 TST: a Stop hook blocks the end of a turn that follows a correction from Andrew until the reply offers the review, CONTEXT.md section 1.1.
+  - Known: CONTEXT.md section 1.1 and CHANGE-PROCESS.md section 8 step 7 require the offer; it was skipped on 2026-11-22 and again on 2026-12-19, so it moves from a sentence to a hook; no test can see whether a message is a correction, so the hook matches wording and will miss some.
+  - DoD: on a made-up transcript the hook blocks a turn whose last user message has correction wording and whose reply has no offer of a review, and allows it once the reply has one, when there is no correction wording, and when the hook has already blocked once.
+  - Closed 2026-12-19: the 7 tests of `review_offered_hook_test.dart` pass on the script and fail when it is replaced by one that allows everything, and the wording it matches is the five phrasings those tests use, so another phrasing of a correction will pass unseen.
+- ID-915 CFG: `.gitignore` covers the December 2026 security report, which is kept on this machine as the earlier one is.
+  - Known: ID-870 and the `SECURITY-REPORT.md` line of `.gitignore` (build 489) keep the earlier report out of the repository.
+  - DoD: `git check-ignore` names the file, and `git status` no longer lists it.
+  - Closed 2026-12-19: `git check-ignore` names the file and `git status` does not list it.
+- ID-917 TST: `check-claims.sh` pauses the watchdog schedules before its first section, so a scheduled run can't use the same files and fail a check for a reason of its own (security review F-15, Low). First, because every item below is proved with this script.
+  - Known: sections 1c to 1e run before the schedules are paused at the end of section 3s2; on 2026-12-19 a tick at `:30:00` made `ERRREPORT-off` and `WANFILE` fail, and both passed on the next run.
+  - DoD: a run started to straddle a watchdog tick fails those two checks on the old script and passes on the new one, and the schedules are back afterwards whether the run ends or is stopped.
+  - Plan: [plan_sec-checks.md](.claude/plans/plan_sec-checks.md)
+  - Closed 2026-12-19: started so that a watchdog tick fell in the section, the old script failed `ERRREPORT-off` on one run and `WANFILE` on the next and the new one passed both, with `4 schedules` restored at the end of each run.
+- ID-918 SEC: on stock, a DNS SETTINGS save that changes the server keeps the router's lookups in the tunnel chosen to carry them (security review F-01, Medium).
+  - Known: ID-753 built the carrier's rules and ID-768 fixed the ISP case; measured 2026-12-19, the guard isn't run when only the server changes, and runs too early when both do.
+  - DoD: a `check-claims.sh` check saves a new server both ways and counts no lookup outside the tunnel, and is seen to fail with the new guard run taken out. The save reads the rules back and writes its result to the app log and the router's log.
+  - Plan: [plan_sec-dns-save-carrier.md](.claude/plans/plan_sec-dns-save-carrier.md)
+  - Closed 2026-12-19: on the stock test router `DNS-save-control`, the save without the new steps, let 80 lookups out of the WAN, and `DNS-save` and `DNS-save-carrier` let out none and went by the chosen tunnel. The app reads the rules back and logs the result to both logs, and warns on screen when one is missing.
+- ID-919 SEC: rules on `main`, `dev` and the `v*` tags, and GitHub environments for the store secrets with Andrew's approval before production (security review F-02, Medium). Andrew's GitHub settings, with the workflow change beside them.
+  - Known: read 2026-12-19, neither branch is protected and the repository has no rulesets and no environments; ID-416 and ID-906 need workflows to run from `dev` and from `try/` branches.
+  - DoD: a force push to `main`, a `v*` tag from outside the rule and a store job on another branch are each tried and refused, and a dry run and a real release still pass.
+  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
+  - Partly done 2026-12-19: each store job names its environment, a production promotion waits for approval, and `scripts/check-repo-gates.sh` reads the rules every Monday, seen to fail with each one missing on a stand-in GitHub. Remainder: ID-946.
+- ID-920 SEC: the release job removes the signing files when it ends, whatever its result, and its checkout doesn't keep the token (security review F-23, Low). Same file as ID-919, so one dry run covers both.
+  - Known: read 2026-12-19, `release.yml` writes `android/release.jks` and `android/key.properties` and never removes them, and its other jobs already set `persist-credentials: false`.
+  - DoD: a dry run's last step lists neither file, after a build that passed and after one made to fail, and the release steps that need a token are given it by name.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Partly done 2026-12-19: the job removes both signing files whatever its result and reads that they are gone, and its checkout keeps no token, held by `release_workflow_checks_test.dart`. Remainder: ID-946.
+- ID-921 SEC: build attestations are made by the job that publishes, after the checks have passed, and the build job loses the right to make them (security review F-24, Low). After ID-919.
+  - Known: read 2026-12-19, `release.yml` attests the app bundle before its "Wait for the quality and security checks" step, so a build whose checks fail is attested too.
+  - DoD: a run whose checks are made to fail leaves no attestation, and a release's attestation verifies against the file Google Play was sent.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Partly done 2026-12-19: a separate publishing job attests the bundle, after the checks and only for a release, and the build job has read access alone. Remainder: ID-946.
+- ID-922 SEC: the weekly update workflow runs new upstream code in jobs that can't write to the repository, and neither it nor the release shares a build cache (security review F-03, Medium).
+  - Known: ID-576 and the jobs beside it give every job `contents: write`; that a cache saved by a weekly run can reach the release job is inferred and has not been tried.
+  - DoD: a job running upstream code is seen to be refused a push, each of the four update jobs still opens its pull request, and neither workflow restores a Flutter cache.
+  - Plan: [plan_sec-weekly-updates-split.md](.claude/plans/plan_sec-weekly-updates-split.md)
+  - Partly done 2026-12-19: the four update jobs hold a read-only token and leave a patch, which a second job checks and opens as a pull request, and neither workflow uses a Flutter cache. Remainder: ID-946.
+- ID-923 SEC: a version read from upstream for Flutter, Gradle, `jq` or `mailsend-go` is checked for shape before a workflow step uses it (security review F-25, Low). With ID-922, the same workflow.
+  - Known: the Android Gradle plugin and Kotlin versions are already matched against a pattern in `tool/android_tools.dart`; the other four are passed on as read.
+  - DoD: a unit test gives each of the four a version holding shell characters and sees it refused, and fails on the code as it is now.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Closed 2026-12-19: versions holding `; echo x`, `$(id)`, a line break and others are refused for all four by unit tests that fail on the old code, and the workflows pass versions through `env:`.
+- ID-941 SEC: the iOS release revokes only the signing certificate its own run made (security review F-27, Low).
+  - Known: ID-625 queues the iOS jobs so two runs can't overlap; a Development certificate made elsewhere during a run is still taken for the run's own, and only 200 are read.
+  - DoD: a test lists two new certificates, one of them the run's, and sees only that one revoked, and fails on the script as it is now.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Partly done 2026-12-19: only a certificate in the runner's own keychain is revoked, a long list is read to its end, and the tests fail with either rule taken out. Remainder: ID-946.
+- ID-942 SEC: `.gitignore` covers the key, certificate and provisioning file types the project uses (security review F-28, Low).
+  - Known: the Android keystore and `key.properties` are covered; on 2026-12-19 none of the missing types was tracked or in the history.
+  - DoD: a test asks git about one made-up name of each type and fails on the file as it is now.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Closed 2026-12-19: `gitignore_secrets_test.dart` asks git about a made-up name of each type, fails on the old file, and `git ls-files -ci --exclude-standard` prints nothing.
+- ID-943 SEC: `scripts/get-bins.sh` installs the versions the app pins and refuses a file whose checksum differs, or it is removed (security review F-09, Low).
+  - Known: README 4.1.4 sends routers the app has no helper for to this script, which supports the same two types the app does, so it helps none of them. The app's installer already pins and checks both helpers.
+  - DoD: the script refuses a changed download of each helper and leaves the installed one alone, or README, TESTING and the repository no longer name it.
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Closed 2026-12-19: the script is removed, and README 4.1.4, the app's message and the code say which two kinds of router are supported.
+- ID-944 SEC: `scripts/capture-baseline.sh` writes no password or private key to the router's flash (security review F-21, Low).
+  - Known: the script's own comment says its list holds an SMTP password in plain text; `/jffs/baseline` was not on the test router on 2026-12-19.
+  - DoD: a test runs it on made-up settings and finds none of their secrets in what it wrote, and still sees that a changed secret changed, and fails on the script as it is now.
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Closed 2026-12-19: secrets are stored as salted hashes in a folder only root can read, and `clearall.sh` removes it. The three tests on made-up settings fail on the old script, which wrote every one of them in plain text.
+- ID-945 SEC: `scripts/webui-presence.ps1` sends the router's login only to the router whose certificate it was given (security review F-22, Low).
+  - Known: nothing recorded; the script accepts any certificate because the router's is self-signed, and it is a maintainer's tool that the app doesn't use.
+  - DoD: given another certificate's fingerprint it stops before sending the login, and with the right one it still reads the client list.
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Partly done 2026-12-19: the test router's own certificate stopped it before the login with no fingerprint and with a wrong one, and with the right one it read the list from a stand-in router. Remainder: ID-947.
+- ID-914 DOC: ROUTER-DNS.md section 4, example table lists the same PIA region twice which is wrong, example PIA regions should be different.
+  - Closed 2026-12-19: `wgc4` is now `pia-aus_perth` in the table, the text and the diagram.
+- ID-924 DOC: SECURITY.md sections 3, 4 and 7 say only what the project does (security review F-26, Low). After ID-919 and ID-921, which make two of its statements true.
+  - Known: ID-340 and ID-870 corrected earlier overstatements; read 2026-12-19, nothing enforces checks before `main`, releases carry no `.apk` or `.sha1`, and only the app bundle is attested.
+  - DoD: every statement in those three sections names the workflow step or repository setting behind it in the plan, each read back on the day.
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Closed 2026-12-19: sections 3, 4 and 7 are rewritten, and each statement was read against the workflow step or the GitHub rule the plan's table names for it. The GitHub rules they describe are switched on by ID-946.
+- ID-925 SEC: only root can change the app's files on the router (security review F-19, Low).
+  - Known: ID-482 made the writes atomic and set no modes; measured 2026-12-19, the app's folder is `drwxrwxrwx` under a `/jffs` that is `drwxr-xr-x`, so closing the folder protects what is in it.
+  - DoD: after a connection every file and the folder read back with the plan's modes, and a `check-claims.sh` check fails with the old modes put back. Both log lines are in the plan.
+  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Closed 2026-12-19: on the test router the app's command corrected 19 modes and then found 0 to correct, and `FILES-modes` failed on the old scripts and passes on the new ones, with `FILES-modes-off` as its control. `router_file_modes_test.dart` holds both log lines.
+- ID-926 SEC: the watchdog gives PIA's token to `curl` on its input, not its command line, and its temporary files are readable by root only (security review F-18, Low). With ID-925, one script update.
+  - Known: the PIA login already goes to `curl` that way, and ID-400 empties ASUS's `curl` record afterwards; the token is still an argument when a new key is registered.
+  - DoD: `SECRET-curllst` looks for the token during a real rebuild as well as the login, and is seen to fail on the old script. The rebuild's own log lines are unchanged.
+  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Closed 2026-12-19: `SECRET-token` reads `curl`'s record of a whole real rebuild, failed on the old script and passes on the new one, with a made-up token as its control. The rebuild's own log lines are unchanged.
+- ID-927 SEC: the app and the watchdog accept PIA's CA certificate only if it is the one the app carries (security review F-05, Low). With ID-925, one script update.
+  - Known: ID-325 and ID-409 do this for PIA's server list key, a different key; the CA is downloaded and checked only for being a certificate, and the copy on the test router matched PIA's on 2026-12-19.
+  - DoD: a `check-claims.sh` check puts another certificate in its place and sees the rebuild refuse it, and fails with the comparison taken out. Both log lines are in the plan.
+  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Closed 2026-12-19: with another authority's certificate in place, `CA-rebuild` failed on the old script and on the new one the rebuild put PIA's back, logged it and registered its key; `CA-off`, with the comparison taken out, could not register. `pia_key_check.yml` now compares the carried copy with PIA's daily, and it matched.
+- ID-928 SEC: the watchdog says so in its log whenever it sends a lookup unencrypted, in every place it can (security review F-20, Low). With ID-925, one script update.
+  - Known: ID-307 made the lookups encrypted and logged the fallback in one function; three others added since (the exit address, ID-844's and the email's) ask the router's own resolver and log nothing.
+  - DoD: with the encrypted resolver made unreachable, a test of each of the three sees one log line naming the host, and fails on the script as it is now.
+  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Closed 2026-12-19: with the encrypted resolver unreachable, each of the three lookups logs one line naming the host, and the tests fail on the old script.
+- ID-929 SEC: two runs of the stock guard can't overlap, however long the first takes (security review F-13, Low). First of the guard items, because the others change what a run does.
+  - Known: ID-361 found that runs a second apart crash a firmware daemon and ID-364 spaced them out; the lock is broken after 10 seconds while a run can take about 25, inferred from the code.
+  - DoD: a test holds the lock with a live run for longer than 10 seconds and sees the second wait, sees a dead run's lock taken, and fails on the script as it is now.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-19: 5 of the lock tests fail on the old lock, and on the router `GUARD-lock` failed on the old script and passes on the new, waiting for a run that held the lock for 14 seconds.
+- ID-930 SEC: when the guard's script is damaged, pinned devices are blocked at boot rather than left unguarded (security review F-17, Low).
+  - Known: ID-484 makes a damaged script say so and email, and stop; a reboot has already cleared the rules by then (ID-213).
+  - DoD: a `check-claims.sh` check runs a cut-short copy with a device's rules taken out and sees the device blocked, and fails with the fallback removed. Both log lines are in the plan.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-19: on the router `GUARD-damaged` failed on the old script and passes on the new, and `GUARD-damaged-off`, the fallback removed, shows the device with a way out. Both log lines are held by tests.
+- ID-931 SEC: DISABLE, APPLY and DELETE don't go on, or don't report success, when the guard isn't holding every pinned device (security review F-16, Low).
+  - Known: the app warns today and carries on (`FailClosedGuard.ensure` returns null), and ID-320 made the count a reading of the kernel's rules.
+  - DoD: with the guard made to fail, DISABLE leaves the tunnel up and says why on screen, in the app log and in the router's log, and the test fails on the code as it is now.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-19: with the guard made to fail, DISABLE and DELETE stop before the tunnel and APPLY ends in an error naming the devices, on screen and in both logs. The tests fail with each check taken out (5, and 1 for APPLY).
+- ID-934 SEC: on stock the app reads whether Download Master is enabled, and warns when it isn't (security review F-11, Low).
+  - Known: README 4.1 says to leave Download Master installed and 5.4.1 answers "Do I need to do anything?" with "No"; only `check-claims.sh` (`GUARD-hook`) reads the setting.
+  - DoD: with it switched off the app warns on connecting and in both logs, README 5.4.1 names the requirement, and the test fails with the read removed.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-19: the app reads the setting at each first connection and warns on screen and in both logs unless it is exactly `yes`; 3 tests fail with the read removed, and the test router answered `yes`. README 5.4.1 names the requirement.
+- ID-935 SEC: UNINSTALL takes out and counts every routing rule the app makes, on stock and Merlin, even when the guard's script is missing (security review F-10, Low). Last of the guard items, so its list is complete.
+  - Known: the fallback removes priorities 88 to 91 on stock and six of Merlin's; the rules added since by ID-753, ID-815, ID-636 and ID-652 are cleared only by the script.
+  - DoD: with the script deleted first, UNINSTALL leaves none of the app's rules and says how many it removed in both logs, and a test fails when a priority the app uses is missing from its list.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-19: UNINSTALL's own commands, run on the router, counted 9 rules, 16 with seven added, and 0 afterwards, and two rules of the user's at the same priorities stayed. 3 tests fail with a priority missing from the list; a whole UNINSTALL was not run there, and is END-1.
+- ID-936 TST: the protections that have no check which breaks them each get one, and the count of encrypted lookups survives a firewall rebuild (security review F-14, Low). After the guard items, so each is written once.
+  - Known: CONTEXT.md section 1 requires such a check; the plan lists the seven without one, and ID-918 brings the DNS save's own.
+  - DoD: each of the seven has a check seen to fail with its protection broken and pass with it restored, or a line in TESTING.md saying why it needs a hand.
+  - Plan: [plan_sec-checks.md](.claude/plans/plan_sec-checks.md)
+  - Closed 2026-12-19: each of the seven now has a check that was seen to fail or whose control shows the leak, and UNINSTALL has its line at END-1; they are listed in the plan. On the stock test router `check-claims.sh full` passed 129 of 129, and two reboots watched from a pinned device passed for TCP, UDP and ping.
+- ID-937 SEC: ROUTER LOG's COPY takes out credentials and the network's own identifiers, and says that it did (security review F-29, Low).
+  - Known: ID-323 filters the app's own log and nothing filters the router's; the firmware's dynamic DNS client was seen writing an authorisation header to it on 2026-12-19.
+  - DoD: a test copies a log holding invented examples of each and finds none on the clipboard, fails on the code as it is now, and README 5.7 says what is taken out.
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Closed 2026-12-19: a log with nine invented identifiers goes through the real COPY button and none reaches the clipboard, and the test fails with the filter taken out. README 5.7 says what is taken out and that a screenshot isn't filtered.
+- ID-938 SEC: a password containing a quote mark is taken out of the app log whole (security review F-06, Low).
+  - Known: ID-323 and build 482 added the two filters, and no test gives either a password with a `'` in it; the part after the mark was seen to pass both on 2026-12-19.
+  - DoD: tests give both filters such a password in each form the app sends it, and fail on the code as it is now.
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Closed 2026-12-19: six passwords holding quote marks go through both filters in each form the app sends, and no three letters of one are left; 5 and 4 tests fail with the old patterns back.
+- ID-939 FIX: FORGET ROUTER IP says the router's SSH key was deleted only when it has read that it is gone (security review F-07, Low).
+  - Known: ID-338 made it read the address back, and the key's deletion still swallows a failure; a key left behind refuses a changed router, so this fails closed.
+  - DoD: a test makes the deletion fail and sees the message say so, and fails on the code as it is now.
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Closed 2026-12-19: with a key file that can't be deleted the message says so and what to do, on screen and in the app log, and the test fails with the failure swallowed as before.
+- ID-940 SEC: each home screen widget key on the router names the kind of device that made it, and README and SECURITY.md say what to do when a phone is lost (security review F-08, Low).
+  - Known: ID-407's REMOVE takes every widget key off from any phone, which is the remedy and isn't described as one; ID-398 gave every key the same comment on purpose.
+  - DoD: two devices' keys are told apart in the router's list, REMOVE still takes off old and new ones, and both documents give the lost-phone steps. The two log lines stay as they are.
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Closed 2026-12-19: a new key's comment names `android` or `ios` and the day, old and new keys are both counted, and REMOVE takes both; 2 tests fail with the old matching. README 5.13.1 and SECURITY.md section 8 give the lost-phone steps.
+
 2026-12-18 v0.8.246 build 616 - Sonar's Dart rules are screened before a push, a release is never left at its tag, iOS 15 kept
 
 ```play
@@ -20,23 +186,23 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-903 BLD: every SonarCloud Dart rule that has a Dart lint is now switched on in `analysis_options.yaml`, so `flutter analyze --fatal-infos` fails on what SonarCloud would raise on a pull request, and a test and a script keep the list in step with SonarCloud's profile. Tests and live tests are exempt from the two `const` lints, as SonarCloud does not raise them there.
   - Known: build 612's pull request found three S7112 issues that analyze could not see, because `flutter_lints` 6.0.0 enables only `prefer_const_constructors_in_immutables`, and four tests mirrored four of the profile's 118 rules (CHANGE-PROCESS.md section 8 step 5).
   - DoD: build 612's version of `watchdog_email_html.dart` fails analyze on its three S7112 sites, every rule in the profile is mapped to a lint, a test or a reason, and a script fails when SonarCloud's profile gains a rule the map lacks.
-  - Now: the lints are on and `lib/` passes all of them, build 612's file fails analyze on exactly its three sites, the map agrees with SonarCloud's 118 rules, and its test (21 tests) and its script were each seen to fail with a rule taken out. The weekly job `sonar-rules` has not run on GitHub, as a schedule runs only from the default branch.
+  - Partly done 2026-12-19: the lints are on and `lib/` passes all of them, build 612's file fails analyze on exactly its three sites, the map agrees with SonarCloud's 118 rules, and its test (21 tests) and its script were each seen to fail with a rule taken out, but the weekly job `sonar-rules` has not yet run on GitHub. Remainder: ID-910.
 - ID-904 DOC: CHANGE-PROCESS.md section 8 step 5 says the release commit carries no code, so SonarCloud reads it on the draft pull request first, and that a Sonar issue found on a pull request is fixed in a new build without asking.
   - Known: step 5 let code ride in the release commit, which SonarCloud cannot read first, and said a fix after it is a new build; on 2026-12-18 Andrew was asked instead of told, and a memory note was the only record of the answer.
   - DoD: step 5 carries both rules and the memory note is deleted, since the tracked copy wins (CONTEXT.md section 1.1).
-  - Now: step 5 carries both rules, CLAUDE.md points at the map, and the memory note is deleted.
+  - Closed 2026-12-19: step 5 carries both rules, CLAUDE.md points at the map, and the memory note is deleted.
 - ID-905 BLD: a Stop hook blocks ending a turn in which a release tag was pushed and no `promote.yml` run was started after it, so a release cannot be left at the tag again.
   - Known: CONTEXT.md section 1 has said since 2026-11-17 that a release is driven to the end, CLAUDE.md repeated it for ID-901, and it was broken on 2026-12-18; section 1.1 says a rule broken twice as a sentence moves to a check.
   - DoD: the hook blocks once on a transcript with a tag push and no later promote dispatch, and lets a transcript through that has one, or no tag push, or is already blocked once; each is shown by a run.
-  - Now: the hook is a Stop hook in `.claude/settings.json` and its 10 tests pass, with 4 of them failing when the hook is disabled; it reads the transcript, so a tag pushed another way is not seen, and it has not yet met a real release.
+  - Closed 2026-12-19: the hook is a Stop hook in `.claude/settings.json` and its 10 tests pass, with 4 of them failing when the hook is disabled. It reads the transcript, so a tag pushed another way is not seen, and it has not yet met a real release.
 - ID-906 TST: a test fails any workflow job with no `timeout-minutes`, and CHANGE-PROCESS.md says a runner or workflow change is tried first by dispatching `quality_and_security.yml` on `dev`, before it is committed as a build.
   - Known: ID-902 recorded the `xcode-27` simulator step stalling for the job's 45 minutes with no log, and the dry run of the release builds the signed archive but runs no simulator tests.
   - DoD: the test fails on a job without a limit and every job has one, and a dispatch of `quality_and_security.yml` is shown to run the iOS simulator job.
-  - Now: the test failed on 11 jobs in three workflows, which now have limits of 10 to 60 minutes from their observed times, and `release_gate_test.dart`'s control was updated for the new line. Dispatch run 50299451094 on `dev` ran the iOS simulator build job, which passed, its test step in 5 minutes 12 seconds.
+  - Closed 2026-12-19: the test failed on 11 jobs in three workflows, which now have limits of 10 to 60 minutes from their observed times, and `release_gate_test.dart`'s control was updated for the new line. Dispatch run 50299451094 on `dev` ran the iOS simulator build job, which passed, its test step in 5 minutes 12 seconds.
 - ID-907 BLD: the iOS project takes Xcode 27.3's project upgrade (format, scheme versions, a new compiler warning, the team set once at project level) and not its change of the app's minimum iOS from 15.0 to 17.0, and a test fails if that change comes back.
   - Known: Xcode 27.3 offered "update to recommended settings" on 2026-12-19, and its `IPHONEOS_DEPLOYMENT_TARGET = $(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)` lines would have raised Runner and RunnerTests from 15.0 to 17.0, which drops iOS 15 and 16 devices; Andrew chose to keep them (2026-12-19).
   - DoD: `xcodebuild -showBuildSettings` gives 15.0 for Runner and RunnerTests, 17.0 for the widget and the same team for all three, and a test fails on any other minimum or on a recommended-target line.
-  - Now: done on the Mac and copied here, the resolved values are as the DoD says, the new test fails with Xcode's line put back, and on the Mac with Xcode 27.3 the simulator build took 1 minute 19 seconds and the 4 iOS tests passed in 1 minute 38 seconds. The pull request's checks on Xcode 27.1 have not yet seen the project file.
+  - Closed 2026-12-19: the resolved values are as the DoD says, the new test fails with Xcode's line put back, the 4 iOS tests passed on the Mac with Xcode 27.3 in 1 minute 38 seconds, and the iOS simulator build of PR #107 passed on Xcode 27.1 with the corrected project file.
 
 2026-12-18 v0.8.245 build 615 - The iOS simulator tests get a time limit and a log, to find why they hang on Xcode 27
 
@@ -48,7 +214,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-902 BLD: the pull request's "Run the iOS tests on a simulator" step hung on the `xcode-27` runner until the job's 45 minutes ended, with no log kept, so it now has a 20-minute limit of its own, lists the simulators first and keeps the xcodebuild log whatever happens. The same build and tests pass on the Mac with Xcode 27.2 (exit 0, 4 tests), so the cause lies in the image, and is not yet shown.
   - Known: ID-631 moved both iOS jobs to `xcode-27`; its simulator build passed and the tests step never finished, and GitHub kept no log of the cancelled job. The job's last step, Post Checkout code, began at 08:02:46 and was never recorded as finished before GitHub ended the job at 08:11:44.
   - DoD: the step passes on `xcode-27`, or its log names the cause and the cause is fixed.
-  - Now: the step passed with 4 tests in 15 minutes 46 seconds on build 615's run and in 5 minutes 12 seconds on a dispatch run of `dev`, against about 9 on `macos-latest`, so the first run's stall is not shown to repeat and its cause is not known. If the step cancels at its 20 minutes again, its kept log is the evidence to read.
+  - Partly done 2026-12-19: the step passed with 4 tests in 15 minutes 46 seconds on build 615's run and in 5 minutes 12 seconds on a dispatch run of `dev`, against about 9 on `macos-latest`, but the first run's stall is not shown to repeat and its cause is not known. Remainder: ID-909.
 
 2026-12-18 v0.8.244 build 614 - iOS builds move to the iOS 27 SDK that Apple requires from April 2027
 
@@ -60,11 +226,11 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-901 DOC: CLAUDE.md now carries the rule that a release Andrew asks for is driven to the end and watched directly, from the tag to both stores promoted. The rule was already in CONTEXT.md section 1 (2026-11-17), and was broken again on 2026-12-18, when the run was left to a background watch and the promotion was not started until Andrew said so.
   - Known: CONTEXT.md section 1 says to poll the run in the foreground and end the turn only when the stores are promoted or something blocks; CLAUDE.md did not repeat it, and section 1.1 says a rule broken again becomes a check.
   - DoD: a check makes the end of a release turn without both stores promoted impossible to miss, or Andrew rules it out.
-  - Now: the CLAUDE.md line is written, and ID-905's Stop hook checks it.
+  - Closed 2026-12-19: the CLAUDE.md line is written, and ID-905's Stop hook blocks the end of a turn that pushed a release tag with no promote run after it.
 - ID-631 BLD: both iOS jobs, the pull request's simulator build and the signed release build, now run on GitHub's `xcode-27` runner, so the app is built with the iOS 27 SDK that Apple requires from April 2027 (ITMS-90725, warned again for build 613 on 2026-12-18). The image is macOS 27.0.1 with Xcode 27 and the iOS 27 SDKs, from the runner-images README.
   - Known: the simulator build already passed on the Mac with Xcode 27.2 and Flutter 3.50.3 (ID-898); nothing recorded on the signed build with Xcode 27.
   - DoD: the simulator build passes on `xcode-27`, a dry run of the release builds and exports the signed archive on it, and a TestFlight upload from it brings no ITMS-90725 email.
-  - Now: a dry run passed on Xcode 27.1, signing and archiving the app, and the simulator build passed, but its simulator test step stalled once and then passed slowly on the `xcode-27` image (ID-902); the TestFlight upload is still to come.
+  - Partly done 2026-12-19: both iOS jobs run on `xcode-27`, a dry run signed and archived the app on Xcode 27.1 and PR #107's simulator build passed on it, but no TestFlight upload has yet shown whether Apple's ITMS-90725 email stops. Remainder: ID-908.
 
 2026-12-18 v0.8.243 build 613 - Three SonarCloud issues fixed, for the release of build 612's alert emails
 

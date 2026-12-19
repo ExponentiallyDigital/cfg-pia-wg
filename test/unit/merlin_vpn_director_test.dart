@@ -152,10 +152,10 @@ void main() {
 
   test("the guard script's priorities are the Dart constants", () {
     for (var slot = 1; slot <= 5; slot++) {
-      expect(kMerlinGuardRulePattern, contains('${merlinGuardPriority(slot)}'));
+      expect(kMerlinGuardRules, contains(merlinGuardPriority(slot)));
     }
-    expect(kMerlinGuardRulePattern, contains('$kMerlinRouterExemptPriority'));
-    expect(kMerlinGuardScript, contains("OURS='$kMerlinGuardRulePattern'"));
+    expect(kMerlinGuardRules, contains(kMerlinRouterExemptPriority));
+    expect(kMerlinGuardScript, contains("OURS='^($kMerlinRouterExemptPriority|11409|11609|11809|12009|12209):'"));
     expect(kMerlinGuardScript, contains('echo "$kMerlinRouterExemptPriority \$LANIP lookup main"'));
     expect(kMerlinGuardScript, contains('\$((${merlinGuardPriority(0)} + 200 * N))'));
     expect(merlinGuardPriority(1), 11409, reason: 'the top of wgc1 range, measured to hold on 2026-11-14');

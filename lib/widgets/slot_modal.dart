@@ -791,8 +791,9 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
       // PAUSE, not remove (ID-095). `stopWatchdog` tears down the schedule, the script and the
       // settings, which is DELETE's job - and on the last watchdog it takes the PIA credentials
       // with it, leaving nothing for an ENABLE to restore.
-      if (wdActive) await _wdSvc(svc.client).disableWatchdog(slot);
-      wentDown = await svc.disableSlot(slot);
+      // Only once the guard is known to hold every pinned device: a DISABLE that stops there leaves
+      // the tunnel up, and its watchdog with it (ID-931).
+      wentDown = await svc.disableSlot(slot, onceHeld: wdActive ? () => _wdSvc(svc.client).disableWatchdog(slot) : null);
     });
     // The router took the setting and the interface stayed up, so the refresh behind this dialog
     // badges the slot as still running. Saying nothing would leave that reading as a tap that did
@@ -894,8 +895,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
       // stopWatchdog, not disableWatchdog: DELETE is the path that takes the script and the
       // settings away too. Run for a PAUSED watchdog as well, or MANAGE DELETE leaves the script
       // and the SMTP password on the router (ID-066).
-      if (hasWatchdog) await _wdSvc(svc.client).stopWatchdog(slot);
-      await svc.deleteSlot(slot);
+      await svc.deleteSlot(slot, onceHeld: hasWatchdog ? () => _wdSvc(svc.client).stopWatchdog(slot) : null);
     });
   }
 
@@ -1044,8 +1044,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     Object? error;
     try {
       final client = await _spec.connect();
-      await _wdSvc(client).stopWatchdog(slot);
-      await _slotSvc(client).deleteSlot(slot);
+      await _slotSvc(client).deleteSlot(slot, onceHeld: () => _wdSvc(client).stopWatchdog(slot));
     } catch (e) {
       error = e;
     }

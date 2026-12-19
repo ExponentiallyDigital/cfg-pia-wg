@@ -33,8 +33,8 @@
 //    route in the table not through the tunnel, the LAN or the WireGuard server goes, except the
 //    tunnel's own endpoint.
 
-import 'fail_closed_guard.dart' show kCarrierSyncFunctions;
-import 'firmware.dart' show appVersionLabel, kRouterAppDir, kServicesStartPath;
+import 'fail_closed_guard.dart' show GuardResult, countPinned, kCarrierSyncFunctions, kStockGuardRules, runGuardScript;
+import 'firmware.dart' show appVersionLabel, kMakeRouterAppDir, kRouterAppDir, kRouterScriptMode, kServicesStartPath;
 import 'merlin_vpn_director.dart'
     show VpnDirectorRule, kMerlinRouterExemptPriority, kVpnDirectorRulelistPath, merlinGuardPriority, serialiseVpnDirectorRules;
 import 'router_script_integrity.dart' show logGuardReplaced, writeRouterFile;
@@ -75,10 +75,43 @@ const String kMerlinGuardedSlotsShell = "F='$kVpnDirectorRulelistPath'; [ -f \"\
     "{ tr '<' '\\n' < \"\$F\"; echo; } | awk -F'>' "
     r"""'$1 == "1" && $3 != "" && $3 !~ /\// && $4 == "" && $5 ~ /^WGC[1-5]$/ { s = substr($5, 4); if (!(s in seen)) { seen[s] = 1; print s } }'""";
 
+/// Shell printing the address of each device VPN Director sends to a tunnel by a rule of its own that is switched on, one
+/// a line: the devices the script holds, read by the app when the script couldn't run (ID-931).
+const String kMerlinPinnedDevicesShell = "F='$kVpnDirectorRulelistPath'; if [ -f \"\$F\" ]; then "
+    "{ tr '<' '\\n' < \"\$F\"; echo; } | awk -F'>' "
+    r"""'$1 == "1" && $3 != "" && $3 !~ /\// && $4 == "" && $5 ~ /^WGC[1-5]$/ { print $3 }'; fi""";
+
 /// The script. The priorities in it are [kMerlinRouterExemptPriority] and [merlinGuardPriority]'s,
 /// written out so the shell reads plainly; merlin_guard_test.dart holds them to the Dart constants.
-/// The rules [kMerlinGuardScript] owns, as an extended regular expression on `ip rule show`.
-const String kMerlinGuardRulePattern = '^(9990|11409|11609|11809|12009|12209):';
+/// Every `ip rule` [kMerlinGuardScript] adds, as `kStockGuardRules` lists stock's (ID-935).
+const Map<int, String> kMerlinGuardRules = {
+  1010: r'from all to [0-9.]+ iif lo lookup (wgc[1-5]|201)',
+  1011: r'from all to [0-9.]+ iif lo prohibit',
+  1045: _kTakeoverRule,
+  1046: _kTakeoverRule,
+  1047: _kTakeoverRule,
+  1048: _kTakeoverRule,
+  1049: _kTakeoverRule,
+  kMerlinRouterExemptPriority: 'from [0-9.]+ lookup main',
+  11409: _kHoldRule,
+  11609: _kHoldRule,
+  11809: _kHoldRule,
+  12009: _kHoldRule,
+  12209: _kHoldRule,
+};
+
+/// Stock's and Merlin's, for UNINSTALL.
+const List<Map<int, String>> kAllGuardRules = [kStockGuardRules, kMerlinGuardRules];
+
+const String _kTakeoverRule = 'from all to [0-9.]+ iif lo lookup wgc[1-5]';
+const String _kHoldRule = 'from [0-9.]+ prohibit';
+
+/// The script's holds on a DNS address, in the firewall's raw table (ID-636): `-A OUTPUT -d <addr> ! -o wgc+ -j DROP`.
+const String _kRawHoldLines = r"iptables -t raw -S OUTPUT 2>/dev/null | grep -E '^-A OUTPUT -d [0-9./]+ ! -o wgc[+] -j DROP$'";
+
+/// Prints how many of those holds the firewall has, and takes them out (ID-935).
+const String kCountRawHoldsCommand = '$_kRawHoldLines | grep -c . || true';
+const String kRemoveRawHoldsCommand = '$_kRawHoldLines | while read -r A R; do iptables -t raw -D \$R 2>/dev/null; done';
 
 String get kMerlinGuardScript {
   final version = appVersionLabel.isEmpty ? '' : ' $appVersionLabel';
@@ -122,6 +155,8 @@ if [ "$(tail -n 1 "$0" 2>/dev/null)" != "# end of merlin-guard.sh" ]; then
   done
   exit 1
 fi
+# What a run writes is for root alone (ID-925).
+umask 077
 # Every error this run writes is kept, and the next watchdog run reports it, as it does guard.sh's
 # on stock (ID-485). An empty file is removed on the way out.
 GERR="${GUARD_ERR:-/tmp/cfg-pia-wg-guard.err}.$$"
@@ -170,6 +205,15 @@ rules() {
   G="$(printf '%s\n--\n%s\n' "$H" "$W" | awk '/^--$/ { w = 1; next } !w { h[$0] = 1; next } / prohibit$/ && h[$0] { c++ } END { print c + 0 }')"
   [ "$G" -lt "$T" ] && echo "merlin-guard.sh holds $G of $T devices to their tunnel: the router refused a rule" >&2
   echo "guarded $G of $T"
+}
+
+# The devices it should hold and doesn't, by VPN Director's name and address, for the app to say which (ID-931).
+unheld() {
+  H="$(held)"
+  wanted | grep ' prohibit$' | while read -r P S A; do
+    echo "$H" | grep -qxF "$P $S $A" && continue
+    echo "unheld $({ tr '<' '\n' < "$F"; echo; } | awk -F'>' -v a="$S" '$3 == a && $2 != "" && !f { printf "%s ", $2; f = 1 }')$S"
+  done
 }
 
 # Says it in the router's log as well as here.
@@ -385,6 +429,7 @@ case "${1:-}" in
     echo "cleared" ;;
   *)
     rules
+    unheld
     hold
     for I in 1 2 3 4 5; do ip link show "wgc$I" >/dev/null 2>&1 && tidy "$I"; done ;;
 esac
@@ -425,17 +470,16 @@ class MerlinGuard {
   final Future<String> Function(String cmd) run;
   final MerlinGuardLog? onLog;
 
-  /// Puts the script and hooks in place, runs it, and returns how many pinned devices it holds.
-  /// Never throws: a guard that couldn't be put in place mustn't stop the change it follows. It
-  /// says what that means instead, and returns null.
-  Future<int?> ensure({bool quiet = false}) async {
+  /// Puts the script and hooks in place, runs it, and returns what it holds. Never throws: it says what a failure means,
+  /// and the caller decides from the result (ID-931), as for the stock guard.
+  Future<GuardResult> ensure({bool quiet = false}) async {
     try {
       await install();
       await _hooks();
-      final out = await run("'$kMerlinGuardScriptPath'");
-      final m = RegExp(r'guarded (\d+) of (\d+)').firstMatch(out);
-      final held = int.tryParse(m?.group(1) ?? ''), total = int.tryParse(m?.group(2) ?? '');
-      if (held != null && total != null && held < total) {
+      final result = GuardResult.parse(await runGuardScript(run, kMerlinGuardScriptPath));
+      final GuardResult(:held, :total) = result;
+      if (total == null) return GuardResult.notRun(await countPinned(run, kMerlinPinnedDevicesShell));
+      if (!result.complete) {
         onLog?.call(
           'The app holds only $held of $total pinned devices to their tunnel. Until it holds the rest, '
           "switching a tunnel off lets its devices out by another route.",
@@ -444,14 +488,14 @@ class MerlinGuard {
       } else if (!quiet && held != null && held > 0) {
         onLog?.call('$held pinned device${held == 1 ? '' : 's'} held to their tunnel or nothing.');
       }
-      return held;
+      return result;
     } catch (e) {
       onLog?.call(
         "The app's rules beside VPN Director couldn't be put in place ($e). Until they are, a device sent to a "
         'tunnel that is switched off can reach the internet another way.',
         isWarning: true,
       );
-      return null;
+      return GuardResult.notRun(await countPinned(run, kMerlinPinnedDevicesShell));
     }
   }
 
@@ -459,9 +503,9 @@ class MerlinGuard {
   Future<void> install() async {
     final current = await read("cat '$kMerlinGuardScriptPath' 2>/dev/null || true");
     if (current.trim() == kMerlinGuardScript.trim()) return;
-    await run("mkdir -p '$kRouterAppDir'");
+    await run(kMakeRouterAppDir);
     await writeRouterFile(
-        path: kMerlinGuardScriptPath, body: kMerlinGuardScript, what: 'Merlin guard', mode: '755', run: run, read: read);
+        path: kMerlinGuardScriptPath, body: kMerlinGuardScript, what: 'Merlin guard', mode: kRouterScriptMode, run: run, read: read);
     // A copy that was there and differed is a replacement, and the app log and the router log both say so (ID-675).
     if (current.trim().isNotEmpty) await logGuardReplaced('merlin-guard.sh', run: run, onLog: onLog);
   }

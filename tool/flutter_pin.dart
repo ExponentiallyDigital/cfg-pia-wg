@@ -54,6 +54,13 @@ String? stableVersion(Map<String, dynamic> releases) {
   return null;
 }
 
+/// [value], a version read from the internet, when it has the shape of one; throws [FormatException] naming [name] if not (ID-923). It goes into
+/// workflow steps, branch names and build files, so anything else in it would be run or written there. What it said isn't repeated.
+String checkedVersion(String name, String? value) {
+  if (value != null && RegExp(r'^v?\d{1,6}(\.\d{1,6}){1,3}$').hasMatch(value) && !value.contains('\n')) return value;
+  throw FormatException('$name: what was read is not a version number');
+}
+
 /// Whether [a] is a later x.y.z than [b].
 bool isNewer(String a, String b) {
   final x = a.split('.').map(int.parse).toList(), y = b.split('.').map(int.parse).toList();
@@ -86,7 +93,7 @@ Future<void> main(List<String> args) async {
     final response = await (await client.getUrl(Uri.parse(kFlutterReleases))).close();
     if (response.statusCode != 200) throw HttpException('HTTP ${response.statusCode}');
     final json = jsonDecode(await response.transform(utf8.decoder).join()) as Map<String, dynamic>;
-    latest = stableVersion(json) ?? (throw const FormatException('no current stable release in the list'));
+    latest = checkedVersion('Flutter', stableVersion(json));
   } finally {
     client.close(force: true);
   }

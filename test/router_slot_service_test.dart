@@ -868,7 +868,7 @@ void main() {
         responder: (cmd) {
           if (cmd.contains('vpnc_clientlist')) return 'pia-aus_melbourne>WireGuard>1>>pw>1>9>>>0>0>cfg-pia-wg';
           // Names this profile until restart_default_wan has run, then reads 0 like the real one.
-          if (cmd.contains('vpnc_default_wan')) return reads++ == 0 ? '9' : '0';
+          if (cmd == 'nvram get vpnc_default_wan') return reads++ == 0 ? '9' : '0';
           return '';
         },
       );
@@ -908,7 +908,8 @@ void main() {
       useStock();
       final c = router();
       await svc(c).deleteSlot(3);
-      expect(c.count('ip -o link show up'), 1);
+      // The command itself: the guard's script, which DELETE puts in place first, holds the same text.
+      expect(c.commands.where((x) => x == 'ip -o link show up'), hasLength(1));
     });
 
     // Giving up must still clear the configuration - that is what the user asked for.
@@ -1768,6 +1769,68 @@ void main() {
       final guard = c.commands.indexWhere((x) => x.contains('guard.sh'));
       expect(guard, isNonNegative);
       expect(guard, lessThan(c.commands.indexWhere((x) => x.contains('service stop_vpnc'))));
+    });
+
+    // ID-931. The guard's rules are what keep a pinned device off the internet once its tunnel stops.
+    group('when the guard does not hold every pinned device', () {
+      RecordingSSHClient short(String answer) {
+        final base = pinnedClient();
+        return RecordingSSHClient(responder: (cmd) => cmd == "'$kGuardScriptPath'" ? answer : base.responder!(cmd));
+      }
+
+      const answer = 'unheld Study PC 192.168.1.30\nguarded 1 of 2';
+
+      for (final (action, run) in <(String, Future<void> Function(RouterSlotService, Future<void> Function()))>[
+        ('DISABLE', (s, held) => s.disableSlot(1, onceHeld: held)),
+        ('DELETE', (s, held) => s.deleteSlot(1, onceHeld: held)),
+      ]) {
+        test('$action stops before the watchdog or the tunnel is touched, and says why in both logs', () async {
+          useStock();
+          final c = short(answer);
+          final logs = <String>[];
+          var paused = false;
+          final s = svc(c, onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => logs.add(m));
+          const said = 'stopped: the guard holds 1 of 2 pinned devices, so switching wgc1:pia-aus_perth off could let the others out.';
+          await expectLater(
+              run(s, () async => paused = true),
+              throwsA(isA<GuardIncompleteException>().having(
+                  (e) => '$e', 'message', allOf(startsWith('$action $said'), contains('Not held: Study PC 192.168.1.30.')))));
+          expect(paused, isFalse, reason: 'its watchdog stays running');
+          expect(c.commands.where((x) => x.startsWith('service') || x.startsWith('nvram set wgc1') || x.startsWith('nvram unset')), isEmpty);
+          expect(logs, contains('$action $said'));
+          expect(c.commands.any((x) => x.startsWith('logger') && x.contains('$action stopped: the guard holds 1 of 2')), isTrue);
+        });
+
+        test('$action stops when the guard cannot run at all and devices are pinned', () async {
+          useStock();
+          final base = pinnedClient();
+          final c = RecordingSSHClient(responder: (cmd) => cmd == kPinnedDevicesShell ? '192.168.1.30\n192.168.1.31' : base.responder!(cmd))
+            ..failExactly["'$kGuardScriptPath'"] = 'sh: not found';
+          await expectLater(run(svc(c), () async {}),
+              throwsA(predicate((e) => '$e'.contains("the guard couldn't be run or read, with 2 devices pinned"))));
+          expect(c.ran('service stop_vpnc'), isFalse);
+        });
+
+        test('$action goes ahead with nothing pinned, whatever the guard says', () async {
+          useStock();
+          final base = pinnedClient();
+          final c = RecordingSSHClient(
+              responder: (cmd) => cmd == kPinnedDevicesShell || cmd == 'nvram get vpnc_dev_policy_list' ? '' : base.responder!(cmd))
+            ..failExactly["'$kGuardScriptPath'"] = 'sh: not found';
+          var paused = false;
+          await run(svc(c), () async => paused = true);
+          expect(paused, isTrue);
+          expect(c.ran('service stop_vpnc'), isTrue);
+        });
+      }
+
+      test('on Merlin too', () async {
+        useMerlin();
+        final c = RecordingSSHClient(
+            responder: (cmd) => cmd == "'$kMerlinGuardScriptPath'" ? 'guarded 0 of 1\nunheld tablet 192.168.1.30' : '');
+        await expectLater(svc(c).disableSlot(1), throwsA(predicate((e) => '$e'.contains('Not held: tablet 192.168.1.30.'))));
+        expect(c.ran('stop_wgc'), isFalse);
+      });
     });
 
     test('DELETE runs the guard after the devices are moved to Internet, so their rules go too', () async {

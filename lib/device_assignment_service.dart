@@ -554,20 +554,20 @@ class DeviceAssignmentService {
   /// see [expectedRuleTargets]. An address the list does not mention is left alone: a rule this app
   /// cannot explain is not a rule it should delete.
   /// What the router's rules say after an APPLY, compared with what was written (ID-332).
-  Future<List<String>> _readBack(List<DevicePolicy> policies, List<VpncRecord> profiles) async {
+  Future<({List<String> problems, List<String> unheld})> _readBack(List<DevicePolicy> policies, List<VpncRecord> profiles) async {
     final rules = await _read(kIpRuleCommand);
     // Table index to slot, for the WireGuard profiles: the guard's rule 90 names the slot's own table.
     final slotFor = {
       for (final p in profiles)
         if (p.protocol == 'WireGuard' && p.vpncStateIndex != null && p.slot != null) p.vpncStateIndex!: p.slot!,
     };
-    final problems = <String>[];
+    final problems = <String>[], unheld = <String>[];
     expectedRuleTargets(policies).forEach((ip, index) {
       if (staleRuleTables(rules, ip: ip, keepIndex: index).isNotEmpty) problems.add('$ip still has an old routing rule');
       final slot = slotFor[index];
-      if (slot != null && !guardHeld(rules, ip, slot)) problems.add('$ip has no fail-closed guard');
+      if (slot != null && !guardHeld(rules, ip, slot)) unheld.add(ip);
     });
-    return problems;
+    return (problems: problems, unheld: unheld);
   }
 
   Future<void> _clearStaleRules(Map<String, int?> expected) async {
@@ -618,10 +618,26 @@ class DeviceAssignmentService {
     // Again after everything else, so it sees the final state: it changes nothing when the early
     // run already did the work, and reports. A device just unpinned loses its guard, or it would be
     // blocked from the connection it was moved to (ID-213).
-    await guard.ensure();
+    final held = await guard.ensure();
     // Nothing to say when no device moved: the default connection's own line reports that change,
     // and "applied" after it would claim what the read-back may just have denied.
-    if (written != null) await _reportApplied(written, base);
+    final unheld = written == null ? const <String>[] : await _reportApplied(written, base);
+    await _requireHeld(held, unheld, base);
+  }
+
+  /// The end of every APPLY (ID-931). The pins are written by now and can't be undone quietly, so a device the guard
+  /// doesn't hold is an error that names it, in both logs and on the screen. [unheld] is what the read-back found, by
+  /// address; the guard's own answer names the rest.
+  Future<void> _requireHeld(GuardResult held, List<String> unheld, AssignmentState base) async {
+    if (held.complete && unheld.isEmpty) return;
+    final names = {for (final d in base.devices) if (d.ip != null) d.ip!: d.displayName};
+    final who = held.unheld.isNotEmpty ? held.unheld : [for (final ip in unheld) names[ip] == null ? ip : '${names[ip]} ($ip)'];
+    final why = held.complete ? "the guard doesn't hold ${who.length} of the pinned devices" : held.shortfall;
+    final said = 'The device changes are written, but $why${who.isEmpty ? '' : '. Not held: ${who.join(', ')}'}. '
+        'Until it does, a device that is not held can reach the internet outside its tunnel. APPLY again, or look at DEVICES.';
+    onLog?.call(said, isError: true);
+    await _read(buildLoggerCommand(said));
+    throw GuardIncompleteException(said);
   }
 
   /// The stale-write check. Re-read and compare BEFORE touching anything, so a conflict costs
@@ -747,18 +763,20 @@ class DeviceAssignmentService {
 
   /// Said only when the router holds it (ID-332): the firmware's rules with no stale ones left, and
   /// the guard's for every device pinned to a tunnel. The sweep gives up after three passes, and the
-  /// guard can fail, and until then either still ended in "applied".
-  Future<void> _reportApplied(List<DevicePolicy> written, AssignmentState base) async {
-    final problems = await _readBack(written, base.profiles);
-    if (problems.isEmpty) {
+  /// guard can fail, and until then either still ended in "applied". Returns the devices the guard doesn't hold, which
+  /// are for [_requireHeld] to report.
+  Future<List<String>> _reportApplied(List<DevicePolicy> written, AssignmentState base) async {
+    final (:problems, :unheld) = await _readBack(written, base.profiles);
+    if (problems.isEmpty && unheld.isEmpty) {
       onLog?.call('Device assignments applied.', isSuccess: true);
-    } else {
+    } else if (problems.isNotEmpty) {
       onLog?.call(
         "Device assignments written, but the router's rules do not match yet: ${problems.join('; ')}. "
         'APPLY again, or look at DEVICES.',
         isWarning: true,
       );
     }
+    return unheld;
   }
 
   // ----- Merlin (ID-557) -----
@@ -836,8 +854,9 @@ class DeviceAssignmentService {
       await _logMoves(request);
       await _service('restart_vpnrouting0');
     }
-    await guard.ensure();
-    if (moved) await _reportAppliedMerlin(rules, base.lanSubnet);
+    final held = await guard.ensure();
+    final unheld = moved ? await _reportAppliedMerlin(rules, base.lanSubnet) : const <String>[];
+    await _requireHeld(held, unheld, base);
   }
 
   /// Each move, by name, in both logs, as on stock: the app log goes when the app exits, and a move
@@ -882,9 +901,11 @@ class DeviceAssignmentService {
   Future<void> _writeRules(List<VpnDirectorRule> rules) => writeVpnDirectorRules(rules, read: _read, run: _run);
 
   /// Said only when the kernel holds it (ID-332): each device's VPN Director rule to its tunnel or
-  /// the WAN, the app's hold for each pinned one, and the whole-network rule for the default.
-  Future<void> _reportAppliedMerlin(List<VpnDirectorRule> rules, String subnet) async {
-    final problems = merlinRuleProblems(rules, subnet, await _read(kIpRuleCommand));
+  /// the WAN, the app's hold for each pinned one, and the whole-network rule for the default. Returns the devices the app
+  /// doesn't hold, for [_requireHeld].
+  Future<List<String>> _reportAppliedMerlin(List<VpnDirectorRule> rules, String subnet) async {
+    final now = await _read(kIpRuleCommand);
+    final problems = merlinRuleProblems(rules, subnet, now);
     if (problems.isEmpty) {
       onLog?.call('Device assignments applied.', isSuccess: true);
     } else {
@@ -894,5 +915,9 @@ class DeviceAssignmentService {
         isWarning: true,
       );
     }
+    return [
+      for (final r in rules)
+        if (r.isDeviceRule && r.enabled && r.wgSlot != null && !merlinGuardHeld(now, r.local, r.wgSlot!)) r.local,
+    ];
   }
 }

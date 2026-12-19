@@ -43,6 +43,7 @@ import 'router_script_integrity.dart';
 import 'watchdog_email_html.dart';
 import 'watchdog_email_layout.dart';
 import 'script_fingerprint.dart' show kFingerprintPlaceholder, scriptFingerprint;
+import 'pia_ca.dart' show kPiaCaPem, kPiaCaSha256;
 import 'server_list_signature.dart' show kPiaServerListKeyPem;
 import 'watchdog_email.dart';
 import 'plain_error.dart';
@@ -1078,6 +1079,8 @@ String _watchdogScriptText(WatchdogConfig c, RouterFirmware fw) {
       .replaceAll('__SLGOOD__', kPiaServerListPath)
       .replaceAll('__SLGOODDATE__', kPiaServerListDatePath)
       .replaceAll('__PIALISTKEY__', kPiaServerListKeyPem)
+      .replaceAll('__PIACA__', kPiaCaPem.trimRight())
+      .replaceAll('__PIACASUM__', kPiaCaSha256)
       // enforce / fw / rip / ep_addr_r are Merlin-only (kMerlinOnlySlotKeys). Writing them on
       // stock creates keys nothing reads and DELETE does not clean up.
       .replaceAll('__MERLINONLY__', stock ? '' : _kMerlinOnlyNvsets)
@@ -1240,15 +1243,15 @@ class RouterWatchdog {
   /// short when the connection dropped, and the damaged watchdog ran, and failed, for a day. Verified
   /// because a write that fails silently is worse than one that fails loudly. [what] names the file
   /// in the message the user sees.
-  Future<void> _writeFile(String path, String body, {required String what, String mode = '+x'}) async {
-    final size = await writeRouterFile(path: path, body: body, what: what, mode: mode, run: _run, read: _read);
+  Future<void> _writeFile(String path, String body, {required String what}) async {
+    final size = await writeRouterFile(path: path, body: body, what: what, mode: kRouterScriptMode, run: _run, read: _read);
     // "updated" rather than "written to": the boot script is rewritten on a PAUSE as well as a
     // deploy, and "written to" read as though a pause had redeployed something.
     onLog?.call('$what updated: $path ($size bytes).', isSuccess: true);
   }
 
   Future<void> _writeScript(int slot, String body) async {
-    await _run("mkdir -p '$kRouterAppDir'");
+    await _run(kMakeRouterAppDir);
     await _writeFile(watchdogScriptPath(slot), body, what: 'Watchdog script');
   }
 
@@ -1373,7 +1376,7 @@ class RouterWatchdog {
     await _guardService.install();
     final rebuilt = buildS50Script(extractS50CruLines(existing));
     if (rebuilt.trim() == existing.trim()) return;
-    await _writeFile(kS50Path, rebuilt, what: 'Boot persistence script', mode: '700');
+    await _writeFile(kS50Path, rebuilt, what: 'Boot persistence script');
   }
 
   Future<String> _runHeredoc(String cmd, String path) async {
@@ -1418,7 +1421,7 @@ class RouterWatchdog {
 
   Future<bool> isMerlinRouter() async => (await _read('nvram get 3rd-party')) == 'merlin';
 
-  /// Deletes the cached PIA CA certificate, so the next watchdog run downloads a fresh one.
+  /// Deletes the router's copy of PIA's CA certificate. The watchdog's next rebuild writes its own copy again (ID-927).
   ///
   /// Returns true if a file was there to delete. The test is done on the router in one command:
   /// two round trips could disagree, and `rm -f` alone cannot tell "removed" from "never there".
@@ -1428,7 +1431,7 @@ class RouterWatchdog {
     onLog?.call(deleted ? 'Deleted cached PIA certificate ($kPiaCaCertPath).' : 'No cached PIA certificate to delete.',
         isSuccess: deleted);
     // The router's own log records it too, like every other change the app makes there (ID-046).
-    if (deleted) await _logRouter('Cached PIA certificate deleted from the app; the watchdog downloads a fresh copy next run');
+    if (deleted) await _logRouter("Cached PIA certificate deleted from the app; the watchdog's next rebuild writes its own copy again");
     return deleted;
   }
 
@@ -1451,7 +1454,7 @@ class RouterWatchdog {
   }
 
   // Merlin ships jq on $PATH; on stock it lives under /jffs/cfg-pia-wg, put there by the app's own
-  // installer or by scripts/get-bins.sh (README, "Prerequisites & requirements").
+  // installer (README, "Prerequisites & requirements").
   Future<bool> isJqInstalled() async =>
       isStockFirmware ? (await _run("[ -x '$kStockJqPath' ] && echo 1 || echo 0")) == '1' : (await _read('which jq')).isNotEmpty;
 
@@ -1474,7 +1477,7 @@ class RouterWatchdog {
     if (isStockFirmware) {
       // The app's own directory holds the watchdog script; /jffs/scripts is Merlin's hook
       // directory and stock has no use for it.
-      await _run("mkdir -p '$kRouterAppDir'");
+      await _run(kMakeRouterAppDir);
       return;
     }
     final scripts = await _read('nvram get jffs2_scripts');
@@ -1779,7 +1782,7 @@ class RouterWatchdog {
       // and the firmware's runtime keys. The lines below are the backstop if it couldn't.
       try {
         await RouterSlotService(client, onLog: onLog, verifyPollInterval: verifyPollInterval, verifyMaxAttempts: verifyMaxAttempts)
-            .deleteSlot(slot);
+            .deleteSlot(slot, requireGuard: false);
       } catch (e) {
         onLog?.call('Could not stop wgc$slot while clearing it: $e', isWarning: true);
       }
@@ -1984,9 +1987,11 @@ class RouterWatchdog {
     // The guard, while its script is still there to do it; then any rule it left, directly, in
     // case the script was missing or failed. Left behind, the rules would keep every pinned
     // device off the internet whenever its tunnel is down, with no app left to explain why.
-    final guardRules = int.tryParse((await _read("ip rule show | grep -cE '^(8[89]|9[01]):' || true")).trim());
+    // Every rule is counted before and after, from the one list of them (ID-935).
+    final rulesHad = await _guardRulesLeft();
     final filterHad = (await _read('nvram get cfg_pia_wg_lwlist')).trim().isNotEmpty;
     await _guardService.clear();
+    await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).clear();
     // The guard's second layer, the router's Network Services Filter (ID-348): the app's own
     // entries out, and the filter and its ping setting put back as the app found them. Run
     // directly as well, in case the script was missing; it touches nothing that isn't the app's.
@@ -1998,34 +2003,26 @@ class RouterWatchdog {
       (_, true) => "Took the app's entries out of the router's Network Services Filter",
       _ => 'No Network Services Filter entries to remove',
     });
-    await _read('for PR in 88 89 90 91; do N=0; while [ \$N -lt 400 ] && ip rule del priority \$PR 2>/dev/null; '
-        'do N=\$((N + 1)); done; done; for T in 201 202 203 204 205; do ip route flush table \$T 2>/dev/null; done');
-    final guardLeft = int.tryParse((await _read("ip rule show | grep -cE '^(8[89]|9[01]):' || true")).trim()) ?? 0;
-    done.add(switch (guardLeft) {
-      > 0 => '$guardLeft fail-closed guard rule(s) could not be removed: check `ip rule show` on the router',
-      _ when guardRules == 0 => 'No fail-closed guard rules to remove',
-      _ => 'Removed the fail-closed guard rules',
-    });
-    done.addAll(await _uninstallMerlinGuard());
+    await _read(removeGuardRulesCommand(kAllGuardRules));
+    await _read(kRemoveRawHoldsCommand);
+    await _read('for T in 201 202 203 204 205; do ip route flush table \$T 2>/dev/null; done');
+    final rulesLeft = await _guardRulesLeft();
+    final said = switch (rulesLeft) {
+      > 0 => "$rulesLeft of the app's $rulesHad routing rules could not be removed: check `ip rule show` on the router",
+      _ when rulesHad == 0 => 'No routing rules to remove',
+      _ => "Removed the app's $rulesHad routing rule${rulesHad == 1 ? '' : 's'}",
+    };
+    await _logRouter('UNINSTALL: $said');
+    done.add(said);
     return done;
   }
 
-  /// UNINSTALL on Merlin: the app's rules beside VPN Director's and its lines in Merlin's hooks
-  /// (ID-557), through the script while it's there and directly after, as for the stock guard.
-  /// VPN Director's own rules are the user's routing, and stay.
-  Future<List<String>> _uninstallMerlinGuard() async {
-    const count = "ip rule show | grep -cE '$kMerlinGuardRulePattern' || true";
-    final had = int.tryParse((await _read(count)).trim()) ?? 0;
-    await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).clear();
-    await _read("ip rule show | grep -E '$kMerlinGuardRulePattern' | while read -r P F S A B; do "
-        'ip rule del priority "\${P%:}" from "\$S" \$A \$B; done');
-    final left = int.tryParse((await _read(count)).trim()) ?? 0;
-    if (had == 0 && left == 0) return const [];
-    return [
-      left > 0
-          ? "$left of the app's rules beside VPN Director could not be removed: check `ip rule show` on the router"
-          : "Removed the app's rules beside VPN Director, and its lines in Merlin's hooks",
-    ];
+  /// How many of the app's rules the router holds, with Merlin's holds in the firewall's raw table (ID-636). Both
+  /// firmwares' rules are looked for, since UNINSTALL can run before the firmware is known. VPN Director's own rules are the
+  /// user's routing, and stay.
+  Future<int> _guardRulesLeft() async {
+    final rules = int.tryParse((await _read(countGuardRulesCommand(kAllGuardRules))).trim()) ?? 0;
+    return rules + (int.tryParse((await _read(kCountRawHoldsCommand)).trim()) ?? 0);
   }
 
   /// UNINSTALL: stock's two init scripts, put back as the router had them.
@@ -2104,7 +2101,7 @@ class RouterWatchdog {
   /// original is undone the next time a watchdog is deployed.
   Future<void> _writeLighttpdStub() async {
     await _backupOriginal(kS50LighttpdPath, ours: _kOurScriptSignature);
-    await _writeFile(kS50LighttpdPath, kS50AsusLighttpdTemplate, what: 'Boot stub', mode: '700');
+    await _writeFile(kS50LighttpdPath, kS50AsusLighttpdTemplate, what: 'Boot stub');
   }
 
   // Rebuilds S50downloadmaster from the embedded template: drops [slot]'s existing cru lines,
@@ -2643,6 +2640,7 @@ fault_mail() {
   TMPMAIL="/tmp/mail_fault_${IFACE}.txt"
   TMPERR="/tmp/mail_fault_${IFACE}.err"
   SMTPCONN="-connect $SMTP_HOST:$SMTP_PORT -servername $SMTP_HOST -verify_hostname $SMTP_HOST"
+  [ -z "__DOHURL__" ] || logger -t "$LOGTAG" "$IFACE: Looking up $SMTP_HOST in ordinary DNS for a fault email"
 __FAULTHDR__
   {
     echo "This watchdog could not do its job as it should, so it may not be looking after this tunnel."
@@ -2681,6 +2679,10 @@ if [ -n "$DAMAGED" ]; then
   fault_mail "$DAMAGED"
   exit 1
 fi
+
+# Whole, so from here on what this script writes is for root only (ID-925): the router's own default lets every process
+# change it. Not set any higher up, where a damaged copy says so in files the app reads.
+umask 077
 
 # The slots whose devices the guard protects: each emails about the guard's faults.
 fault_slots() {
@@ -2784,12 +2786,16 @@ TMPERR="/tmp/${IFACE}_curl.err"
 TMPTOK="/tmp/${IFACE}_token.json"
 SERVERLIST_URL="https://serverlist.piaservers.net/vpninfo/servers/v6"
 TOKEN_URL="https://www.privateinternetaccess.com/gtoken/generateToken"
-CACERT_URL="https://raw.githubusercontent.com/pia-foss/manual-connections/master/ca.rsa.4096.crt"
+CASUM="__PIACASUM__"
 
 log() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOGFILE"
   logger -t "$LOGTAG" "$IFACE: $1"
 }
+
+# Said before a name is looked up in ordinary DNS although a DoH server was chosen (ID-928). With none chosen, the run has
+# already said that no lookup is encrypted.
+in_the_clear() { [ -z "$DOHURL" ] || log "Looking up $1 in ordinary DNS, $2"; }
 
 nvset() { nvram set "${K}$1"; }
 
@@ -2798,6 +2804,26 @@ list_key() {
   cat > "$SLKEY" <<'SLKEYEOF'
 __PIALISTKEY__
 SLKEYEOF
+}
+
+# PIA's certificate authority, the only one the key registration trusts, carried here and never downloaded (ID-927). The whole
+# file is compared, not the certificate's fingerprint: curl trusts every certificate in the file, and a fingerprint is the first
+# one's. 0 when $CACERT is PIA's, written from the copy below if it was missing or anything else.
+ca_is_pias() { [ "$(openssl dgst -sha256 "$CACERT" 2>/dev/null | sed 's/.*= *//')" = "$CASUM" ]; }
+ca_ready() {
+  ca_is_pias && return 0
+  CAWAS=0
+  [ -f "$CACERT" ] && CAWAS=1
+  mkdir -p "${CACERT%/*}"
+  cat > "$CACERT.new" <<'CAEOF' && mv "$CACERT.new" "$CACERT"
+__PIACA__
+CAEOF
+  ca_is_pias || return 1
+  if [ "$CAWAS" = 1 ]; then
+    log "PIA's CA certificate on the router was not the one the app carries, and has been replaced"
+  else
+    log "PIA's CA certificate written to $CACERT"
+  fi
 }
 
 # 0 when $1, a server list as PIA sends it, carries PIA's signature. PIA sends the JSON on one line, a
@@ -2966,6 +2992,11 @@ exit_info() {
   XR=""
   XH="www.privateinternetaccess.com"
   XA="$(doh_a "$XH" 2>/dev/null)" || XA=""
+  # An exit address in an email isn't worth a lookup in the clear when the user chose encrypted ones (ID-928).
+  if [ -z "$XA" ] && [ -n "$DOHURL" ]; then
+    log "Encrypted lookup of $XH via $DOHDESC failed, so the email leaves out the address the tunnel leaves from"
+    return 0
+  fi
   if [ -z "$XA" ]; then
     XA="$(nslookup "$XH" 2>/dev/null | awk '/^Name:/ {n = 1} n && /^Address/ {for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) print $i}' | awk -F. '$1 < 128 && !f {print; f = 1}')"
   fi
@@ -3297,6 +3328,7 @@ __MAILCMD__
     # route's interface only: this log is quoted in emails, and the full route names the WAN address.
     NS="$(awk '/^nameserver/ {printf "%s ", $2}' /etc/resolv.conf 2>/dev/null)"
     NSDEV="$(ip route get "${NS%% *}" 2>/dev/null | awk '!f {for (i = 1; i < NF; i++) if ($i == "dev") {print $(i + 1); f = 1; break}}')"
+    in_the_clear "$SMTP_HOST" "to record why the email failed"
     LOOKUP="$(nslookup "$SMTP_HOST" 2>&1 | tail -n +3 | grep -m 2 -E 'Address|resolve' | tr '\n' ' ')"
     log "Email diag: resolv.conf [${NS:-none}] via ${NSDEV:-unknown}; $SMTP_HOST resolves to [${LOOKUP:-nothing}]"
 
@@ -3438,6 +3470,7 @@ curl_words() {
 
 # Whether the router can look a host up itself, through its own resolver (ID-844). Bounded like dns_probe.
 router_can_look_up() {
+  in_the_clear "$1" "to find out whether the router's own lookups work"
   nslookup "$1" 127.0.0.1 >/dev/null 2>&1 &
   RLPID=$!
   RLW=0
@@ -3784,30 +3817,7 @@ hold_lift
 [ -n "$PIA_USER" ] || abort "PIA username is not set"
 
 # PIA re-negotiation
-if [ ! -f "$CACERT" ]; then
-  log "CA cert not cached; downloading"
-  mkdir -p "${CACERT%/*}" || abort "failed to create ${CACERT%/*}"
-  # One retry with ordinary DNS, as the token request has: a resolver that is down must not stop
-  # the rebuild at its first step (ID-222).
-  CAHOST="${CACERT_URL#https://}"; CAHOST="${CAHOST%%/*}"
-  lookup "$CAHOST" 443
-  if ! $CURLB $RES -S --fail "$CACERT_URL" -o "$CACERT" 2>"$TMPERR" || ! openssl x509 -noout -in "$CACERT" >/dev/null 2>&1; then
-    rm -f "$CACERT"
-    if [ -n "$RES" ]; then
-      log "CA cert download failed at the address found over encrypted DNS; retrying once with ordinary DNS"
-      $CURLPLAIN -S --fail "$CACERT_URL" -o "$CACERT" 2>"$TMPERR"
-    fi
-  fi
-  : > /jffs/curllst
-  if ! openssl x509 -noout -in "$CACERT" >/dev/null 2>&1; then
-    rm -f "$CACERT"
-    log "CA certificate: $(head -n 1 "$TMPERR" | cut -c1-120)"
-    abort "Couldn't download PIA's CA certificate. The router needs internet access to $CACERT_URL. $(no_answer_why "$CAHOST")"
-  fi
-  log "CA cert cached at $CACERT"
-else
-  log "Using cached CA cert"
-fi
+ca_ready || abort "PIA's CA certificate could not be written to $CACERT, so the tunnel's key can't be registered safely. Check that the router has space left on /jffs."
 
 # Said once, and only for the case where nothing is tried: each lookup logs its own outcome.
 if [ -z "$DOHURL" ]; then
@@ -3989,8 +3999,13 @@ PRIV="$(wg genkey)"
 PUB="$(echo "$PRIV" | wg pubkey)"
 log "Registering public key with $BEST_IP ($BEST_CN)"
 
-# exit 35 TLS, 60 CA, 22 HTTP, 7 connect. -S so -s does not swallow the reason.
-REG="$($CURL -S --cacert "$CACERT" --resolve "$BEST_CN:1337:$BEST_IP" -G --data-urlencode "pt=$TOKEN" --data-urlencode "pubkey=$PUB" "https://$BEST_CN:1337/addKey" 2>"$TMPERR")"
+# exit 35 TLS, 60 CA, 22 HTTP, 7 connect. -S so -s does not swallow the reason. The token goes in on stdin, as the login
+# does (ID-926): a config file's data-urlencode with -G was measured on stock on 2026-12-19, encoded as it should be.
+REG="$($CURL -S --cacert "$CACERT" --resolve "$BEST_CN:1337:$BEST_IP" -G -K - "https://$BEST_CN:1337/addKey" 2>"$TMPERR" <<CFGEOF
+data-urlencode = "pt=$(cfgesc "$TOKEN")"
+data-urlencode = "pubkey=$PUB"
+CFGEOF
+)"
 RC=$?
 if [ $RC -ne 0 ]; then
   log "addKey: curl exit $RC: $(head -n 1 "$TMPERR" | cut -c1-160)"

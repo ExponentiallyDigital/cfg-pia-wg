@@ -53,7 +53,7 @@ void main() {
   test('a run whose output was lost changes nothing', () async {
     for (final out in ['', 'Done.', 'guarded']) {
       final r = _router(out, hook: buildS50Script([kLegacyGuardCronLine, _check]));
-      expect(await r.guard.ensure(), isNull, reason: out);
+      expect((await r.guard.ensure()).held, 0, reason: '"$out" and nothing pinned');
       expect(r.ran, isNot(contains('cru d $kLegacyGuardCronTag')), reason: 'output "$out" says nothing about the pins');
       expect(_wroteHook(r.ran), isFalse);
     }

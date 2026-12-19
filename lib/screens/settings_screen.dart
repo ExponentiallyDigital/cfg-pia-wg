@@ -851,11 +851,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ) ??
         false;
     if (!confirmed || !mounted) return;
-    await _c.forgetRouterIp();
+    final result = await _c.forgetRouterIp();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Remembered router address and its SSH key deleted.')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
   }
 
   @override
@@ -933,7 +931,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Action(
           keyValue: 'settings_del_pia_cert',
           label: 'REMOVE CACHED PIA CERT',
-          note: 'Removes $kPiaCaCertPath. The watchdog downloads a fresh copy on its next run.',
+          note: 'Removes $kPiaCaCertPath. The watchdog writes its own copy again on its next rebuild.',
           icon: Icons.gpp_bad_outlined,
           onTap: _unlessBusy(_deletePiaCert),
         ),
@@ -1154,7 +1152,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
   Future<void> _generate() async {
     setState(() => _working = true);
     final pair = generateWidgetKeyPair();
-    final line = widgetKeyLine(pair.publicKeyBytes); // the read script as its only command (ID-467)
+    final line = widgetKeyLine(pair.publicKeyBytes, comment: widgetKeyComment()); // the read script as its only command (ID-467)
     final error = await widget.installOnRouter(line);
     if (error == null) {
       await widget.store.save(pair.seed);

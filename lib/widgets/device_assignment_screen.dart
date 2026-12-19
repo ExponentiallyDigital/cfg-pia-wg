@@ -31,6 +31,7 @@ import 'app_button.dart';
 import '../app_colors.dart';
 import '../device_assignment.dart';
 import '../device_assignment_service.dart';
+import '../fail_closed_guard.dart' show GuardIncompleteException;
 import '../firmware.dart';
 import '../merlin_vpn_director.dart'
     show ForeignRule, RuleAction, VpnDirectorRule, applyRuleActions, foreignRules, indexForSlot, overridesOfPins, parseVpnDirectorRules, slotForIndex;
@@ -880,6 +881,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       await _service!.apply(base: state, request: _applyRequest(state, reservations, removals));
       return null;
     } on AssignmentConflictException catch (e) {
+      return e.toString();
+    } on GuardIncompleteException catch (e) {
+      // Written, and not held: it says so itself (ID-931).
       return e.toString();
     } catch (e) {
       return 'Could not apply the changes: $e';

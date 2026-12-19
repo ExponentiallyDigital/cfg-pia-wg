@@ -614,19 +614,22 @@ void main() {
       expect(c.commands.any((x) => x.contains('guard.sh') && x.contains('WATCHDOG_EOF')), isFalse);
     });
 
-    test('a guard that cannot be put in place is reported, and the APPLY still finishes', () async {
+    test('a guard that cannot be put in place ends the APPLY in an error that names the device (ID-931)', () async {
       final c = guardClient(installed: false)..failWith["guard.sh.new."] = 'cat: write error: No space left on device';
       final logs = <String>[];
       final svc = DeviceAssignmentService(c,
           pollInterval: Duration.zero,
           onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => logs.add(m));
-      await svc.apply(base: await _state(c), request: ApplyRequest(changes: {'192.168.1.20': 5}, reservationsToCreate: {}));
+      await expectLater(
+          svc.apply(base: await _state(c), request: ApplyRequest(changes: {'192.168.1.20': 5}, reservationsToCreate: {})),
+          throwsA(isA<GuardIncompleteException>()));
       expect(logs.any((m) => m.startsWith('The fail-closed guard could not be put in place')), isTrue,
           reason: logs.join(' | '));
+      expect(c.commands.any((x) => x.startsWith('nvram set vpnc_dev_policy_list=')), isTrue, reason: 'the pins are written');
       // ID-332: this used to end "Device assignments applied." with the guard missing. The rules are
       // read back now, and the device without a guard is named.
-      expect(logs.last, startsWith("Device assignments written, but the router's rules do not match yet"));
-      expect(logs.last, contains('192.168.1.20 has no fail-closed guard'));
+      expect(logs.last, allOf(startsWith('The device changes are written, but '), contains('Not held: Box (192.168.1.20)')));
+      expect(c.commands.any((x) => x.startsWith('logger') && x.contains('Not held: Box (192.168.1.20)')), isTrue);
       expect(logs, isNot(contains('Device assignments applied.')));
     });
   });

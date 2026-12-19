@@ -60,7 +60,7 @@ void main() {
   }
 
   test('every script of ours that runs curl on the router empties the log', () {
-    for (final f in ['scripts/check-claims.sh', 'scripts/runner-tunnel-speed.sh', 'scripts/get-bins.sh', 'scripts/check-reboot.sh']) {
+    for (final f in ['scripts/check-claims.sh', 'scripts/runner-tunnel-speed.sh', 'scripts/check-reboot.sh']) {
       expect(File(f).readAsStringSync(), contains('for F in /jffs/curllst /jffs/curllst.[0-9]*; do'), reason: f);
     }
   });

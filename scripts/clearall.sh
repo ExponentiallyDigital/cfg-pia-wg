@@ -24,7 +24,7 @@ for prio in 90 91; do
     while [ "$n" -lt 64 ] && ip rule del priority "$prio" 2>/dev/null; do n=$((n + 1)); done
 done
 rm -f /jffs/cfg-pia-wg/guard.sh
-rmdir /tmp/cfg-pia-wg-guard.lock 2>/dev/null
+rm -rf /tmp/cfg-pia-wg-guard.lock
 ip rule show | grep -E '^9[01]:' || echo "no guard rules left"
 
 echo "== deployed files =="
@@ -37,6 +37,11 @@ rm -f /tmp/watchdog_wgc[1-9].log /tmp/watchdog_wgc[1-9].log.old \
       /tmp/watchdog_last_ping_success_wgc[1-9] /tmp/watchdog_backoff_wgc[1-9] \
       /tmp/watchdog_unsent_wgc[1-9] /tmp/watchdog_dnsfail_wgc[1-9] \
       /tmp/mail.txt /tmp/mail_wgc[1-9].txt /tmp/wd_smtp_err*
+
+echo "== snapshots =="
+# scripts/capture-baseline.sh keeps copies of the router's settings here (ID-944).
+rm -rf /jffs/baseline
+[ -e /jffs/baseline ] && echo "/jffs/baseline is still there" || echo "no /jffs/baseline"
 
 echo "== boot persistence =="
 # Strip only our two lines per slot; everything else in these files is left alone.

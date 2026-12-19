@@ -65,7 +65,7 @@ badges = []
 H = 1450
 add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" preserveAspectRatio="xMidYMid meet" style="max-width:1200px;height:auto;font-family:\'Segoe UI\',Arial,sans-serif;background:#ffffff" role="img" aria-labelledby="t d">')
 add('  <title id="t">Logical network traffic flow</title>')
-add('  <desc id="d">Every connection the app and its router-side watchdog make. From the phone: SSH 22 to the router; HTTPS 443 to PIA for the server list, a token and the CA certificate; TCP 1337 latency probes and CA-pinned HTTPS 1337 key registration to PIA WireGuard servers; HTTPS to RevenueCat, Google Play and the Apple App Store for purchases; links opened in the browser; DNS through the phone\'s own resolver. From the router: the WireGuard tunnel on the port PIA returns; the watchdog\'s own HTTPS calls to PIA, ICMP latency pings and key registration; its encrypted DNS lookups (DoH) to the chosen resolver; a DNS name check through the tunnel; ICMP pings to the check targets; alert email over SMTP with TLS; helper downloads from github.com; and ordinary DNS through the router\'s DNS Server setting. Egress through PIA\'s internal network and public IP pool. All IP addresses illustrative.</desc>')
+add('  <desc id="d">Every connection the app and its router-side watchdog make. From the phone: SSH 22 to the router; HTTPS 443 to PIA for the server list and a token; TCP 1337 latency probes and CA-pinned HTTPS 1337 key registration to PIA WireGuard servers; HTTPS to RevenueCat, Google Play and the Apple App Store for purchases; links opened in the browser; DNS through the phone\'s own resolver. From the router: the WireGuard tunnel on the port PIA returns; the watchdog\'s own HTTPS calls to PIA, ICMP latency pings and key registration; its encrypted DNS lookups (DoH) to the chosen resolver; a DNS name check through the tunnel; ICMP pings to the check targets; alert email over SMTP with TLS; helper downloads from github.com; and ordinary DNS through the router\'s DNS Server setting. Egress through PIA\'s internal network and public IP pool. All IP addresses illustrative.</desc>')
 add('''  <defs>
     <style>
       .zt{font:700 14px 'Segoe UI',Arial,sans-serif}
@@ -136,7 +136,6 @@ cyl(500, 292, 340, 110, '#7B1FA2', '#F3E5F5', 'PIA WireGuard servers', [
 
 # ---- internet service nodes
 sx, sw = 500, 340
-cyl(sx, 490, sw, 30, '#1E88E5', '#E3F2FD', 'raw.githubusercontent.com', ["PIA's CA certificate, ca.rsa.4096.crt"])
 box(sx, 540, sw, 40, '#1E88E5', 'github.com releases', ['jq and mailsend-go (stock), fetched with wget'])
 box(sx, 592, sw, 40, '#1E88E5', 'DoH resolver, e.g. security.cloudflare-dns.com', ['HTTPS 443 to 1.1.1.2, pinned with --resolve'])
 box(sx, 644, sw, 40, '#795548', 'Your mail server', ['SMTP over TLS, the host:port you give'])
@@ -161,12 +160,12 @@ text(1074, 405, '185.230.125.10 - .50', 'ns', 'middle', 'fill:#1B5E20')
 add('  <g transform="translate(950,520) scale(1.4)"><path d="M 50 100 C 20 100 10 80 28 66 C 18 44 44 28 64 40 C 72 18 110 18 120 40 C 150 30 172 54 156 74 C 178 84 168 100 146 100 Z" fill="#ffffff" stroke="#2E7D32" stroke-width="1.6"/></g>')
 text(1085, 603, 'Internet', 'nt', 'middle')
 text(1085, 622, 'any destination, and the', 'ns', 'middle')
-text(1085, 638, "slot's DNS server (9)", 'ns', 'middle')
+text(1085, 638, "slot's DNS server (8)", 'ns', 'middle')
 text(1085, 656, 'sees 185.230.125.x', 'ns', 'middle')
 text(1090, 720, 'Traffic through a tunnel', 'ns', 'middle', 'font-weight:700')
 text(1090, 738, 'leaves PIA from the pool,', 'ns', 'middle')
 text(1090, 754, 'not from your home address.', 'ns', 'middle')
-text(1090, 780, 'The router\'s own traffic (2-6, 8, 10-12)', 'ns', 'middle', 'font-weight:700')
+text(1090, 780, 'The router\'s own traffic (2-5, 7, 9-11)', 'ns', 'middle', 'font-weight:700')
 text(1090, 798, 'goes straight out your internet', 'ns', 'middle')
 text(1090, 814, 'connection. See the representative', 'ns', 'middle')
 text(1090, 830, 'diagram for which path each takes.', 'ns', 'middle')
@@ -180,28 +179,26 @@ add('  <path class="ret" stroke="#4CAF50" marker-end="url(#mwg)" d="M1080,422 L1
 px = 330
 arrow(2, 'https', px, 160, 500, 162, t=0.22)
 arrow(3, 'https', px, 175, 500, 237, t=0.22)
-arrow(4, 'https', px, 190, 500, 505, t=0.4)
-arrow(5, 'probe', px, 205, 500, 318, t=0.22)
-arrow(6, 'addkey', px, 220, 500, 332, t=0.22)
-arrow(13, 'https', px, 250, 500, 768, t=0.22)
-arrow(14, 'https', px, 268, 500, 820, dashed=True, t=0.22)
-arrow(15, 'dns', px, 290, 500, 867, t=0.22)
+arrow(4, 'probe', px, 205, 500, 318, t=0.22)
+arrow(5, 'addkey', px, 220, 500, 332, t=0.22)
+arrow(12, 'https', px, 250, 500, 768, t=0.22)
+arrow(13, 'https', px, 268, 500, 820, dashed=True, t=0.22)
+arrow(14, 'dns', px, 290, 500, 867, t=0.22)
 
 # ---- router flows (right edge x=330)
 rx = 330
 arrow(2, 'https', rx, 482, 500, 172, t=0.86)
 arrow(3, 'https', rx, 496, 500, 247, t=0.86)
-arrow(4, 'https', rx, 512, 500, 514, t=0.86)
-arrow(5, 'icmp', rx, 528, 500, 350, t=0.9)
-arrow(6, 'addkey', rx, 544, 500, 366, t=0.9)
-arrow(7, 'wg', rx, 560, 500, 384, dashed=True, both=True, t=0.9)
-arrow(12, 'https', rx, 590, 500, 560, t=0.86)
-arrow(8, 'https', rx, 615, 500, 612, t=0.86)
-arrow(11, 'smtp', rx, 640, 500, 664, t=0.86)
-arrow(10, 'icmp', rx, 665, 500, 716, t=0.86)
-arrow(15, 'dns', rx, 700, 500, 874, t=0.86)
-# 9: the name check rides the tunnel: a badge on the WireGuard path at the PIA side
-badges.append((872, 330, 9, C['dns'][0]))
+arrow(4, 'icmp', rx, 528, 500, 350, t=0.9)
+arrow(5, 'addkey', rx, 544, 500, 366, t=0.9)
+arrow(6, 'wg', rx, 560, 500, 384, dashed=True, both=True, t=0.9)
+arrow(11, 'https', rx, 590, 500, 560, t=0.86)
+arrow(7, 'https', rx, 615, 500, 612, t=0.86)
+arrow(10, 'smtp', rx, 640, 500, 664, t=0.86)
+arrow(9, 'icmp', rx, 665, 500, 716, t=0.86)
+arrow(14, 'dns', rx, 700, 500, 874, t=0.86)
+# 8: the name check rides the tunnel: a badge on the WireGuard path at the PIA side
+badges.append((872, 330, 8, C['dns'][0]))
 badges.append((872, 330 + 0, 0, None))
 
 for bx, by, n, s in badges:
@@ -216,18 +213,17 @@ rows = [
     (1, 'ssh', 'SSH 22 (TCP)', 'Phone to router', 'Every router screen: reads, writes and service calls, as the router login'),
     (2, 'https', 'HTTPS 443', 'Phone and router', "PIA's server list"),
     (3, 'https', 'HTTPS 443', 'Phone and router', 'A PIA token, from your PIA username and password'),
-    (4, 'https', 'HTTPS 443', 'Phone and router', "PIA's CA certificate; the router keeps its copy"),
-    (5, 'probe', 'TCP 1337 / ICMP', 'Phone / router', 'Latency to each candidate server: the phone times a TCP connect, the watchdog pings'),
-    (6, 'addkey', 'HTTPS 1337', 'Phone and router', 'Registers the new public key (addKey), pinned to PIA\'s CA; returns the peer IP, server key and port'),
-    (7, 'wg', 'UDP server_port', 'Router and PIA', 'The WireGuard tunnel itself, on the port PIA returns (1337)'),
-    (8, 'https', 'HTTPS 443 (DoH)', 'Router', "The watchdog's own lookups, encrypted, to the resolver chosen on the WATCHDOG form"),
-    (9, 'dns', 'DNS 53, in the tunnel', 'Router', "The watchdog's name check: the slot's DNS server, asked through the slot's own tunnel"),
-    (10, 'icmp', 'ICMP', 'Router', 'Pings to the check targets: the WAN check, and ENABLE\'s check (Merlin also pings through the tunnel)'),
-    (11, 'smtp', 'SMTP over TLS', 'Router', 'Alert emails and TEST EMAIL, to the server and port you give'),
-    (12, 'https', 'HTTPS 443', 'Router', 'Stock only: jq and mailsend-go from github.com releases, when the app installs them'),
-    (13, 'https', 'HTTPS 443', 'Phone', 'RevenueCat, Google Play Billing and the Apple App Store (StoreKit): buying, restoring and checking the unlock'),
-    (14, 'https', 'HTTPS 443', 'Phone browser', 'Links you tap: the README on github.com, the store listing'),
-    (15, 'dns', 'DNS 53', 'Phone / router', "Ordinary lookups: the phone's own resolver; the router's DNS Server setting (wget, and the watchdog with DoH off)"),
+    (4, 'probe', 'TCP 1337 / ICMP', 'Phone / router', 'Latency to each candidate server: the phone times a TCP connect, the watchdog pings'),
+    (5, 'addkey', 'HTTPS 1337', 'Phone and router', 'Registers the new public key (addKey), pinned to PIA\'s CA; returns the peer IP, server key and port'),
+    (6, 'wg', 'UDP server_port', 'Router and PIA', 'The WireGuard tunnel itself, on the port PIA returns (1337)'),
+    (7, 'https', 'HTTPS 443 (DoH)', 'Router', "The watchdog's own lookups, encrypted, to the resolver chosen on the WATCHDOG form"),
+    (8, 'dns', 'DNS 53, in the tunnel', 'Router', "The watchdog's name check: the slot's DNS server, asked through the slot's own tunnel"),
+    (9, 'icmp', 'ICMP', 'Router', 'Pings to the check targets: the WAN check, and ENABLE\'s check (Merlin also pings through the tunnel)'),
+    (10, 'smtp', 'SMTP over TLS', 'Router', 'Alert emails and TEST EMAIL, to the server and port you give'),
+    (11, 'https', 'HTTPS 443', 'Router', 'Stock only: jq and mailsend-go from github.com releases, when the app installs them'),
+    (12, 'https', 'HTTPS 443', 'Phone', 'RevenueCat, Google Play Billing and the Apple App Store (StoreKit): buying, restoring and checking the unlock'),
+    (13, 'https', 'HTTPS 443', 'Phone browser', 'Links you tap: the README on github.com, the store listing'),
+    (14, 'dns', 'DNS 53', 'Phone / router', "Ordinary lookups: the phone's own resolver; the router's DNS Server setting (wget, and the watchdog with DoH off)"),
 ]
 rh = 26
 th = 60 + len(rows) * rh + 90
@@ -252,7 +248,7 @@ for k, label in [('https', 'HTTPS'), ('probe', 'latency probe'), ('addkey', 'key
     add(f'  <line x1="{lx}" y1="{ly}" x2="{lx+34}" y2="{ly}" stroke="{s}" stroke-width="2.6" marker-end="url(#m{k})"/>')
     text(lx + 42, ly + 4, label, 'lb')
     lx += 42 + len(label) * 7 + 40
-text(52, ly + 30, 'Solid = a request and its reply. Dashed = the tunnel (7), or a link the phone opens in the browser (14). The phone\'s own flows follow whatever route the phone has; the router\'s go straight out its internet connection.', 'lb', style='fill:#607D8B')
+text(52, ly + 30, 'Solid = a request and its reply. Dashed = the tunnel (6), or a link the phone opens in the browser (13). The phone\'s own flows follow whatever route the phone has; the router\'s go straight out its internet connection.', 'lb', style='fill:#607D8B')
 
 H2 = ty + th + 20
 o[0] = o[0].replace(f'viewBox="0 0 {W} {H}"', f'viewBox="0 0 {W} {H2}"')

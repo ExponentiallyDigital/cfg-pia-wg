@@ -54,4 +54,12 @@ void main() {
     expect(isNewer('3.47.7', '3.47.7'), isFalse);
     expect(isNewer('3.47.6', '3.47.7'), isFalse);
   });
+
+  // ID-923: a version read from the internet goes into workflow steps and branch names, so only the shape of one is taken.
+  test('what is not a version number is refused, and the refusal does not repeat it', () {
+    expect(checkedVersion('Flutter', '3.51.0'), '3.51.0');
+    for (final bad in ['1.2.3; echo x', r'$(id)', '1.2.3\nnewer=true', '`id`', '1.2.3"', '', '1', '../1.2']) {
+      expect(() => checkedVersion('Flutter', bad), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('not a version number'))), reason: bad);
+    }
+  });
 }

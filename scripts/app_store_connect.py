@@ -8,7 +8,7 @@
   python scripts/app_store_connect.py has-build --build N      whether Apple already has that build number (ID-468)
   python scripts/app_store_connect.py promote --build N --to alpha|beta|production [--dry-run]   Play's tracks, on the App Store (ID-468)
   python scripts/app_store_connect.py note-certificates --to FILE        the team's certificates before a CI archive (ID-469)
-  python scripts/app_store_connect.py revoke-new-certificates --since FILE   the Development ones the run made, revoked (ID-469)
+  python scripts/app_store_connect.py revoke-new-certificates --since FILE   the Development ones this run made, revoked (ID-469, ID-941)
 
 --check reads and checks every file and says what it would send, and sends nothing; it needs no key.
 Otherwise the key comes from the environment, as release.yml's iOS job has it (ID-463):
@@ -18,9 +18,11 @@ What the API can't do stays by hand: the App Privacy answers, and attaching the 
 Needs PyJWT with cryptography, and requests, at the versions the workflows pin.
 """
 import argparse
+import base64
 import hashlib
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -651,20 +653,50 @@ def cmd_promote(args):
 # Apple puts on how many a team can have. The .ipa is signed with the cloud-managed Distribution
 # certificate, which is reused, so the Development one is never needed after the run. release.yml notes
 # the team's certificates before the archive and revokes the new Development ones at the end.
+#
+# New to the team is not the same as made by this run (ID-941): Xcode on somebody's Mac can make one while
+# the job runs. The run's own has its private key in the runner's keychain, so only a certificate whose
+# SHA-1 fingerprint `security find-identity` lists there is revoked, and any other is reported and left.
 
 DEVELOPMENT_TYPES = {'DEVELOPMENT', 'IOS_DEVELOPMENT', 'MAC_APP_DEVELOPMENT'}
 
 
+def all_certificates(api):
+    """Every certificate the team has: Apple answers 200 at a time, and `links.next` is the next page."""
+    page = api.get('/v1/certificates', limit=200)
+    certificates = list(page['data'])
+    while (page.get('links') or {}).get('next'):
+        page = api.get(page['links']['next'])
+        certificates += page['data']
+    return certificates
+
+
 def certificate_ids(api):
-    return [c['id'] for c in api.get('/v1/certificates', limit=200)['data']]
+    return [c['id'] for c in all_certificates(api)]
 
 
-def new_certificates(before, now):
-    """The certificates in [now] not in [before]: the Development ones to revoke, and any others, which are
-    left alone and reported - a Distribution certificate is shared by every run and signs what Apple has."""
+def keychain_fingerprints():
+    """The SHA-1 fingerprints of the signing identities in this machine's keychain, as `security` prints them."""
+    try:
+        r = subprocess.run(['security', 'find-identity', '-p', 'codesigning'], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return {m.upper() for m in re.findall(r'^\s*\d+\) ([0-9A-Fa-f]{40}) ', r.stdout, re.M)}
+
+
+def fingerprint(cert):
+    """The SHA-1 of the certificate itself, or an empty string when Apple's answer does not carry it."""
+    content = cert['attributes'].get('certificateContent') or ''
+    return hashlib.sha1(base64.b64decode(content)).hexdigest().upper() if content else ''
+
+
+def new_certificates(before, now, own):
+    """The certificates in [now] not in [before]: the Development ones whose fingerprint is in [own], the
+    keychain's, to revoke, and any others, which are left alone and reported. A Distribution certificate is
+    shared by every run and signs what Apple has, and a Development one made elsewhere is somebody else's."""
     new = [c for c in now if c['id'] not in before]
-    dev = [c for c in new if c['attributes'].get('certificateType') in DEVELOPMENT_TYPES]
-    return dev, [c for c in new if c not in dev]
+    mine = [c for c in new if c['attributes'].get('certificateType') in DEVELOPMENT_TYPES and fingerprint(c) in own]
+    return mine, [c for c in new if c not in mine]
 
 
 def describe(cert):
@@ -683,12 +715,15 @@ def cmd_revoke_new_certificates(args):
     api = Api()
     with open(args.since, encoding='utf-8') as f:
         before = {line.strip() for line in f if line.strip()}
-    dev, other = new_certificates(before, api.get('/v1/certificates', limit=200)['data'])
+    own = keychain_fingerprints()
+    print(f'  {len(own)} signing identities in this runner\'s keychain')
+    dev, other = new_certificates(before, all_certificates(api), own)
     for cert in dev:
         api.call('DELETE', f'/v1/certificates/{cert["id"]}')
         print(f'  revoked {describe(cert)}: made by this run, and needed by nothing after it')
     for cert in other:
-        print(f'::warning::this run made {describe(cert)}, which is left alone; check it in Certificates, IDs & Profiles')
+        print(f'::warning::{describe(cert)} is new since the archive and is not in this runner\'s keychain, '
+              'so it is left alone; check it in Certificates, IDs & Profiles')
     if not dev and not other:
         print('  no new certificates')
 

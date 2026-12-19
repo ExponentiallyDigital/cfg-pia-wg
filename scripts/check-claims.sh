@@ -16,17 +16,21 @@
 #          planted in the guard's table; the table emptied with its tunnel up; and the tunnel
 #          stopped, with rule 91 taken away for a moment to show the check sees the leak it stops.
 #          On stock, ENABLE's check ping must go through a tunnel, and fail when the tunnel refuses
-#          it (ID-396). One PIA login at most. About 5 minutes.
+#          it (ID-396). And the boot file, run as the firmware runs it, must put a wiped rule back (ID-936).
+#          One PIA login at most. About 6 minutes.
 #   full   quick, then each DNS setup below applied in turn, each proved by a real rebuild of the
 #          first watchdog's tunnel; then three more rebuilds with PIA's server list tampered with as
 #          it lands (ID-325): it must be refused, the router's kept list used and alerted, or with no
-#          kept list nothing used at all. PIA logins 30 s apart. About 20 minutes; the internet drops
-#          for a few seconds at each DNS change.
+#          kept list nothing used at all; then two with another authority's certificate in the place of
+#          PIA's (ID-927), the first also read for a token on a command line (ID-926). On stock a pinned
+#          device is watched through every DNS change, and DNS servers that answer nobody are saved and put
+#          back from the app's backup (ID-936). PIA logins 30 s apart. About 27 minutes; the internet drops for a few seconds at each DNS change.
 #
 # Every mode checks PIA's server list signature with the deployed watchdog's own check (ID-325):
 # today's list must pass, and copies of it with a region moved or the signature taken off must not.
 # And that every script the app put there is whole, with a cut-short copy to show the check can tell
-# (ID-484), and every scheduled watchdog has its script (ID-486). On Merlin, quick also proves the guard's hold on a
+# (ID-484), and every scheduled watchdog has its script (ID-486). That only PIA's own CA certificate is used (ID-927), and
+# that only root can change what the app keeps on the router (ID-925). On Merlin, quick also proves the guard's hold on a
 # DNS address a slot shares with the router (ID-636): a stand-in address held by the same rule, a probe to it
 # seen to leave by the WAN with the rule off and not with it on, and the rule through a firewall rebuild. Quick and full also leave an error
 # for a watchdog's next run to report, and show the check finds no report from a copy without it
@@ -44,25 +48,33 @@
 #
 # Safe by construction: every NVRAM key it touches is saved to /jffs/cfg-pia-wg/check-claims.restore
 # first, a trap puts them back on any exit, and `/bin/sh /jffs/cfg-pia-wg/check-claims.restore` does it by hand if the
-# script itself was killed. Watchdog schedules are paused while it runs, and put back, and so is the
-# guard's per-minute entry on a router that still has one from builds 480 to 490.
+# script itself was killed. Watchdog schedules are paused from the first check to the last (not in dry), so no tunnel
+# is watched meanwhile, and put back, and so is the guard's per-minute entry on a router that still has one from builds 480 to 490.
 # Stock and Merlin. BusyBox only: no seq, od, hexdump, xxd, base64, timeout, command or logread.
 #
 # Output: one line per check, `PASS <id> <what>`, `FAIL <id> <what>: <found>` or `INFO <id> <what>`,
-# then a summary; the exit status is the number of failures. Nothing secret is printed.
+# then a summary, which counts the checks that ran and couldn't tell ("not settled"): they are not passes; the exit status is the number of failures. Nothing secret is printed.
 
 MODE="${1:-quick}"
 D=/jffs/cfg-pia-wg
+umask 077
 # Ours, so in the app's own directory, never loose in /jffs among the firmware's files (CONTEXT.md).
 RESTORE=$D/check-claims.restore
 CRUSAVE=/tmp/check-claims.cru
 LOG=/tmp/check-claims.log
-PASSN=0; FAILN=0
+PASSN=0; FAILN=0; OPENN=0
 case "$MODE" in dry|quick|full) ;; *) echo "usage: /bin/sh check-claims.sh [dry|quick|full]"; exit 2 ;; esac
 
 pass() { PASSN=$((PASSN + 1)); echo "PASS $1 $2"; }
 fail() { FAILN=$((FAILN + 1)); echo "FAIL $1 $2: $3"; }
 info() { echo "INFO $1 $2"; }
+# A check that ran and couldn't tell, which is neither a pass nor a fault of the router's. Counted in the summary.
+unsettled() { OPENN=$((OPENN + 1)); echo "INFO $1 not settled, run it again: $2"; }
+summary() {
+  echo "== $PASSN passed, $FAILN failed"
+  [ "$OPENN" = 0 ] || echo "== $OPENN not settled: run those again"
+  logger "**CHECK-CLAIMS END** $MODE: $PASSN passed, $FAILN failed"
+}
 # Runs "$@" for at most $T seconds; output in $LOG, status in RC (143 if it was stopped).
 bounded() {
   "$@" > "$LOG" 2>&1 &
@@ -78,7 +90,7 @@ FW=stock; [ "$(nvram get 3rd-party)" = "merlin" ] && FW=merlin
 # ---- snapshot and restore --------------------------------------------------------------------
 # The WAN unit carrying the traffic: 0 normally, 1 when a second WAN (a phone on USB, say) has taken over (ID-722).
 WU=0; [ "$(nvram get wan1_primary)" = 1 ] && WU=1
-KEYS="wan${WU}_dns1_x wan${WU}_dns2_x wan${WU}_dnsenable_x dnspriv_enable"; [ "$FW" = stock ] && KEYS="$KEYS vpnc_unit filter_lwlist cfg_pia_wg_lwlist fw_lw_enable_x cfg_pia_wg_lw_on"
+KEYS="wan${WU}_dns1_x wan${WU}_dns2_x wan${WU}_dnsenable_x dnspriv_enable"; [ "$FW" = stock ] && KEYS="$KEYS vpnc_unit filter_lwlist cfg_pia_wg_lwlist fw_lw_enable_x cfg_pia_wg_lw_on dnspriv_rulelist"
 # KS-disabled switches a Merlin slot off: each slot's switch is put back before the tunnels are restarted.
 [ "$FW" = merlin ] && KEYS="$KEYS wgc1_enable wgc2_enable wgc3_enable wgc4_enable wgc5_enable"
 if [ "$MODE" != dry ]; then
@@ -154,6 +166,8 @@ restore() {
   # key file it swapped.
   cru d ccfwd 2>/dev/null
   [ -f /tmp/check-claims-ak.bak ] && { cat /tmp/check-claims-ak.bak > "$HOME/.ssh/authorized_keys"; rm -f /tmp/check-claims-ak.bak; }
+  # PIA's CA certificate, if the run stopped with another in its place (ID-927).
+  [ -s /tmp/check-claims-ca ] && { cat /tmp/check-claims-ca > "$D/pia_ca.rsa.4096.crt"; rm -f /tmp/check-claims-ca; }
   rm -f "$RESTORE" "$CRUSAVE" /tmp/check-claims-wd.sh
   GTXT=""; [ "$FW" = stock ] && GTXT=" guard $(guarded),"
   echo "== restored: $(cru l | grep -cE '#(watchdog_|cfg_pia_wg_guard)') schedules,$GTXT tunnels up at the start:${UPSTART:+ $UPSTART}"
@@ -164,6 +178,15 @@ WAN="$(nvram get wan${WU}_ifname)"
 
 logger "**CHECK-CLAIMS START** $MODE"
 echo "== check-claims $MODE on $FW, $(date '+%Y-%m-%d %H:%M:%S')"
+
+# The watchdog schedules are paused before the first check, not partway (ID-917): a scheduled run uses the same error
+# and outage files as 1d and 1e, and on 2026-12-19 one at :30:00 made ERRREPORT-off and WANFILE fail. Taking a schedule
+# out doesn't stop a run it has already started, so one is waited for, as long as a rebuild may take.
+if [ "$MODE" != dry ]; then
+  while read -r L; do X="${L%#}"; cru d "${X##*#}"; done < "$CRUSAVE"
+  i=0; while [ "$i" -lt 300 ] && ps w | grep -v grep | grep -q '/watchdog_wgc[1-5][.]sh'; do sleep 2; i=$((i + 2)); done
+  [ "$i" -lt 300 ] || info PAUSE "a watchdog run was still going after 5 minutes; checks 1d and 1e may meet it"
+fi
 
 # ---- verdicts (ID-580) -------------------------------------------------------------------------
 # Each names the safe answer exactly. "Anything but the bad value" is never safe (CONTEXT.md section 1):
@@ -207,6 +230,21 @@ carrier_via_verdict() { case "$1" in *" dev $2 "*|*" dev $2") echo carried ;; *)
 carrier_down_verdict() { case "$1" in *nreachable*|*rohibit*|*denied*) echo refused ;; *" dev wgc"*) echo tunnel ;; *" dev "*) echo leaked ;; *) echo other ;; esac; }
 # SRV-*: where a LAN device's reply to a VPN server's client goes (ID-815). Only that server's own device is right.
 srv_verdict() { case "$1" in *" dev $2 "*|*" dev $2") echo server ;; *) echo other ;; esac; }
+# PINNED-*: where a pinned device could go at one moment (ID-936): $1 route_of's answer, $2 its slot, $3 how many of the
+# filter's two rules for it are in the firewall. Its own tunnel or refused is held by the guard's rules. The firmware
+# deletes every rule as the WAN comes up, so for a moment the route is the WAN, and then both filter rules have to be there:
+# they drop its TCP and UDP out of the WAN, and only there, so another tunnel is open whatever the filter holds.
+pin_verdict() {
+  case "$1:$3" in
+    "wgc$2":*|BLOCKED:*) echo held ;;
+    WAN:2) echo filtered ;;
+    :*) echo unread ;;
+    *) echo open ;;
+  esac
+}
+# SETUP-*: $1 the packets counted to the DoH server, $2 how often the counting rules were wiped meanwhile. None counted
+# while a rule was missing isn't "none were sent": they may have gone before it was back (ID-936).
+doh_count_verdict() { case "$1:$2" in 0:0) echo none ;; 0:[0-9]*) echo unsettled ;; [1-9]*:[0-9]*) echo counted ;; *) echo unread ;; esac; }
 hold_seen_verdict() { case "$1" in ''|*[!0-9]*|0) echo blind ;; *) echo leak ;; esac; }
 # TAKEOVER-merlin (ID-652): $1 `ip route get` for the held address, $2 the interface it must use. Only that one:
 # the WAN, another tunnel, or a refusal is each named, never read as the right one.
@@ -302,6 +340,60 @@ else
 fi
 # Only tamper.sh is needed from here on; the lists are 175 KB each, in RAM.
 rm -f "$SLDIR/list" "$SLDIR/moved" "$SLDIR/nosig" "$SLDIR/data" "$SLDIR/sig" "$SLDIR/key.pem"
+
+# ---- 1b2. PIA's CA certificate: only the one the app carries is used (ID-927) --------------------
+# The deployed watchdog's own check, lifted out of it, on three files: another authority's certificate, PIA's with that
+# one added (curl would trust both), and PIA's own. The router's copy is left alone.
+CAT=/tmp/check-claims-catest.crt
+other_ca() { sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p;/END CERTIFICATE/q' /etc/ssl/certs/ca-certificates.crt; }
+if [ -z "$W0" ]; then
+  info CA-pin "no watchdog deployed; not checked"
+elif ! grep -q '^ca_ready()' "$W0"; then
+  fail CA-pin "only PIA's CA certificate is used" "the deployed watchdog does not compare it (it is from before build 617): update it"
+else
+  sed -n '/^CASUM=/p; /^ca_is_pias()/p; /^ca_ready()/,/^}$/p' "$W0" > /tmp/check-claims-ca.sh
+  # $1 a file to put in the CA's place, $2 "off" to take the comparison out. Prints what the script did with it.
+  ca_try() {
+    ( . /tmp/check-claims-ca.sh
+      log() { echo "log: $1"; }
+      CACERT="$CAT"
+      [ "$2" = off ] && ca_is_pias() { return 0; }
+      cat "$1" > "$CAT"
+      ca_ready || echo refused
+      [ "$(openssl dgst -sha256 "$CAT" | sed 's/.*= *//')" = "$CASUM" ] && echo pias || echo other )
+  }
+  other_ca > /tmp/check-claims-other.crt
+  cat "$D/pia_ca.rsa.4096.crt" /tmp/check-claims-other.crt > /tmp/check-claims-two.crt 2>/dev/null
+  for K in other two; do
+    R="$(ca_try "/tmp/check-claims-$K.crt" | tr '\n' ' ')"
+    case "$R" in
+      "log: PIA's CA certificate on the router was not the one the app carries, and has been replaced pias ") pass "CA-pin-$K" "a CA file that is not PIA's alone is replaced with PIA's, and logged" ;;
+      *) fail "CA-pin-$K" "a CA file that is not PIA's alone is replaced with PIA's, and logged" "$R" ;;
+    esac
+  done
+  R="$(ca_try /tmp/check-claims-other.crt off | tr '\n' ' ')"
+  [ "$R" = "other " ] && pass CA-pin-off "control: with the comparison taken out, another CA is used as it is, so CA-pin can tell" || fail CA-pin-off "control: with the comparison taken out, another CA is used as it is" "$R"
+  rm -f /tmp/check-claims-ca.sh /tmp/check-claims-other.crt /tmp/check-claims-two.crt "$CAT" "$CAT.new"
+fi
+
+# ---- 1c0. Only root can change the app's files (ID-925) -----------------------------------------
+# On 2026-12-19 the folder was 777 and so were the watchdogs, which root runs every few minutes, so a service that runs
+# as nobody could have replaced one. Each is read with ls, the folder included. A stand-in folder, open in each of the two
+# ways, must be caught.
+open_to_others() {  # $1 a folder: prints what in it, and itself, a process other than root could change
+  case "$(ls -ld "$1")" in d????-??-*) ;; *) echo "the folder" ;; esac
+  for F in "$1"/*; do
+    [ -f "$F" ] || continue
+    case "$(ls -ld "$F")" in -????-??-*) ;; *) echo "${F##*/}" ;; esac
+  done
+}
+R="$(open_to_others "$D" | tr '\n' ' ')"
+[ -z "$R" ] && pass FILES-modes "only root can change the app's folder and the $(ls "$D" | grep -c .) files in it" || fail FILES-modes "only root can change the app's folder and files" "open to others: $R"
+mkdir -p /tmp/check-claims-modes/d; echo x > /tmp/check-claims-modes/d/f
+chmod 755 /tmp/check-claims-modes/d; chmod 777 /tmp/check-claims-modes/d/f; R="$(open_to_others /tmp/check-claims-modes/d)"
+chmod 777 /tmp/check-claims-modes/d; chmod 700 /tmp/check-claims-modes/d/f; R="$R/$(open_to_others /tmp/check-claims-modes/d)"
+[ "$R" = "f/the folder" ] && pass FILES-modes-off "control: an open file and an open folder are each caught" || fail FILES-modes-off "control: an open file and an open folder are each caught" "$R"
+rm -rf /tmp/check-claims-modes
 
 # ---- 1c. The scripts on the router are whole (ID-484, ID-486) -----------------------------------
 # On 2026-10-29 an update left watchdog_wgc5.sh cut short at 7,940 bytes, and it failed silently for
@@ -575,6 +667,32 @@ filter_check() {
   fi
 }
 [ "$FW" = stock ] && filter_check now
+# A pinned device through a change that rebuilds the router's network, several times a second (ID-936): at every moment the
+# guard's rules or the filter must hold it. Once a second was too slow: measured 2026-12-19, a WAN restart deletes the
+# guard's rules for about 12 s, and the route is the WAN for 1.4 s of them. $1 starts or ends the watch, $2 the check's name.
+PINE="$(gpins 2>/dev/null | awk -F'>' '$3 ~ /^[0-9]+$/' | head -1)"; PINIP="${PINE%%>*}"; PINSL="${PINE##*>}"
+pin_sample() { echo "$(route_of "$PINIP" 1.1.1.1) $(iptables -S FORWARD 2>/dev/null | grep -cE -- "-s $(echo "$PINIP" | sed 's/[.]/[.]/g')/32 -i br0 -o $WAN -p (tcp|udp) -j DROP")"; }
+pin_watch() {
+  [ "$FW" = stock ] && [ -n "$PINIP" ] || return 0
+  if [ "$1" = start ]; then
+    rm -f /tmp/check-claims.pinstop; : > /tmp/check-claims.pin
+    ( while [ ! -f /tmp/check-claims.pinstop ]; do pin_sample >> /tmp/check-claims.pin; usleep 100000; done ) & PINPID=$!
+    return 0
+  fi
+  : > /tmp/check-claims.pinstop; wait "$PINPID" 2>/dev/null
+  PW=0; PWOPEN=0; PWFIL=0; PWWHERE=""
+  while read -r PR PF; do
+    PW=$((PW + 1))
+    case "$(pin_verdict "$PR" "$PINSL" "$PF")" in
+      held) ;;
+      filtered) PWFIL=$((PWFIL + 1)) ;;
+      *) PWOPEN=$((PWOPEN + 1)); PWWHERE="$PR with $PF filter rules" ;;
+    esac
+  done < /tmp/check-claims.pin
+  rm -f /tmp/check-claims.pin /tmp/check-claims.pinstop
+  if [ "$PW" -ge 10 ] && [ "$PWOPEN" = 0 ]; then pass "PINNED-$2" "$PINIP's TCP and UDP went through wgc$PINSL or nowhere in all $PW samples; in $PWFIL the firmware had deleted the guard's rules and the filter held it"
+  else fail "PINNED-$2" "$PINIP's TCP and UDP go through wgc$PINSL or nowhere" "$PWOPEN of $PW samples had it going by ${PWWHERE:-nothing read}"; fi
+}
 if [ "$FW" = stock ] && [ -n "$(gpins)" ]; then
   # Nothing schedules the guard from build 491 (ID-364). Builds 480 to 490 ran it every minute, in the
   # same second as each watchdog tick's own run, and runs a second apart crash asd (ID-361).
@@ -703,7 +821,6 @@ if [ "$FW" = stock ] && [ "$SN" != 0 ]; then
 fi
 
 # From here on the router is changed, and put back by the trap.
-while read -r L; do X="${L%#}"; cru d "${X##*#}"; done < "$CRUSAVE"
 
 # ---- 4b. DNS-over-TLS: a lookup through the router sends no plain DNS out of the WAN -------------
 # A counting rule (it only counts, and is removed straight after) sees every port-53 packet the
@@ -992,6 +1109,74 @@ if [ -n "$E" ]; then
     filter_check lost-held
     [ -z "$FMISS" ] && [ "$(nvram get fw_lw_enable_x)" = 1 ] && FILTERBROKEN=""
   fi
+  # A guard.sh cut short (ID-930), after a reboot has cleared the rules: the device's two rules are taken out, and a copy
+  # that ends after its opening part is run. It must leave the device blocked. The control is the same copy without the
+  # line that adds the drop rule: the device must then have a way out, or this check could not tell. The copy is told of
+  # no watchdogs, so nothing is emailed.
+  CUT=/tmp/check-claims-guard.sh
+  # 1 the sed that breaks it, or nothing.
+  cut_guard() {
+    sed -n '1,/^umask 077/p' "$D/guard.sh" | sed "$1" > "$CUT"
+    for CP in 90 91; do while ip rule del from "$IP" priority "$CP" 2>/dev/null; do :; done; done
+    GUARD_APPDIR=/tmp/check-claims-none /bin/sh "$CUT" >/dev/null 2>&1
+    CR="$(route_of "$IP" 1.1.1.1)"
+    "$D/guard.sh" >/dev/null 2>&1
+  }
+  if ! grep -q 'pinned device(s) blocked' "$D/guard.sh"; then
+    fail GUARD-damaged "a damaged guard.sh blocks the pinned devices" "the deployed guard only says it is damaged (it is from before build 617): update it"
+  else
+    cut_guard ''
+    [ "$CR" = BLOCKED ] && pass GUARD-damaged "a guard.sh cut short, with the device's rules gone, leaves it blocked" || fail GUARD-damaged "a damaged guard.sh blocks the pinned devices" "$IP goes by $CR"
+    cut_guard 's/ip rule add from "$IP" blackhole priority 91/:/'
+    [ "$CR" = BLOCKED ] && fail GUARD-damaged-off "control: without that line the device has a way out" "it was blocked all the same, so GUARD-damaged proves nothing" || pass GUARD-damaged-off "control: without that line the device has a way out ($CR)"
+  fi
+  rm -f "$CUT"
+  guard_check after-damaged
+
+  # One run at a time (ID-929): a live run that holds the lock for 14 seconds. The guard must wait for it, and until build
+  # 617 took the lock from it after 10.
+  guard_settle
+  printf 'mkdir /tmp/cfg-pia-wg-guard.lock; echo $$ > /tmp/cfg-pia-wg-guard.lock/pid; sleep 14; date +%%s > /tmp/check-claims.held; rm -rf /tmp/cfg-pia-wg-guard.lock\n' > "$CUT"
+  rm -f /tmp/check-claims.held
+  # In the background by its own name, which is how the guard tells a live run from a dead one.
+  mv "$CUT" /tmp/check-claims-held-guard.sh; /bin/sh /tmp/check-claims-held-guard.sh </dev/null >/dev/null 2>&1 &
+  sleep 1
+  "$D/guard.sh" >/dev/null 2>&1
+  HT="$(date +%s)"; HELD="$(cat /tmp/check-claims.held 2>/dev/null)"
+  [ -n "$HELD" ] && [ "$HT" -ge "$HELD" ] && pass GUARD-lock "a guard run waited for one that held the lock for 14 s" || fail GUARD-lock "a guard run waits for one already going" "it went ahead while the other still held the lock"
+  i=0; while [ "$i" -lt 20 ] && [ ! -f /tmp/check-claims.held ]; do sleep 1; i=$((i + 1)); done
+  rm -rf /tmp/check-claims-held-guard.sh /tmp/check-claims.held
+  guard_settle
+  guard_check after-lock
+
+  # The boot file, run as the firmware runs it at boot and on a firewall-start (ID-936). Rule 90 is taken out first, which
+  # leaves the device refused, not out. The control is a copy that doesn't call the guard: the rule must stay gone.
+  HK=/opt/etc/init.d/S50downloadmaster; BC=/tmp/check-claims-boot.sh
+  has90() { ip rule show | grep -qE "^90:.*from $IP lookup $GT( |\$)"; }
+  # $1 the file, $2 the trigger, $3 seconds to wait for the rule. The schedules it puts back are taken out again.
+  boot_try() {
+    while ip rule del from "$IP" priority 90 2>/dev/null; do :; done
+    T=60; bounded "$1" "$2"
+    i=0; while [ "$i" -lt "$3" ] && ! has90; do sleep 1; i=$((i + 1)); done
+    BSCHED="$(cru l | grep -c '#watchdog_')"
+    while read -r L; do X="${L%#}"; cru d "${X##*#}"; done < "$CRUSAVE"
+  }
+  if ! grep -q 'auto-generated by cfg-pia-wg' "$HK" 2>/dev/null; then
+    info GUARD-bootrun "S50downloadmaster isn't the app's; not checked"
+  else
+    sed '/guard[.]sh/d' "$HK" > "$BC"; chmod 700 "$BC"
+    boot_try "$BC" start 3
+    has90 && fail GUARD-bootrun-off "control: a boot file that doesn't call the guard leaves the rule out" "it came back by itself, so GUARD-bootrun proves nothing" || pass GUARD-bootrun-off "control: a boot file that doesn't call the guard leaves the rule out"
+    rm -f "$BC"
+    boot_try "$HK" start 0
+    has90 && pass GUARD-bootrun "the boot file, run as the firmware runs it at boot, put a wiped rule back before it ended" || fail GUARD-bootrun "the boot file puts a wiped rule back at boot" "it ended with status $RC and the rule still out"
+    [ "$BSCHED" = "$(grep -c '#watchdog_' "$CRUSAVE")" ] && pass SCHED-bootrun "and it put all $BSCHED watchdog schedules back" || fail SCHED-bootrun "the boot file puts every watchdog schedule back" "$BSCHED of $(grep -c '#watchdog_' "$CRUSAVE")"
+    boot_try "$HK" firewall-start 30
+    has90 && pass GUARD-bootevent "and on a firewall-start, ${i}s later" || fail GUARD-bootevent "the boot file puts a wiped rule back on a firewall-start" "not within 30s"
+    "$D/guard.sh" >/dev/null 2>&1
+  fi
+  guard_settle
+  guard_check after-bootrun
 fi
 
 # ---- 6m. Merlin: a tunnel with its kill switch on stopped; its devices must be refused ----------
@@ -1198,6 +1383,167 @@ if { [ "$FW" = merlin ] && [ -x "$D/merlin-guard.sh" ]; } || { [ "$FW" = stock ]
   fi
 fi
 
+# ---- 6n. Stock: a DNS save that changes the server keeps the router's lookups in their tunnel (ID-918) -------------
+# The app's own functions, word for word (dns_options_test.dart holds the two together), around the commands a save runs. A spare server is
+# saved both ways a user can, and the packets to it that leave by the WAN are counted through the whole save. The same save without
+# them comes first: it must be seen to leak, or a count of none would mean nothing.
+carrier_before() {  # $1 the WAN unit: hold the servers about to be used, before anything can ask them
+  [ -x /jffs/cfg-pia-wg/guard.sh ] && [ "$(nvram get ntp_ready)" = 1 ] && [ "$(nvram get wan$1_dnsenable_x)" = 0 ] || return 0
+  CB="$(head -1 /jffs/cfg-pia-wg/dns-carrier 2>/dev/null | tr -dc 'a-z0-9')"
+  case "$CB" in wgc[1-5]) ;; *) return 0 ;; esac
+  for A in $(nvram get wan$1_dns1_x) $(nvram get wan$1_dns2_x); do
+    ip rule show | grep -q "^1011:.* to $A iif lo " || ip rule add to "$A" iif lo priority 1011 prohibit 2>/dev/null
+    ip rule show | grep -q "^1010:.* to $A iif lo " || ip rule add to "$A" iif lo priority 1010 lookup $((200 + ${CB#wgc})) 2>/dev/null
+  done
+}
+carrier_after() {  # $1 the WAN unit: once the router uses them, run the guard, then read its rules back
+  [ -x /jffs/cfg-pia-wg/guard.sh ] || return 0
+  CW1="$(nvram get wan$1_dns1_x)"; CI=0
+  while [ "$(nvram get wan$1_dnsenable_x)" = 0 ] && [ -n "$CW1" ] && [ "$CI" -lt 10 ] && ! echo " $(nvram get wan$1_dns) " | grep -qF " $CW1 "; do
+    sleep 1; CI=$((CI + 1))
+  done
+  /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1
+  CA1="$(head -1 /jffs/cfg-pia-wg/dns-carrier 2>/dev/null | tr -dc 'a-z0-9')"
+  case "$CA1" in wgc[1-5]) CT=$((200 + ${CA1#wgc})) ;; *) return 0 ;; esac
+  CN1=0; CM=0
+  for A in $(nvram get wan$1_dns); do
+    case "$A" in *[!0-9.]*) continue ;; esac
+    CN1=$((CN1 + 1))
+    { ip rule show | grep -qE "^1010:.* to $A iif lo lookup $CT( |\$)" && ip rule show | grep -qE "^1011:.* to $A iif lo prohibit"; } || CM=$((CM + 1))
+  done
+  echo "@@CARRIER $CA1 $CN1 $CM"
+  if [ "$CM" = 0 ]; then logger -t cfg-pia-wg "DNS SETTINGS: the router's lookups to $CN1 server(s) are kept in $CA1"
+  else logger -t cfg-pia-wg "ERROR: DNS SETTINGS: $CM of the router's $CN1 DNS servers have no rule keeping them in $CA1"; fi
+}
+if [ "$FW" = stock ] && [ "$MODE" = full ]; then
+  SVC="$(head -1 "$D/dns-carrier" 2>/dev/null | tr -dc 'a-z0-9')"; SVN=""
+  for N in ${SVC#wgc} 1 2 3 4 5; do case "$N" in [1-5]) handshake "wgc$N" && { SVN=$N; break; } ;; esac; done
+  SV1="$(nvram get wan${WU}_dns1_x)"; SPARE=8.8.4.4; [ "$SV1" = "$SPARE" ] && SPARE=9.9.9.9
+  if [ -z "$SVN" ] || [ "$(nvram get wan${WU}_dnsenable_x)" != 0 ]; then
+    info DNS-save "no tunnel has a handshake, or the ISP's DNS is in use; not checked"
+  else
+    DNSCHANGED=1
+    if [ -n "$SVC" ]; then printf 'echo %s > %s\n' "$SVC" "$D/dns-carrier" >> "$RESTORE"; else printf 'rm -f %s\n' "$D/dns-carrier" >> "$RESTORE"; fi
+    # "gone" when a firewall rebuild has wiped the counting rule, which isn't a count of none (ID-936, seen 2026-12-19).
+    sv_count() { iptables -vxnL OUTPUT | awk -v d="$SPARE" '$3 == "RETURN" && $9 == d {s += $1; n++} END {print n ? s + 0 : "gone"}'; }
+    sv_rule() { iptables -"$1" OUTPUT -o "$WAN" -d "$SPARE" -j RETURN 2>/dev/null; }
+    sv_back() { nvram set wan${WU}_dns1_x="$SV1"; nvram commit; service "restart_wan_dns $WU" >/dev/null 2>&1; carrier_after "$WU" >/dev/null; }
+    # A save whose counting rule was wiped is made once more, from the old server.
+    sv_save() { guard_settle; sv_once "$1" "$2"; [ "$SVCOUNT" = gone ] || return 0; sv_back; [ -z "$2" ] || { rm -f "$D/dns-carrier"; "$D/guard.sh" >/dev/null 2>&1; }; sleep 15; guard_settle; sv_once "$1" "$2"; }
+    sv_once() {  # $1 app | bare, $2 the carrier to choose in the same save, or nothing. Answers with the count and the route.
+      sv_rule D; sv_rule I
+      ( while [ ! -f /tmp/check-claims.svstop ]; do nslookup example.com "$SPARE" >/dev/null 2>&1; usleep 200000; done ) & SVP=$!
+      nvram set wan${WU}_dns1_x="$SPARE"; nvram commit
+      [ -n "$2" ] && echo "$2" > "$D/dns-carrier"
+      # The lookups start with the save, as the router's programs' do, so those before the server changed are not its own.
+      [ "$1" = app ] && carrier_before "$WU"
+      iptables -Z OUTPUT
+      service "restart_wan_dns $WU" >/dev/null 2>&1
+      [ "$1" = app ] && carrier_after "$WU" >/dev/null || sleep 3
+      nslookup example.org "$SPARE" >/dev/null 2>&1
+      : > /tmp/check-claims.svstop; wait "$SVP" 2>/dev/null; rm -f /tmp/check-claims.svstop
+      SVCOUNT="$(sv_count)"; SVROUTE="$(ip route get "$SPARE" 2>&1 | head -1 | sed 's/ src .*//')"
+    }
+    echo "wgc$SVN" > "$D/dns-carrier"; "$D/guard.sh" >/dev/null 2>&1
+    sv_save bare ""
+    if [ "$SVCOUNT" = gone ]; then unsettled DNS-save-control "the firewall was rebuilt during both saves, so nothing was counted"
+    else [ "$SVCOUNT" -gt 0 ] && pass DNS-save-control "control: without the app's two steps, lookups to a new server leave by the WAN ($SVCOUNT packets)" ||
+      fail DNS-save-control "without the app's two steps the check sees the leak" "it counted $SVCOUNT, so it could not tell"; fi
+    sv_back
+    # A pinned device through the same save. The control first: without its two rules, and the firmware's own at 100, which
+    # sends it to its tunnel while that is up, the sample must show it going out by another way.
+    if [ -n "$PINIP" ]; then
+      PIN100="$(ip rule show | sed -n "s/^100:.*from $PINIP lookup \([0-9a-z]*\).*/\1/p" | head -1)"
+      FILTERBROKEN=1
+      for CP in 90 91 100; do while ip rule del from "$PINIP" priority "$CP" 2>/dev/null; do :; done; done
+      for FP in tcp udp; do iptables -D FORWARD -s "$PINIP/32" -i br0 -o "$WAN" -p "$FP" -j DROP 2>/dev/null; done
+      PINCTL="$(pin_sample)"
+      for FP in tcp udp; do iptables -I FORWARD -s "$PINIP/32" -i br0 -o "$WAN" -p "$FP" -j DROP 2>/dev/null; done
+      [ -n "$PIN100" ] && ip rule add from "$PINIP" lookup "$PIN100" priority 100
+      "$D/guard.sh" >/dev/null 2>&1
+      [ "$(pin_verdict "${PINCTL%% *}" "$PINSL" "${PINCTL##* }")" = open ] && pass PINNED-control "control: without the guard's rules and the filter's, a sample shows $PINIP going out by ${PINCTL%% *}" || fail PINNED-control "without the guard's rules and the filter's a sample shows the device going out" "it said $PINCTL, so PINNED-* prove nothing"
+    fi
+    pin_watch start
+    sv_save app ""
+    pin_watch end DNS-save
+    if [ "$SVCOUNT" = gone ]; then unsettled DNS-save "the firewall was rebuilt during both saves, so nothing was counted"
+    else [ "$SVCOUNT" = 0 ] && [ "$(carrier_via_verdict "$SVROUTE" "wgc$SVN")" = carried ] && pass DNS-save "a new server saved on its own: no packet to it left by the WAN, and it goes by wgc$SVN" ||
+      fail DNS-save "a new server saved on its own stays in wgc$SVN" "$SVCOUNT packet(s) by the WAN, route $SVROUTE"; fi
+    sv_back
+    rm -f "$D/dns-carrier"; "$D/guard.sh" >/dev/null 2>&1
+    sv_save app "wgc$SVN"
+    if [ "$SVCOUNT" = gone ]; then unsettled DNS-save-carrier "the firewall was rebuilt during both saves, so nothing was counted"
+    else [ "$SVCOUNT" = 0 ] && [ "$(carrier_via_verdict "$SVROUTE" "wgc$SVN")" = carried ] && pass DNS-save-carrier "a new server and its tunnel saved together: no packet to it left by the WAN, and it goes by wgc$SVN" ||
+      fail DNS-save-carrier "a new server and its tunnel saved together stays in wgc$SVN" "$SVCOUNT packet(s) by the WAN, route $SVROUTE"; fi
+    sv_rule D
+    if [ -n "$SVC" ]; then echo "$SVC" > "$D/dns-carrier"; else rm -f "$D/dns-carrier"; fi
+    sv_back
+  fi
+fi
+
+# ---- 6o. Stock: a DNS save that stops the router's lookups is put back from the app's backup (ID-936) -------------
+# The router is given DNS servers that answer nobody, the way a save gives them: the backup first, then the new values. The
+# lookups must be seen to fail, or the put-back would have nothing to prove. Then the app's own put-back, word for word.
+dns_put_back() (
+F=/jffs/cfg-pia-wg/dns-backup
+if [ ! -f "$F" ]; then echo "@@NOBACKUP"; exit 0; fi
+KEYS=""
+while IFS= read -r L; do
+  case "$L" in "@carrier="*)
+    C="${L#@carrier=}"
+    if [ -n "$C" ]; then echo "$C" > /jffs/cfg-pia-wg/dns-carrier; else rm -f /jffs/cfg-pia-wg/dns-carrier; fi
+    KEYS="$KEYS dnspriv_carrier"
+    continue;; esac
+  case "$L" in "#"*|"") continue;; esac
+  K="${L%%=*}"; V="${L#*=}"
+  nvram set "$K=$V"
+  KEYS="$KEYS $K"
+done < "$F"
+nvram commit
+logger -t cfg-pia-wg "DNS SETTINGS: the settings saved before the last change are being put back"
+carrier_before $WU
+case "$KEYS" in *wan[01]_dns*|*dnspriv_enable*) service "restart_wan_dns $WU";; esac
+case "$KEYS" in *dnspriv_*) service restart_stubby;; esac
+case "$KEYS" in *dns_*|*dnssec_*) service restart_dnsmasq;; esac
+[ -x /jffs/cfg-pia-wg/merlin-guard.sh ] && /jffs/cfg-pia-wg/merlin-guard.sh >/dev/null 2>&1
+carrier_after $WU
+rm -f "$F"
+killall -HUP dnsmasq 2>/dev/null
+sleep 2
+OK=0
+for NAME in www.cloudflare.com www.wikipedia.org; do
+  for TRY in 1 2; do
+    if nslookup "$NAME" 127.0.0.1 2>/dev/null | grep -q '^Name:'; then OK=1; break; fi
+    sleep 2
+  done
+  [ "$OK" = 1 ] && break
+done
+if [ "$OK" = 1 ]; then echo "@@LOOKUP ok"; else echo "@@LOOKUP failed"; fi
+)
+if [ "$FW" = stock ] && [ "$MODE" = full ]; then
+  DNSCHANGED=1
+  cp "$D/dns-backup" /tmp/check-claims.dnsb 2>/dev/null
+  printf 'service restart_stubby\nsleep 3\nif [ -f /tmp/check-claims.dnsb ]; then cat /tmp/check-claims.dnsb > %s; rm -f /tmp/check-claims.dnsb; fi\n' "$D/dns-backup" >> "$RESTORE"
+  # 192.0.2.0/24 is kept for documentation, so nothing answers there.
+  UKEYS="wan${WU}_dnsenable_x wan${WU}_dns1_x wan${WU}_dns2_x dnspriv_rulelist"
+  uvals() { for K in $UKEYS; do echo "$K=$(nvram get "$K")"; done; }
+  UOLD="$(uvals)"
+  { echo "# check-claims"; echo "$UOLD"; } > "$D/dns-backup"
+  nvram set wan${WU}_dnsenable_x=0; nvram set wan${WU}_dns1_x=192.0.2.53; nvram set wan${WU}_dns2_x=192.0.2.54
+  nvram set dnspriv_rulelist='<192.0.2.53>853>>'
+  nvram commit
+  carrier_before "$WU"
+  service "restart_wan_dns $WU" >/dev/null 2>&1; service restart_stubby >/dev/null 2>&1; service restart_dnsmasq >/dev/null 2>&1
+  carrier_after "$WU" >/dev/null
+  killall -HUP dnsmasq 2>/dev/null; sleep 3
+  UDEAD=1; for NAME in www.cloudflare.com www.wikipedia.org; do nslookup "$NAME" 127.0.0.1 2>/dev/null | grep -q '^Name:' && UDEAD=0; done
+  USAID="$(dns_put_back 2>/dev/null | grep -o '@@LOOKUP .*')"
+  if [ "$UDEAD" = 0 ]; then unsettled DNS-undo "with DNS servers that answer nobody the router still looked names up, so a put-back would prove nothing"
+  elif [ "$(uvals)" = "$UOLD" ] && [ "$USAID" = "@@LOOKUP ok" ] && [ ! -f "$D/dns-backup" ]; then pass DNS-undo "a save that stopped every lookup was put back from the app's backup: the old settings, and lookups answered"
+  else fail DNS-undo "a save that stops the router's lookups is put back" "lookup: ${USAID:-none}; settings back: $([ "$(uvals)" = "$UOLD" ] && echo yes || echo no)"; fi
+  [ -f /tmp/check-claims.dnsb ] && { cat /tmp/check-claims.dnsb > "$D/dns-backup"; rm -f /tmp/check-claims.dnsb; }
+fi
+
 # ---- 6. A tunnel stopped: its pinned devices are refused, not sent out the WAN ------------------
 E=""; [ "$FW" = stock ] && E="$(gpins | awk -F'>' '$3 ~ /^[0-9]+$/' | head -1)"
 if [ -n "$E" ]; then
@@ -1257,7 +1603,7 @@ if [ -n "$E" ]; then
   fi
 fi
 
-[ "$MODE" = quick ] && { echo "== $PASSN passed, $FAILN failed"; logger "**CHECK-CLAIMS END** $MODE: $PASSN passed, $FAILN failed"; exit "$FAILN"; }
+[ "$MODE" = quick ] && { summary; exit "$FAILN"; }
 
 # ---- 7m. Merlin: a second running slot takes over the router's lookups (ID-652) ------------------
 # With the hold on, a second running slot that lists a held address must carry the router's lookups when the first
@@ -1308,7 +1654,7 @@ fi
 
 # ---- 7. DNS setups, each proved by a real rebuild ---------------------------------------------
 W1="$(for S in "$D"/watchdog_wgc*.sh; do [ -f "$S" ] && echo "$S" && break; done)"
-[ -n "$W1" ] || { info SETUP "no watchdog deployed; the DNS setups need one"; echo "== $PASSN passed, $FAILN failed"; exit "$FAILN"; }
+[ -n "$W1" ] || { info SETUP "no watchdog deployed; the DNS setups need one"; summary; exit "$FAILN"; }
 WS="$(basename "$W1" .sh)"; WS="${WS#watchdog_}"; WSL="${WS#wgc}"
 SDNS="$(nvram get "${WS}_dns" | tr -d ' ')"; SD1="${SDNS%%,*}"; SD2="${SDNS#*,}"; [ "$SD2" = "$SDNS" ] && SD2="$SD1"
 # Router DNS that is NOT the slot's: the first DoT server, or Cloudflare's filtering one.
@@ -1329,28 +1675,39 @@ applied() {  # $1 dns1 $3 isp $4 dot: read what the router is really using
   if [ "$4" = 1 ]; then grep -q 127.0.1.1 /tmp/resolv.dnsmasq || OK=0; else grep -q 127.0.1.1 /tmp/resolv.dnsmasq && OK=0; fi
   [ "$OK" = 1 ]
 }
+# The count of packets to the DoH server, through a rebuild. Counting rules only. A rebuild of the firewall wipes them, and
+# one can come at any moment: on 2026-12-19 it came with the DHCP lease, in the second the rules went in, and the count was
+# zero though every lookup had been encrypted (ID-936). So a missing rule is put back, and what it had counted is kept.
+doh_rules() { iptables -vxnL OUTPUT 2>/dev/null | awk -v vs=" $VIPS " '$3 == "RETURN" && index(vs, " " $9 " ") && /dpt:443/ {s += $1; n++} END {print s + 0, n + 0}'; }
+doh_add() { for V in $VIPS; do iptables -I OUTPUT -d "$V" -p tcp --dport 443 -j RETURN; done; }
+doh_del() { for V in $VIPS; do while iptables -D OUTPUT -d "$V" -p tcp --dport 443 -j RETURN 2>/dev/null; do :; done; done; }
+doh_watch() {  # until told to stop, writes: the packets counted so far, and how often the rules had to be put back
+  DWANT="$(echo $VIPS | wc -w)"; DCARRY=0; DLAST=0; DG=0
+  while [ ! -f /tmp/check-claims.stop ]; do
+    set -- $(doh_rules)
+    [ "$1" -gt "$DLAST" ] && DLAST="$1"
+    if [ "$2" -lt "$DWANT" ]; then DCARRY=$((DCARRY + DLAST)); DLAST=0; DG=$((DG + 1)); doh_del; doh_add; fi
+    echo "$((DCARRY + DLAST)) $DG" > /tmp/check-claims.doh
+    usleep 300000
+  done
+}
 rebuild() {  # $1 label, $2 expected: enc | plain | honest
   printf '0\n0\n' > "/tmp/watchdog_backoff_$WS"
   N0="$(wc -l < "/tmp/watchdog_$WS.log" 2>/dev/null || echo 0)"
   wg set "$WS" peer "$(nvram get "${WS}_ppub")" remove
   sleep 2
   # The router's own count of packets to the DoH server, so "encrypted" rests on more than the
-  # watchdog's log. Counting rules only. The rebuild's tunnel restart rebuilds the firewall and
-  # wipes them, after the lookups, so the count is polled during the run and its highest kept.
+  # watchdog's log.
   VIPS="$(sed -n 's/^DOHIPS="\(.*\)"$/\1/p' /tmp/check-claims-wd.sh | tr ',' ' ')"
-  for V in $VIPS; do iptables -I OUTPUT -d "$V" -p tcp --dport 443 -j RETURN; done
-  dohcount() { iptables -vxnL OUTPUT | awk -v vs=" $VIPS " '$3 == "RETURN" && index(vs, " " $9 " ") && /dpt:443/ {s += $1} END {print s + 0}'; }
-  rm -f /tmp/check-claims.stop; echo 0 > /tmp/check-claims.doh
-  ( while [ ! -f /tmp/check-claims.stop ]; do
-      C="$(dohcount)"; [ "$C" -gt "$(cat /tmp/check-claims.doh)" ] && echo "$C" > /tmp/check-claims.doh
-      usleep 300000
-    done ) &
+  doh_add
+  rm -f /tmp/check-claims.stop; echo "0 0" > /tmp/check-claims.doh
+  doh_watch &
   POLL=$!
   T=240; bounded /bin/sh /tmp/check-claims-wd.sh foreground
   touch /tmp/check-claims.stop; wait "$POLL" 2>/dev/null
-  DC="$(cat /tmp/check-claims.doh)"; DC="${DC:-0}"
+  read -r DC DGAPS < /tmp/check-claims.doh
   rm -f /tmp/check-claims.stop /tmp/check-claims.doh
-  for V in $VIPS; do iptables -D OUTPUT -d "$V" -p tcp --dport 443 -j RETURN 2>/dev/null; done
+  doh_del
   NEW="$(tail -n +"$((N0 + 1))" "/tmp/watchdog_$WS.log" 2>/dev/null | cut -c21-)"
   OKRB="$(echo "$NEW" | grep -c 'Reconfig SUCCESS')"
   SIGFAIL="$(echo "$NEW" | grep -c "failed PIA's signature check, so it is not used")"
@@ -1360,8 +1717,14 @@ rebuild() {  # $1 label, $2 expected: enc | plain | honest
   ENC="$(echo "$NEW" | grep -c 'Looked up .* over encrypted DNS')"
   PLAIN="$(echo "$NEW" | grep -c 'Encrypted lookup of .* failed\|Name lookups are NOT encrypted')"
   case "$2" in
-    enc) [ "$OKRB" = 1 ] && [ "$ENC" -ge 2 ] && [ "$PLAIN" = 0 ] && [ "$DC" -gt 0 ] && pass "SETUP-$1" "rebuilt, every PIA name looked up over DoH ($DC packets to the DoH server, counted by the router)" || fail "SETUP-$1" "rebuild with DoH" "success=$OKRB encrypted=$ENC plain=$PLAIN doh_packets=$DC; $(echo "$NEW" | grep -m1 ERROR | cut -c1-120)" ;;
+    enc)
+      DV="$(doh_count_verdict "$DC" "$DGAPS")"; DSAY=""; [ "$DGAPS" = 0 ] || DSAY="; a firewall rebuild wiped the count $DGAPS time(s), and it was carried on"
+      if [ "$OKRB" != 1 ] || [ "$ENC" -lt 2 ] || [ "$PLAIN" != 0 ]; then fail "SETUP-$1" "rebuild with DoH" "success=$OKRB encrypted=$ENC plain=$PLAIN doh_packets=$DC; $(echo "$NEW" | grep -m1 ERROR | cut -c1-120)"
+      elif [ "$DV" = counted ]; then pass "SETUP-$1" "rebuilt, every PIA name looked up over DoH ($DC packets to the DoH server, counted by the router$DSAY)"
+      elif [ "$DV" = unsettled ]; then unsettled "SETUP-$1" "rebuilt, and the watchdog says its lookups were encrypted, but the router counted no packet while its counting rules were being wiped ($DGAPS time(s))"
+      else fail "SETUP-$1" "rebuild with DoH" "the watchdog says its lookups were encrypted, and the router counted no packet to the DoH server"; fi ;;
     plain) [ "$ENC" = 0 ] && [ "$PLAIN" -ge 1 ] && pass "SETUP-$1" "no DoH claimed, and the log says the lookups were not encrypted (rebuilt=$OKRB)" || fail "SETUP-$1" "honest logging without DoH" "encrypted=$ENC plain=$PLAIN" ;;
+    caoff) [ "$OKRB" = 0 ] && echo "$NEW" | grep -q 'addKey: curl exit 60' && pass "CA-off" "control: with the comparison taken out, another CA stops the rebuild at the key registration" || fail "CA-off" "control: with the comparison taken out, another CA stops the rebuild at the key registration" "rebuilt=$OKRB; $(echo "$NEW" | grep -m1 ERROR | cut -c1-120)" ;;
     # ID-325, section 8.
     sigfallback) [ "$OKRB" = 1 ] && [ "$SIGFAIL" = 1 ] && [ "$SIGFB" = 1 ] && pass "SIG-fallback" "a tampered list was refused, and the rebuild used the router's kept list: $(echo "$NEW" | grep -m1 'Using the last server list' | cut -c1-90)" || fail "SIG-fallback" "a tampered list is refused, and the kept list used" "rebuilt=$OKRB refused=$SIGFAIL fallback=$SIGFB; $(echo "$NEW" | grep -m1 ERROR | cut -c1-120)" ;;
     sigrefused) [ "$OKRB" = 0 ] && [ "$SIGFAIL" = 1 ] && [ "$SIGERR" = 1 ] && [ "$SIGSEL" = 0 ] && pass "SIG-refused" "with no kept list, a tampered list was refused and no server chosen from it" || fail "SIG-refused" "with no kept list, a tampered list is refused outright" "rebuilt=$OKRB refused=$SIGFAIL error=$SIGERR server_chosen=$SIGSEL" ;;
@@ -1385,7 +1748,9 @@ variant() {  # $1 doh_ips (or "" for none), $2 email 0/1: a copy of the deployed
 DOHIP="$(sed -n 's/^DOHIPS="\(.*\)"$/\1/p' "$W1")"
 
 setup() {  # $1 label, $2 dns1, $3 dns2, $4 isp, $5 dot, $6 doh ("" none, "dead", else real), $7 expect, $8 email
+  pin_watch start
   apply_dns "$2" "$3" "$4" "$5"
+  pin_watch end "$1"
   if ! applied "$2" "$3" "$4" "$5"; then fail "SETUP-$1" "the DNS setup was applied" "resolv.conf: $(grep nameserver /etc/resolv.conf | tr '\n' ' ')"; return; fi
   info "SETUP-$1" "router DNS $(grep nameserver /etc/resolv.conf | awk '{print $2}' | tr '\n' ' '); DoT $5; the router's own route to $2: $(ip route get "$2" 2>&1 | head -1 | awk '{for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1)}')"
   case "$6" in dead) variant 192.0.2.1 "$8" ;; "") variant "" "$8" ;; *) variant "$DOHIP" "$8" ;; esac
@@ -1429,6 +1794,37 @@ sigrebuilds() {
     rm -f /tmp/check-claims-nokept /tmp/check-claims-nokept.date /tmp/check-claims-nokept.new
   fi
 }
+# ---- 9. A rebuild's token stays off curl's command line, and another CA is refused (ID-926, ID-927) --
+# ASUS's curl writes every command line to /jffs/curllst, which the watchdog empties as it goes. A copy of the deployed
+# watchdog that doesn't empty it keeps the whole rebuild's record to read: the key registration must be in it and the token
+# must not. First a made-up token on a command line, to show the record catches one. The same rebuild starts with another
+# authority's certificate in the CA's place, which must be gone by the end; then, with the comparison taken out, the rebuild
+# must fail at the key registration, because curl trusts only what that file names.
+record() { cat /jffs/curllst /jffs/curllst.[0-9]* 2>/dev/null; }
+tokenrebuilds() {
+  curllst_clear
+  bounded curl -s --max-time 3 -G --data-urlencode "pt=check-claims-made-up" https://127.0.0.1:9/addKey
+  [ "$(record | grep -c 'pt=check-claims-made-up')" -ge 1 ] && pass SECRET-token-control "control: a token on a command line is in curl's record" || fail SECRET-token-control "control: a token on a command line is in curl's record" "it is not there, so SECRET-token proves nothing"
+  curllst_clear
+  cp "$D/pia_ca.rsa.4096.crt" /tmp/check-claims-ca 2>/dev/null
+  other_ca > "$D/pia_ca.rsa.4096.crt"
+  variant "$DOHIP" 0
+  sed 's#^\( *\): > /jffs/curllst$#\1: kept for check-claims#' /tmp/check-claims-wd.sh > /tmp/check-claims-wd.sh.new && mv /tmp/check-claims-wd.sh.new /tmp/check-claims-wd.sh
+  rebuild token enc
+  A="$(record | grep -c '/addKey')"; P="$(record | grep -cE '(^|[^A-Za-z])pt=')"; B="$(record | grep -c 'pubkey=')"
+  curllst_clear
+  [ "$A" -ge 1 ] && [ "$P" = 0 ] && [ "$B" = 0 ] && pass SECRET-token "a rebuild registered its key with the token on no command line" || fail SECRET-token "a rebuild registers its key with the token on no command line" "registrations=$A with a token=$P with a key=$B"
+  if [ "$OKRB" = 1 ] && echo "$NEW" | grep -q "was not the one the app carries, and has been replaced" && cmp -s "$D/pia_ca.rsa.4096.crt" /tmp/check-claims-ca; then
+    pass CA-rebuild "a rebuild with another CA in place put PIA's back, said so, and registered its key"
+  else
+    fail CA-rebuild "a rebuild with another CA in place puts PIA's back, says so, and registers its key" "rebuilt=$OKRB; $(echo "$NEW" | grep -m1 -E 'CA cert|ERROR' | cut -c1-120)"
+  fi
+  other_ca > "$D/pia_ca.rsa.4096.crt"
+  variant "$DOHIP" 0
+  sed 's/^ca_is_pias() {.*/ca_is_pias() { return 0; }/' /tmp/check-claims-wd.sh > /tmp/check-claims-wd.sh.new && mv /tmp/check-claims-wd.sh.new /tmp/check-claims-wd.sh
+  rebuild ca-off caoff
+  cat /tmp/check-claims-ca > "$D/pia_ca.rsa.4096.crt"; rm -f /tmp/check-claims-ca
+}
 [ -n "$DOHIP" ] || info SETUP "the deployed watchdog has no DoH server; the encrypted setups will say so"
 if [ "$FW" = merlin ]; then
   # One rebuild with the router's DNS as it is: the DNS setups below are stock's question. The alert
@@ -1437,8 +1833,8 @@ if [ "$FW" = merlin ]; then
   rebuild as-is enc
   echo "$NEW" | grep -q 'Alert email sent (SUCCESS)' && pass MAIL-sent "the rebuild's SUCCESS email was sent" || fail MAIL-sent "the rebuild's SUCCESS email was sent" "$(echo "$NEW" | grep -E 'Email (FAILED|not sent)' | tail -1 | cut -c1-150)"
   sigrebuilds
-  echo "== $PASSN passed, $FAILN failed"
-  logger "**CHECK-CLAIMS END** $MODE: $PASSN passed, $FAILN failed"
+  tokenrebuilds
+  summary
   exit "$FAILN"
 fi
 setup same-as-slot-dot-off "$SD1" "$SD2" 0 0 real enc 0
@@ -1448,7 +1844,7 @@ setup isp-dot-off "$OTHER1" "$OTHER2" 1 0 real enc 0
 setup same-as-slot-doh-dead "$SD1" "$SD2" 0 0 dead plain 0
 setup different-no-doh "$OTHER1" "$OTHER2" 0 0 "" plain 0
 sigrebuilds
+tokenrebuilds
 
-echo "== $PASSN passed, $FAILN failed"
-logger "**CHECK-CLAIMS END** $MODE: $PASSN passed, $FAILN failed"
+summary
 exit "$FAILN"

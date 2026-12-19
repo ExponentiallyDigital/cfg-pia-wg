@@ -81,11 +81,14 @@ jobs:
               ;;
           esac
 
+  # Production waits for a person (ID-919): store-production is a GitHub environment that lets a job start only on main and only
+  # once Andrew has approved it in the run's page. A dry run and the testing tracks use store-upload, which asks for nothing.
   promote:
     name: Promote Google Play Track
     needs: check
     if: ${{ inputs.stores != 'App Store only' }}
     runs-on: ubuntu-latest
+    environment: ${{ inputs.target_track == '** PRODUCTION **' && inputs.dry_run != true && 'store-production' || 'store-upload' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -96,6 +99,7 @@ jobs:
         with:
           sparse-checkout: scripts/play_promote.py
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       # ------------------------------------------------------------
       # Moves the release on source_track to target_track on the Google Play Console, without
@@ -122,6 +126,7 @@ jobs:
     needs: check
     if: ${{ inputs.stores != 'Google Play only' }}
     runs-on: ubuntu-latest
+    environment: ${{ inputs.target_track == '** PRODUCTION **' && inputs.dry_run != true && 'store-production' || 'store-upload' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -132,6 +137,7 @@ jobs:
         with:
           sparse-checkout: scripts/app_store_connect.py
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Promote on the App Store
         env:

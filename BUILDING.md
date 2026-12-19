@@ -155,7 +155,16 @@ The `release.yml` workflow is designed to dynamically assemble this footprint be
    - KEY_ALIAS
    - KEY_PASSWORD
 
-The pipeline will decode the base64 asset and provision a temporary `key.properties` dynamically before executing `flutter build apk --release`.
+The pipeline will decode the base64 asset and provision a temporary `key.properties` dynamically before it builds, and deletes both straight afterwards.
+
+The signing and store secrets belong in two **environments** (Settings > Environments), not in the repository, so that only a run from a branch or tag you trust can read them (ID-919):
+
+- `store-upload`, open to `main`, `dev` and `v*` tags. `release.yml`, `play_listing.yml`, `app_store_listing.yml` and every promotion but a production one use it.
+- `store-production`, open to `main` only, with you as the required reviewer. A production promotion uses it, so that run stops until you approve it. Leave "Prevent self-review" off, or you can't approve your own.
+
+GitHub can't show a secret again once it's saved, so to move one you add it to the environment from your own copy, and then delete the repository's. The same secret in both places is protected in neither. `store-upload` needs `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `APP_REVIEW_PHONE`, `PLAY_CONSOLE_JSON_KEY`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY`; `store-production` needs the last four.
+
+The rules under Settings > Rules > Rulesets are the other half: `main` changes by pull request with the checks passed, neither `main` nor `dev` can be force-pushed or deleted, and a `v*` tag can be made only by an admin and never moved. `scripts/check-repo-gates.sh` reads all of it every Monday and fails if any of it has gone.
 
 The scheduled workflows need two more things:
 
@@ -208,6 +217,8 @@ git tag -d v0.8.78
 git push origin :refs/tags/v0.8.78
 ```
 
+GitHub refuses the second command while the rule on `v*` tags is on, which is the point of the rule: switch it off in Settings > Rules > Rulesets, delete the tag, and switch it on again.
+
 Play accepts each version code once. Once a build's upload has succeeded, a second tag for the same build fails at the upload, so fix that release's tag and notes on GitHub rather than running the release again.
 
 #### 2.1.10. Before the tag, and watching the release
@@ -231,7 +242,7 @@ A tag can't be made again for the same version, and a signed release build can f
    gh workflow run promote.yml -f build=585 -f source_track=internal -f target_track='** PRODUCTION **' -f stores=both -f dry_run=true
    ```
 
-   Read what each store says it would do, then run it again with `dry_run=false`. Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
+   Read what each store says it would do, then run it again with `dry_run=false`. That run stops at **Waiting** until you approve it on its page in GitHub (Review deployments > store-production > Approve and deploy), because production has its own environment (ID-919). Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
 
 ---
 
