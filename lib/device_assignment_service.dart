@@ -630,14 +630,19 @@ class DeviceAssignmentService {
   /// address; the guard's own answer names the rest.
   Future<void> _requireHeld(GuardResult held, List<String> unheld, AssignmentState base) async {
     if (held.complete && unheld.isEmpty) return;
-    final names = {for (final d in base.devices) if (d.ip != null) d.ip!: d.displayName};
-    final who = held.unheld.isNotEmpty ? held.unheld : [for (final ip in unheld) names[ip] == null ? ip : '${names[ip]} ($ip)'];
+    final who = held.unheld.isNotEmpty ? held.unheld : _namedByAddress(unheld, base);
     final why = held.complete ? "the guard doesn't hold ${who.length} of the pinned devices" : held.shortfall;
     final said = 'The device changes are written, but $why${who.isEmpty ? '' : '. Not held: ${who.join(', ')}'}. '
         'Until it does, a device that is not held can reach the internet outside its tunnel. APPLY again, or look at DEVICES.';
     onLog?.call(said, isError: true);
     await _read(buildLoggerCommand(said));
     throw GuardIncompleteException(said);
+  }
+
+  /// Each of [addresses] with its device's name in front, or alone when no device has it.
+  List<String> _namedByAddress(List<String> addresses, AssignmentState base) {
+    final names = {for (final d in base.devices) if (d.ip != null) d.ip!: d.displayName};
+    return [for (final ip in addresses) names[ip] == null ? ip : '${names[ip]} ($ip)'];
   }
 
   /// The stale-write check. Re-read and compare BEFORE touching anything, so a conflict costs

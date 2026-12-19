@@ -119,12 +119,15 @@ bool _grouping(String code, int i) {
 /// The lines of a ternary that sits inside another one, or is chained after it, in the same
 /// expression. A ternary's `?` and `:` have a space or a line break on each side, which a nullable
 /// type (`String? x`), `?.`, `??`, a null-aware element (`?x`), a named argument and a `case` don't.
-/// A grouping parenthesis doesn't end the expression; a call's arguments, a comma and a `;` do.
+/// A grouping parenthesis doesn't end the expression; a call's arguments, a comma and a `;` do. A list, set or map in a
+/// branch is part of it too, each item of it (ID-960: one in a list was found by SonarCloud on PR #109).
 List<int> nestedTernaryLines(String source) {
   final code = codeView(source);
   final lines = <int>[];
   final pending = <int>[0];
   final inElse = <bool>[false];
+  // Whether each open bracket is itself inside a ternary's branch, which its every item then is.
+  final within = <bool>[false];
   var line = 1;
   for (var i = 0; i < code.length; i++) {
     final c = code[i];
@@ -133,19 +136,22 @@ List<int> nestedTernaryLines(String source) {
     } else if (c == '(' && _grouping(code, i)) {
       pending.add(pending.last);
       inElse.add(inElse.last);
+      within.add(within.last);
     } else if (c == '(' || c == '[' || c == '{') {
+      within.add(c != '(' && _grouping(code, i) && (within.last || pending.last > 0 || inElse.last));
       pending.add(0);
       inElse.add(false);
     } else if (c == ')' || c == ']' || c == '}') {
       if (pending.length > 1) {
         pending.removeLast();
         inElse.removeLast();
+        within.removeLast();
       }
     } else if (c == ',' || c == ';') {
       pending[pending.length - 1] = 0;
       inElse[inElse.length - 1] = false;
     } else if (c == '?' && i > 0 && i + 1 < code.length && _ws(code[i - 1]) && _ws(code[i + 1])) {
-      if (pending.last > 0 || inElse.last) lines.add(line);
+      if (pending.last > 0 || inElse.last || within.last) lines.add(line);
       pending[pending.length - 1]++;
       inElse[inElse.length - 1] = false;
     } else if (c == ':' && i > 0 && i + 1 < code.length && _ws(code[i - 1]) && _ws(code[i + 1]) && pending.last > 0) {
@@ -181,6 +187,14 @@ void main() {
       expect(lines(r"final a = '${x ? 1 : 2}';"), isEmpty);
       expect(lines(r"final a = x ? '${y ? 1 : 2}' : 3;"), [1], reason: 'still inside the outer conditional, as the syntax tree has it');
       expect(lines(r"final a = '${x ? (y ? 1 : 2) : 3}';"), [1]);
+    });
+
+    test('a ternary in a list, set or map in a branch is nested, in its first item or a later one (ID-960)', () {
+      expect(lines('final a = x ? b : [for (final c in d) y ? 1 : 2];'), [1], reason: 'as PR #109 had it');
+      expect(lines('final a = x ? [0, y ? 1 : 2] : b;'), [1]);
+      expect(lines("final a = x ? {'k': y ? 1 : 2} : b;"), [1]);
+      expect(lines('final a = x ? b : c[y ? 1 : 2];'), isEmpty, reason: 'an index, as a call, is its own expression');
+      expect(lines('final a = x ? b : c;\nfinal l = [y ? 1 : 2];'), isEmpty);
     });
 
     test('separate ternaries are not nested: statements, arguments, list items, a call inside a branch', () {

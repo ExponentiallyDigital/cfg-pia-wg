@@ -10,6 +10,21 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-20 v0.8.249 build 619 - One SonarCloud issue fixed, for the release of build 618's work
+
+```play
+• Safer VPN changes: the app warns if a device assigned to a VPN could lose its protection
+• Fix: changing the router's DNS server no longer lets its lookups bypass your VPN
+• Stock: a warning if Download Master, needed for protection, is off
+• Copying the router log removes passwords and device names
+• The watchdog log shows any unencrypted lookup
+• Uninstall removes all the app's routing rules
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-960 FIX: the nested ternary SonarCloud found on PR #109, in the message APPLY gives when a device isn't held, is a method of its own, and the local check finds one inside a list.
+  - Closed 2026-12-20: `no_nested_ternary_test.dart` named that line and no other in `lib/` before the fix and passes after it. It had stopped counting at any square bracket, and the message's own tests pass unchanged.
+
 2026-12-19 v0.8.248 build 618 - Pictures at the current build, emails included; RevenueCat update; one build for each release
 
 ```play
