@@ -31,6 +31,7 @@ jobs:
   listing:
     name: Update the en-AU App Store listing
     runs-on: ubuntu-latest
+    environment: store-upload
     timeout-minutes: 20
     steps:
       - name: Checkout code

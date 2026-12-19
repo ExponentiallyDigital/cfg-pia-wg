@@ -14,6 +14,8 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 
+import 'firmware.dart' show kMakeRouterAppDir;
+
 /// The router directory the app keeps its own files in, and the backup of the DNS settings before the last change.
 const String kDnsBackupFile = '/jffs/cfg-pia-wg/dns-backup';
 
@@ -28,6 +30,7 @@ const String _noFiltering = 'No filtering';
 const String _kDotOn = 'dnspriv_enable';
 const String _kDotList = 'dnspriv_rulelist';
 const String _kAutoDoh = 'dns_priv_override';
+const String _kRestartWanDns = 'restart_wan_dns';
 
 /// What a resolver offers, for the groups of the drop-down (ID-594).
 enum DnsOffer {
@@ -495,7 +498,7 @@ List<String> servicesFor(Iterable<String> keys, int unit) {
   // with only stubby and dnsmasq restarted dnsmasq kept forwarding to the stubby that had stopped, so every lookup from the
   // router failed and the save was undone (measured 2026-11-29 on Merlin 388.13 and on stock 3.0.0.4.388_24386: lookups 0 and 0,
   // and 1 and 1 with `restart_wan_dns` added).
-  if (keys.any((k) => RegExp(r'^wan[01]_dns').hasMatch(k) || k == _kDotOn)) out.add('restart_wan_dns $unit');
+  if (keys.any((k) => RegExp(r'^wan[01]_dns').hasMatch(k) || k == _kDotOn)) out.add('$_kRestartWanDns $unit');
   if (keys.any((k) => k.startsWith('dnspriv_'))) out.add('restart_stubby');
   // Switching DNS-over-TLS on or off also restarts dnsmasq, as the router's page does: with only stubby restarted, dnsmasq
   // kept forwarding to it after it stopped and the router's own lookups failed (ARCHITECTURE 6.8.12, measured 2026-09).
@@ -523,15 +526,47 @@ for NAME in www.cloudflare.com www.wikipedia.org; do
 done
 if [ "$OK" = 1 ]; then echo "@@LOOKUP ok"; else echo "@@LOOKUP failed"; fi''';
 
+/// Stock: keeps the router's own lookups in the tunnel chosen to carry them while a save changes the DNS server (ID-918). The guard's
+/// rules name the servers, read from `wanN_dns`, which only `restart_wan_dns` changes. Measured 2026-12-19 on stock 3.0.0.4.388: with the
+/// guard not run, or run before that service, lookups to the new server left by the WAN. So the new servers are held first, and the guard is
+/// run once the router uses them and read back. scripts/check-claims.sh carries the same text, held to it by dns_options_test.dart.
+const String kStockCarrierSaveFunctions = r'''
+carrier_before() {  # $1 the WAN unit: hold the servers about to be used, before anything can ask them
+  [ -x /jffs/cfg-pia-wg/guard.sh ] && [ "$(nvram get ntp_ready)" = 1 ] && [ "$(nvram get wan$1_dnsenable_x)" = 0 ] || return 0
+  CB="$(head -1 /jffs/cfg-pia-wg/dns-carrier 2>/dev/null | tr -dc 'a-z0-9')"
+  case "$CB" in wgc[1-5]) ;; *) return 0 ;; esac
+  for A in $(nvram get wan$1_dns1_x) $(nvram get wan$1_dns2_x); do
+    ip rule show | grep -q "^1011:.* to $A iif lo " || ip rule add to "$A" iif lo priority 1011 prohibit 2>/dev/null
+    ip rule show | grep -q "^1010:.* to $A iif lo " || ip rule add to "$A" iif lo priority 1010 lookup $((200 + ${CB#wgc})) 2>/dev/null
+  done
+}
+carrier_after() {  # $1 the WAN unit: once the router uses them, run the guard, then read its rules back
+  [ -x /jffs/cfg-pia-wg/guard.sh ] || return 0
+  CW1="$(nvram get wan$1_dns1_x)"; CI=0
+  while [ "$(nvram get wan$1_dnsenable_x)" = 0 ] && [ -n "$CW1" ] && [ "$CI" -lt 10 ] && ! echo " $(nvram get wan$1_dns) " | grep -qF " $CW1 "; do
+    sleep 1; CI=$((CI + 1))
+  done
+  /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1
+  CA1="$(head -1 /jffs/cfg-pia-wg/dns-carrier 2>/dev/null | tr -dc 'a-z0-9')"
+  case "$CA1" in wgc[1-5]) CT=$((200 + ${CA1#wgc})) ;; *) return 0 ;; esac
+  CN1=0; CM=0
+  for A in $(nvram get wan$1_dns); do
+    case "$A" in *[!0-9.]*) continue ;; esac
+    CN1=$((CN1 + 1))
+    { ip rule show | grep -qE "^1010:.* to $A iif lo lookup $CT( |\$)" && ip rule show | grep -qE "^1011:.* to $A iif lo prohibit"; } || CM=$((CM + 1))
+  done
+  echo "@@CARRIER $CA1 $CN1 $CM"
+  if [ "$CM" = 0 ]; then logger -t cfg-pia-wg "DNS SETTINGS: the router's lookups to $CN1 server(s) are kept in $CA1"
+  else logger -t cfg-pia-wg "ERROR: DNS SETTINGS: $CM of the router's $CN1 DNS servers have no rule keeping them in $CA1"; fi
+}
+''';
+
 /// The router command that saves [changes], one `key -> value` for each setting that differs, for WAN unit [unit]: it
 /// writes the values the router has now to [kDnsBackupFile] first, sets and commits the new ones, applies them the way
-/// the router's DNS page does, runs the guard if the router has it, and tests a lookup. Throws for a value the shell
+/// the router's DNS page does, keeps the lookups in their carrier ([kStockCarrierSaveFunctions] on stock, Merlin's own guard there), and tests a lookup. Throws for a value the shell
 /// could not take safely.
 String dnsApplyCommand(Map<String, String> changes, int unit, {required String time, String? carrier, bool stock = false}) {
-  for (final e in changes.entries) {
-    if (!RegExp(r'^[a-z0-9_]+$').hasMatch(e.key) || !isSafeNvramValue(e.value)) throw ArgumentError.value(e.key, 'key');
-  }
-  if (carrier != null && !RegExp(r'^(wgc[1-5]|wan|)$').hasMatch(carrier)) throw ArgumentError.value(carrier, 'carrier');
+  _refuseUnsafe(changes, carrier);
   final keys = changes.keys.toList();
   final backup = [
     for (final k in keys) 'echo "$k=\$(nvram get $k)"',
@@ -543,15 +578,26 @@ String dnsApplyCommand(Map<String, String> changes, int unit, {required String t
   // Not on stock, whose own programs do not use stubby (ID-753).
   final services = {...servicesFor(keys, unit), if (carrier != null && !stock) 'restart_stubby'};
   final carrierSet = _carrierSetLine(carrier);
-  return '''mkdir -p /jffs/cfg-pia-wg
+  final moves = stock && (carrier != null || services.any((s) => s.startsWith(_kRestartWanDns)));
+  return '''${moves ? kStockCarrierSaveFunctions : ''}umask 077
+$kMakeRouterAppDir
 { echo "# $time"; $backup; } > $kDnsBackupFile.new && mv $kDnsBackupFile.new $kDnsBackupFile
 logger -t cfg-pia-wg "DNS SETTINGS: saving ${keys.join(' ')}${carrier == null ? '' : ' and the carrier of the router\'s lookups'}"
 $sets
 nvram commit
 $carrierSet
 [ -x /jffs/cfg-pia-wg/merlin-guard.sh ] && /jffs/cfg-pia-wg/merlin-guard.sh >/dev/null 2>&1
-${_stockGuardRun(stock, carrier)}${[for (final s in services) 'service "$s"'].join('\n')}
+${moves ? 'carrier_before $unit\n' : ''}${[for (final s in services) 'service "$s"'].join('\n')}
+${moves ? 'carrier_after $unit' : ''}
 $_kLookupShell''';
+}
+
+/// Throws for a setting, a value or a carrier the shell could not take safely.
+void _refuseUnsafe(Map<String, String> changes, String? carrier) {
+  for (final e in changes.entries) {
+    if (!RegExp(r'^[a-z0-9_]+$').hasMatch(e.key) || !isSafeNvramValue(e.value)) throw ArgumentError.value(e.key, 'key');
+  }
+  if (carrier != null && !RegExp(r'^(wgc[1-5]|wan|)$').hasMatch(carrier)) throw ArgumentError.value(carrier, 'carrier');
 }
 
 /// The line that records the chosen carrier: none when the save did not touch it, the file removed for the firmware's choice.
@@ -560,14 +606,16 @@ String _carrierSetLine(String? carrier) {
   return carrier.isEmpty ? 'rm -f $kDnsCarrierFile' : 'echo $carrier > $kDnsCarrierFile';
 }
 
-/// The line that runs stock's guard after a save that chose a carrier (ID-753): it keeps the carrier's rules, as Merlin's
-/// own is run by the line before. Empty otherwise.
-String _stockGuardRun(bool stock, String? carrier) =>
-    stock && carrier != null ? '[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1\n' : '';
+/// What the stock save read back of the carrier's rules: the tunnel, how many DNS servers the router uses, and how many of them have no
+/// rule keeping them in it. Null when no tunnel carries the lookups, or the save did not touch them.
+({String tunnel, int servers, int missing})? carrierReadBack(String raw) {
+  final m = RegExp(r'@@CARRIER (wgc[1-5]) (\d+) (\d+)').firstMatch(raw);
+  return m == null ? null : (tunnel: m.group(1)!, servers: int.parse(m.group(2)!), missing: int.parse(m.group(3)!));
+}
 
-/// The router command that puts back what [kDnsBackupFile] holds and applies it, then tests a lookup; the backup is
-/// removed once it has been put back. Prints `@@NOBACKUP` when there is none.
-String dnsRestoreCommand(int unit) => '''F=$kDnsBackupFile
+/// [dnsRestoreCommand]'s work, `@UNIT@` the WAN unit. scripts/check-claims.sh carries the same text and puts back a save that
+/// stopped the router's lookups with it (ID-936), held to it by dns_options_test.dart.
+const String kDnsRestoreShell = '''F=$kDnsBackupFile
 if [ ! -f "\$F" ]; then echo "@@NOBACKUP"; exit 0; fi
 KEYS=""
 while IFS= read -r L; do
@@ -583,13 +631,18 @@ while IFS= read -r L; do
 done < "\$F"
 nvram commit
 logger -t cfg-pia-wg "DNS SETTINGS: the settings saved before the last change are being put back"
-case "\$KEYS" in *wan[01]_dns*|*dnspriv_enable*) service "restart_wan_dns $unit";; esac
+carrier_before @UNIT@
+case "\$KEYS" in *wan[01]_dns*|*dnspriv_enable*) service "$_kRestartWanDns @UNIT@";; esac
 case "\$KEYS" in *dnspriv_*) service restart_stubby;; esac
 case "\$KEYS" in *dns_*|*dnssec_*) service restart_dnsmasq;; esac
 [ -x /jffs/cfg-pia-wg/merlin-guard.sh ] && /jffs/cfg-pia-wg/merlin-guard.sh >/dev/null 2>&1
-[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh >/dev/null 2>&1
+carrier_after @UNIT@
 rm -f "\$F"
 $_kLookupShell''';
+
+/// The router command that puts back what [kDnsBackupFile] holds and applies it, then tests a lookup; the backup is
+/// removed once it has been put back. Prints `@@NOBACKUP` when there is none.
+String dnsRestoreCommand(int unit) => '${kStockCarrierSaveFunctions}umask 077\n${kDnsRestoreShell.replaceAll('@UNIT@', '$unit')}';
 
 /// True when a reply from [dnsApplyCommand] or [dnsRestoreCommand] says the lookup worked.
 bool lookupWorked(String raw) => raw.contains(kDnsLookupOk);

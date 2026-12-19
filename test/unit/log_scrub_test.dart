@@ -5,6 +5,7 @@
 // screen and copied into bug reports (claims audit #17, #18). Every test here puts a sentinel
 // secret into the log the way a real failure would, and fails if the sentinel survives.
 import 'package:cfg_pia_wg/router_command.dart';
+import 'package:cfg_pia_wg/router_watchdog.dart' show shellSingleQuote;
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/watchdog_email.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +41,49 @@ void main() {
       final r = redactCommand(cmd, maxLength: 1000);
       expect(r, isNot(contains(smtpPass)), reason: cmd);
       expect(r, isNot(contains(piaPass)), reason: cmd);
+    }
+  });
+
+  // ID-938: the app writes a ' inside a password the shell's way, as '\\''. Both filters stopped at it, and the rest
+  // of the password was logged.
+  group('a password with a quote mark in it goes whole', () {
+    const passwords = ["'front-half", "left-half'right-half", "back-half'", "'''abc'''def''", 'left-half"right-half', r'one\two"three'];
+
+    /// Pieces of three letters or more, any of which would be part of the password left behind.
+    Iterable<String> pieces(String p) => RegExp('[a-z]{3,}').allMatches(p).map((m) => m.group(0)!);
+    String doubleQuoted(String p) => '"${p.replaceAllMapped(RegExp(r'["\\]'), (m) => '\\${m.group(0)}')}"';
+
+    for (final p in passwords) {
+      final commands = [
+        for (final q in [shellSingleQuote(p), doubleQuoted(p)]) ...[
+          'nvram set wgc1_wd_smtp_pass=$q; nvram commit',
+          '/jffs/cfg-pia-wg/mailsend-go auth -user x -pass $q body',
+          '/usr/sbin/sendmail -ap$q -fme@x.com',
+        ],
+      ];
+
+      test('redactCommand, $p', () {
+        for (final cmd in commands) {
+          final r = redactCommand(cmd, maxLength: 1000);
+          for (final piece in pieces(p)) {
+            expect(r, isNot(contains(piece)), reason: cmd);
+          }
+        }
+        expect(redactCommand(commands.first), contains('nvram commit'), reason: 'only the value goes');
+      });
+
+      // Text redactCommand can't read as a command, so this filter has to know the password's written forms itself.
+      test('scrubSecrets, $p', () {
+        final c = session()..sshPassword = p;
+        for (final form in [p, shellSingleQuote(p), doubleQuoted(p)]) {
+          final r = c.scrubSecrets('the router said: $form was refused');
+          for (final piece in pieces(p)) {
+            expect(r, isNot(contains(piece)), reason: form);
+          }
+          expect(r, endsWith('was refused'));
+        }
+        c.dispose();
+      });
     }
   });
 

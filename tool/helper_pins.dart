@@ -26,6 +26,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'flutter_pin.dart' show checkedVersion;
+
 /// Where the pins live.
 const String kInstallerPath = 'lib/binary_installer.dart';
 
@@ -61,10 +63,10 @@ Map<String, String> pinnedVersions(String source) => {
           name: RegExp(r"\n  version: '([^']+)',").firstMatch(m.group(0)!)!.group(1)!,
     };
 
-/// The version a release tag names, in the pin's own spelling: `jq-1.8.3` is `1.8.3` for jq.
+/// The version a release tag names, in the pin's own spelling: `jq-1.8.3` is `1.8.3` for jq. Throws when it is not a version (ID-923).
 String versionFromTag(String name, String tag) {
   final prefix = kHelpers[name]!.tagPrefix;
-  return tag.startsWith(prefix) ? tag.substring(prefix.length) : tag;
+  return checkedVersion(name, tag.startsWith(prefix) ? tag.substring(prefix.length) : tag);
 }
 
 int _compare(String a, String b) {

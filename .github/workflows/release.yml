@@ -5,7 +5,7 @@
 name: "Build and release"
 # The tagged commit's message, which starts "vX build N", so the Actions list says which build was
 # pushed (ID-142). A tag on a merge commit shows GitHub's merge message with the PR title after it.
-run-name: "Release ${{ github.ref_name }} - ${{ github.event.head_commit.message || inputs.tag_name || github.event_name }}"
+run-name: "Release ${{ github.ref_name }} - ${{ github.event.head_commit.message || inputs.tag_name || github.event_name }}${{ inputs.dry_run && ' (trial build)' || '' }}"
 
 on:
   push:
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run without creating a release"
+        description: "A trial build: build and sign both apps, and publish nothing"
         type: boolean
         required: false
         default: false
@@ -28,7 +28,7 @@ on:
         required: false
         default: ""
       testflight:
-        description: "Upload the signed iOS build to TestFlight, even on a dry run (ID-431)"
+        description: "Upload the signed iOS build to TestFlight, even on a trial build (ID-431)"
         type: boolean
         required: false
         default: false
@@ -92,7 +92,7 @@ jobs:
   # =================================================================
   # A release run on dev records "the checks passed for tree T" as an artifact. A tag run on the same tree
   # (a merge of dev into main has the same tree as dev's last commit) finds it and does not run them again.
-  # Only a tag run looks, so a dry run or a manual run always runs the checks, which is how they get
+  # Only a tag run looks, so a trial build or a manual run always runs the checks, which is how they get
   # recorded. The record must come from a successful release.yml run on dev, main or a tag: the refs only a
   # writer can push to. With none, the checks run as always.
   find-verified:
@@ -170,66 +170,73 @@ jobs:
           if-no-files-found: error
 
   # =================================================================
-  # Step 2: Build and release, publishing only once the checks have passed
+  # Step 2: The Android release, built by one job and published by another (ID-919, ID-920, ID-921)
   # =================================================================
-  # Builds beside the checks, and "Wait for the quality and security checks" holds back the Play upload and
-  # the GitHub release until every check job of this run has ended well (ID-630).
-  release:
-    name: Build and release
+  # One job did both until build 617, so the code that builds the app ran beside the rights to publish it, and a
+  # bundle was attested before the checks had passed. Now android-build holds the signing key and can publish nothing,
+  # and release can publish and runs none of the app's code. Both start beside the checks (ID-630).
+  #
+  # store-upload is a GitHub environment: its secrets reach a job only on main, dev or a v* tag, whatever the branch's own
+  # copy of this file says. The signing key, the RevenueCat keys and both stores' keys belong in it (BUILDING.md).
+  android-build:
+    name: Build the Android release
     needs: [version-check, find-verified]
-
-    concurrency:
-      group: release-${{ github.ref }}
-      cancel-in-progress: false
-
-    permissions:
-      contents: write
-      attestations: write
-      id-token: write
-      # read only, for the wait for the checks
-      actions: read
-
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
-
+    environment: store-upload
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.val }}
+      play_release_name: ${{ steps.play_info.outputs.play_release_name }}
+      gh_release_name: ${{ steps.play_info.outputs.gh_release_name }}
+      sha256: ${{ steps.keep.outputs.sha256 }}
     steps:
-      # ------------------------------------------------------------
-      # Step A: Checkout repository source code
-      # ------------------------------------------------------------
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      # ------------------------------------------------------------
-      # Step C: Set up Java & Flutter execution environments
-      # ------------------------------------------------------------
+      # No cache for Java or Flutter (ID-922): a cache is whatever an earlier run left, the weekly jobs' among them, and
+      # this job signs what it builds. Both are downloaded afresh, and the wrapper's own checksum holds Gradle to its release.
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: "zulu"
           java-version: "21"
-          # ID-074: reuse Gradle's wrapper download and dependencies between runs. Build 451 failed when
-          # GitHub returned HTTP 500 for gradle-9.1.0-all.zip mid-release. The key includes the lockfiles,
-          # which the default key misses; a restored cache still resolves under STRICT locking.
-          cache: gradle
-          cache-dependency-path: |
-            android/**/*.gradle*
-            android/**/gradle.properties
-            android/gradle/wrapper/gradle-wrapper.properties
-            android/**/*.lockfile
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
-      # ------------------------------------------------------------
-      # Step D: Decode Android Keystore secrets for signing release binaries
-      # ------------------------------------------------------------
+      - name: Set target tag name
+        id: tag
+        env:
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          TAG="${INPUT_TAG_NAME:-$REF_NAME}"
+          # It names files and the release from here on, so it is held to the shape of a tag.
+          echo "$TAG" | grep -qxE 'v[0-9]+(\.[0-9]+)+' || { echo "::error::'$TAG' is not a version tag such as v0.8.247"; exit 1; }
+          echo "val=$TAG" >> "$GITHUB_OUTPUT"
+
+      # Build 451 failed when GitHub returned HTTP 500 for Gradle's download mid-release (ID-074), which a cache then
+      # covered. With none, the download is tried three times before the key is written.
+      - name: Fetch Gradle
+        run: |
+          flutter pub get --enforce-lockfile
+          for TRY in 1 2 3; do
+            flutter build apk --config-only && ./android/gradlew -p android --version && exit 0
+            echo "Gradle did not download (try $TRY)"
+            sleep 30
+          done
+          exit 1
+
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -246,27 +253,12 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
-      # ------------------------------------------------------------
-      # Step E: Determine and store target git tag name
-      # ------------------------------------------------------------
-      - name: Set target tag name
-        id: tag
-        env:
-          INPUT_TAG_NAME: ${{ inputs.tag_name }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          TAG="${INPUT_TAG_NAME:-$REF_NAME}"
-          echo "val=$TAG" >> $GITHUB_OUTPUT
-
-      # ------------------------------------------------------------
-      # Step F: Build Flutter App Bundle (.aab) and optional APKs
-      # ------------------------------------------------------------
       - name: Build release assets
         env:
           BUILD_APK: ${{ inputs.build_apk }}
           REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
+          TAG: ${{ steps.tag.outputs.val }}
         run: |
-          TAG="${{ steps.tag.outputs.val }}"
           flutter pub get --enforce-lockfile
           # Through the wrapper, not the tool: the tool damages the Xcode project file (ID-374).
           dart run tool/launcher_icons.dart
@@ -281,8 +273,9 @@ jobs:
 
           # 1. Always build App Bundle (.aab)
           flutter build appbundle --release --dart-define=REVENUECAT_ANDROID_KEY="$REVENUECAT_ANDROID_KEY"
+          mkdir -p "$RUNNER_TEMP/android"
           mv build/app/outputs/bundle/release/cfg_pia_wg-release.aab \
-             build/cfg-pia-wg-${TAG}_google-play-store.aab
+             "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_google-play-store.aab"
 
           # 2. Conditionally build release/debug APKs if requested via workflow inputs
           # Opt-in, and never attached to the GitHub release - the release carries the SBOM and the
@@ -301,22 +294,23 @@ jobs:
             fi
           fi
 
-      # ------------------------------------------------------------
-      # Step G: Attest build provenance for the AAB
-      # ------------------------------------------------------------
-      - name: Attest AAB
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: build/cfg-pia-wg-${{ steps.tag.outputs.val }}_google-play-store.aab
+      # ID-920: the key and its passwords are needed by nothing after the build, whether it passed or failed. Read back, so
+      # the log says they are gone and a file that stayed fails the job.
+      - name: Remove the signing files
+        if: always()
+        run: |
+          rm -f android/release.jks android/key.properties
+          for F in android/release.jks android/key.properties; do
+            [ ! -e "$F" ] || { echo "::error::$F is still there"; exit 1; }
+            echo "$F: gone"
+          done
 
       # ------------------------------------------------------------
-      # Step H: Parse version information from pubspec.yaml
+      # Version information from pubspec.yaml
       # ------------------------------------------------------------
       - name: Extract AAB version details
         id: play_info
         run: |
-          TAG="${{ steps.tag.outputs.val }}"
-
           # pubspec.yaml version line looks like: version: 0.7.07+366
           PUBSPEC_VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//')
 
@@ -342,7 +336,7 @@ jobs:
           # The note itself is written by the next step, out of CHANGELOG.md, to play-store/whatsnew-en-AU.
 
       # ------------------------------------------------------------
-      # Step I: Both release notes, out of every CHANGELOG block since the previous tag
+      # Both release notes, out of every CHANGELOG block since the previous tag
       # ------------------------------------------------------------
       - name: Read release notes from CHANGELOG.md
         id: changelog_parser
@@ -354,50 +348,6 @@ jobs:
           # the tags. It writes github_release_notes.txt and play-store/whatsnew-en-AU, and
           # fails the run when the Play note is over Google's 500-character limit.
           dart run tool/release_notes.dart --tag "$TARGET_TAG"
-
-      # ------------------------------------------------------------
-      # Step J0: Nothing is published until the checks have passed (ID-630)
-      # ------------------------------------------------------------
-      # The checks run beside this job. This step ends the job at once if any of them has failed, and waits for
-      # the rest, so no step below runs for a build the checks did not pass. A dry run waits too, which is how
-      # a dry run shows the gate works.
-      - name: Wait for the quality and security checks
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERIFIED: ${{ needs.find-verified.outputs.verified }}
-        run: sh scripts/wait-for-checks.sh
-
-      # The debug APK is built by the checks, in a manual run that asked for APKs, so it exists only now.
-      - name: Download debug APK from quality checks
-        if: ${{ inputs.build_apk == 'release-apk' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: app-debug-apk
-          path: build/app/outputs/flutter-apk/
-
-      # Step J: Deploy App Bundle (.aab) to Google Play Internal Testing Track
-      # ------------------------------------------------------------
-      - name: Upload release to Google Play Store
-        if: ${{ inputs.dry_run != true }}
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
-          packageName: com.exponentiallydigital.pia_wireguard_cfga
-          releaseFiles: build/cfg-pia-wg-${{ steps.tag.outputs.val }}_google-play-store.aab
-          # tracks, not the deprecated track (ID-415). It defaults to production, so a misspelt input here
-          # would publish to everyone; test/unit/ci_config_test.dart holds it to internal.
-          tracks: internal
-          releaseName: ${{ steps.play_info.outputs.play_release_name }}
-          # Only files named whatsnew-<locale> are read from it, so the listing files beside the note are ignored.
-          whatsNewDirectory: play-store/
-
-      # ------------------------------------------------------------
-      # Step K: Delete local .aab file after successful Google Play upload
-      # ------------------------------------------------------------
-      - name: Delete AAB file
-        run: |
-          echo "Cleaning up local AAB binary..."
-          rm -f build/cfg-pia-wg-${{ steps.tag.outputs.val }}_google-play-store.aab
 
       # ------------------------------------------------------------
       # Step L: Generate a Dart/Flutter license report
@@ -542,30 +492,125 @@ jobs:
           print(f"Matched {matched} package(s) to an SPDX id, {fallback} fell back to a LicenseRef with extracted text.")
 
       - name: Rename SBOM
+        env:
+          TAG: ${{ steps.tag.outputs.val }}
         run: |
-          TAG="${{ steps.tag.outputs.val }}"
-          mv cfg-pia-wg-sbom.spdx.json \
-             cfg-pia-wg-${TAG}_sbom.spdx.json
-          mv dart_licenses.json \
-             cfg-pia-wg-${TAG}_dart-licenses.json
+          mv cfg-pia-wg-sbom.spdx.json "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_sbom.spdx.json"
+          mv dart_licenses.json "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_dart-licenses.json"
 
       # ------------------------------------------------------------
-      # Step O: Publish GitHub Release with parsed notes, SBOM and license report
+      # What the publishing job needs, and the bundle's SHA-256 to check it by
       # ------------------------------------------------------------
-      - name: Dry run notice
+      - name: Gather the release
+        id: keep
+        env:
+          TAG: ${{ steps.tag.outputs.val }}
+        run: |
+          cp github_release_notes.txt play-store/whatsnew-en-AU "$RUNNER_TEMP/android/"
+          SHA="$(sha256sum "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_google-play-store.aab" | cut -d' ' -f1)"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          ls -l "$RUNNER_TEMP/android"
+
+      - name: Keep the release for the publishing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release
+          path: ${{ runner.temp }}/android/*
+          retention-days: 1
+          if-no-files-found: error
+
+  # "Wait for the quality and security checks" holds back the attestation, the Play upload and the GitHub release until
+  # every check job of this run has ended well (ID-630).
+  release:
+    name: Publish the Android release
+    needs: [find-verified, android-build]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: store-upload
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write # the GitHub release
+      attestations: write
+      id-token: write
+      # read only, for the wait for the checks
+      actions: read
+    steps:
+      - name: Checkout the wait script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/wait-for-checks.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The checks run beside the build. This step ends the job at once if any of them has failed, and waits for
+      # the rest, so no step below runs for a build the checks did not pass. A trial build waits too, which is
+      # how it shows the gate works.
+      - name: Wait for the quality and security checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFIED: ${{ needs.find-verified.outputs.verified }}
+        run: sh scripts/wait-for-checks.sh
+
+      - name: Fetch what was built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release
+          path: ${{ runner.temp }}/android
+
+      - name: Check it is the bundle that was built
+        env:
+          TAG: ${{ needs.android-build.outputs.tag }}
+          SHA: ${{ needs.android-build.outputs.sha256 }}
+        run: |
+          echo "$SHA  $RUNNER_TEMP/android/cfg-pia-wg-${TAG}_google-play-store.aab" | sha256sum -c -
+
+      # The debug APK is built by the checks, in a manual run that asked for APKs, so it exists only now.
+      - name: Download debug APK from quality checks
+        if: ${{ inputs.build_apk == 'release-apk' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-debug-apk
+          path: build/app/outputs/flutter-apk/
+
+      # After the checks, and only for a bundle that is being published (ID-921): an attestation says this project released
+      # it, and a trial build's bundle, or one whose checks failed, is not a release.
+      - name: Attest AAB
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_google-play-store.aab
+
+      - name: Upload release to Google Play Store
+        if: ${{ inputs.dry_run != true }}
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
+          packageName: com.exponentiallydigital.pia_wireguard_cfga
+          releaseFiles: ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_google-play-store.aab
+          # tracks, not the deprecated track (ID-415). It defaults to production, so a misspelt input here
+          # would publish to everyone; test/unit/ci_config_test.dart holds it to internal.
+          tracks: internal
+          releaseName: ${{ needs.android-build.outputs.play_release_name }}
+          # Only files named whatsnew-<locale> are read from it, so the listing files beside the note are ignored.
+          whatsNewDirectory: ${{ runner.temp }}/android/
+
+      - name: Trial build notice
         if: ${{ inputs.dry_run == true }}
-        run: echo "Dry run completed -- no release was created."
+        run: echo "Trial build completed -- no release was created."
 
       - name: Upload release assets to GitHub
         if: ${{ inputs.dry_run != true }}
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          tag_name: ${{ steps.tag.outputs.val }}
-          name: ${{ steps.play_info.outputs.gh_release_name }}
-          body_path: github_release_notes.txt
+          tag_name: ${{ needs.android-build.outputs.tag }}
+          name: ${{ needs.android-build.outputs.gh_release_name }}
+          body_path: ${{ runner.temp }}/android/github_release_notes.txt
           files: |
-            cfg-pia-wg-${{ steps.tag.outputs.val }}_sbom.spdx.json
-            cfg-pia-wg-${{ steps.tag.outputs.val }}_dart-licenses.json
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_sbom.spdx.json
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_dart-licenses.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -601,11 +646,12 @@ jobs:
     if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
     # xcode-27 carries Xcode 27 and the iOS 27 SDK, which Apple requires from April 2027 (ID-631).
     runs-on: xcode-27
+    environment: store-upload
     # The archive takes about 20 minutes, and the TestFlight notes wait up to 40 for Apple.
     timeout-minutes: 90
     # One iOS job at a time on the Apple account (ID-625). Each makes development certificates and
     # revokes the ones it made at the end, so two overlapping revoked each other's mid-build, as a
-    # re-run, a dry run and a tag run did on 2026-11-17. A job waits for the one running. GitHub
+    # re-run, a trial build and a tag run did on 2026-11-17. A job waits for the one running. GitHub
     # keeps one waiting job per group, so a third replaces the second: start release runs one at a time.
     concurrency:
       group: apple-account
@@ -629,7 +675,8 @@ jobs:
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally.
           flutter-version-file: pubspec.yaml
-          cache: true
+          # No cache, as for Android (ID-922).
+          cache: false
 
       - name: Toolchain versions
         run: |

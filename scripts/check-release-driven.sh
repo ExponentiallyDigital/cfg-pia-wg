@@ -24,7 +24,16 @@ transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/nul
 [ -f "$transcript" ] || exit 0
 
 calls='"name":"(Bash|PowerShell)"'
-tag_push='git push[^"]* v[0-9]+\.[0-9]+\.[0-9]+'
+# Where a command starts: a line, or after ; & | ( or a shell word, with any VAR=value in front.
+start='(^|[;&|(]|then |do |else )[[:space:]]*([A-Za-z_]+=[^[:space:]]*[[:space:]]+)*'
+tag_push="${start}git push[^;&|]* v[0-9]+\\.[0-9]+\\.[0-9]+"
+
+# The commands the Bash and PowerShell calls on transcript line $1 ran, and nothing else on it. One line can hold several
+# calls: on 2026-12-20 a Write of a test that names a tag push shared a line with a Bash call, and was taken for the
+# push (ID-956).
+commands_on() {
+  sed -n "${1}p" "$transcript" | jq -r '.message.content[]? | select(.type == "tool_use" and (.name == "Bash" or .name == "PowerShell")) | .input.command // empty' 2>/dev/null
+}
 
 # The line where this turn began: the last user line that is not a tool result.
 turn_line=$(grep -n '"type":"user"' "$transcript" | grep -v 'tool_result' | tail -1 | cut -d: -f1)
@@ -33,13 +42,12 @@ turn_line=$(grep -n '"type":"user"' "$transcript" | grep -v 'tool_result' | tail
 # names a tag nobody created, so it is not counted.
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
-grep -n -E "$calls" "$transcript" | grep -E "$tag_push" >"$tmp"
+grep -n -E "$calls" "$transcript" | grep -E 'git push' | cut -d: -f1 >"$tmp"
 tag_line=""
 tag=""
-while IFS= read -r entry; do
-  n=${entry%%:*}
+while IFS= read -r n; do
   [ "$n" -gt "${turn_line:-0}" ] || continue
-  t=$(printf '%s' "$entry" | grep -o -E "$tag_push" | grep -o -E 'v[0-9]+\.[0-9]+\.[0-9]+' | tail -1)
+  t=$(commands_on "$n" | grep -o -E "$tag_push" | grep -o -E 'v[0-9]+\.[0-9]+\.[0-9]+' | tail -1)
   if git rev-parse -q --verify "refs/tags/$t" >/dev/null 2>&1; then
     tag_line=$n
     tag=$t
@@ -47,7 +55,12 @@ while IFS= read -r entry; do
 done <"$tmp"
 [ -n "$tag_line" ] || exit 0
 
-promoted=$(grep -n -E "$calls" "$transcript" | grep -E 'workflow run[^"]*promote' | grep -v 'dry_run=true' | tail -1 | cut -d: -f1)
+promoted=""
+grep -n -E "$calls" "$transcript" | grep -E 'workflow run' | cut -d: -f1 >"$tmp"
+while IFS= read -r n; do
+  [ "$n" -ge "$tag_line" ] || continue
+  if commands_on "$n" | grep -E "${start}gh workflow run[^;&|]*promote" | grep -q -v 'dry_run=true'; then promoted=$n; fi
+done <"$tmp"
 [ -z "$promoted" ] || [ "$promoted" -lt "$tag_line" ] || exit 0
 
 printf '%s' "{\"decision\":\"block\",\"reason\":\"CONTEXT.md section 1: this turn pushed release tag ${tag:-a version tag} and no promote.yml run has been started since. A tag push only uploads to Play's internal track and TestFlight, so the release is at its first step. Start the promotion to every store and track Andrew named, from internal to production with stores=both and dry_run=false, and watch each promote run to its result before ending the turn. If Andrew said not to promote, or a step is unclear, say so in the reply instead: the reply must name each store's state and who acts on what event.\"}"

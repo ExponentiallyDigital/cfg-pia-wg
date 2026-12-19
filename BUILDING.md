@@ -155,7 +155,16 @@ The `release.yml` workflow is designed to dynamically assemble this footprint be
    - KEY_ALIAS
    - KEY_PASSWORD
 
-The pipeline will decode the base64 asset and provision a temporary `key.properties` dynamically before executing `flutter build apk --release`.
+The pipeline will decode the base64 asset and provision a temporary `key.properties` dynamically before it builds, and deletes both straight afterwards.
+
+The signing and store secrets belong in two **environments** (Settings > Environments), not in the repository, so that only a run from a branch or tag you trust can read them (ID-919):
+
+- `store-upload`, open to `main`, `dev` and `v*` tags. `release.yml`, `play_listing.yml`, `app_store_listing.yml` and every promotion but a production one use it.
+- `store-production`, open to `main` only, with you as the required reviewer. A production promotion uses it, so that run stops until you approve it. Leave "Prevent self-review" off, or you can't approve your own.
+
+GitHub can't show a secret again once it's saved, so to move one you add it to the environment from your own copy, and then delete the repository's. The same secret in both places is protected in neither. `store-upload` needs `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `APP_REVIEW_PHONE`, `PLAY_CONSOLE_JSON_KEY`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY`; `store-production` needs the last four.
+
+The rules under Settings > Rules > Rulesets are the other half: `main` changes by pull request with the checks passed, neither `main` nor `dev` can be force-pushed or deleted, and a `v*` tag can be made only by an admin and never moved. `scripts/check-repo-gates.sh` reads all of it every Monday and fails if any of it has gone.
 
 The scheduled workflows need two more things:
 
@@ -208,30 +217,32 @@ git tag -d v0.8.78
 git push origin :refs/tags/v0.8.78
 ```
 
+GitHub refuses the second command while the rule on `v*` tags is on, which is the point of the rule: switch it off in Settings > Rules > Rulesets, delete the tag, and switch it on again.
+
 Play accepts each version code once. Once a build's upload has succeeded, a second tag for the same build fails at the upload, so fix that release's tag and notes on GitHub rather than running the release again.
 
 #### 2.1.10. Before the tag, and watching the release
 
 A tag can't be made again for the same version, and a signed release build can fail where every check on the pull request passed: v0.8.214's Android build ran out of memory in R8 on 2026-11-17 (ID-622), and the release became v0.8.215. So:
 
-1. **Before the tag, when the release moved Flutter, Gradle, the Android Gradle plugin, Kotlin or anything under `android/`**, run the release workflow's dry run on `dev`. Run the full `flutter test` first, since the dry run costs 10 minutes or more and CI runs the same tests. Push `dev` first, since the run reads GitHub's copy:
+1. **Before the tag, when the signing keys or store secrets, the release workflow, or the machine or Xcode it builds on changed**, run a trial build on `dev`, with Andrew's yes: `release.yml` builds and signs both apps and publishes nothing. An ordinary release needs none, a Flutter, Gradle or package update included, because the pull request builds a release bundle (ID-623, ID-953). Run the full `flutter test` first, since a trial build costs 10 minutes or more and CI runs the same tests. Push `dev` first, since the run reads GitHub's copy:
 
    ```bash
    gh workflow run release.yml --ref dev -f dry_run=true -f tag_name=v0.8.215
    ```
 
-   `tag_name` is `v` and the version in `pubspec.yaml` on `dev`; without it the first job fails within seconds. The dry run builds the signed Android bundle and the signed iOS build, and skips the Play upload, the GitHub release and, unless `testflight` is set, the TestFlight upload. Tag only when its Android job passes. CONTEXT.md section 1 holds the rule (ID-416). Since ID-623 the pull request checks build a release bundle too, so an R8 failure shows on the pull request; the dry run is still the one that signs with the real key.
-2. **Run one release-workflow run at a time.** Each iOS job creates certificates in the Apple account and revokes its development ones at the end. Since ID-625 GitHub queues the iOS jobs, one at a time, but it keeps only one waiting: a third job replaces the second, and a tag's iOS job could be the one dropped. So before a tag, a dry run or a re-run, `gh run list --workflow release.yml --limit 5` should still show nothing `in_progress`.
+   `tag_name` is `v` and the version in `pubspec.yaml` on `dev`; without it the first job fails within seconds. The trial build makes the signed Android bundle and the signed iOS build, and skips the Play upload, the GitHub release and, unless `testflight` is set, the TestFlight upload. Tag only when its Android job passes. CONTEXT.md section 1 holds the rule (ID-416). The pull request's bundle is signed with a throwaway key, so a trial build is the only one before the tag that uses the real ones.
+2. **Run one release-workflow run at a time.** Each iOS job creates certificates in the Apple account and revokes its development ones at the end. Since ID-625 GitHub queues the iOS jobs, one at a time, but it keeps only one waiting: a third job replaces the second, and a tag's iOS job could be the one dropped. So before a tag, a trial build or a re-run, `gh run list --workflow release.yml --limit 5` should still show nothing `in_progress`.
 3. **After the tag, watch the run yourself, about every 20 seconds, and act on each result as it arrives:** `gh run view <id> --json status,conclusion,jobs`. Work out how long a job has left from its step's `started_at` and what the step does, never from when the job began.
 4. **A check that failed on a download error**, an HTTP 429 from Maven Central for example, is re-run with `gh run rerun <id> --failed`. `gh` refuses while the run is in progress, so wait for it to complete. The same goes for an iOS job that GitHub cancels with "The job was not acquired by Runner of type hosted" after waiting 20 minutes for a macOS runner (2026-11-18, a capacity shortage): nothing ran, so re-run the failed job.
 5. **Don't cancel the run to hurry it.** Since ID-624 the iOS job stops waiting for the GitHub release as soon as the Android job has failed or been cancelled, so a failed release no longer holds a macOS runner for 30 minutes. A force-cancel still skips the clean-up steps that revoke the certificates the run made.
-6. **Promote with the dry run first:**
+6. **Promote, with a dry run first when Andrew wants one.** A dry run is a promotion that shows what would move and moves nothing; the term means only that (ID-953):
 
    ```bash
    gh workflow run promote.yml -f build=585 -f source_track=internal -f target_track='** PRODUCTION **' -f stores=both -f dry_run=true
    ```
 
-   Read what each store says it would do, then run it again with `dry_run=false`. Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
+   Read what each store says it would do, then run it again with `dry_run=false`. That run stops at **Waiting** until you approve it on its page in GitHub (Review deployments > store-production > Approve and deploy), because production has its own environment (ID-919). Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
 
 ---
 

@@ -151,7 +151,7 @@ void main() {
 
     test('the lift comes before the first lookup of a name, and the restore is the exit trap, which follows the alert email', () {
       final lift = merlin.indexOf('\nhold_lift\n');
-      final firstLookup = merlin.indexOf('lookup "\$CAHOST" 443');
+      final firstLookup = merlin.indexOf('lookup "\$TOKHOST" 443');
       expect(lift, greaterThan(0));
       expect(firstLookup, greaterThan(lift), reason: 'PIA\'s names are looked up through the resolver after it');
       expect(merlin, contains("trap 'hold_back; [ -s \"\$ERRNOW\" ] || rm -f \"\$ERRNOW\"' EXIT"));

@@ -2,6 +2,8 @@
 """Tests for app_store_connect.py's promotion (ID-468): what each App Store state leads to, and that a
 dry run sends nothing. Run by the quality workflow: python3 -m unittest discover -s scripts -p 'test_*.py'.
 No key and no network: the API is a fake that answers from a table and records what is sent."""
+import base64
+import hashlib
 import os
 import sys
 import unittest
@@ -172,33 +174,52 @@ class PromoteTestflight(unittest.TestCase):
 
 
 def cert(id_, kind):
-    return {'id': id_, 'attributes': {'certificateType': kind, 'name': f'cert {id_}', 'expirationDate': '2027-10-25T00:00:00.000+0000'}}
+    return {'id': id_, 'attributes': {'certificateType': kind, 'name': f'cert {id_}', 'expirationDate': '2027-10-25T00:00:00.000+0000',
+                                      'certificateContent': base64.b64encode(id_.encode()).decode()}}
+
+
+def prints(*ids):
+    """The keychain's fingerprints of those certificates."""
+    return {hashlib.sha1(i.encode()).hexdigest().upper() for i in ids}
 
 
 class NewCertificates(unittest.TestCase):
-    """ID-469: a run revokes the Development certificate it made, and nothing else."""
+    """ID-469: a run revokes the Development certificate it made, and nothing else. ID-941: one made somewhere
+    else while the job ran is not the run's, and a list longer than one page is read to its end."""
 
     BEFORE = [cert('andrew', 'DEVELOPMENT'), cert('managed', 'DISTRIBUTION')]
 
     def test_only_new_development_certificates_are_revoked(self):
         now = self.BEFORE + [cert('run', 'DEVELOPMENT'), cert('run-ios', 'IOS_DEVELOPMENT'), cert('new-dist', 'DISTRIBUTION')]
-        dev, other = asc.new_certificates({'andrew', 'managed'}, now)
+        dev, other = asc.new_certificates({'andrew', 'managed'}, now, prints('run', 'run-ios', 'new-dist'))
         self.assertEqual([c['id'] for c in dev], ['run', 'run-ios'])
         self.assertEqual([c['id'] for c in other], ['new-dist'])
 
     def test_nothing_new_revokes_nothing(self):
-        self.assertEqual(asc.new_certificates({'andrew', 'managed'}, self.BEFORE), ([], []))
+        self.assertEqual(asc.new_certificates({'andrew', 'managed'}, self.BEFORE, prints('andrew')), ([], []))
 
-    def run_revoke(self, now):
+    def test_a_certificate_with_no_content_is_never_the_run_s(self):
+        bare = cert('bare', 'DEVELOPMENT')
+        del bare['attributes']['certificateContent']
+        self.assertEqual(asc.new_certificates(set(), [bare], prints('run'))[0], [])
+
+    def run_revoke(self, now, own=('run',), next_page=None):
         import tempfile
-        api = FakeApi({'/v1/certificates': {'data': now}})
+        first = {'data': now}
+        answers = {'/v1/certificates': first}
+        if next_page is not None:
+            first['links'] = {'next': 'https://api.example/v1/certificates?cursor=2'}
+            answers['https://api.example/v1/certificates?cursor=2'] = {'data': next_page, 'links': {}}
+        api = FakeApi(answers)
         with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
             f.write('andrew\nmanaged\n')
         real, asc.Api = asc.Api, lambda: api
+        real_keys, asc.keychain_fingerprints = asc.keychain_fingerprints, lambda: prints(*own)
         try:
             asc.cmd_revoke_new_certificates(type('Args', (), {'since': f.name}))
         finally:
             asc.Api = real
+            asc.keychain_fingerprints = real_keys
             os.unlink(f.name)
         return api.sent
 
@@ -208,6 +229,31 @@ class NewCertificates(unittest.TestCase):
 
     def test_the_command_leaves_andrews_own_and_the_shared_distribution_one(self):
         self.assertEqual(self.run_revoke(self.BEFORE), [])
+
+    def test_one_made_on_another_mac_during_the_run_is_left_alone(self):
+        sent = self.run_revoke(self.BEFORE + [cert('run', 'DEVELOPMENT'), cert('another-mac', 'DEVELOPMENT')])
+        self.assertEqual(sent, [('DELETE', '/v1/certificates/run')])
+
+    def test_the_run_s_own_is_found_on_the_second_page(self):
+        self.assertEqual(self.run_revoke(self.BEFORE, next_page=[cert('run', 'DEVELOPMENT')]), [('DELETE', '/v1/certificates/run')])
+
+    def test_the_fingerprints_are_read_from_what_security_prints(self):
+        out = ('Policy: Code Signing\n  Matching identities\n  1) ' + 'ab' * 20 + ' "Apple Development: Created via API (X)"\n'
+               '     1 identities found\n\n  Valid identities only\n  1) ' + 'ab' * 20 + ' "Apple Development: Created via API (X)"\n')
+        real, asc.subprocess.run = asc.subprocess.run, lambda *a, **k: type('R', (), {'stdout': out})
+        try:
+            self.assertEqual(asc.keychain_fingerprints(), {'AB' * 20})
+        finally:
+            asc.subprocess.run = real
+
+    def test_no_security_command_means_nothing_is_the_run_s(self):
+        def missing(*a, **k):
+            raise FileNotFoundError('security')
+        real, asc.subprocess.run = asc.subprocess.run, missing
+        try:
+            self.assertEqual(asc.keychain_fingerprints(), set())
+        finally:
+            asc.subprocess.run = real
 
 
 class ReleaseWorkflowCertificates(unittest.TestCase):

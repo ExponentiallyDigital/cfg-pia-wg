@@ -59,4 +59,19 @@ void main() {
     expect(() => withPin(source, name: 'jq', version: '9', assets: {'mips': const AssetPin('u', _sha, 1)}), throwsArgumentError);
     expect(() => withPin(source, name: 'curl', version: '9', assets: const {}), throwsArgumentError);
   });
+
+  // ID-923: a version read from the internet goes into workflow steps and branch names, so only the shape of one is taken.
+  test('what is not a version number is refused, and the refusal does not repeat it', () {
+    expect(versionFromTag('jq', 'jq-1.8.3'), '1.8.3');
+    expect(versionFromTag('mailsend-go', 'v1.0.16'), 'v1.0.16');
+    for (final bad in ['1.2.3; echo x', r'$(id)', '1.2.3\nnewer=true', '`id`', '1.2.3"', '', '1', '../1.2']) {
+      for (final name in ['jq', 'mailsend-go']) {
+        expect(
+          () => versionFromTag(name, '${kHelpers[name]!.tagPrefix}$bad'),
+          throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('not a version number'))),
+          reason: bad,
+        );
+      }
+    }
+  });
 }

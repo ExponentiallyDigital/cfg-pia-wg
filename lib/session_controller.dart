@@ -32,7 +32,7 @@ import 'entitlement.dart';
 import 'firmware.dart' show appVersionLabel;
 import 'merlin_vpn_director.dart' show RuleAction;
 import 'router_script_integrity.dart' show checkRouterScripts;
-import 'router_watchdog.dart' show RouterWatchdog;
+import 'router_watchdog.dart' show RouterWatchdog, shellSingleQuote;
 import 'router_host_keys.dart';
 import 'router_prefs.dart';
 import 'share_cache.dart';
@@ -181,12 +181,13 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes the stored address. Wired to FORGET ROUTER IP on the SETTINGS screen.
-  Future<void> forgetRouterIp() async {
+  /// Deletes the stored address and the router's SSH key. Wired to FORGET ROUTER IP on the SETTINGS screen.
+  /// Returns what it found afterwards, in the words the app log gets.
+  Future<String> forgetRouterIp() async {
     await _routerPrefs.forget();
     // A reset or reflashed router has a new SSH key, and FORGET is what the refusal tells the user
     // to use, so the recorded key goes with the address (ID-308).
-    await _hostKeys.forgetAll();
+    final keyGone = await _hostKeys.forgetAll();
     rememberedRouterIp = '';
     // The session value shadows the remembered one in [routerIpPrefill], and simply opening a
     // router screen copies the prefill into it - so clearing only the stored copy left the address
@@ -196,11 +197,18 @@ class SessionController extends ChangeNotifier {
     // the user has just asked the app to drop.
     routerConnected = false;
     // Read back before it is reported (ID-338): forget() never throws, so it cannot say it failed.
-    final left = (await _routerPrefs.load()).isNotEmpty;
-    logEntry(left
-        ? 'The remembered router address could not be deleted from device storage.'
-        : 'Remembered router address and its SSH key deleted from device storage.');
+    final addressGone = (await _routerPrefs.load()).isEmpty;
+    final result = switch ((addressGone, keyGone)) {
+      (true, true) => 'Remembered router address and its SSH key deleted from device storage.',
+      // ID-939: a key left behind refuses a router that has a new one, so this has to say what to do.
+      (true, false) => "Remembered router address deleted, but the router's SSH key could not be. A reset or replaced "
+          "router will be refused until it is: try again, or clear the app's storage in your phone's settings.",
+      (false, true) => "The router's SSH key was deleted, but the remembered router address could not be deleted from device storage.",
+      (false, false) => 'The remembered router address and its SSH key could not be deleted from device storage.',
+    };
+    logEntry(result, isError: !addressGone || !keyGone);
     notifyListeners();
+    return result;
   }
 
   // ---- Declined helper-binary installs ----------------------------------------
@@ -413,6 +421,19 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Every secret this session holds, in each form the app sends it: as typed, and as [shellSingleQuote] and a
+  /// double-quoted string write it, which differ when it holds a quote mark (ID-938). The escaped forms come first,
+  /// since the typed one isn't in them. Short values are left out: they would redact ordinary words, and the app
+  /// refuses passwords this short anyway.
+  List<String> get secretForms => [
+        for (final v in [piaPassword, sshPassword, watchdogEmail?.smtpPass ?? '', piaUsername, sshUsername])
+          if (v.length >= 4) ...{
+            shellSingleQuote(v).substring(1, shellSingleQuote(v).length - 1),
+            v.replaceAllMapped(RegExp(r'["\\]'), (m) => '\\${m.group(0)}'),
+            v,
+          },
+      ];
+
   /// [msg] with every secret this session holds taken out, whatever carried it in (ID-323).
   ///
   /// The app log is shown on screen and copied into bug reports. Redacting commands by key
@@ -422,10 +443,9 @@ class SessionController extends ChangeNotifier {
   /// in a URL (`pt=`), and a WireGuard private key.
   String scrubSecrets(String msg) {
     var out = msg;
-    for (final v in [piaPassword, sshPassword, watchdogEmail?.smtpPass ?? '', piaUsername, sshUsername]) {
-      // Short values would redact ordinary words; the app refuses passwords this short anyway. Whole
-      // tokens only, so a router login of "admin" does not turn "administrator" into nonsense.
-      if (v.length >= 4) out = out.replaceAll(RegExp('(?<![A-Za-z0-9])${RegExp.escape(v)}(?![A-Za-z0-9])'), '<redacted>');
+    for (final v in secretForms) {
+      // Whole tokens only, so a router login of "admin" does not turn "administrator" into nonsense.
+      out = out.replaceAll(RegExp('(?<![A-Za-z0-9])${RegExp.escape(v)}(?![A-Za-z0-9])'), '<redacted>');
     }
     return out
         .replaceAllMapped(RegExp(r'([?&]pt=)[^&\s]+'), (m) => '${m.group(1)}<redacted>')

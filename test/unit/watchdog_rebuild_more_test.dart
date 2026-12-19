@@ -10,6 +10,7 @@ library;
 
 import 'dart:io';
 
+import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,8 +31,6 @@ void main() {
   group('the watchdog on a stock router', () {
     group('a rebuild', () {
 
-      // ID-222: the certificate download had no fallback, so a resolver problem stopped the rebuild
-    // at its first step, and said "not valid PEM" when nothing had been downloaded at all.
     WatchdogConfig withDoh() => WatchdogConfig(
           slotIndex: 1,
           cronIntervalMinutes: 5,
@@ -43,11 +42,14 @@ void main() {
           dohIp: '76.76.2.1',
         );
 
-    test('downloads the certificate when it has none', () async {
+    // ID-927: the script carries PIA's CA, so a router with none writes it and asks nobody for it.
+    test('writes the certificate it carries when the router has none, and downloads nothing', () async {
       h.tunnelUp(handshakeAgo: null);
       h.noCachedCert();
       await h.run(config: withDoh());
-      expect(h.log, contains(startsWith('CA cert cached at')));
+      expect(h.log, contains(startsWith("PIA's CA certificate written to ")));
+      expect(File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt').readAsStringSync(), kPiaCaPem);
+      expect(h.curls.where((u) => u.contains('githubusercontent')), isEmpty);
       expect(h.log.last, startsWith('Reconfig SUCCESS'));
     });
 
@@ -62,13 +64,43 @@ void main() {
       expect(h.services, isEmpty, reason: 'nothing restarted');
     });
 
-    // The CA pin, as measured on ASUS's curl 2026-09-30: --cacert is honoured, so a cached file that
-    // is not PIA's CA stops the rebuild at addKey rather than trusting whoever answered (ID-341).
-    test('addKey refuses a server when the cached CA is not PIA\'s', () async {
+    // ID-927: whatever is in the CA's place, only PIA's is used. curl trusts every certificate in the file, so one added
+    // after PIA's counts as another file too, which a fingerprint of the first would have passed.
+    const someoneElse = '-----BEGIN CERTIFICATE-----\nSOMEONE-ELSE\n-----END CERTIFICATE-----\n';
+    for (final (what, text) in [('another certificate', someoneElse), ('PIA\'s with another added', '$kPiaCaPem$someoneElse')]) {
+      test('$what in the CA\'s place is replaced, and both logs say so', () async {
+        h.tunnelUp(handshakeAgo: null);
+        File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt').writeAsStringSync(text);
+        await h.run();
+        expect(h.log, contains("PIA's CA certificate on the router was not the one the app carries, and has been replaced"));
+        expect(File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt').readAsStringSync(), kPiaCaPem);
+        expect(h.log.last, startsWith('Reconfig SUCCESS'));
+      });
+    }
+
+    test('PIA\'s own is left as it is, and nothing is said', () async {
       h.tunnelUp(handshakeAgo: null);
-      File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt')
-          .writeAsStringSync('-----BEGIN CERTIFICATE-----\nSOMEONE-ELSE\n-----END CERTIFICATE-----\n');
       await h.run();
+      expect(h.log.where((l) => l.contains('CA certificate')), isEmpty);
+    });
+
+    // ID-926: ASUS's curl writes its command line to flash and ps shows it, so the token goes in on stdin, as the login does.
+    test('the token and the new key never reach a command line', () async {
+      h.tunnelUp(handshakeAgo: null);
+      await h.run();
+      final argv = File('${h.root.path}/state/curl_argv').readAsStringSync();
+      expect(argv, contains('addKey'));
+      expect(argv, isNot(contains('tok123')));
+      expect(argv, isNot(contains('pubkey')));
+      expect(File('${h.root.path}/state/addkey_cfg').readAsStringSync(), contains('data-urlencode = "pubkey='));
+    });
+
+    // The CA pin, as measured on ASUS's curl 2026-09-30: --cacert is honoured, so a file that isn't PIA's CA stops the
+    // rebuild at addKey rather than trusting whoever answered (ID-341). The comparison is taken out to see it.
+    test('with the comparison taken out, addKey refuses a server when the CA is not PIA\'s', () async {
+      h.tunnelUp(handshakeAgo: null);
+      File('${h.root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt').writeAsStringSync(someoneElse);
+      await h.run(edit: (s) => s.replaceFirst('ca_ready() {\n  ca_is_pias && return 0', 'ca_ready() {\n  return 0'));
       // curl's own line in the router log; the email's in words (ID-844).
       expect(h.log, contains(startsWith('addKey: curl exit 60')));
       expect(h.log, contains(allOf(startsWith("ERROR: Couldn't register this tunnel's new key with the PIA server"),

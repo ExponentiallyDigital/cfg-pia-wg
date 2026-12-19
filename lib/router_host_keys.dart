@@ -91,12 +91,16 @@ class RouterHostKeys {
     }
   }
 
-  /// Forgets every recorded key. Wired to FORGET ROUTER IP.
-  Future<void> forgetAll() async {
+  /// Forgets every recorded key, and returns whether they are gone, read back afterwards (ID-939). Wired to
+  /// FORGET ROUTER IP. Never throws.
+  Future<bool> forgetAll() async {
     try {
       final f = await _file();
       if (await f.exists()) await f.delete();
-    } catch (_) {}
+      return !await f.exists();
+    } catch (_) {
+      return false;
+    }
   }
 }
 

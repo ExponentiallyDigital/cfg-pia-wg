@@ -44,7 +44,7 @@ void main() {
 
     test('control: the same workflow without the group, or with cancel-in-progress true, fails the check', () {
       expect(iosJobQueues(release.replaceFirst('group: apple-account', 'group: other')), isFalse);
-      expect(iosJobQueues(release.replaceFirst('cancel-in-progress: false\n    permissions', 'cancel-in-progress: true\n    permissions')),
+      expect(iosJobQueues(release.replaceFirst('group: apple-account\n      cancel-in-progress: false', 'group: apple-account\n      cancel-in-progress: true')),
           isFalse);
     });
   });

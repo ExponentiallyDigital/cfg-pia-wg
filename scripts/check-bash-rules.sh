@@ -14,6 +14,8 @@
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
 #               since the last full `flutter test` passed, or since `flutter analyze --fatal-infos` over the whole
 #               project last showed no issue, which is what CI runs (build 602's pull request failed on one info).
+#           Puts to Andrew, as a permission question, `gh pr merge` or the push of a v* tag while a picture on origin/dev
+#           was drawn at another build than the one being released (ID-951).
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
 #   post    PostToolUse on Bash. Records `.claude/full-test-passed` when a full `flutter test` (no test path)
@@ -31,6 +33,13 @@ command -v jq > /dev/null 2>&1 || exit 0
 deny() {
   reason="$1"
   jq -nc --arg reason "$reason" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason}}'
+  exit 0
+}
+
+# Puts the command to Andrew, with the question, instead of refusing it.
+ask() {
+  reason="$1"
+  jq -nc --arg reason "$reason" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $reason}}'
   exit 0
 }
 
@@ -153,10 +162,22 @@ case "$mode" in
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
 
-    # A release dry run.
+    # A release: the merge of dev into main, or its tag, with pictures from another build is Andrew's to decide
+    # (2026-12-20, ID-951). Read from origin/dev, since the working tree has moved on to the next build by then.
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)' ||
+      { printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$)' &&
+        ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*[[:space:]](--delete|-d)([[:space:]]|$)'; }; then
+      build=$(git show origin/dev:pubspec.yaml 2> /dev/null | sed -n -E 's/^version:[[:space:]]*([0-9.]+)\+([0-9]+).*/v\1 build \2/p')
+      old=$(git show origin/dev:test/release/picture_builds.json 2> /dev/null | grep -o 'v[0-9.]* build [0-9]*' | grep -vxF "$build" | sort | head -1)
+      if [ -n "$build" ] && [ -n "$old" ]; then
+        ask "Andrew: this release is $build, and its README and store pictures show $old. Release it with those pictures? If not, say no, and they are redrawn with 'python scripts/redraw-pictures.py' in a new build (ID-951)."
+      fi
+    fi
+
+    # A trial build: release.yml's signed builds, publishing nothing.
     if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
-      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a dry run, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
-      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a dry run, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
+      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a trial build, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+      analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a trial build, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
     ;;
   post)

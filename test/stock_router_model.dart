@@ -159,6 +159,7 @@ class StockRouterModel {
       return tunnels[slot] == Tunnel.up ? 'OK' : 'FAIL';
     }
     if (cmd == "cat '$kGuardScriptPath' 2>/dev/null || true") return guardInstalled ? kGuardScript : '';
+    if (cmd.startsWith("ls -ld '$kGuardScriptPath'")) return '-rwx------ 1 root root 1 guard.sh';
     if (cmd.startsWith("wc -c < '$kGuardScriptPath'")) return '${writtenByteCount(kGuardScript)}';
     if (cmd.contains(kGuardScriptPath) && cmd.contains('<<')) {
       guardInstalled = true;

@@ -63,6 +63,15 @@ secrets/
 key.properties
 **/*.keystore
 **/*.jks
+# The other key, certificate and provisioning files the stores and Apple hand out (ID-942). A public
+# certificate a test needs goes in as text in a Dart or Python file, as PIA's is.
+*.p8
+*.p12
+*.pem
+*.cer
+*.mobileprovision
+AuthKey_*
+.env
 
 # Hardware test records. These are verbatim SSH/app session logs, so they carry real LAN
 # hostnames, IPs, MAC addresses and router logins by nature. Kept locally, never committed.
@@ -77,6 +86,7 @@ github_release_notes.txt
 
 # Andrew's offline security report: kept locally, never committed (build 489).
 SECURITY-REPORT.md
+SECURITY-REPORT-2026-12.md
 
 # Claude Code hook marker: the last full flutter test that passed (ID-691)
 .claude/full-test-passed

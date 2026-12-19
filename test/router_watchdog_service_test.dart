@@ -3,6 +3,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
+import 'package:cfg_pia_wg/merlin_guard.dart' show kAllGuardRules;
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/s50_template.dart';
 
@@ -351,28 +352,34 @@ void main() {
     // ID-213. Left behind, the rules would keep every pinned device off the internet whenever its
     // tunnel is down, with no app left to say why - so they go first, while the script is there.
     test('uninstall removes the fail-closed guard first', () async {
-      final c = RecordingSSHClient(responder: (_) => '');
+      var held = 7;
+      final c = RecordingSSHClient(responder: (cmd) {
+        if (cmd == countGuardRulesCommand(kAllGuardRules)) return '$held';
+        if (cmd == removeGuardRulesCommand(kAllGuardRules)) held = 0;
+        return '';
+      });
       final done = await _wd(c).uninstallFromRouter();
       final clear = c.commands.indexWhere((x) => x.contains("'$kGuardScriptPath' clear"));
       expect(clear, isNonNegative);
       expect(clear, lessThan(c.commands.indexWhere((x) => x.contains('rm -rf'))));
-      expect(done, contains('Removed the fail-closed guard rules'));
+      expect(done, contains("Removed the app's 7 routing rules"));
+      expect(c.commands.any((x) => x.startsWith('logger') && x.contains('7 routing rules')), isTrue, reason: 'the router log too (ID-935)');
     });
 
     // ID-330: each step was counted BEFORE it ran and never after, so a step that did nothing still
     // said "Removed". Now each is counted again, and what is left is named.
     test('uninstall says what it could not remove, counted after each step', () async {
       final c = RecordingSSHClient(responder: (cmd) {
-        if (cmd.contains("grep -cE '^(8[89]|9[01]):'")) return '4';
+        if (cmd == countGuardRulesCommand(kAllGuardRules)) return '4';
         if (cmd.contains("cru l | grep -cE")) return '1';
         if (cmd.contains("nvram show 2>/dev/null | grep -cE")) return '2';
         return '';
       });
       final done = await _wd(c).uninstallFromRouter();
-      expect(done, contains('4 fail-closed guard rule(s) could not be removed: check `ip rule show` on the router'));
+      expect(done, contains("4 of the app's 4 routing rules could not be removed: check `ip rule show` on the router"));
       expect(done, contains('1 schedule(s) could not be removed: check `cru l` on the router'));
       expect(done, contains('2 app setting(s) could not be removed from NVRAM'));
-      expect(done.where((l) => l.startsWith('Removed the fail-closed guard rules')), isEmpty);
+      expect(done.where((l) => l.startsWith("Removed the app's 4")), isEmpty);
     });
 
     // Builds 480 to 490 ran the guard every minute from cron. Build 491 takes that out (ID-364), but a
@@ -554,7 +561,7 @@ void main() {
       expect(c.ran("nvram set cfg_pia_wg_user='p1234567'"), isTrue);
       expect(c.ran("nvram set cfg_pia_wg_password='secret'"), isTrue);
       expect(c.ran("cat > '/jffs/cfg-pia-wg/watchdog_wgc1.sh.new."), isTrue);
-      expect(c.ran("chmod +x '/jffs/cfg-pia-wg/watchdog_wgc1.sh.new."), isTrue);
+      expect(c.ran("chmod 700 '/jffs/cfg-pia-wg/watchdog_wgc1.sh.new."), isTrue);
       expect(c.ran('cru a watchdog_wgc1 "*/5 * * * *"'), isTrue);
       expect(c.ran('cru a watchdog_log_rotate_wgc1'), isTrue);
       expect(c.ran('/jffs/scripts/services-start'), isTrue);
@@ -1487,7 +1494,7 @@ void main() {
       await _wd(c).deployWatchdog(cfg(slot: 1, interval: 5));
 
       expect(c.ran("cat > '$kS50Path.new."), isTrue);
-      expect(c.ran("chmod +x '$kS50Path.new."), isTrue);
+      expect(c.ran("chmod 700 '$kS50Path.new."), isTrue);
       // Installs the entries now rather than waiting for the next boot.
       expect(c.ran("'$kS50Path' start"), isTrue);
       // Merlin's persistence file is never touched.

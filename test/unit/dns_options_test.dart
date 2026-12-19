@@ -377,11 +377,35 @@ void main() {
     test('on stock a carrier is written and the stock guard run, and stubby is not restarted for it', () {
       final c = dnsApplyCommand({}, 0, time: 't', carrier: 'wgc5', stock: true);
       expect(c, contains('echo wgc5 > $kDnsCarrierFile'));
-      expect(c, contains('[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh'));
+      expect(c, contains('\ncarrier_before 0\n'));
+      expect(c, contains('\ncarrier_after 0\n'));
       expect(c, isNot(contains('restart_stubby')));
-      expect(dnsApplyCommand({'dns_norebind': '0'}, 0, time: 't', stock: true), isNot(contains('/jffs/cfg-pia-wg/guard.sh')), reason: 'no carrier, no guard run');
+      expect(dnsApplyCommand({'dns_norebind': '0'}, 0, time: 't', stock: true), isNot(contains('/jffs/cfg-pia-wg/guard.sh')),
+          reason: 'neither the carrier nor the server moved');
       expect(dnsApplyCommand({}, 0, time: 't', carrier: 'wgc5'), isNot(contains('/jffs/cfg-pia-wg/guard.sh')), reason: 'Merlin runs its own');
-      expect(dnsRestoreCommand(0), contains('[ -x /jffs/cfg-pia-wg/guard.sh ] && /jffs/cfg-pia-wg/guard.sh'), reason: 'putting the carrier back runs the guard');
+      expect(dnsRestoreCommand(0), contains('\ncarrier_after 0\n'), reason: 'putting the carrier back runs the guard');
+    });
+
+    // ID-918: until build 617 a save of the server alone ran no guard, and one with a carrier ran it before the server had changed.
+    test('on stock a save of the server holds it before the service and runs the guard after, with a carrier chosen or not', () {
+      for (final carrier in [null, 'wgc5']) {
+        final c = dnsApplyCommand({'wan0_dns1_x': '8.8.4.4'}, 0, time: 't', carrier: carrier, stock: true);
+        final order = ['\ncarrier_before 0\n', 'service "restart_wan_dns 0"', '\ncarrier_after 0\n', 'killall -HUP dnsmasq'].map(c.indexOf).toList();
+        expect(order.every((i) => i >= 0), isTrue, reason: c);
+        expect([...order]..sort(), orderedEquals(order), reason: 'in this order');
+      }
+      expect(dnsApplyCommand({'wan0_dns1_x': '8.8.4.4'}, 0, time: 't'), isNot(contains('carrier_after')), reason: 'Merlin runs its own');
+    });
+
+    test('check-claims.sh proves the same text the app sends', () {
+      final script = File('scripts/check-claims.sh').readAsStringSync().replaceAll('\r', '');
+      expect(script, contains(kStockCarrierSaveFunctions));
+      expect(script, contains(kDnsRestoreShell.replaceAll('@UNIT@', r'$WU')), reason: 'DNS-undo puts the settings back as the app does (ID-936)');
+    });
+
+    test('what was read back of the carrier is read', () {
+      expect(carrierReadBack('@@CARRIER wgc5 2 1\n@@LOOKUP ok'), (tunnel: 'wgc5', servers: 2, missing: 1));
+      expect(carrierReadBack('@@LOOKUP ok'), isNull);
     });
 
     test('on stock the router\'s own lookups use the DNS Server setting however DNS-over-TLS is set, and the route probed is its first address', () {
@@ -431,7 +455,8 @@ void main() {
 
     // `nvram`, `service`, `logger`, `killall`, `sleep` and `nslookup` as shell functions over files, and the router's
     // /jffs/cfg-pia-wg under the temp directory.
-    Future<String> run(String command, {bool lookupOk = true}) async {
+    // [wanDnsAfter] is how many one-second waits pass before the router uses a new DNS server: service only queues the work.
+    Future<String> run(String command, {bool lookupOk = true, int wanDnsAfter = 0}) async {
       final fakes = '''
 nvram() { D="\$STATE/nv"; mkdir -p "\$D"
   case "\$1" in
@@ -440,10 +465,17 @@ nvram() { D="\$STATE/nv"; mkdir -p "\$D"
     commit) echo commit >> "\$STATE/log" ;;
   esac
 }
-service() { echo "service \$*" >> "\$STATE/log"; }
+service() { echo "service \$*" >> "\$STATE/log"; case "\$1" in restart_wan_dns*) echo $wanDnsAfter > "\$STATE/pending"; wan_dns_moves;; esac; }
+wan_dns_moves() { [ -f "\$STATE/pending" ] || return 0; P="\$(cat "\$STATE/pending")"
+  if [ "\$P" -gt 0 ]; then echo \$((P - 1)) > "\$STATE/pending"; return 0; fi
+  rm -f "\$STATE/pending"; nvram set wan0_dns="\$(nvram get wan0_dns1_x) \$(nvram get wan0_dns2_x)"; }
+ip() { case "\$2" in
+    show) cat "\$STATE/rules" 2>/dev/null ;;
+    add) echo "\$8:	from all to \$4 iif lo \$9 \${10} \${11}" >> "\$STATE/rules"; echo "rule \$8 \$4" >> "\$STATE/log" ;;
+  esac; }
 logger() { echo "logger \$*" >> "\$STATE/log"; }
 killall() { return 0; }
-sleep() { return 0; }
+sleep() { wan_dns_moves; }
 nslookup() { ${lookupOk ? "echo 'Name:      x'" : 'return 1'}; }
 ''';
       Directory('${dir.path}/jffs').createSync(recursive: true);
@@ -480,6 +512,47 @@ nslookup() { ${lookupOk ? "echo 'Name:      x'" : 'return 1'}; }
       expect(File('${dir.path}/jffs/dns-carrier').existsSync(), isFalse, reason: 'there was no choice before');
       expect(File('${dir.path}/jffs/dns-backup').existsSync(), isFalse);
       expect(await run(dnsRestoreCommand(0)), contains('@@NOBACKUP'));
+    });
+
+    // The guard here is a stand-in that makes the carrier's rules from wan0_dns as guard.sh does, so it only gets them right when it is run
+    // after the router has moved to the new server.
+    Future<String> saveServer({String? carrier, int after = 0, bool guardWorks = true}) async {
+      Directory('${dir.path}/nv').createSync();
+      for (final (k, v) in const [('ntp_ready', '1'), ('wan0_dnsenable_x', '0'), ('wan0_dns1_x', '1.1.1.2'), ('wan0_dns2_x', '1.0.0.2'), ('wan0_dns', '1.1.1.2 1.0.0.2')]) {
+        File('${dir.path}/nv/$k').writeAsStringSync(v);
+      }
+      Directory('${dir.path}/jffs').createSync(recursive: true);
+      if (carrier == null) File('${dir.path}/jffs/dns-carrier').writeAsStringSync('wgc5\n');
+      final guard = File('${dir.path}/jffs/guard.sh')..writeAsStringSync("""#!/bin/sh
+echo "guard ran with \$(cat "\$STATE/nv/wan0_dns")" >> "\$STATE/log"
+: > "\$STATE/rules"
+for A in \$(cat "\$STATE/nv/wan0_dns"); do
+  ${guardWorks ? 'printf "1010:\\tfrom all to %s iif lo lookup 205\\n1011:\\tfrom all to %s iif lo prohibit\\n" "\$A" "\$A" >> "\$STATE/rules"' : ':'}
+done
+""");
+      await runSh(shell!, ['-c', 'chmod +x "${shPath(guard.path)}"']);
+      return run(dnsApplyCommand({'wan0_dns1_x': '8.8.4.4'}, 0, time: 'T0', carrier: carrier, stock: true), wanDnsAfter: after);
+    }
+
+    test('a new server is held before the service, and its rules are there after, however late the router moves to it (ID-918)', () async {
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      for (final (carrier, after) in const [(null, 0), (null, 3), ('wgc5', 3)]) {
+        final out = await saveServer(carrier: carrier, after: after);
+        expect(carrierReadBack(out), (tunnel: 'wgc5', servers: 2, missing: 0), reason: out);
+        final l = log();
+        expect(l.indexOf('rule 1011 8.8.4.4'), inExclusiveRange(-1, l.indexOf('service restart_wan_dns 0')), reason: l);
+        expect(l, contains('guard ran with 8.8.4.4 1.0.0.2'), reason: l);
+        expect(l, contains("the router's lookups to 2 server(s) are kept in wgc5"));
+        dir.deleteSync(recursive: true);
+        dir.createSync();
+      }
+    });
+
+    test('a server left without its rules is said, in the reply and in the router log (ID-918)', () async {
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      final out = await saveServer(guardWorks: false);
+      expect(carrierReadBack(out)?.missing, 2, reason: out);
+      expect(log(), contains("ERROR: DNS SETTINGS: 2 of the router's 2 DNS servers have no rule"));
     });
 
     test('a lookup that fails is said, so the app can put the settings back', () async {

@@ -22,7 +22,7 @@ NATIVE_DIRS = ('android/', 'ios/', 'macos/', 'windows/', 'linux/')
 
 # Scripts that check, verify, probe or measure behaviour (CLAUDE.md, ID-679).
 TEST_SCRIPTS = {
-    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh', 'scripts/test_app_store_connect.py',
+    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh', 'scripts/test_app_store_connect.py', 'scripts/test_check_pictures.py',
     'scripts/mailsend-go_test.sh', 'scripts/verify-device-assignment.sh', 'scripts/check-reboot.sh',
     'scripts/guard-watch.sh', 'scripts/move-watch.sh', 'scripts/presence-probe.sh', 'scripts/probe-claims.sh',
     'scripts/probe-device-assignment.sh', 'scripts/pktrunner-order.sh', 'scripts/runner-host-table.sh',
@@ -37,7 +37,7 @@ CODE_SCRIPTS = {
     'scripts/app_store_connect.py', 'scripts/build-optimisation.sh', 'scripts/build.ps1', 'scripts/build.sh',
     'scripts/check-bash-rules.sh', 'scripts/check-changelog-current.sh', 'scripts/clear-cfg-pia-wg.sh', 'scripts/clearall.sh',
     'scripts/coverage-html.sh',
-    'scripts/count-lines.py', 'scripts/extract-with-context.ps1', 'scripts/find-recorded-build.sh', 'scripts/get-bins.sh', 'scripts/get-latest-tag.sh',
+    'scripts/count-lines.py', 'scripts/extract-with-context.ps1', 'scripts/find-recorded-build.sh', 'scripts/get-latest-tag.sh',
     'scripts/network-traffic-logical.py', 'scripts/network-traffic-representative.py',
     'scripts/pin-actions-latest.ps1', 'scripts/pin-actions-latest.sh', 'scripts/play-screenshots.py',
     'scripts/play_promote.py', 'scripts/read-vpnc_clientlist.sh', 'scripts/readme-crops.py', 'scripts/showall.sh',

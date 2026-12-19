@@ -161,6 +161,68 @@ void main() {
       expect(code, 0, reason: out);
     });
 
+    // ID-936: UDP and pings are dropped by rules of their own, so each is judged on its own.
+    test('UDP is judged from its own answers, under its own name', () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      final pd = Directory('${dir.path}/pd')..createSync();
+      boot(during: wanAfter).forEach((i, a) => File('${pd.path}/u.$i').writeAsStringSync(a));
+      boot().forEach((i, a) => File('${pd.path}/p.$i').writeAsStringSync(a));
+      final r = await runSh(shell, ['-c', r'exec bash "$1" report "$2" "$3" "$4" "$5" 40 120 REBOOT-udp "UDP traffic" u', 'sh',
+          '${Directory.current.path}/scripts/check-reboot.sh', pd.path, tunnel, wanBefore, wanAfter]);
+      expect('${r.stdout}', contains("FAIL REBOOT-udp this pinned device's UDP traffic left by the WAN at: 45s"), reason: '${r.stderr}');
+      expect(r.exitCode, 1);
+    });
+
+    /// Pings through a boot: TTL 57 through the tunnel, and [during] while it is down.
+    Future<(int, String)> pings(String during, {required bool secure}) async {
+      final pd = Directory('${dir.path}/pd')..createSync();
+      for (var i = 0; i <= 120; i++) {
+        File('${pd.path}/i.$i').writeAsStringSync(i < 30 || i >= 80 ? '57' : (i < 45 ? '' : during));
+      }
+      final r = await runSh(shell!, ['-c', r'exec bash "$1" report-ping "$2" 57 54 40 120 "$3"', 'sh',
+          '${Directory.current.path}/scripts/check-reboot.sh', pd.path, secure ? '1' : '']);
+      return (r.exitCode, '${r.stdout}${r.stderr}');
+    }
+
+    test('with SECURE STARTUP on, a ping answered by the WAN, or by any other way, fails', () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      for (final (ttl, named) in [('54', '45s'), ('49', '45s:ttl49')]) {
+        final (code, out) = await pings(ttl, secure: true);
+        expect(out, contains('FAIL REBOOT-ping SECURE STARTUP is on'), reason: out);
+        expect(out, contains(named), reason: out);
+        expect(code, 1, reason: out);
+      }
+      final (code, out) = await pings('', secure: true);
+      expect(out, contains('PASS REBOOT-ping SECURE STARTUP is on'), reason: out);
+      expect(code, 0, reason: out);
+    });
+
+    test('with it off, pings out of the WAN are the control, and none seen settles nothing', () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      expect((await pings('54', secure: false)).$2, contains('PASS REBOOT-ping-control'));
+      final (code, out) = await pings('', secure: false);
+      expect(out, contains('not settled, run it again'), reason: out);
+      expect(out, isNot(contains('PASS')), reason: out);
+      expect(code, 0, reason: out);
+    });
+
+    // A Binding success response (RFC 8489) for 203.0.113.7: in XOR-MAPPED-ADDRESS behind another attribute, and in the older form.
+    test("a STUN server's answer is read, and anything else gives no address", () async {
+      if (shell == null) return markTestSkipped(_noShell);
+      Future<String> read(List<int> bytes) async {
+        final r = await runSh(shell, ['-c', r'printf "%s\n" "$2" | bash "$1" stun-address', 'sh',
+            '${Directory.current.path}/scripts/check-reboot.sh', bytes.join(' ')]);
+        return '${r.stdout}${r.stderr}'.trim();
+      }
+
+      const head = [1, 1, 0, 24, 33, 18, 164, 66, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const software = [128, 34, 0, 3, 97, 98, 99, 0];
+      expect(await read([...head, ...software, 0, 32, 0, 8, 0, 1, 10, 10, 203 ^ 33, 0 ^ 18, 113 ^ 164, 7 ^ 66]), '203.0.113.7');
+      expect(await read([...head, 0, 1, 0, 8, 0, 1, 10, 10, 203, 0, 113, 7]), '203.0.113.7');
+      expect(await read([1, 17, ...head.skip(2)]), '', reason: 'an error response');
+      expect(await read([]), '');
+    });
+
     test('control: a leak through the WAN address from before the reboot still fails', () async {
       if (shell == null) return markTestSkipped(_noShell);
       final (code, out) = await report(boot(during: wanBefore));

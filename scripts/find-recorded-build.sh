@@ -15,7 +15,7 @@
 #                                                   found=true|false and tree=TREE to $GITHUB_OUTPUT (tag runs only)
 #   find-recorded-build.sh tree                     print the tree hash
 # Needs git, and gh with GITHUB_REPOSITORY and GH_TOKEN (the token's actions: read) for the finding modes. IS_TAG
-# is "true" for a tag run: any other run finds nothing, so a dry run or manual run always checks and builds.
+# is "true" for a tag run: any other run finds nothing, so a trial build or manual run always checks and builds.
 # Exit 0 always for a finding mode (not found is an answer, not an error); 2 for a bad call.
 
 MODE="$1"

@@ -43,6 +43,60 @@ void main() {
     expect(await verdict('dns_verdict gone "9.9.9.9 from 192.168.1.55 dev wgc1"'), 'leak', reason: 'a deleted profile has no tunnel');
   });
 
+  // ID-936: none of these may read "nothing seen" as "nothing wrong".
+  test("PINNED: a pinned device's own tunnel or a refusal, or the WAN with both filter rules there; nothing else", () async {
+    if (shell == null) return markTestSkipped(_noShell);
+    expect(await verdict('pin_verdict wgc1 1 0'), 'held');
+    expect(await verdict('pin_verdict BLOCKED 1 0'), 'held');
+    expect(await verdict('pin_verdict WAN 1 2'), 'filtered');
+    expect(await verdict('pin_verdict WAN 1 1'), 'open', reason: 'TCP or UDP has no rule');
+    expect(await verdict('pin_verdict WAN 1 0'), 'open');
+    expect(await verdict('pin_verdict wgc5 1 2'), 'open', reason: 'the filter drops what leaves by the WAN, and no more');
+    expect(await verdict('pin_verdict "" 1 2'), 'unread');
+  });
+
+  test('SETUP: no packet counted while a counting rule was wiped is not settled, never a pass', () async {
+    if (shell == null) return markTestSkipped(_noShell);
+    expect(await verdict('doh_count_verdict 24 0'), 'counted');
+    expect(await verdict('doh_count_verdict 24 2'), 'counted');
+    expect(await verdict('doh_count_verdict 0 0'), 'none');
+    expect(await verdict('doh_count_verdict 0 1'), 'unsettled');
+    expect(await verdict('doh_count_verdict "" ""'), 'unread');
+  });
+
+  // The counting itself, on a fake firewall whose rules are wiped partway, as a DHCP lease did on 2026-12-19.
+  test('SETUP: the count of encrypted lookups survives a firewall rebuild', () async {
+    if (shell == null) return markTestSkipped(_noShell);
+    final s = File('scripts/check-claims.sh').readAsStringSync().replaceAll('\r', '');
+    final functions = RegExp(r'^doh_rules\(\)[\s\S]*?(?=^rebuild\(\))', multiLine: true).firstMatch(s)!.group(0)!;
+    final dir = Directory.systemTemp.createTempSync('doh_watch_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // `rules` holds one packet count per rule. Each reading adds a step; step 3 wipes them, and step 6 ends the run.
+    final script = '''
+cd "\$1" || exit 1
+iptables() {
+  case "\$1" in
+    -vxnL)
+      N=\$((\$(cat step) + 1)); echo \$N > step
+      [ \$N = 3 ] && : > rules
+      [ \$N = 6 ] && : > stop
+      sed 's/.*/& 0 RETURN tcp -- * * 0.0.0.0\\/0 192.0.2.10 tcp dpt:443/' rules
+      sed 's/.*/echo \$((& + 5))/' rules > next; /bin/sh ./next > rules ;;
+    -I) echo 0 >> rules ;;
+    -D) [ -s rules ] && : > rules ;;
+  esac
+}
+usleep() { :; }
+VIPS=192.0.2.10; echo 0 > step; echo 0 > rules
+${functions.replaceAll('/tmp/check-claims.stop', 'stop').replaceAll('/tmp/check-claims.doh', 'doh')}
+doh_watch
+cat doh
+''';
+    final r = await runSh(shell, ['-c', script, 'sh', shPath(dir.path)]);
+    // Readings: 0, 5, (wiped; 5 carried), 0, 5, 10: fifteen in all, put back once.
+    expect('${r.stdout}${r.stderr}'.trim(), '15 1');
+  });
+
   // SRV-* (ID-815): a LAN device's reply to a VPN server's client goes by that server's own device, and nothing else.
   test("SRV: the server's own device only; a tunnel, the WAN, another server's device or a refusal is wrong", () async {
     if (shell == null) return markTestSkipped(_noShell);
@@ -175,7 +229,7 @@ void main() {
 
   test('the takeover check is for full mode only, uses two throwaway slots, and cleans them up whichever way it ends', () {
     final s = File('scripts/check-claims.sh').readAsStringSync();
-    final quickExit = s.indexOf('[ "\$MODE" = quick ] && { echo');
+    final quickExit = s.indexOf('[ "\$MODE" = quick ] && { summary');
     expect(quickExit, greaterThan(0));
     expect(s.indexOf('# ---- 7m.'), greaterThan(quickExit), reason: 'after quick has exited, so it runs only in full');
     expect(s, contains('takeover_clean\n  curllst_clear'), reason: 'the restore trap removes the slots if the run is stopped');

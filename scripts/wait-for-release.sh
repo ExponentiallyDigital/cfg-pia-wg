@@ -21,9 +21,10 @@ I=1
 while [ "$I" -le "$TRIES" ]; do
   gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && exit 0
 
-  # What the Android job has done so far: its conclusion once it has ended, "running" until then.
+  # What the Android publishing job has done so far: its conclusion once it has ended, "running" until then. When the job
+  # that builds the bundle fails, this one is skipped.
   JOB="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
-    --jq '.jobs[] | select(.name == "Build and release") | .conclusion // "running"' 2> /dev/null)"
+    --jq '.jobs[] | select(.name == "Publish the Android release") | .conclusion // "running"' 2> /dev/null)"
   case "$JOB" in
     failure | cancelled | skipped | timed_out)
       echo "::error::the Android release job ended as $JOB, so no release $TAG is coming and the iOS SBOM is only the run's artifact"

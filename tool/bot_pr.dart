@@ -80,9 +80,8 @@ List<String> _replaces(List<int> replaces) => [
 const String _footer = "<sub>Opened by the weekly updates workflow. CI doesn't run on PRs into `dev`, so the checks above "
     'are the only ones until the release PR into `main`.</sub>';
 
-const String _dryRun = 'run the release dry run on `dev`, and tag only if its Android job passes: '
-    '`gh workflow run release.yml --ref dev -f dry_run=true -f tag_name=v<pubspec version>`. '
-    "A debug build doesn't shrink or sign, so this is the check a weekly run can't make.";
+const String _releaseBundle = 'nothing extra to run. The release pull request into `main` builds the release bundle, the check '
+    "a debug build can't make, so merge it only with that job passed.";
 
 /// `a`, `a and b`, `a, b and c`.
 String _list(List<String> items) =>
@@ -106,7 +105,7 @@ BotPr flutterPr({required String pinned, required String latest, required List<C
         '1. On your PC, run `flutter upgrade`, so `scripts/build.ps1` stops warning.\n'
         '2. Skim $notes\n'
         '3. Add a CHANGELOG item to the open build.',
-    '**Before the next release:** $_dryRun',
+    '**Before the next release:** $_releaseBundle',
     ..._replaces(replaces),
     _footer,
   ]));
@@ -136,7 +135,7 @@ BotPr androidPr({required List<ToolMove> tools, required String flutter, require
           "${t.ceiling} only, and a newer one fails the release's CodeQL check after this PR's own checks pass. "
           'This PR takes ${t.target}, and a later week moves on when CodeQL supports more.',
     '**Before you merge:** add a CHANGELOG item to the open build.',
-    '**Before the next release:** $_dryRun',
+    '**Before the next release:** $_releaseBundle',
     ..._replaces(replaces),
     _footer,
   ]));

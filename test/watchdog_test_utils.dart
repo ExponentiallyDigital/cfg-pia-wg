@@ -1,7 +1,11 @@
 // test/watchdog_test_utils.dart - shared SSH fake for watchdog tests.
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:cfg_pia_wg/device_assignment.dart' show parseDevicePolicyList;
+import 'package:cfg_pia_wg/fail_closed_guard.dart' show guardTableForSlot, kGuardScriptPath;
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/merlin_guard.dart' show kMerlinGuardScriptPath;
+import 'package:cfg_pia_wg/router_slot_service.dart' show parseVpncClientlist;
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +41,25 @@ class RecordingSSHClient implements SSHClient {
   final List<String> throwOn;
 
   RecordingSSHClient({this.responder, this.throwOn = const []});
+
+  /// The fail-closed guard works unless a test says otherwise (ID-931): its script answers that it holds every pinned
+  /// device, and `ip rule show` then has its two rules for each device in the policy list last written. A test of a guard
+  /// that doesn't hold sets this false, or answers for the script itself.
+  bool guardHolds = true;
+
+  String _guardRules() {
+    final written = commands.lastWhere((c) => c.startsWith('nvram set vpnc_dev_policy_list='), orElse: () => '');
+    if (written.isEmpty || !commands.contains("'$kGuardScriptPath'")) return '';
+    final slots = {
+      for (final p in parseVpncClientlist(responder?.call('nvram get vpnc_clientlist') ?? ''))
+        if (p.protocol == 'WireGuard' && p.vpncStateIndex != null && p.slot != null) p.vpncStateIndex!: p.slot!,
+    };
+    return [
+      for (final p in parseDevicePolicyList(written.substring(written.indexOf('=') + 1).replaceAll("'", '')))
+        if (p.enabled && slots.containsKey(p.vpncIndex))
+          '\n90:\tfrom ${p.ip} lookup ${guardTableForSlot(slots[p.vpncIndex]!)}\n91:\tfrom ${p.ip} blackhole',
+    ].join();
+  }
 
   @override
   Future<void> get authenticated => Future.value();
@@ -99,7 +122,11 @@ class RecordingSSHClient implements SSHClient {
     if (out.isEmpty && (command.contains('latest-handshakes') || command.contains('date +%s'))) {
       out = kFakeNow.toString();
     }
-    if (out.isEmpty) out = _sizeOf(command) ?? _lastLineOf(command) ?? '';
+    if (guardHolds) {
+      if (out.isEmpty && (command == "'$kGuardScriptPath'" || command == "'$kMerlinGuardScriptPath'")) out = 'guarded 0 of 0';
+      if (command == 'ip rule show' && !out.contains('90:')) out += _guardRules();
+    }
+    if (out.isEmpty) out = _sizeOf(command) ?? _lastLineOf(command) ?? shownMode(command) ?? '';
     _rememberMove(command);
     return Uint8List.fromList(utf8.encode(out));
   }
@@ -111,6 +138,9 @@ class RecordingSSHClient implements SSHClient {
     final from = files.remove(m.group(1)!);
     if (from != null) files[m.group(2)!] = from;
   }
+
+  /// Answers `ls -ld 'path'` with the mode the write asked for (ID-925).
+  static String? shownMode(String command) => RegExp(r"^ls -ld '[^']+'").hasMatch(command) ? '-rwx------    1 root root 1 x' : null;
 
   /// Answers `tail -n 1 'path'` from what was written: the write checks the last line (ID-482).
   String? _lastLineOf(String command) {

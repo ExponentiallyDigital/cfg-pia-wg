@@ -217,15 +217,8 @@
       independently by PIA.
     </p>
     <p>
-      During WireGuard key registration, the App also downloads the PIA CA certificate from the official PIA open-source
-      repository hosted on GitHub (<a
-        href="https://raw.githubusercontent.com/pia-foss/manual-connections/master/ca.rsa.4096.crt"
-        target="_blank"
-        rel="nofollow"
-        >https://raw.githubusercontent.com/pia-foss/manual-connections/master/ca.rsa.4096.crt</a
-      >). No personal data is included in or derived from this request. This connection is made solely to verify the authenticity
-      of the PIA server. Your interactions with GitHub's servers are subject to the privacy terms and conditions managed
-      independently by GitHub.
+      During WireGuard key registration, the App checks that the server is PIA's own with PIA's CA certificate, which is included in
+      the App. Nothing is downloaded for it, and no one else is contacted.
     </p>
     <p>
       Hotlinks to this Privacy Policy, the Security Policy, application documentation, and source code are available in the app.

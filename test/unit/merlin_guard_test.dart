@@ -362,7 +362,8 @@ void main() {
 
     test('says so when it holds fewer pinned devices than it should', () async {
       final (g, _, logs) = guard('guarded 1 of 2');
-      expect(await g.ensure(), 1);
+      final r = await g.ensure();
+      expect((r.held, r.total, r.complete), (1, 2, false));
       expect(logs.single, contains('holds only 1 of 2 pinned devices'));
     });
 
@@ -390,7 +391,7 @@ void main() {
           read: (_) async => '',
           run: (_) async => throw Exception('no route to router'),
           onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => logs.add(m));
-      expect(await g.ensure(), isNull);
+      expect((await g.ensure()).complete, isFalse, reason: 'and DISABLE, DELETE and APPLY read that (ID-931)');
       expect(logs.single, contains("couldn't be put in place"));
     });
 

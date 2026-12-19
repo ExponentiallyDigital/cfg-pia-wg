@@ -40,7 +40,7 @@ void main() {
     Future<String> section1b(String script) async {
       final r = shPath(h.root.path);
       File('${h.root.path}/jffs/cfg-pia-wg/watchdog_wgc1.sh').writeAsStringSync(script);
-      final section = RegExp(r'^# ---- 1b\.[\s\S]*?(?=^# ---- 2\. Mail)', multiLine: true).firstMatch(_cc)!.group(0)!;
+      final section = RegExp(r'^# ---- 1b\.[\s\S]*?(?=^# ---- 1b2\.)', multiLine: true).firstMatch(_cc)!.group(0)!;
       File('${h.root.path}/s1b.sh').writeAsStringSync('''
 PASSN=0; FAILN=0; D="$r/jffs/cfg-pia-wg"
 pass() { PASSN=\$((PASSN + 1)); echo "PASS \$1 \$2"; }

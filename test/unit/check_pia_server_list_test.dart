@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/server_list_verify.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,12 +39,38 @@ void main() {
       runCheck(fetch: fetch, listFailedLastTime: listFailedLastTime, swapKey: swapKey, log: logged.add);
 
   /// A fetch that answers from fixtures: PIA's source with [publishedPem], and [list] for the list.
-  Future<List<int>?> Function(Uri) fetchFrom({String? publishedPem = kPiaServerListKeyPem, List<int>? list}) =>
+  Future<List<int>?> Function(Uri) fetchFrom({String? publishedPem = kPiaServerListKeyPem, List<int>? list, String? ca = kPiaCaPem}) =>
       (uri) async => switch (uri.toString()) {
             kPublishedKeySource => publishedPem == null ? null : utf8.encode(_cpp(publishedPem)),
             kServerListUrl => list,
+            kPiaCaPublishedUrl => ca == null ? null : utf8.encode(ca),
             _ => throw StateError('unexpected $uri'),
           };
+
+  // ID-927: the app carries PIA's CA certificate and downloads none, so a new one at PIA has to be noticed here.
+  group("PIA's CA certificate", () {
+    final other = kPiaCaPem.replaceFirst(RegExp(r'MII'), 'MIJ');
+
+    test('the same certificate says nothing, whatever its line endings', () async {
+      for (final ca in [kPiaCaPem, kPiaCaPem.replaceAll('\n', '\r\n')]) {
+        expect((await check(fetch: fetchFrom(list: realList, ca: ca), listFailedLastTime: false)).changed, isFalse);
+      }
+    });
+
+    test('another certificate is reported, as that and not as a changed list key', () async {
+      expect(other, isNot(kPiaCaPem));
+      final r = await check(fetch: fetchFrom(list: realList, ca: other), listFailedLastTime: false);
+      expect(r.changed, isTrue);
+      expect(r.report, allOf(contains("PIA's CA certificate"), contains('DIFFERS'), contains('lib/pia_ca.dart')));
+      expect(r.report, isNot(contains('server list key appears to have changed')));
+    });
+
+    test('a failed download, or a page that is no certificate, is never a finding', () async {
+      for (final ca in [null, '<html>404</html>']) {
+        expect((await check(fetch: fetchFrom(list: realList, ca: ca), listFailedLastTime: false)).changed, isFalse, reason: '$ca');
+      }
+    });
+  });
 
   group('reading the published key', () {
     test('reads the key out of the source exactly as PIA writes it', () {
@@ -107,7 +134,7 @@ void main() {
       expect(r.changed, isFalse);
       expect(r.live, LiveList.passes);
       // ID-710: the Actions log's status line goes to the given logger, not to stdout.
-      expect(logged, ['published key: matches; live list: passes; failed last time: true; changed: false']);
+      expect(logged, ['published key: matches; live list: passes; CA certificate: matches; failed last time: true; changed: false']);
     });
 
     test('a test run says so on its status line', () async {

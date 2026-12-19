@@ -178,7 +178,7 @@ void main() {
       expect(result.ok, isTrue);
       expect(result.arch, 'aarch64');
       expect(router.ran('jq-linux-arm64'), isTrue);
-      expect(router.ran('chmod 755'), isTrue);
+      expect(router.ran('chmod 700'), isTrue);
     });
 
     // Ownership comes out of the archive otherwise - mailsend-go's tarball carries 501:201, the
@@ -295,13 +295,13 @@ void main() {
     });
 
     test('an archive yielding no single member fails rather than guessing', () async {
-      // get-bins.sh used `find ... | head -1`, which silently picks whichever entry came first.
+      // `find ... | head -1` would silently pick whichever entry came first.
       late final _FakeRouter router;
       router = _FakeRouter((cmd) {
         if (cmd.contains('dgst')) return 'SHA256(x)= ${router.shaOfLastDownload()}';
         if (cmd.contains('tar -xzf')) return '__OK__';
         // No exact match, two prefix matches - the case the prefix fallback must refuse rather
-        // than resolve by picking the first, which is what get-bins.sh's `glob | head -1` did.
+        // than resolve by picking the first.
         if (cmd.startsWith('ls -1')) return '$_ms-a\n$_ms-b';
         return _happy(cmd);
       });

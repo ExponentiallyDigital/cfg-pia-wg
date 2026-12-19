@@ -143,21 +143,21 @@ Here's an example router with five slots:
 | `wgc1` | `pia-aus_melbourne` | Default connection, watchdog on | Quad9: `9.9.9.9`, `149.112.112.112` |
 | `wgc2` | `pia-nz` | Child's tablet | Cloudflare family: `1.1.1.3` |
 | `wgc3` | `pia-italy` | | Quad9: `9.9.9.9`, `149.112.112.112` |
-| `wgc4` | `pia-aus_melbourne` | | Quad9: `9.9.9.9`, `149.112.112.112` |
+| `wgc4` | `pia-aus_perth` | | Quad9: `9.9.9.9`, `149.112.112.112` |
 | `wgc5` | `pia-uk` | | Cloudflare: `1.1.1.1`, `1.0.0.1` |
 
 This router's DNS Server and DoT Server List are both set to Quad9, `9.9.9.9` and `149.112.112.112`. Three slots use the same addresses. On stock, `wgc4` is the highest-numbered, so the router's lookups go through `wgc4`. On Merlin from build 588 they go through the highest-numbered running one of the three, `wgc4` here; before it, through whichever started first, `wgc1` after a boot. Section 4.1 follows the stock example and section 4.2 the Merlin differences.
 
 #### 4.1. <a name='on-stock-firmware-dns-sharing'></a>On stock firmware
 
-For example, suppose `wgc4:pia-aus_melbourne` breaks because PIA has rotated that server's key, as it does from time to time. The tunnel still looks connected, but nothing comes back. This is what happens on stock:
+For example, suppose `wgc4:pia-aus_perth` breaks because PIA has rotated that server's key, as it does from time to time. The tunnel still looks connected, but nothing comes back. This is what happens on stock:
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
   U["Devices not pinned"] -- "DNS lookups" --> R["Router"]
   W["Watchdog and<br/>the router's<br/>other programs"] --> R
-  R -- "9.9.9.9 is used by<br>wgc1, wgc3 and wgc4.<br/>wgc4 is the<br/>highest number,<br>so it wins." --> T4["wgc4:<br/>pia-aus_melbourne<br/>looks connected,<br>answers nothing"]
+  R -- "9.9.9.9 is used by<br>wgc1, wgc3 and wgc4.<br/>wgc4 is the<br/>highest number,<br>so it wins." --> T4["wgc4:<br/>pia-aus_perth<br/>looks connected,<br>answers nothing"]
   T4 -. "no reply" .-> X["Websites don't load<br/>Watchdog can't<br/>reach PIA<br/>No alert email"]
 
   classDef go fill:#0F3D2E,stroke:#00D4AA,color:#E8E8E8
@@ -174,7 +174,7 @@ flowchart TB
 On stock:
 
 - **Devices that aren't pinned can't find any website.**
-- **The watchdog can't rebuild a tunnel.** It can't reach `serverlist.piaservers.net` (PIA's server list), `www.privateinternetaccess.com` (your login token) or `raw.githubusercontent.com` (PIA's security certificate).
+- **The watchdog can't rebuild a tunnel.** It can't reach `serverlist.piaservers.net` (PIA's server list) or `www.privateinternetaccess.com` (your login token).
 - **No alert email is sent,** because the watchdog can't find your email server.
 - **Pinned devices keep working,** because their DNS goes through their own slot.
 

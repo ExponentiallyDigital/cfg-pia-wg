@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart' show kMerlinOnlySlotKeys;
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
+import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 
 WatchdogConfig _valid({int slot = 1, int interval = 5, bool email = false}) => WatchdogConfig(
@@ -422,7 +423,7 @@ void main() {
       expect(s.substring(guard, s.indexOf('\n', s.indexOf('exit 0', guard))), contains('exit 0'));
 
       // And it must happen before anything that calls curl, or the rejection still applies.
-      expect(guard, lessThan(s.indexOf('CACERT_URL')));
+      expect(guard, lessThan(s.indexOf('SERVERLIST_URL')));
       expect(guard, lessThan(s.indexOf('TOKEN_URL')));
     });
 
@@ -520,10 +521,24 @@ void main() {
       expect(s, contains('CACERT="$kPiaCaCertPath"'));
       expect(kPiaCaCertPath, startsWith('$kRouterAppDir/'));
       expect(s, isNot(contains('"/jffs/pia_ca.rsa.4096.crt"')));
-      // /jffs/cfg-pia-wg exists on stock (the user installs jq there) but not necessarily on
-      // Merlin, and curl will not create it.
+      // /jffs/cfg-pia-wg exists on stock (the user installs jq there) but not necessarily on Merlin.
       expect(s, contains(r'mkdir -p "${CACERT%/*}"'));
-      expect(s.indexOf('mkdir -p'), lessThan(s.indexOf(r'"$CACERT_URL" -o "$CACERT"')));
+      expect(s.indexOf(r'mkdir -p "${CACERT%/*}"'), lessThan(s.indexOf(r'cat > "$CACERT.new"')));
+    });
+
+    // ID-927: one copy, carried, and nothing downloaded in its place.
+    test('carries PIA\'s CA and its SHA-256, and no address to download one from', () {
+      final s = buildWatchdogScript(_valid(slot: 1));
+      expect(s, contains(kPiaCaPem));
+      expect(s, contains('CASUM="$kPiaCaSha256"'));
+      expect(s, isNot(contains('githubusercontent')));
+    });
+
+    // ID-925: what the script writes is root's alone, from the point where it knows it is whole.
+    test('sets umask 077 once the parts a damaged copy runs are past', () {
+      final s = buildWatchdogScript(_valid(slot: 1));
+      expect(s.indexOf('\numask 077\n'), greaterThan(s.indexOf(r'fault_mail "$DAMAGED"')));
+      expect(s.indexOf('\numask 077\n'), lessThan(s.indexOf('STATUSFILE=')));
     });
 
     test('pings via the VPN interface, primary then secondary', () {

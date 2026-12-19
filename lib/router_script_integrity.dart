@@ -37,6 +37,9 @@ import 'router_watchdog.dart'
 import 'fail_closed_guard.dart' show kGuardFingerprint;
 import 'script_fingerprint.dart' show parseScriptFingerprint;
 
+/// Stock's guard, by file name.
+const String _kGuardFile = 'guard.sh';
+
 /// The last line of a script that checks itself (ID-484): the watchdog scripts and guard.sh. The
 /// script compares its own last line with this before it does anything else, and the app reads it
 /// to tell a whole script from one cut short.
@@ -101,7 +104,8 @@ class WriteOptions {
 ///
 /// The pieces go to a uniquely named file beside it ([tempWritePath]); its size and last line are
 /// checked; then it is given [mode] and renamed over [path], which on one filesystem is a single
-/// step. A run of the old script in progress keeps reading the file it opened, so replacing a
+/// step. [mode] is read back for a file in the app's folder (ID-925), and not for the boot script: that sits on the USB
+/// disk, and one formatted as NTFS or FAT has no modes of its own. A run of the old script in progress keeps reading the file it opened, so replacing a
 /// watchdog part-way through a rebuild no longer changes the script under it either. Any failure
 /// leaves [path] as it was and throws, saying so; the temporary file is removed when the router can
 /// still be reached, and otherwise by the next write to [path].
@@ -163,9 +167,39 @@ Future<int> writeRouterFile({
     throw Exception('Writing $path failed: after it was put in place the router reports $placed bytes where '
         '$expected were sent. Try again.');
   }
+  if (path.startsWith('$kRouterAppDir/')) {
+    final shown = (await read("ls -ld '$path' 2>/dev/null")).trim().split(' ').first;
+    if (shown != modeText(mode)) {
+      throw Exception("Writing $path failed: its permissions read back as '$shown' where '${modeText(mode)}' was asked for, "
+          'so other programs on the router could change it. Try again.');
+    }
+  }
   // Pieces a failed write left behind, here or from another phone, go now that this one is in place.
   await read("rm -f '$path'.new.*");
   return placed;
+}
+
+/// [mode], `700`, as `ls -l` shows it for a file: `-rwx------`.
+String modeText(String mode) {
+  const bits = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'];
+  return '-${mode.split('').map((d) => bits[int.parse(d)]).join()}';
+}
+
+/// Puts right the modes of the app's folder and of the files in it (ID-925), and prints `@@MODES <put right> <still wrong>`.
+/// The folder is 755. What root runs there is 700 and the rest, data, is 600; nothing in it is for another program. Prints
+/// nothing when there is no folder.
+const String kFileModesCommand = "D='$kRouterAppDir'; "
+    r'''[ -d "$D" ] || exit 0; N=0; B=0; '''
+    r'''case "$(ls -ld "$D")" in d????-??-*) ;; *) chmod 755 "$D"; N=1 ;; esac; '''
+    r'''for F in "$D"/*; do [ -f "$F" ] || continue; case "$(ls -ld "$F")" in -???------*) continue ;; esac; N=$((N + 1)); '''
+    r'''case "$F" in *.sh|*/S50*|*/jq|*/mailsend-go) chmod 700 "$F" ;; *) chmod 600 "$F" ;; esac; '''
+    r'''case "$(ls -ld "$F")" in -???------*) ;; *) B=$((B + 1)) ;; esac; done; '''
+    r'''case "$(ls -ld "$D")" in d????-??-*) ;; *) B=$((B + 1)) ;; esac; echo "@@MODES $N $B"''';
+
+/// What [kFileModesCommand] printed, or null.
+({int fixed, int wrong})? parseFileModes(String out) {
+  final m = RegExp(r'@@MODES (\d+) (\d+)').firstMatch(out);
+  return m == null ? null : (fixed: int.parse(m.group(1)!), wrong: int.parse(m.group(2)!));
 }
 
 // ─── What is on the router (ID-486) ──────────────────────────────────────────────────────────────
@@ -316,7 +350,7 @@ DeployedScript? _scriptLine(List<String> f) {
   final m = RegExp(r'^wgc([1-5])$').firstMatch(f[0]);
   if (m == null && f[0] != 'guard') return null;
   return DeployedScript(
-    fileName: m == null ? 'guard.sh' : 'watchdog_wgc${m.group(1)}.sh',
+    fileName: m == null ? _kGuardFile : 'watchdog_wgc${m.group(1)}.sh',
     slot: m == null ? null : int.parse(m.group(1)!),
     scheduled: f[1] == '1',
     exists: f[2] == '1',
@@ -425,6 +459,10 @@ Future<RouterScriptCheck> checkRouterScripts(
   }
   _logFaults(health.faults, onLog: onLog, seenFaults: seenFaults, now: clock());
 
+  final hook = firmware == RouterFirmware.stock ? await _downloadMasterOff(w, onLog) : null;
+  // Read before the guard is replaced: its first run gives each device its tunnel back (ID-930).
+  final guardBlocked = await _blockedByDamage(w, health.guard);
+
   // By the build in each header, and within this app's build by the fingerprint of its code (ID-839).
   final watchdogCode = watchdogFingerprint(firmware);
   final slots = <int>{
@@ -433,9 +471,80 @@ Future<RouterScriptCheck> checkRouterScripts(
   };
   final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdateFrom(kGuardFingerprint) ?? false);
   final broken = [for (final s in health.damaged) s.problem!.replaceFirst('ERROR: ', '')];
-  if (!canUpdate) return RouterScriptCheck(unfixed: broken);
-  if (slots.isEmpty && !guard) return RouterScriptCheck(updated: await _merlinGuardUpdate(w, firmware), unfixed: broken);
-  return _updateScripts(w, slots: slots, guard: guard, broken: broken);
+  if (!canUpdate) return RouterScriptCheck(unfixed: [...broken, ?hook]);
+  final check = slots.isEmpty && !guard
+      ? RouterScriptCheck(updated: await _merlinGuardUpdate(w, firmware), unfixed: broken)
+      : await _updateScripts(w, slots: slots, guard: guard, broken: broken);
+  if (guardBlocked != null && check.updated.contains(_kGuardFile)) await _logDamageReplaced(w, onLog, guardBlocked);
+  await _putModesRight(w, onLog);
+  return RouterScriptCheck(updated: check.updated, unfixed: [...check.unfixed, ?hook]);
+}
+
+/// Says in both logs that a damaged guard.sh was replaced, and that devices had been [blocked] by it if any had (ID-930).
+Future<void> _logDamageReplaced(RouterWatchdog w, ScriptLog? onLog, int blocked) async {
+  final said = "The guard's script on the router was damaged and has been replaced."
+      '${blocked == 0 ? '' : ' Pinned devices were blocked until now.'}';
+  onLog?.call(said, isSuccess: true);
+  await w.logRouterQuietly(said);
+}
+
+/// How many devices the guard's drop rule, 91, holds with no rule to send them into a tunnel: what a damaged guard.sh
+/// leaves behind after a reboot (ID-930). Null when [guard] isn't damaged.
+Future<int?> _blockedByDamage(RouterWatchdog w, DeployedScript? guard) async {
+  if (guard == null || !guard.damaged) return null;
+  final rules = await w.read('ip rule show');
+  Set<String> at(int priority) =>
+      {for (final m in RegExp('^$priority:\\s+from (\\S+)', multiLine: true).allMatches(rules)) m.group(1)!};
+  return at(91).difference(at(90)).length;
+}
+
+/// Reads whether Download Master is enabled, and prints `@@DM <value>`, only on a router that has it and where something
+/// depends on it: a device the guard holds, the user's choice of what carries the router's lookups, or a watchdog. Stock
+/// brings the app's scripts back after a restart only while it is (ID-934). The command is the firmware's own, as
+/// `check-claims.sh` reads it (GUARD-hook).
+const String kDownloadMasterCommand = "[ -d '$kStockBootDir' ] && "
+    "{ [ -n \"\$($kGuardedSlotsShell)\" ] || [ -s '$kRouterAppDir/dns-carrier' ] || cru l | grep -q '#watchdog_wgc[1-5]#'; } && "
+    r'echo "@@DM $(/usr/sbin/app_get_field.sh downloadmaster Enabled 1 2>/dev/null)"; true';
+
+/// The warning for both logs and the main menu's banner, or null when Download Master is enabled, nothing depends on it, or
+/// it couldn't be asked. Exactly `yes` is enabled; anything else is said as it was read. A router without it has its own
+/// message, where the guard is put in place. Never throws.
+Future<String?> _downloadMasterOff(RouterWatchdog w, ScriptLog? onLog) async {
+  final String out;
+  try {
+    out = await w.read(kDownloadMasterCommand);
+  } catch (e) {
+    onLog?.call('Could not read whether Download Master is switched on: ${plainReason(e)}', isWarning: true);
+    return null;
+  }
+  final value = RegExp(r'^@@DM ?(.*)$', multiLine: true).firstMatch(out)?.group(1)?.trim();
+  if (value == null || value == 'yes') return null;
+  final said = "${value == 'no' ? 'Download Master is switched off on the router' : "Download Master's setting on the router reads "
+          "'$value' where 'yes' was expected"}, so the guard and the watchdogs won't come back after a restart. "
+      'Switch it on in USB Application.';
+  onLog?.call(said, isWarning: true);
+  await w.logRouterQuietly('WARNING: $said');
+  return said;
+}
+
+/// Closes the app's folder and files on the router to every process but root, where they are still open (ID-925): a file
+/// written before build 617, by an older app on another phone, or by a script as it ran. Says how many in both logs, and
+/// nothing when there was nothing to do. Never throws.
+Future<void> _putModesRight(RouterWatchdog w, ScriptLog? onLog) async {
+  final ({int fixed, int wrong})? modes;
+  try {
+    modes = parseFileModes(await w.read(kFileModesCommand));
+  } catch (e) {
+    onLog?.call("Could not check the permissions of the app's files on the router: ${plainReason(e)}", isWarning: true);
+    return;
+  }
+  if (modes == null || modes.fixed == 0) return;
+  final (:fixed, :wrong) = modes;
+  final said = wrong == 0
+      ? "Permissions put right on $fixed of the app's files on the router."
+      : "Permissions could not be put right on $wrong of the app's files on the router, so other programs on it could change them.";
+  onLog?.call(said, isSuccess: wrong == 0, isWarning: wrong > 0);
+  await w.logRouterQuietly(said);
 }
 
 /// With no watchdog script to update, the Merlin guard on its own: the file name when it was replaced (ID-668). A
@@ -457,7 +566,7 @@ Future<RouterScriptCheck> _updateScripts(RouterWatchdog w,
     final done = await w.redeployScripts(only: slots, refreshGuard: guard, automatic: true);
     return RouterScriptCheck(updated: [
       for (final s in done) 'watchdog_wgc$s.sh',
-      if (guard) 'guard.sh',
+      if (guard) _kGuardFile,
     ]);
   } catch (e) {
     // redeployScripts has said what failed, in both logs.

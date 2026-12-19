@@ -232,6 +232,57 @@ void main() {
       expect(c.clipboardSeconds, 0, reason: 'a log is not a credential');
     });
 
+    // ID-937: a log is copied to ask for help with it, usually in public. Every value is invented.
+    Future<(String, SessionController)> copyOf(WidgetTester tester, String log, {bool namesFail = false}) async {
+      final copied = <String>[];
+      final ssh = RecordingSSHClient(responder: (cmd) {
+        if (cmd.contains('wc -c')) return '${log.length}\n0';
+        if (cmd.contains('tail -c')) return '[$log]'; // as the read command brackets it
+        if (cmd.contains('ddns_hostname_x')) {
+          if (namesFail) throw const SocketException('gone');
+          return 'my-router.asuscomm.com\n@@CFGPIAWG@@\n@@CFGPIAWG@@\n<Laptop>AA:BB:CC:DD:EE:FF>0>1>>>>>\n@@CFGPIAWG@@';
+        }
+        return '';
+      });
+      final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (t) async => copied.add(t))
+        ..routerIp = '192.168.1.1'
+        ..sshUsername = 'norbert'
+        ..sshPassword = "it's-secret"
+        ..routerConnected = true;
+      addTearDown(c.dispose);
+      await tester.pumpWidget(MaterialApp(
+        home: SessionScope(controller: c, child: Scaffold(body: RouterLogScreen(testClientFactory: (_, _, _) async => ssh))),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('router_log_copy')));
+      await tester.pumpAndSettle();
+      return (copied.single, c);
+    }
+
+    testWidgets('COPY takes out credentials and what names the network, and keeps every line', (tester) async {
+      const log = 'Dec 19 10:00:01 ddns: GET /update?hostname=my-router.asuscomm.com&myip=203.0.113.7\n'
+          'Dec 19 10:00:01 ddns: Authorization: Basic c2VjcmV0OnNlY3JldA==\n'
+          'Dec 19 10:00:02 dropbear[9]: Password auth succeeded for \'norbert\' from 192.168.1.20:50000\n'
+          'Dec 19 10:00:03 cfg-pia-wg: Laptop (192.168.1.20) -> wgc5 reassigned, AA:BB:CC:DD:EE:FF\n'
+          "Dec 19 10:00:04 test: tried it's-secret, token=abcdef, mail me@example.com\n";
+      final (got, _) = await copyOf(tester, log);
+      for (final gone in [
+        'my-router', '203.0.113.7', 'c2VjcmV0', 'norbert', 'Laptop', 'AA:BB', "it's-secret", 'abcdef', 'me@example', //
+      ]) {
+        expect(got, isNot(contains(gone)), reason: gone);
+      }
+      expect(got, contains('<device-1> (192.168.1.20) -> wgc5 reassigned, <mac-1>'), reason: 'the rest still reads');
+      expect('\n'.allMatches(got).length, '\n'.allMatches(log).length);
+      expect(find.textContaining('were taken out (9)'), findsOneWidget);
+      expect(find.textContaining('norbert'), findsOneWidget, reason: 'the screen shows the log as it is');
+    });
+
+    testWidgets("COPY says so when it couldn't read the device names", (tester) async {
+      final (got, _) = await copyOf(tester, 'kernel: 203.0.113.7\n', namesFail: true);
+      expect(got, 'kernel: <ip-1>\n');
+      expect(find.textContaining("couldn't be asked for its device names"), findsOneWidget);
+    });
+
     testWidgets('carries COPY, REFRESH and HOME in one row, in that order', (tester) async {
       await _pump(tester);
       final copy = tester.getCenter(find.byKey(const Key('router_log_copy')));

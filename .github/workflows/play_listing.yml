@@ -25,6 +25,7 @@ jobs:
   listing:
     name: Update the en-AU store listing
     runs-on: ubuntu-latest
+    environment: store-upload
     timeout-minutes: 10
     env:
       PACKAGE_NAME: com.exponentiallydigital.pia_wireguard_cfga
@@ -44,7 +45,7 @@ jobs:
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
 
       # ------------------------------------------------------------
       # Step B: Check both descriptions before anything is sent

@@ -102,12 +102,19 @@ void main() {
     }, skip: skip);
   }
 
+  // A job the script looks for under a name no job has would never be seen to fail, and the wait would run its 30 minutes.
+  test('the name it looks for is the Android publishing job, which is skipped when the build fails', () {
+    final name = RegExp(r'select\(\.name == "([^"]+)"\)').firstMatch(File('scripts/wait-for-release.sh').readAsStringSync())!.group(1);
+    final yml = File('.github/workflows/release.yml').readAsStringSync().replaceAll('\r\n', '\n');
+    expect(yml, contains('\n  release:\n    name: $name\n    needs: [find-verified, android-build]\n'));
+  });
+
   test('the job is looked up in this run, by its name', () async {
     set('job', 'failure\n');
     await wait();
     final api = calls().firstWhere((c) => c.startsWith('api '));
     expect(api, contains('repos/owner/repo/actions/runs/42/jobs'));
-    expect(api, contains('Build and release'));
+    expect(api, contains('Publish the Android release'));
   }, skip: skip);
 
   test('a job that is still running, with no release, waits out every try and then says so', () async {

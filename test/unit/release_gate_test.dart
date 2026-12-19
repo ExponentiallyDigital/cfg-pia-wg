@@ -35,14 +35,21 @@ bool waitsBeforePublishing(String yml, String name, List<String> publishing) {
 }
 
 /// Whether the release jobs no longer need the checks job, which would put the checks back in front of the builds.
-bool buildsBesideTheChecks(String yml) =>
-    jobBlock(yml, 'release').contains('needs: [version-check, find-verified]') &&
-    jobBlock(yml, 'ios-release').contains('needs: [version-check, find-verified]') &&
-    !jobBlock(yml, 'release').contains('needs: quality-and-security') &&
-    !jobBlock(yml, 'ios-release').contains('needs: quality-and-security');
+bool buildsBesideTheChecks(String yml) => [for (final job in ['android-build', 'ios-release']) jobBlock(yml, job)]
+    .every((j) => j.contains('needs: [version-check, find-verified]') && !j.contains('needs: quality-and-security'));
 
-/// What leaves the Android job: the Play upload and the GitHub release.
-const List<String> androidPublishes = ['uses: r0adkll/upload-google-play@', 'uses: softprops/action-gh-release@'];
+/// What leaves the Android job: the attestation that this project released the bundle (ID-921), the Play upload and the GitHub release.
+const List<String> androidPublishes = [
+  'uses: actions/attest-build-provenance@',
+  'uses: r0adkll/upload-google-play@',
+  'uses: softprops/action-gh-release@',
+];
+
+/// The permissions [job] is granted, as `name: level`.
+List<String> permissionsOf(String job) {
+  final m = RegExp(r'^    permissions:\n((?:      .*\n)+)', multiLine: true).firstMatch(job);
+  return [for (final l in (m?.group(1) ?? '').split('\n')) if (RegExp(r'^      ([a-z-]+: [a-z]+)').firstMatch(l) case final p?) p.group(1)!];
+}
 
 /// What leaves the iOS job: the check of what Apple has, the upload, the notes and testers, the SBOM on the release.
 const List<String> iosPublishes = [
@@ -53,7 +60,7 @@ const List<String> iosPublishes = [
 ];
 
 void main() {
-  final release = File('.github/workflows/release.yml').readAsStringSync();
+  final release = File('.github/workflows/release.yml').readAsStringSync().replaceAll('\r\n', '\n');
   final checks = File('.github/workflows/quality_and_security.yml').readAsStringSync();
   final watcher = File('.github/workflows/rerun_unacquired.yml').readAsStringSync();
 
@@ -78,6 +85,59 @@ void main() {
       }
     });
 
+    // ID-921 and ID-922: the job that runs the app's code holds no right to publish, and the one that can publish runs none of it.
+    test('the Android build can publish nothing, and the publishing job runs none of the code it publishes', () {
+      final build = jobBlock(release, 'android-build'), publish = jobBlock(release, 'release');
+      expect(permissionsOf(build), ['contents: read']);
+      for (final step in [...androidPublishes, 'secrets.PLAY_CONSOLE_JSON_KEY', 'secrets.GITHUB_TOKEN']) {
+        expect(build, isNot(contains(step)), reason: step);
+      }
+      expect(permissionsOf(publish), containsAll(['contents: write', 'attestations: write', 'id-token: write']));
+      expect(publish, isNot(matches(RegExp(r'^\s+(run: )?(flutter|dart) ', multiLine: true))));
+      for (final secret in ['KEYSTORE_BASE64', 'KEY_PASSWORD']) {
+        expect(publish, isNot(contains(secret)), reason: secret);
+      }
+      expect(publish, contains('needs: [find-verified, android-build]'));
+      expect(publish.indexOf('sha256sum -c -'), inExclusiveRange(0, publish.indexOf('uses: actions/attest-build-provenance@')));
+      expect(RegExp(r"if: \$\{\{ inputs\.dry_run != true \}\}\n        uses: actions/attest-build").hasMatch(publish), isTrue,
+          reason: 'a trial build releases nothing, so it attests nothing');
+    });
+
+    // ID-920.
+    test('the signing files are removed straight after the build, whatever its result, and read back', () {
+      final job = jobBlock(release, 'android-build');
+      final names = RegExp(r'^      - name: (.*)$', multiLine: true).allMatches(job).map((m) => m.group(1)!).toList();
+      final at = names.indexOf('Build release assets');
+      expect(names[at - 1], 'Decode keystore', reason: 'written as late as it can be');
+      expect(names[at + 1], 'Remove the signing files');
+      final step = job.substring(job.indexOf('- name: Remove the signing files'));
+      expect(step.split('\n')[1].trim(), 'if: always()');
+      expect(step, contains('rm -f android/release.jks android/key.properties'));
+      expect(step, contains('is still there"; exit 1'));
+      expect(job, contains('persist-credentials: false'));
+    });
+
+    // ID-919: the store keys reach a job only through a GitHub environment, and production waits for Andrew.
+    test('every job that uses a store or signing secret names its environment', () {
+      final secret = RegExp(r'secrets\.(KEY|PLAY_CONSOLE|APP_STORE_CONNECT|REVENUECAT|APP_REVIEW)');
+      for (final f in ['release', 'promote', 'play_listing', 'app_store_listing']) {
+        final yml = File('.github/workflows/$f.yml').readAsStringSync().replaceAll('\r\n', '\n');
+        final jobs = yml.substring(yml.indexOf('\njobs:'));
+        for (final id in RegExp(r'^  ([a-z][a-z0-9-]*):$', multiLine: true).allMatches(jobs).map((m) => m.group(1)!)) {
+          final job = jobBlock(jobs, id);
+          if (secret.hasMatch(job)) expect(job, matches(RegExp(r'^    environment: ', multiLine: true)), reason: '$f.yml $id');
+        }
+      }
+    });
+
+    test('a promotion to production uses the environment that waits for approval, on both stores, and nothing else does', () {
+      final promote = File('.github/workflows/promote.yml').readAsStringSync().replaceAll('\r\n', '\n');
+      const gate = "environment: \${{ inputs.target_track == '** PRODUCTION **' && inputs.dry_run != true && 'store-production' || 'store-upload' }}";
+      expect(jobBlock(promote, 'promote'), contains(gate));
+      expect(jobBlock(promote, 'app-store'), contains(gate));
+      expect(release, isNot(contains('store-production')));
+    });
+
     test('the checks still need the version check, and a release run asks for the lighter set', () {
       final call = jobBlock(release, 'quality-and-security');
       expect(call, contains('needs: [version-check, find-verified]'));
@@ -95,9 +155,9 @@ void main() {
       // The wait taken out of its place and put after the Play upload is no gate.
       final moved = release
           .replaceFirst('run: sh scripts/wait-for-checks.sh', 'run: true')
-          .replaceFirst('- name: Delete AAB file', '- name: Wait late\n        run: sh scripts/wait-for-checks.sh\n\n      - name: Delete AAB file');
+          .replaceFirst('- name: Trial build notice', '- name: Wait late\n        run: sh scripts/wait-for-checks.sh\n\n      - name: Trial build notice');
       expect(waitsBeforePublishing(moved, 'release', androidPublishes), isFalse);
-      expect(buildsBesideTheChecks(release.replaceFirst('needs: [version-check, find-verified]\n\n    concurrency', 'needs: quality-and-security\n\n    concurrency')), isFalse);
+      expect(buildsBesideTheChecks(release.replaceAll('needs: [version-check, find-verified]\n    if: \${{ starts', 'needs: quality-and-security\n    if: \${{ starts')), isFalse);
     });
   });
 

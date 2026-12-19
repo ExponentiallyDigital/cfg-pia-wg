@@ -57,7 +57,7 @@ void main() {
           dohIp: '1.1.1.2',
         );
 
-    const piaHosts = ['raw.githubusercontent.com', 'www.privateinternetaccess.com', 'serverlist.piaservers.net'];
+    const piaHosts = ['www.privateinternetaccess.com', 'serverlist.piaservers.net'];
 
 
     // The negative check the rule asks for: break the DoH path and the log must say the lookups

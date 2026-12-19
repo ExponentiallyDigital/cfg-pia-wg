@@ -183,6 +183,37 @@ void main() {
       expect(sshKeyBlob(line), widgetKeyBlob(pair.publicKeyBytes));
     });
 
+    // ID-940: a key's comment names the kind of device and the day, so the list can be read after a phone is lost.
+    group('keys that name their kind of device', () {
+      const phone = 'command="echo hi",no-pty ssh-ed25519 AAAAPHONE cfg-pia-wg-widget android 2026-12-19';
+
+      test('the comment says which, and never more', () {
+        final day = DateTime(2026, 12, 19, 23, 59);
+        expect(widgetKeyComment(ios: false, now: day), 'cfg-pia-wg-widget android 2026-12-19');
+        expect(widgetKeyComment(ios: true, now: day), 'cfg-pia-wg-widget ios 2026-12-19');
+      });
+
+      test('old and new are both counted, and REMOVE takes both', () {
+        expect(widgetKeyLineCount('$theirs\n$tablet\n$phone'), 2);
+        expect(removeAllWidgetKeyLines('$theirs\n$tablet\n$phone'), theirs);
+      });
+
+      test("installing and removing one leaves the other's line as it is", () {
+        expect(replaceWidgetKeyLine('$tablet\n$phone', ours), '$tablet\n$phone\n$ours');
+        expect(removeWidgetKeyLine('$tablet\n$phone', 'AAAAPHONE'), tablet);
+      });
+
+      test("the user's own keys are not the widget's, whatever words they hold", () {
+        for (final l in [
+          'ssh-ed25519 AAAAX cfg-pia-wg-widgets',
+          'ssh-ed25519 AAAAX not cfg-pia-wg-widget',
+          'command="cat cfg-pia-wg-widget x" ssh-ed25519 AAAAX laptop',
+        ]) {
+          expect(widgetKeyLineCount(l), 0, reason: l);
+        }
+      });
+    });
+
     test('blank lines in the existing value are dropped, not carried through as empty entries', () {
       expect(replaceWidgetKeyLine('\n$theirs\n\n', ours), '$theirs\n$ours');
     });

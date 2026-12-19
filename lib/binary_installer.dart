@@ -14,18 +14,20 @@
 // Copyright (C) 2026 Andrew Newbury.
 //
 // Stock firmware ships neither `jq` nor `mailsend-go`, and the app cannot work without them:
-// MANAGE parses PIA's JSON, and the watchdog sends email. Until now the user installed both by
-// hand with scripts/get-bins.sh over SSH - a terminal, a script from GitHub, and a step that has
-// nothing to do with the app they just installed. That friction is the single biggest reason to
-// give up on stock support before it has done anything useful.
+// MANAGE parses PIA's JSON, and the watchdog sends email. Until this file the user installed both by
+// hand over SSH - a terminal, a script from GitHub, and a step that has nothing to do with the app
+// they just installed. That friction was the single biggest reason to give up on stock support before
+// it had done anything useful. The script is gone (ID-943): it supported the same two architectures as
+// the app does, and checked nothing.
 //
 // This downloads an executable onto someone's router, so the rules are stricter than for anything
 // else the app does. See .claude/plans/plan_install-helper-binaries.md for the reasoning.
 //
 //   - VERSIONS ARE PINNED and every download is checked against a SHA-256 shipped in the app.
-//     BusyBox `wget` on stock has weak-to-absent TLS validation, so the transport cannot be
-//     trusted; the checksum is what makes the result trustworthy. A mismatch is fatal, never a
-//     warning. Each pinned hash below was verified against the checksum file the project
+//     The checksum is what makes the result trustworthy, whatever carried it: stock's `wget` does
+//     check certificates (measured on stock 3.0.0.4.388 on 2026-12-19: it refused a self-signed, an
+//     expired and a wrong-name one), and that says nothing about the file at the other end. A
+//     mismatch is fatal, never a warning. Each pinned hash below was verified against the checksum file the project
 //     publishes AND recomputed on real hardware - see the plan for both.
 //
 //   - THE ARCHIVE IS HASHED, NOT THE EXTRACTED FILE. `jq` ships as a raw binary, so its hash is
@@ -285,7 +287,7 @@ class BinaryInstaller {
     return last ??
         InstallResult.failure(
           reported,
-          'no ${binary.name} build for architecture "$reported" - install it by hand with scripts/get-bins.sh',
+          'no ${binary.name} build for architecture "$reported": the app supports ${kSupportedArches.join(' and ')} routers only',
         );
   }
 
@@ -318,7 +320,7 @@ class BinaryInstaller {
         return InstallResult.failure(arch, 'download failed - check the router can reach ${asset.sourceLabel}');
       }
 
-      // The checksum is the whole security argument - the transport is not trusted, so a
+      // The checksum is the whole security argument, whatever the transport checked, so a
       // mismatch is fatal and the file is destroyed rather than kept for inspection.
       final digest = parseSha256(await run(
         'openssl dgst -sha256 ${shellSingleQuote(download)} 2>/dev/null || sha256sum ${shellSingleQuote(download)} 2>/dev/null',
@@ -344,9 +346,9 @@ class BinaryInstaller {
         staged = extracted.path;
       }
 
-      await run('mkdir -p ${shellSingleQuote(kRouterAppDir)}');
+      await run(kMakeRouterAppDir);
       final dest = shellSingleQuote(binary.destination);
-      final moved = await run('mv ${shellSingleQuote(staged!)} $dest && chmod 755 $dest && echo OK || echo FAIL');
+      final moved = await run('mv ${shellSingleQuote(staged!)} $dest && chmod $kRouterScriptMode $dest && echo OK || echo FAIL');
       if (!moved.contains('OK')) return InstallResult.failure(arch, 'could not write ${binary.destination}');
 
       // Ownership comes out of the ARCHIVE otherwise: mailsend-go's tarball carries 501:201, the
@@ -439,9 +441,8 @@ class BinaryInstaller {
       .where((l) => l.isNotEmpty && l != archive.split('/').last)
       .toList();
 
-  /// Exact name first. Falling back to a prefix match covers an archive that decorates the binary with its version, which is
-  /// what get-bins.sh's `mailsend-go*` glob was really for - but unlike that glob plus `head -1`, an ambiguous result fails
-  /// instead of picking one.
+  /// Exact name first. Falling back to a prefix match covers an archive that decorates the binary with its version, as
+  /// some releases do; an ambiguous result fails instead of picking one.
   List<String> _memberMatches(List<String> entries, String memberName) {
     const docs = {'.txt', '.md', '.html', '.pdf', '.1'};
     bool isDoc(String n) => docs.any((e) => n.toLowerCase().endsWith(e));

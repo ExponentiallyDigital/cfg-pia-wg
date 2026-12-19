@@ -26,11 +26,13 @@
 // can't, as it can't rewrite the STRICT lockfiles (ID-411).
 // The pinned Flutter's own known limits (flutter_tools' gradle_utils.dart) are reported, not obeyed:
 // the project ran past them from ID-479 on with every build and release passing, so the job's analyze,
-// tests and debug build are the gate, and the release dry run the check a debug build can't make
+// tests and debug build are the gate, and the release pull request, which builds a release bundle, the check a debug build can't make
 // (Andrew's decision, 2026-11-14).
 
 import 'dart:convert';
 import 'dart:io';
+
+import 'flutter_pin.dart' show checkedVersion;
 
 const String kWrapperPath = 'android/gradle/wrapper/gradle-wrapper.properties';
 const String kSettingsPath = 'android/settings.gradle.kts';
@@ -99,8 +101,8 @@ String? codeqlKotlinMax(String rst) {
 String withCodeqlMax(String source, String version) => source.replaceFirst(
     RegExp(r"^const String kCodeqlKotlinMax = '[^']+';$", multiLine: true), "const String kCodeqlKotlinMax = '$version';");
 
-/// Gradle's current release from services.gradle.org/versions/current.
-String? latestGradle(String json) => (jsonDecode(json) as Map<String, dynamic>)['version'] as String?;
+/// Gradle's current release from services.gradle.org/versions/current. Throws when what it names is not a version (ID-923).
+String? latestGradle(String json) => checkedVersion('Gradle', (jsonDecode(json) as Map<String, dynamic>)['version'] as String?);
 
 /// The newest Kotlin the CodeQL security check builds with, from CodeQL's supported compilers (github/codeql,
 /// docs/codeql/reusables/supported-versions-compilers.rst). On 2.5.0 its java-kotlin build failed with "Kotlin version

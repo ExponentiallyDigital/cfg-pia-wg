@@ -77,6 +77,10 @@ class RouterResult {
 /// than by looking for secret-shaped values is the only version that cannot miss one.
 const List<String> kSecretKeyFragments = ['pass', 'password', 'priv', 'psk', 'token', 'key', 'user'];
 
+/// One quoted shell value, whole. A `'` inside a single-quoted one is written `'\''` (shellSingleQuote), and a `"` inside
+/// a double-quoted one `\"`; a match that stopped at either left the rest of a password in the log (ID-938).
+const String _kShellValue = r"'(?:[^']|'\\'')*'" r'|"(?:[^"\\]|\\.)*"';
+
 /// [command] with the value of any secret-looking assignment replaced, and trimmed to [maxLength].
 ///
 /// Deliberately conservative: it redacts the value of anything whose key contains a fragment
@@ -85,7 +89,7 @@ String redactCommand(String command, {int maxLength = 120}) {
   final redacted = command
       .replaceAllMapped(
         // key=value, where value is either quoted or runs to the next space.
-        RegExp(r"""([A-Za-z0-9_./-]+)=('[^']*'|"[^"]*"|\S*)"""),
+        RegExp('([A-Za-z0-9_./-]+)=($_kShellValue|\\S*)'),
         (m) {
           final key = m.group(1)!.toLowerCase();
           return kSecretKeyFragments.any(key.contains) ? '${m.group(1)}=<redacted>' : m.group(0)!;
@@ -94,7 +98,7 @@ String redactCommand(String command, {int maxLength = 120}) {
       // Secrets passed as arguments, not assignments (ID-323): mailsend-go's `-user X -pass X`,
       // BusyBox sendmail's `-auX -apX`, and curl's `-u user:pass`. A key=value scan misses all three.
       .replaceAllMapped(
-        RegExp(r"""(^|\s)(-pass\s+|-user\s+|-u\s+|-a[up])('[^']*'|"[^"]*"|\S+)"""),
+        RegExp('(^|\\s)(-pass\\s+|-user\\s+|-u\\s+|-a[up])($_kShellValue|\\S+)'),
         (m) => '${m.group(1)}${m.group(2)}<redacted>',
       );
   return redacted.length <= maxLength ? redacted : '${redacted.substring(0, maxLength)}...';

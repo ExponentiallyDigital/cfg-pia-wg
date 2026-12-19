@@ -89,7 +89,8 @@ void main() {
   test('FORGET ROUTER IP forgets the key with the address', () async {
     await keys.record('192.168.1.1:22', fpA);
     final c = SessionController(routerPrefs: RouterPrefs(directory: () async => dir), hostKeys: keys);
-    await c.forgetRouterIp();
+    final said = await c.forgetRouterIp();
+    expect(said, c.log.last.message.substring(c.log.last.message.indexOf('] ') + 2), reason: 'the screen and the log agree');
     expect(await keys.recorded('192.168.1.1:22'), isNull);
     expect(c.log.last.message, contains('Remembered router address and its SSH key deleted'));
     c.dispose();
@@ -101,6 +102,28 @@ void main() {
     await c.forgetRouterIp();
     expect(c.log.last.message, contains('could not be deleted'));
     c.dispose();
+  });
+
+  // ID-939: the key's deletion swallowed a failure, and the log said it was deleted.
+  test("FORGET that could not delete the SSH key says so, and what to do", () async {
+    await IOOverrides.runZoned(() async => expect(await keys.forgetAll(), isFalse), createFile: (_) => _UndeletableFile());
+    final c = SessionController(routerPrefs: RouterPrefs(directory: () async => dir), hostKeys: _StuckKeys());
+    await c.forgetRouterIp();
+    expect(c.log.last.message, contains("router's SSH key could not be"));
+    expect(c.log.last.message, contains('try again'));
+    expect(c.log.last.isError, isTrue);
+    c.dispose();
+
+    final both = SessionController(routerPrefs: _StuckPrefs(), hostKeys: _StuckKeys());
+    await both.forgetRouterIp();
+    expect(both.log.last.message, contains('its SSH key could not be deleted'));
+    both.dispose();
+  });
+
+  test('forgetAll is true when the key is gone, and when there was none', () async {
+    expect(await keys.forgetAll(), isTrue);
+    await keys.record('192.168.1.1:22', fpA);
+    expect(await keys.forgetAll(), isTrue);
   });
 
   test('a changed key is explained on screen, not reported as an unreachable router', () {
@@ -121,6 +144,19 @@ void main() {
 }
 
 /// A store whose delete does nothing, as a read-only or failing storage would leave it.
+/// A file the phone won't delete.
+class _UndeletableFile extends Fake implements File {
+  @override
+  Future<bool> exists() async => true;
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async => throw const FileSystemException('in use');
+}
+
+class _StuckKeys extends RouterHostKeys {
+  @override
+  Future<bool> forgetAll() async => false;
+}
+
 class _StuckPrefs extends RouterPrefs {
   _StuckPrefs() : super(directory: () async => Directory.systemTemp);
   @override

@@ -11,6 +11,7 @@ import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/battery_optimisation.dart' show kBatteryOptimisedText;
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_prefs.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/screens/settings_screen.dart';
@@ -27,6 +28,12 @@ import '../widget_key_router_fake.dart';
 /// In-memory stand-in for [RouterPrefs]. A widget test body runs under fake async, which drives
 /// timers and microtasks but does NOT complete real file I/O - so a store backed by the filesystem
 /// leaves the await hanging and the test reports "did not complete" rather than failing usefully.
+/// The router's SSH key, always deletable: the real store is inert under test.
+class _MemoryHostKeys extends RouterHostKeys {
+  @override
+  Future<bool> forgetAll() async => true;
+}
+
 class _MemoryRouterPrefs extends RouterPrefs {
   String value = '';
 
@@ -259,11 +266,11 @@ void main() {
         },
       );
 
-      expect(find.text('No fail-closed guard rules to remove'), findsOneWidget);
+      expect(find.text('No routing rules to remove'), findsOneWidget);
       expect(find.text('No app settings in NVRAM to remove'), findsOneWidget);
       expect(find.textContaining('Removed'), findsOneWidget, reason: 'only the heading, "Removed from the router"');
       for (final text in [
-        'No fail-closed guard rules to remove',
+        'No routing rules to remove',
         'Left S50downloadmaster alone - it is not ours',
         'No watchdog schedules to remove',
         'No app settings in NVRAM to remove',
@@ -702,7 +709,8 @@ void main() {
     setUp(() => prefs = _MemoryRouterPrefs());
 
     SessionController controllerWith() {
-      final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {}, routerPrefs: prefs);
+      final c = SessionController(
+          tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {}, routerPrefs: prefs, hostKeys: _MemoryHostKeys());
       addTearDown(c.dispose);
       return c;
     }
@@ -730,7 +738,7 @@ void main() {
       await tester.tap(find.byKey(const Key('settings_forget_ip_confirm')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Remembered router address and its SSH key deleted.'), findsOneWidget);
+      expect(find.text('Remembered router address and its SSH key deleted from device storage.'), findsOneWidget);
       expect(c.rememberedRouterIp, '');
       expect(await prefs.load(), '');
       // The form goes back to the shipped default, not to a stale value.
@@ -1659,6 +1667,9 @@ void main() {
 
       expect(await store.exists(), isTrue);
       expect(widgetKeyLineCount(r.nv), 1);
+      // ID-940: the line says what kind of device made it, and when.
+      expect(r.nv.trim(), matches(RegExp(r' cfg-pia-wg-widget android \d{4}-\d\d-\d\d$')));
+      expect(r.nv.trim().length, lessThan(250), reason: "the web interface's box takes 2,999 characters (ID-467)");
       expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('Key generated'));
       expect(tester.widget<Text>(find.byKey(const Key('widget_key_note'))).data, contains('installed on your router'));
       // ID-616: the install is in the app log, once, and in the router's.

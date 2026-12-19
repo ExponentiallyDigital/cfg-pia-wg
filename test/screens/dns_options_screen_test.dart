@@ -41,15 +41,15 @@ wgc5_enable=1
 ''';
 
 class _Router {
-  _Router({this.read = _read, this.lookupOk = true});
-  String read;
+  _Router({this.read = _read, this.lookupOk = true, this.carrier = ''});
+  String read, carrier;
   bool lookupOk;
   final sent = <String>[];
 
   String call(String cmd) {
     sent.add(cmd);
     if (cmd.startsWith('U=0;') || cmd.startsWith('STOCK=1')) return read;
-    if (cmd.contains('@@LOOKUP')) return lookupOk ? '@@LOOKUP ok' : '@@LOOKUP failed';
+    if (cmd.contains('@@LOOKUP')) return '$carrier\n${lookupOk ? '@@LOOKUP ok' : '@@LOOKUP failed'}';
     return '';
   }
 
@@ -412,6 +412,21 @@ void main() {
       final guardAt = router.sent.indexWhere((c) => c.contains('guard.sh'));
       expect(guardAt, greaterThanOrEqualTo(0), reason: 'the guard was read for and put in place');
       expect(guardAt, lessThan(router.sent.indexOf(save)), reason: 'before the save');
+    });
+
+    testWidgets('a save says whether the lookups are kept in their tunnel, from what was read back (ID-918)', (tester) async {
+      for (final (carrier, warned) in const [('@@CARRIER wgc5 2 0', false), ('@@CARRIER wgc5 2 1', true)]) {
+        final router = _Router(carrier: carrier);
+        await _pump(tester, router, stock: true);
+        final c = SessionScope.of(tester.element(find.byType(DnsOptionsScreen)));
+        await tester.ensureVisible(find.byKey(const Key('dns_carrier_wgc5')));
+        await tester.tap(find.byKey(const Key('dns_carrier_wgc5')));
+        await tester.pumpAndSettle();
+        await _tapSave(tester);
+        expect(find.text('Lookups are not all in the tunnel'), warned ? findsOneWidget : findsNothing, reason: carrier);
+        final said = c.log.map((e) => e.message).join('\n');
+        expect(said, contains(warned ? "1 of the router's 2 DNS servers have no rule" : "lookups to 2 server(s) are kept in wgc5"));
+      }
     });
 
     testWidgets('a problem is said and SAVE stays off', (tester) async {

@@ -3,11 +3,11 @@ run-name: "PIA server list key check - ${{ github.event_name }}${{ inputs.swap_k
 
 # ID-409. Emails Andrew if, and only if, PIA's server list key has changed (his requirement, 2026-10-16),
 # so a build carrying the new key can follow. tool/check_pia_server_list.dart decides; see its header for
-# the two signals. Nothing else sends anything: a download that fails, PIA or GitHub down, or a broken
+# the two signals. Since ID-927 it also says when PIA's published CA certificate isn't the one the app carries. Nothing else sends anything: a download that fails, PIA or GitHub down, or a broken
 # step leaves a warning on the run and the run green, because a red run sends GitHub's own failed-
 # workflow email, and that isn't a key change. The cost: a check that breaks shows only on this page.
 #
-# Once per change: the email opens an issue titled "PIA server list key changed", and while one is open
+# Once per change: the email opens an issue titled "PIA key or certificate changed", and while one is open
 # no further email goes. Closing it, once a build with the new key is out, re-arms the check.
 #
 # Scheduled runs happen only from main, so this starts with the release that carries it.
@@ -100,7 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "PIA server list key changed"' --json number -q length)
+          n=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "PIA key or certificate changed"' --json number -q length)
           echo "Open issues: ${n:-unknown}"
           echo "count=$n" >> "$GITHUB_OUTPUT"
 
@@ -115,7 +115,7 @@ jobs:
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-          SUBJECT: "cfg-pia-wg: ${{ inputs.swap_key && 'TEST - ' || '' }}PIA server list key changed"
+          SUBJECT: "cfg-pia-wg: ${{ inputs.swap_key && 'TEST - ' || '' }}PIA key or certificate changed"
         run: |
           python3 - <<'PY'
           import os, smtplib, ssl
@@ -137,4 +137,4 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "PIA server list key changed" --body-file out/report.txt
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "PIA key or certificate changed" --body-file out/report.txt

@@ -30,6 +30,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'posix_shell.dart';
 import 'server_list_test_key.dart' show kRealServerListFixture;
@@ -210,7 +211,8 @@ exit 0
 //              the router's ordinary resolver. Until then this stand-in honoured it, and every
 //              behaviour test inherited the bug it was meant to catch (ID-341).
 //   --resolve  honoured: a host listed there is never looked up.
-//   --cacert   honoured: addKey fails with 60 unless the file is the CA the download returns.
+//   --cacert   honoured: addKey fails with 60 unless the file holds PIA's own CA.
+//   -G -K -    a config's data-urlencode lines make the query (ID-926, stock, 2026-12-19): addKey without the token is refused.
 // A hostname not in --resolve goes to the router's resolver, which a test can take down.
 //
 // It is also the DoH server the script's own lookup (doh_a) POSTs to: it keeps each query it is
@@ -287,12 +289,13 @@ case "$url" in
   *addKey*)
     # A DELETE made while the rebuild is under way (ID-331): the watchdog's settings go now.
     [ -f "$STATE/delete_during_rebuild" ] && rm -f "$STATE"/nv/*_wd_check_interval
-    if ! grep -q 'PIA-TEST-CA' "$ca" 2>/dev/null; then
+    if ! grep -q 'MIIHqzCCBZOgAwIBAgIJAJ0u+vODZJntMA0GCSqGSIb3DQEBDQUAMIHoMQswCQYD' "$ca" 2>/dev/null; then
       echo "curl: (60) SSL certificate problem: unable to get local issuer certificate" >&2; exit 60
     fi
+    echo "$cfg" > "$STATE/addkey_cfg"
+    echo "$cfg" | grep -q '^data-urlencode = "pt=tok123"$' || { echo "curl: (22) The requested URL returned error: 401" >&2; exit 22; }
     echo '{"status":"OK"}'; exit 0 ;;
-  *ca.rsa.4096.crt*)
-    [ -n "$out" ] && printf -- '-----BEGIN CERTIFICATE-----\nPIA-TEST-CA\n-----END CERTIFICATE-----\n' > "$out"; exit 0 ;;
+  *ca.rsa.4096.crt*) echo "curl: the app no longer downloads PIA's CA (ID-927)" >&2; exit 6 ;;
 esac
 exit 0
 ''';
@@ -310,7 +313,7 @@ fi
 mode="$1"; f=""
 while [ $# -gt 0 ]; do [ "$1" = "-in" ] && f="$2"; shift; done
 if [ "$mode" = "base64" ]; then [ -f "$f" ] && base64 < "$f" | tr -d '\n' && echo; exit $?; fi
-[ -n "$f" ] && grep -q 'BEGIN CERTIFICATE' "$f" 2>/dev/null && grep -q 'PIA-TEST-CA' "$f" 2>/dev/null
+[ -n "$f" ] && grep -q 'BEGIN CERTIFICATE' "$f" 2>/dev/null && grep -q 'MIIHqzCCBZOgAwIBAgIJAJ0u+vODZJntMA0GCSqGSIb3DQEBDQUAMIHoMQswCQYD' "$f" 2>/dev/null
 ''';
 
 // Canned answers, chosen by the filter, for the four things the rebuild asks of jq.
@@ -396,7 +399,7 @@ class WatchdogHarness {
     }
     File('${root.path}/jffs/cfg-pia-wg/jq').writeAsStringSync(_jq);
     File('${root.path}/jffs/cfg-pia-wg/pia_ca.rsa.4096.crt')
-        .writeAsStringSync('-----BEGIN CERTIFICATE-----\nPIA-TEST-CA\n-----END CERTIFICATE-----\n');
+        .writeAsStringSync(kPiaCaPem);
     File('${root.path}/etc/hosts').writeAsStringSync('127.0.0.1 localhost\n');
     File(kRealServerListFixture).copySync('${root.path}/state/serverlist');
     if (!Platform.isWindows) {

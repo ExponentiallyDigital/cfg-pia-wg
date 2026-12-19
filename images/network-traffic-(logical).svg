@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1475" width="100%" preserveAspectRatio="xMidYMid meet" style="max-width:1200px;height:auto;font-family:'Segoe UI',Arial,sans-serif;background:#ffffff" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1449" width="100%" preserveAspectRatio="xMidYMid meet" style="max-width:1200px;height:auto;font-family:'Segoe UI',Arial,sans-serif;background:#ffffff" role="img" aria-labelledby="t d">
   <title id="t">Logical network traffic flow</title>
-  <desc id="d">Every connection the app and its router-side watchdog make. From the phone: SSH 22 to the router; HTTPS 443 to PIA for the server list, a token and the CA certificate; TCP 1337 latency probes and CA-pinned HTTPS 1337 key registration to PIA WireGuard servers; HTTPS to RevenueCat, Google Play and the Apple App Store for purchases; links opened in the browser; DNS through the phone's own resolver. From the router: the WireGuard tunnel on the port PIA returns; the watchdog's own HTTPS calls to PIA, ICMP latency pings and key registration; its encrypted DNS lookups (DoH) to the chosen resolver; a DNS name check through the tunnel; ICMP pings to the check targets; alert email over SMTP with TLS; helper downloads from github.com; and ordinary DNS through the router's DNS Server setting. Egress through PIA's internal network and public IP pool. All IP addresses illustrative.</desc>
+  <desc id="d">Every connection the app and its router-side watchdog make. From the phone: SSH 22 to the router; HTTPS 443 to PIA for the server list and a token; TCP 1337 latency probes and CA-pinned HTTPS 1337 key registration to PIA WireGuard servers; HTTPS to RevenueCat, Google Play and the Apple App Store for purchases; links opened in the browser; DNS through the phone's own resolver. From the router: the WireGuard tunnel on the port PIA returns; the watchdog's own HTTPS calls to PIA, ICMP latency pings and key registration; its encrypted DNS lookups (DoH) to the chosen resolver; a DNS name check through the tunnel; ICMP pings to the check targets; alert email over SMTP with TLS; helper downloads from github.com; and ordinary DNS through the router's DNS Server setting. Egress through PIA's internal network and public IP pool. All IP addresses illustrative.</desc>
   <defs>
     <style>
       .zt{font:700 14px 'Segoe UI',Arial,sans-serif}
@@ -70,10 +70,6 @@
   <text x="670.0" y="359" class="ns" text-anchor="middle">: 1337 HTTPS /addKey, CA-pinned</text>
   <text x="670.0" y="374" class="ns" text-anchor="middle">: server_port UDP, the tunnel (1337 on PIA)</text>
   <text x="670.0" y="389" class="ns" text-anchor="middle">ICMP latency ping (watchdog)</text>
-  <path d="M500,490 A170.0,11 0 0 1 840,490 L840,520 A170.0,11 0 0 1 500,520 Z" fill="#ffffff" stroke="#1E88E5" stroke-width="2"/>
-  <ellipse cx="670.0" cy="490" rx="170.0" ry="11" fill="#E3F2FD" stroke="#1E88E5" stroke-width="2"/>
-  <text x="670.0" y="510" class="nt" text-anchor="middle" style="font-size:13px">raw.githubusercontent.com</text>
-  <text x="670.0" y="527" class="ns" text-anchor="middle">PIA's CA certificate, ca.rsa.4096.crt</text>
   <rect x="500" y="540" width="340" height="40" rx="10" fill="#ffffff" stroke="#1E88E5" stroke-width="2"/>
   <text x="670.0" y="559" class="nt" text-anchor="middle" style="font-size:13px">github.com releases</text>
   <text x="670.0" y="576" class="ns" text-anchor="middle">jq and mailsend-go (stock), fetched with wget</text>
@@ -109,12 +105,12 @@
   <g transform="translate(950,520) scale(1.4)"><path d="M 50 100 C 20 100 10 80 28 66 C 18 44 44 28 64 40 C 72 18 110 18 120 40 C 150 30 172 54 156 74 C 178 84 168 100 146 100 Z" fill="#ffffff" stroke="#2E7D32" stroke-width="1.6"/></g>
   <text x="1085" y="603" class="nt" text-anchor="middle">Internet</text>
   <text x="1085" y="622" class="ns" text-anchor="middle">any destination, and the</text>
-  <text x="1085" y="638" class="ns" text-anchor="middle">slot's DNS server (9)</text>
+  <text x="1085" y="638" class="ns" text-anchor="middle">slot's DNS server (8)</text>
   <text x="1085" y="656" class="ns" text-anchor="middle">sees 185.230.125.x</text>
   <text x="1090" y="720" class="ns" text-anchor="middle" style="font-weight:700">Traffic through a tunnel</text>
   <text x="1090" y="738" class="ns" text-anchor="middle">leaves PIA from the pool,</text>
   <text x="1090" y="754" class="ns" text-anchor="middle">not from your home address.</text>
-  <text x="1090" y="780" class="ns" text-anchor="middle" style="font-weight:700">The router's own traffic (2-6, 8, 10-12)</text>
+  <text x="1090" y="780" class="ns" text-anchor="middle" style="font-weight:700">The router's own traffic (2-5, 7, 9-11)</text>
   <text x="1090" y="798" class="ns" text-anchor="middle">goes straight out your internet</text>
   <text x="1090" y="814" class="ns" text-anchor="middle">connection. See the representative</text>
   <text x="1090" y="830" class="ns" text-anchor="middle">diagram for which path each takes.</text>
@@ -123,7 +119,6 @@
   <path class="ret" stroke="#4CAF50" marker-end="url(#mwg)" d="M1080,422 L1082,538"/>
   <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,160 C406,160 424,162 500,162"/>
   <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,175 C406,175 424,237 500,237"/>
-  <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,190 C406,190 424,505 500,505"/>
   <path class="flow" stroke="#FF9800" marker-end="url(#mprobe)" d="M330,205 C406,205 424,318 500,318"/>
   <path class="flow" stroke="#9C27B0" marker-end="url(#maddkey)" d="M330,220 C406,220 424,332 500,332"/>
   <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,250 C406,250 424,768 500,768"/>
@@ -131,7 +126,6 @@
   <path class="flow" stroke="#9E9E9E" marker-end="url(#mdns)" d="M330,290 C406,290 424,867 500,867"/>
   <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,482 C406,482 424,172 500,172"/>
   <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,496 C406,496 424,247 500,247"/>
-  <path class="flow" stroke="#1E88E5" marker-end="url(#mhttps)" d="M330,512 C406,512 424,514 500,514"/>
   <path class="flow" stroke="#FFC107" marker-end="url(#micmp)" d="M330,528 C406,528 424,350 500,350"/>
   <path class="flow" stroke="#9C27B0" marker-end="url(#maddkey)" d="M330,544 C406,544 424,366 500,366"/>
   <path class="ret" stroke="#4CAF50" marker-start="url(#mwg)" marker-end="url(#mwg)" d="M330,560 C406,560 424,384 500,384"/>
@@ -146,43 +140,39 @@
   <text x="373" y="164" text-anchor="middle" class="bn">2</text>
   <circle cx="373" cy="183" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="373" y="187" text-anchor="middle" class="bn">3</text>
-  <circle cx="401" cy="301" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="401" y="305" text-anchor="middle" class="bn">4</text>
   <circle cx="373" cy="219" r="10" fill="#FF9800" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="373" y="223" text-anchor="middle" class="bn">5</text>
+  <text x="373" y="223" text-anchor="middle" class="bn">4</text>
   <circle cx="373" cy="234" r="10" fill="#9C27B0" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="373" y="238" text-anchor="middle" class="bn">6</text>
+  <text x="373" y="238" text-anchor="middle" class="bn">5</text>
   <circle cx="373" cy="314" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="373" y="318" text-anchor="middle" class="bn">13</text>
+  <text x="373" y="318" text-anchor="middle" class="bn">12</text>
   <circle cx="373" cy="336" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="373" y="340" text-anchor="middle" class="bn">14</text>
+  <text x="373" y="340" text-anchor="middle" class="bn">13</text>
   <circle cx="373" cy="361" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="373" y="365" text-anchor="middle" class="bn">15</text>
+  <text x="373" y="365" text-anchor="middle" class="bn">14</text>
   <circle cx="471" cy="189" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="471" y="193" text-anchor="middle" class="bn">2</text>
   <circle cx="471" cy="260" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="471" y="264" text-anchor="middle" class="bn">3</text>
-  <circle cx="471" cy="514" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="518" text-anchor="middle" class="bn">4</text>
   <circle cx="479" cy="355" r="10" fill="#FFC107" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="479" y="359" text-anchor="middle" class="bn">5</text>
+  <text x="479" y="359" text-anchor="middle" class="bn">4</text>
   <circle cx="479" cy="371" r="10" fill="#9C27B0" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="479" y="375" text-anchor="middle" class="bn">6</text>
+  <text x="479" y="375" text-anchor="middle" class="bn">5</text>
   <circle cx="479" cy="389" r="10" fill="#4CAF50" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="479" y="393" text-anchor="middle" class="bn">7</text>
+  <text x="479" y="393" text-anchor="middle" class="bn">6</text>
   <circle cx="471" cy="562" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="566" text-anchor="middle" class="bn">12</text>
+  <text x="471" y="566" text-anchor="middle" class="bn">11</text>
   <circle cx="471" cy="612" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="616" text-anchor="middle" class="bn">8</text>
+  <text x="471" y="616" text-anchor="middle" class="bn">7</text>
   <circle cx="471" cy="663" r="10" fill="#795548" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="667" text-anchor="middle" class="bn">11</text>
+  <text x="471" y="667" text-anchor="middle" class="bn">10</text>
   <circle cx="471" cy="713" r="10" fill="#FFC107" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="717" text-anchor="middle" class="bn">10</text>
+  <text x="471" y="717" text-anchor="middle" class="bn">9</text>
   <circle cx="471" cy="865" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="471" y="869" text-anchor="middle" class="bn">15</text>
+  <text x="471" y="869" text-anchor="middle" class="bn">14</text>
   <circle cx="872" cy="330" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="872" y="334" text-anchor="middle" class="bn">9</text>
-  <rect x="30" y="915" width="1240" height="540" rx="12" fill="#FAFAFA" stroke="#CFD8DC"/>
+  <text x="872" y="334" text-anchor="middle" class="bn">8</text>
+  <rect x="30" y="915" width="1240" height="514" rx="12" fill="#FAFAFA" stroke="#CFD8DC"/>
   <text x="46" y="941" class="zt" fill="#37474F">The flows, by number</text>
   <text x="52" y="965" class="lb" style="font-weight:700">#</text>
   <text x="92" y="965" class="lb" style="font-weight:700">Protocol, port</text>
@@ -203,81 +193,76 @@
   <text x="92" y="1039" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
   <text x="262" y="1039" class="lb">Phone and router</text>
   <text x="412" y="1039" class="lb">A PIA token, from your PIA username and password</text>
-  <circle cx="60" cy="1061" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="60" cy="1061" r="10" fill="#FF9800" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1065" text-anchor="middle" class="bn">4</text>
-  <text x="92" y="1065" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
-  <text x="262" y="1065" class="lb">Phone and router</text>
-  <text x="412" y="1065" class="lb">PIA&#x27;s CA certificate; the router keeps its copy</text>
-  <circle cx="60" cy="1087" r="10" fill="#FF9800" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="92" y="1065" class="lb" style="font-weight:700;fill:#E65100">TCP 1337 / ICMP</text>
+  <text x="262" y="1065" class="lb">Phone / router</text>
+  <text x="412" y="1065" class="lb">Latency to each candidate server: the phone times a TCP connect, the watchdog pings</text>
+  <circle cx="60" cy="1087" r="10" fill="#9C27B0" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1091" text-anchor="middle" class="bn">5</text>
-  <text x="92" y="1091" class="lb" style="font-weight:700;fill:#E65100">TCP 1337 / ICMP</text>
-  <text x="262" y="1091" class="lb">Phone / router</text>
-  <text x="412" y="1091" class="lb">Latency to each candidate server: the phone times a TCP connect, the watchdog pings</text>
-  <circle cx="60" cy="1113" r="10" fill="#9C27B0" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="92" y="1091" class="lb" style="font-weight:700;fill:#6A1B9A">HTTPS 1337</text>
+  <text x="262" y="1091" class="lb">Phone and router</text>
+  <text x="412" y="1091" class="lb">Registers the new public key (addKey), pinned to PIA&#x27;s CA; returns the peer IP, server key and port</text>
+  <circle cx="60" cy="1113" r="10" fill="#4CAF50" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1117" text-anchor="middle" class="bn">6</text>
-  <text x="92" y="1117" class="lb" style="font-weight:700;fill:#6A1B9A">HTTPS 1337</text>
-  <text x="262" y="1117" class="lb">Phone and router</text>
-  <text x="412" y="1117" class="lb">Registers the new public key (addKey), pinned to PIA&#x27;s CA; returns the peer IP, server key and port</text>
-  <circle cx="60" cy="1139" r="10" fill="#4CAF50" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="92" y="1117" class="lb" style="font-weight:700;fill:#2E7D32">UDP server_port</text>
+  <text x="262" y="1117" class="lb">Router and PIA</text>
+  <text x="412" y="1117" class="lb">The WireGuard tunnel itself, on the port PIA returns (1337)</text>
+  <circle cx="60" cy="1139" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1143" text-anchor="middle" class="bn">7</text>
-  <text x="92" y="1143" class="lb" style="font-weight:700;fill:#2E7D32">UDP server_port</text>
-  <text x="262" y="1143" class="lb">Router and PIA</text>
-  <text x="412" y="1143" class="lb">The WireGuard tunnel itself, on the port PIA returns (1337)</text>
-  <circle cx="60" cy="1165" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="92" y="1143" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443 (DoH)</text>
+  <text x="262" y="1143" class="lb">Router</text>
+  <text x="412" y="1143" class="lb">The watchdog&#x27;s own lookups, encrypted, to the resolver chosen on the WATCHDOG form</text>
+  <circle cx="60" cy="1165" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1169" text-anchor="middle" class="bn">8</text>
-  <text x="92" y="1169" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443 (DoH)</text>
+  <text x="92" y="1169" class="lb" style="font-weight:700;fill:#616161">DNS 53, in the tunnel</text>
   <text x="262" y="1169" class="lb">Router</text>
-  <text x="412" y="1169" class="lb">The watchdog&#x27;s own lookups, encrypted, to the resolver chosen on the WATCHDOG form</text>
-  <circle cx="60" cy="1191" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="412" y="1169" class="lb">The watchdog&#x27;s name check: the slot&#x27;s DNS server, asked through the slot&#x27;s own tunnel</text>
+  <circle cx="60" cy="1191" r="10" fill="#FFC107" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1195" text-anchor="middle" class="bn">9</text>
-  <text x="92" y="1195" class="lb" style="font-weight:700;fill:#616161">DNS 53, in the tunnel</text>
+  <text x="92" y="1195" class="lb" style="font-weight:700;fill:#8D6E00">ICMP</text>
   <text x="262" y="1195" class="lb">Router</text>
-  <text x="412" y="1195" class="lb">The watchdog&#x27;s name check: the slot&#x27;s DNS server, asked through the slot&#x27;s own tunnel</text>
-  <circle cx="60" cy="1217" r="10" fill="#FFC107" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="412" y="1195" class="lb">Pings to the check targets: the WAN check, and ENABLE&#x27;s check (Merlin also pings through the tunnel)</text>
+  <circle cx="60" cy="1217" r="10" fill="#795548" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1221" text-anchor="middle" class="bn">10</text>
-  <text x="92" y="1221" class="lb" style="font-weight:700;fill:#8D6E00">ICMP</text>
+  <text x="92" y="1221" class="lb" style="font-weight:700;fill:#5D4037">SMTP over TLS</text>
   <text x="262" y="1221" class="lb">Router</text>
-  <text x="412" y="1221" class="lb">Pings to the check targets: the WAN check, and ENABLE&#x27;s check (Merlin also pings through the tunnel)</text>
-  <circle cx="60" cy="1243" r="10" fill="#795548" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="412" y="1221" class="lb">Alert emails and TEST EMAIL, to the server and port you give</text>
+  <circle cx="60" cy="1243" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1247" text-anchor="middle" class="bn">11</text>
-  <text x="92" y="1247" class="lb" style="font-weight:700;fill:#5D4037">SMTP over TLS</text>
+  <text x="92" y="1247" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
   <text x="262" y="1247" class="lb">Router</text>
-  <text x="412" y="1247" class="lb">Alert emails and TEST EMAIL, to the server and port you give</text>
+  <text x="412" y="1247" class="lb">Stock only: jq and mailsend-go from github.com releases, when the app installs them</text>
   <circle cx="60" cy="1269" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1273" text-anchor="middle" class="bn">12</text>
   <text x="92" y="1273" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
-  <text x="262" y="1273" class="lb">Router</text>
-  <text x="412" y="1273" class="lb">Stock only: jq and mailsend-go from github.com releases, when the app installs them</text>
+  <text x="262" y="1273" class="lb">Phone</text>
+  <text x="412" y="1273" class="lb">RevenueCat, Google Play Billing and the Apple App Store (StoreKit): buying, restoring and checking the unlock</text>
   <circle cx="60" cy="1295" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1299" text-anchor="middle" class="bn">13</text>
   <text x="92" y="1299" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
-  <text x="262" y="1299" class="lb">Phone</text>
-  <text x="412" y="1299" class="lb">RevenueCat, Google Play Billing and the Apple App Store (StoreKit): buying, restoring and checking the unlock</text>
-  <circle cx="60" cy="1321" r="10" fill="#1E88E5" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="262" y="1299" class="lb">Phone browser</text>
+  <text x="412" y="1299" class="lb">Links you tap: the README on github.com, the store listing</text>
+  <circle cx="60" cy="1321" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
   <text x="60" y="1325" text-anchor="middle" class="bn">14</text>
-  <text x="92" y="1325" class="lb" style="font-weight:700;fill:#1565C0">HTTPS 443</text>
-  <text x="262" y="1325" class="lb">Phone browser</text>
-  <text x="412" y="1325" class="lb">Links you tap: the README on github.com, the store listing</text>
-  <circle cx="60" cy="1347" r="10" fill="#9E9E9E" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="60" y="1351" text-anchor="middle" class="bn">15</text>
-  <text x="92" y="1351" class="lb" style="font-weight:700;fill:#616161">DNS 53</text>
-  <text x="262" y="1351" class="lb">Phone / router</text>
-  <text x="412" y="1351" class="lb">Ordinary lookups: the phone&#x27;s own resolver; the router&#x27;s DNS Server setting (wget, and the watchdog with DoH off)</text>
-  <line x1="52" y1="1389" x2="86" y2="1389" stroke="#1E88E5" stroke-width="2.6" marker-end="url(#mhttps)"/>
-  <text x="94" y="1393" class="lb">HTTPS</text>
-  <line x1="169" y1="1389" x2="203" y2="1389" stroke="#FF9800" stroke-width="2.6" marker-end="url(#mprobe)"/>
-  <text x="211" y="1393" class="lb">latency probe</text>
-  <line x1="342" y1="1389" x2="376" y2="1389" stroke="#9C27B0" stroke-width="2.6" marker-end="url(#maddkey)"/>
-  <text x="384" y="1393" class="lb">key registration</text>
-  <line x1="536" y1="1389" x2="570" y2="1389" stroke="#4CAF50" stroke-width="2.6" marker-end="url(#mwg)"/>
-  <text x="578" y="1393" class="lb">WireGuard</text>
-  <line x1="681" y1="1389" x2="715" y2="1389" stroke="#F44336" stroke-width="2.6" marker-end="url(#mssh)"/>
-  <text x="723" y="1393" class="lb">SSH</text>
-  <line x1="784" y1="1389" x2="818" y2="1389" stroke="#9E9E9E" stroke-width="2.6" marker-end="url(#mdns)"/>
-  <text x="826" y="1393" class="lb">DNS</text>
-  <line x1="887" y1="1389" x2="921" y2="1389" stroke="#FFC107" stroke-width="2.6" marker-end="url(#micmp)"/>
-  <text x="929" y="1393" class="lb">ICMP</text>
-  <line x1="997" y1="1389" x2="1031" y2="1389" stroke="#795548" stroke-width="2.6" marker-end="url(#msmtp)"/>
-  <text x="1039" y="1393" class="lb">SMTP</text>
-  <text x="52" y="1419" class="lb" style="fill:#607D8B">Solid = a request and its reply. Dashed = the tunnel (7), or a link the phone opens in the browser (14). The phone's own flows follow whatever route the phone has; the router's go straight out its internet connection.</text>
+  <text x="92" y="1325" class="lb" style="font-weight:700;fill:#616161">DNS 53</text>
+  <text x="262" y="1325" class="lb">Phone / router</text>
+  <text x="412" y="1325" class="lb">Ordinary lookups: the phone&#x27;s own resolver; the router&#x27;s DNS Server setting (wget, and the watchdog with DoH off)</text>
+  <line x1="52" y1="1363" x2="86" y2="1363" stroke="#1E88E5" stroke-width="2.6" marker-end="url(#mhttps)"/>
+  <text x="94" y="1367" class="lb">HTTPS</text>
+  <line x1="169" y1="1363" x2="203" y2="1363" stroke="#FF9800" stroke-width="2.6" marker-end="url(#mprobe)"/>
+  <text x="211" y="1367" class="lb">latency probe</text>
+  <line x1="342" y1="1363" x2="376" y2="1363" stroke="#9C27B0" stroke-width="2.6" marker-end="url(#maddkey)"/>
+  <text x="384" y="1367" class="lb">key registration</text>
+  <line x1="536" y1="1363" x2="570" y2="1363" stroke="#4CAF50" stroke-width="2.6" marker-end="url(#mwg)"/>
+  <text x="578" y="1367" class="lb">WireGuard</text>
+  <line x1="681" y1="1363" x2="715" y2="1363" stroke="#F44336" stroke-width="2.6" marker-end="url(#mssh)"/>
+  <text x="723" y="1367" class="lb">SSH</text>
+  <line x1="784" y1="1363" x2="818" y2="1363" stroke="#9E9E9E" stroke-width="2.6" marker-end="url(#mdns)"/>
+  <text x="826" y="1367" class="lb">DNS</text>
+  <line x1="887" y1="1363" x2="921" y2="1363" stroke="#FFC107" stroke-width="2.6" marker-end="url(#micmp)"/>
+  <text x="929" y="1367" class="lb">ICMP</text>
+  <line x1="997" y1="1363" x2="1031" y2="1363" stroke="#795548" stroke-width="2.6" marker-end="url(#msmtp)"/>
+  <text x="1039" y="1367" class="lb">SMTP</text>
+  <text x="52" y="1393" class="lb" style="fill:#607D8B">Solid = a request and its reply. Dashed = the tunnel (6), or a link the phone opens in the browser (13). The phone's own flows follow whatever route the phone has; the router's go straight out its internet connection.</text>
 </svg>

@@ -13,6 +13,12 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - planned work
 
+- ID-946 SEC: continues ID-919, ID-920, ID-921, ID-922 and ID-941: the new release gates are switched on at GitHub and seen to work.
+  - Known: GitHub runs the copy it is given, so none of this could be seen before build 617 was pushed; the workflows' text is held by tests.
+  - DoD: the rules and both environments exist, a force push, an outside tag and a store job on another branch are refused, the store secrets are only in the environments, and a dry run, the weekly workflow and the next release pass.
+  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
+  - Now: the rules and both environments are on and were seen to refuse, and the dry run, quality and weekly runs passed on 2026-12-19, as did the dry runs with the store secrets in the environments. The repository's copies are deleted and a promotion dry run passed without them; left: a real release.
+
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
   - Now: left open and watching, Andrew's decision of 2026-12-12: both upstream fixes were still open that day (workmanager PR #748, home_widget #503) and Flutter hadn't broken the build, so the plugins aren't patched ahead of need.
 
@@ -21,14 +27,38 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
   - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
 
-- ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's release dry run.
+- ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's trial build.
   - Known: ID-841 and ID-842; read 2026-12-18, CodeQL's supported-compilers list for its latest CLI (v2.27.7) still says "Kotlin 1.8.0 to 2.4.2x", and 2.5.0 is the newest Kotlin on Maven, with 2.4.21 the newest 2.4.x.
-  - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and a release dry run pass on it.
+  - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and the release pull request's bundle pass on it.
   - Now: left open and watching: the weekly Android tools job (ID-842) opens the PR itself when CodeQL's list takes in 2.5.0, so this item is the reminder and is closed when that PR merges.
+
+- ID-908 BLD: continues ID-631: a TestFlight upload built on the `xcode-27` runner arrives without Apple's ITMS-90725 email about the iOS SDK.
+  - Known: ID-631's dry run signed and archived the app on Xcode 27.1, and ITMS-90725 was sent for build 613, built on the iOS 26.5 SDK, which Apple will refuse from April 2027.
+  - DoD: a TestFlight upload from the release job on `xcode-27` is processed, and no ITMS-90725 email follows it.
+  - Now: waits for the next release, which Andrew decides, and there is nothing to run until then.
+
+- ID-910 BLD: continues ID-903: the weekly `sonar-rules` job is seen to run on `main` and pass.
+  - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
+  - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
+  - Now: waits for the next schedule, Monday 2026-12-21 at 08:30 UTC.
 
 ---
 
 ## 2. Next Release - planned work
+
+- ID-916 OPS: renew the key of the router's own WireGuard VPN server, and give each of its three clients a new configuration. Andrew's to do, in the router's web interface.
+  - Known: nothing recorded on renewing this key; ID-815 records how the server's clients reach the LAN, which is worth rechecking afterwards.
+  - DoD: the server's public key differs from the one before, each of the three clients connects with its new configuration, and an old configuration no longer completes a handshake.
+
+- ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
+  - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
+  - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+
+- ID-933 SEC: a device pinned to an OpenVPN, PPTP or L2TP profile is guarded as a WireGuard one is, or DEVICES and README say it isn't (security review F-04, Low, Medium if the leak is measured).
+  - Known: the guard leaves these pins alone by design and DEVICES says nothing; what the firmware does with such a device when its tunnel stops has not been measured.
+  - DoD: the behaviour is measured on stock with an OpenVPN profile stopped, then a `check-claims.sh` check covers such a pin, or DEVICES warns on it and README names the limit.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
 
 - ID-882 ADD: a link opens the app on a chosen screen, such as WATCHDOG or ROUTER LOG, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
   - Known: the app can't receive a link on either platform, and iOS already has the Associated Domains capability for saved passwords; the findings are in the plan.
@@ -49,6 +79,11 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
   - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
   - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
+
+- ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
+  - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
+  - DoD: the step passes on `xcode-27` run after run, or one stall's kept log names a cause and the cause is fixed.
+  - Now: not seen again, and nobody has reproduced it. Moved here on 2026-12-20, Andrew's decision; the limit and the kept log stay for the next one.
 
 ### 3.2. FTR - future implementation
 
