@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEVICES REFRESH button mock-up (ID-965)</title>
+<style>
+/* Three places for the REFRESH button on DEVICES, each in three states. Every colour, size and control is read from lib/ (app_colors.dart, widgets/app_button.dart, widgets/device_assignment_screen.dart) and ARCHITECTURE section 13. The app is dark only, so this page is too. Every name, address and MAC below is invented. */
+:root {
+  color-scheme: dark;
+  --bg: #12141A; --surface: #1A1D23; --field: #1E2128; --border: #2E3240; --text: #E8EAF0;
+  --muted: #8892A4; --hint: #4A5268; --teal: #00D4AA; --warn: #EF9F27; --config: #0E1016;
+  --help: #FFC9A3; --devices: #A288FC; --error: #FF5C5C; --page: #0A0B0F;
+  --s1: #19D7F9; --s5: #BBDC17;
+  --mono: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.4; padding: 28px 16px 48px; }
+.intro { max-width: 1000px; margin: 0 auto 20px; color: var(--muted); font-size: 12px; }
+.intro h1 { font-size: 14px; color: var(--text); margin: 0 0 6px; letter-spacing: 0.5px; }
+.intro p { margin: 0 0 6px; }
+.switch { max-width: 1000px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.switch button { font-family: var(--mono); font-size: 12px; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+.switch button.on { color: var(--teal); border-color: var(--teal); background: #0F3D2E; }
+.stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+.col { width: 100%; max-width: 380px; }
+.cap { color: var(--muted); font-size: 11px; margin: 0 0 8px; letter-spacing: 1px; text-transform: uppercase; }
+.cap b { color: var(--teal); }
+.screen { height: 760px; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.bar { background: var(--surface); padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex: none; }
+.burger { width: 18px; height: 12px; border-top: 2px solid var(--muted); border-bottom: 2px solid var(--muted); position: relative; }
+.burger::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; border-top: 2px solid var(--muted); }
+.bar .name { font-size: 16px; font-weight: 600; }
+.bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.head { flex: none; padding: 20px 20px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--devices); margin: 0; }
+.scroll { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+.foot { flex: none; display: flex; gap: 12px; padding: 0 20px 20px; }
+
+/* AppButton: bordered, unfilled, 1px border in the role colour, padding 14 / 16, the label at 12 on this screen. */
+.btn { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: var(--teal); background: transparent; border: 1px solid var(--teal); border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; justify-content: center; min-height: 46px; }
+.btn.full { width: 100%; }
+.btn.small { padding: 10px 14px; min-height: 38px; }
+.btn.off { color: var(--hint); border-color: var(--hint); }
+.btn.red { color: var(--error); border-color: var(--error); }
+.btn.help { flex: 1; color: var(--help); border-color: var(--teal); }
+.btn.home { flex: 1; }
+.btn.half { flex: 1; }
+.spin { width: 20px; height: 20px; border: 2px solid var(--teal); border-right-color: transparent; border-radius: 50%; animation: s 0.9s linear infinite; }
+@keyframes s { to { transform: rotate(360deg); } }
+.lab { display: block; }
+.btn.busy .lab { display: none; }
+.spin { display: none; }
+.btn.busy .spin { display: block; }
+
+.panel { background: var(--config); border: 1px solid var(--teal); border-radius: 10px; padding: 12px 14px; }
+.panel h4 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--teal); }
+.picker { border: 1px solid var(--muted); border-radius: 22px; padding: 0 14px; height: 44px; display: flex; align-items: center; color: var(--text); font-size: 13px; }
+.note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.small11 { color: var(--muted); font-size: 11px; text-align: center; margin: 8px 0; }
+.row { padding: 2px 0; }
+.row.off { opacity: 0.55; }
+.row .n { color: var(--teal); font-size: 13px; }
+.row .a { color: var(--muted); font-size: 12px; }
+.row .picker { margin-top: 4px; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 10px 0; }
+.gap8 { height: 8px; } .gap12 { height: 12px; }
+.msg { display: none; color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.st-declined .msg { display: block; }
+.s1 { color: var(--s1); } .s5 { color: var(--s5); }
+.cmp { max-width: 1000px; margin: 28px auto 0; color: var(--muted); font-size: 12px; }
+.cmp h2 { font-size: 13px; color: var(--text); margin: 0 0 6px; }
+.cmp p { margin: 0 0 6px; }
+</style>
+</head>
+<body class="st-idle">
+<div class="intro">
+  <h1>DEVICES: where the REFRESH button goes</h1>
+  <p>Three places, side by side, in three states. Press a state below to change all three. The button is the app's own control: bordered and unfilled, teal, label at 12, as APPLY and REMOVE are. Names, addresses and MACs are invented.</p>
+  <p>What it does: it asks the router to scan, waits for the scan, then reads the list again. The router accepts a scan once in ten minutes, so a second press soon after shows the message in the third state.</p>
+</div>
+<div class="switch">
+  <button id="b-idle" class="on" onclick="setState('idle')">IDLE</button>
+  <button id="b-busy" onclick="setState('busy')">REFRESHING</button>
+  <button id="b-declined" onclick="setState('declined')">ROUTER DECLINED</button>
+</div>
+<div class="stage" id="stage"></div>
+<div class="cmp">
+  <h2>How the three compare</h2>
+  <p>A, beside the heading: always on screen, however far the list is scrolled, and nothing beside APPLY to be mistaken for it. It is the smallest button on the screen.</p>
+  <p>B, above the device list: full width and easy to hit, but it sits between the default connection and the list, so the default panel and the list no longer read as one pair, and it scrolls away.</p>
+  <p>C, above DISCARD and APPLY: next to the buttons that change the router, which a refresh does not, and at the end of a long list, so it is the furthest to reach.</p>
+  <p>Recommended: A.</p>
+</div>
+<script>
+function btn(cls, label, extra) {
+  return '<div class="btn ' + cls + '"' + (extra || '') + '><span class="lab">' + label + '</span><span class="spin"></span></div>';
+}
+function rows() {
+  var r = [
+    ['Living room TV', '192.168.1.20 11:22:33:44:55:01', '<span class="s1">wgc1:pia-aus_melbourne</span>', ''],
+    ['Kitchen smart plug - offline', '192.168.1.21 22:33:44:55:66:02', 'Internet', ' off'],
+    ['Wired NAS', '192.168.1.22 33:44:55:66:77:03', 'Internet', ''],
+    ['Tablet - DHCP', '192.168.1.23 44:55:66:77:88:04', '<span class="s5">wgc5:pia-nz</span>', '']
+  ];
+  return r.map(function (x, i) {
+    return (i ? '<hr>' : '') + '<div class="row' + x[3] + '"><div class="n">' + x[0] + '</div><div class="a">' + x[1] + '</div><div class="picker">' + x[2] + '</div></div>';
+  }).join('');
+}
+function screen(opt, cap) {
+  var refreshHead = opt === 'A' ? btn('small', 'REFRESH', ' id="r-A"') : '';
+  var refreshB = opt === 'B' ? '<div class="gap12"></div>' + btn('full', 'REFRESH', ' id="r-B"') + '<div class="msg">The router scans at most once in ten minutes, so this is its live state.</div>' : '';
+  var refreshC = opt === 'C' ? btn('full', 'REFRESH', ' id="r-C"') + '<div class="msg">The router scans at most once in ten minutes, so this is its live state.</div><div class="gap8"></div>' : '';
+  var msgA = opt === 'A' ? '<div class="msg" style="padding:0 20px 8px">The router scans at most once in ten minutes, so this is its live state.</div>' : '';
+  return '<div class="col"><div class="cap"><b>' + opt + '</b> ' + cap + '</div><div class="screen">' +
+    '<div class="bar"><div class="burger"></div><div class="name">cfg-pia-wg</div><div class="dot"></div></div>' +
+    '<div class="head"><p class="title">DEVICES</p>' + refreshHead + '</div>' + msgA +
+    '<div class="scroll">' +
+      '<div class="panel"><h4>Default connection</h4><div class="picker">Internet</div>' +
+      '<p class="note">Devices set to "default" use this. A device assigned to a tunnel never falls back to it: while that tunnel is down, the device has no internet.</p></div>' +
+      refreshB + '<div class="gap12"></div>' +
+      '<div class="panel">' + rows() + '</div>' +
+      '<div class="small11">Names come from your router\'s client list. Tap a name to change it.</div>' +
+      refreshC +
+      '<div style="display:flex;gap:12px">' + btn('off half', 'DISCARD CHANGES') + btn('off half', 'APPLY 0 CHANGES') + '</div>' +
+      '<div style="height:16px"></div>' +
+    '</div>' +
+    '<div class="foot">' + btn('help', 'HELP') + btn('home', 'HOME') + '</div>' +
+    '</div></div>';
+}
+document.getElementById('stage').innerHTML =
+  screen('A', 'Beside the heading') + screen('B', 'Above the device list') + screen('C', 'Above DISCARD and APPLY');
+function setState(s) {
+  document.body.className = 'st-' + s;
+  ['idle', 'busy', 'declined'].forEach(function (k) { document.getElementById('b-' + k).className = k === s ? 'on' : ''; });
+  ['A', 'B', 'C'].forEach(function (o) {
+    var el = document.getElementById('r-' + o);
+    el.className = el.className.replace(' busy', '') + (s === 'busy' ? ' busy' : '');
+  });
+}
+</script>
+</body>
+</html>

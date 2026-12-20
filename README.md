@@ -60,7 +60,7 @@ You'll need SSH enabled on the router, a PIA subscription, and firmware with Wir
     - [5.2.2. DNS: where your lookups go](#522-dns-where-your-lookups-go)
   - [5.3. WATCHDOG - Watchdog WireGuard configuration](#53-watchdog---watchdog-wireguard-configuration)
     - [5.3.1. Email alerts](#531-email-alerts)
-  - [5.4. DEVICES - assign, rename and disable](#54-devices---assign-rename-and-disable)
+  - [5.4. DEVICES - assign, rename, disable and delete](#54-devices---assign-rename-disable-and-delete)
     - [5.4.1. Pinned means pinned: the fail-closed guard](#541-pinned-means-pinned-the-fail-closed-guard)
     - [5.4.2. A practical `how to`](#542-a-practical-how-to)
     - [5.4.3. The `default connection`](#543-the-default-connection)
@@ -131,7 +131,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
 - **Email alerts worth reading:** each alert says how long the tunnel was down, whether the kill switch held while it was, which server it reconnected to and how fast, and - when it could not reconnect - what to try and the tail of the router's own log. Sent from your own SMTP account; see [5.3.1](#531-email-alerts) for examples.
 - **Per-device VPN assignment:** pick, per device, whether it leaves through a VPN tunnel or straight out to the internet, from a list of everything on your network and what each one is using right now. One tap per device, nothing to stop first, and the list says where a device's traffic really goes when its tunnel is down. Works on stock and Merlin: on Merlin it reads and writes VPN Director's own rules, so what you set in one shows in the other.
 - **Rename a device, or switch its internet off:** give a device a name you recognise, or take it off the internet and every VPN with one tap, a simple parental control. Both are written exactly as your router's own web interface writes them, so they show there and in the ASUS Router app too, and can be undone in either place ([5.4.6](#546-renaming-a-device-and-disabling-its-internet)).
-- **A kill switch that holds, on stock and Merlin:** stock firmware has none, so the app builds one, out of your router's routing rules and its own firewall filter. Merlin has one, though it lets go of a tunnel you switch off, and the app closes that gap with rules of its own. A device pinned to a tunnel uses that tunnel or nothing: if the tunnel's config expires, the watchdog is rebuilding it, you switch it off, or the router restarts, the device goes offline rather than out in the clear. Over IPv4 only: the app doesn't support IPv6, so switch IPv6 off in the router if you rely on this. Pinned devices only; [5.4](#54-devices---assign-rename-and-disable) has the detail and the limits.
+- **A kill switch that holds, on stock and Merlin:** stock firmware has none, so the app builds one, out of your router's routing rules and its own firewall filter. Merlin has one, though it lets go of a tunnel you switch off, and the app closes that gap with rules of its own. A device pinned to a tunnel uses that tunnel or nothing: if the tunnel's config expires, the watchdog is rebuilding it, you switch it off, or the router restarts, the device goes offline rather than out in the clear. Over IPv4 only: the app doesn't support IPv6, so switch IPv6 off in the router if you rely on this. Pinned devices only; [5.4](#54-devices---assign-rename-disable-and-delete) has the detail and the limits.
 - **See where each tunnel comes out:** NETWORK shows the public address of your phone or tablet, and of every tunnel that's up, with its town, country and provider, asked of PIA itself through each tunnel, with each tunnel's handshake, server and data, and a speed test you start yourself. Free, and nobody new learns anything unless you tap the speed test, which names Cloudflare first: PIA already knows these addresses.
 - **Standalone PIA config generation:** choose a region, enter PIA username/password and DNS values, then generate a complete `.conf` file.
 - **Secure clipboard handling:** a copied config is marked sensitive, so Android/iOS show dots rather than your private key in the clipboard preview. A visible 60-second countdown then clears the clipboard. If Android closes the app before then, the app clears its own copy the next time it starts. On iOS, a copy stays on that iPhone, never passed to your Mac by Universal Clipboard, and iOS deletes it itself after the same 60 seconds, even if the app has been closed.
@@ -157,7 +157,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [Dependabot](https://docs.github.com/code-security/dependabot) - automates updates to monitor and patch insecure or outdated dependencies;
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - performs static binary security analysis on the app's source code checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
-  - Testing: across 44062 lines of code and 59684 lines of tests, and as at build 619 (20 December 2026), 3579 automated tests run on every build against a line-coverage target of 80%, actual 97.53 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (4512 of 4974 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 204 manual end-to-end tests, 200 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 44579 lines of code and 60054 lines of tests, and as at build 620 (21 December 2026), 3670 automated tests run on every build against a line-coverage target of 80%, actual 97.60 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (4512 of 4974 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -180,7 +180,7 @@ If you want to build your own, see [BUILDING.md](https://github.com/Exponentiall
 Since build 403 (5 September 2026), this app extends support to stock ASUS firmware; [Merlin Firmware](https://www.asuswrt-merlin.net/) continues to be supported.
 
 > [!NOTE]
-> **Tested on Merlin.** Everything works on Merlin, DEVICES included. The parts that differ there - its kill switch, starting and stopping a tunnel, the mail command, boot persistence and uninstall - passed their hand tests on Merlin 388.12_2 on 1 October 2026, and `scripts/check-claims.sh` passed all 16 of its checks there, Merlin's own kill switch included. DEVICES passed its hand tests on Merlin 388.13_0 on 14 November 2026. It works through VPN Director rather than around it ([5.4](#54-devices---assign-rename-and-disable)). If something doesn't behave on Merlin, please [raise an issue](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues).
+> **Tested on Merlin.** Everything works on Merlin, DEVICES included. The parts that differ there - its kill switch, starting and stopping a tunnel, the mail command, boot persistence and uninstall - passed their hand tests on Merlin 388.12_2 on 1 October 2026, and `scripts/check-claims.sh` passed all 16 of its checks there, Merlin's own kill switch included. DEVICES passed its hand tests on Merlin 388.13_0 on 14 November 2026. It works through VPN Director rather than around it ([5.4](#54-devices---assign-rename-disable-and-delete)). If something doesn't behave on Merlin, please [raise an issue](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues).
 
 If you don't have an ASUS router, you can still use the `STANDALONE` main menu function to create PIA configuration files from your phone/tablet. If that's you, you can skip to [5. Using the app](#5-using-the-app).
 
@@ -598,7 +598,7 @@ What about rate limiting? No one wants to wake up to an inbox full of alerts! `c
 
 <a id="help-devices"></a>
 
-### 5.4. DEVICES - assign, rename and disable
+### 5.4. DEVICES - assign, rename, disable and delete
 
 **On stock and Merlin.** On Merlin, DEVICES works through VPN Director: it reads VPN Director's rules and writes its changes back to them, so what you set here shows on the router's VPN Director page, and what you set there shows here. A rule of your own that isn't for a single device, a range of addresses say, is left alone.
 
@@ -695,8 +695,8 @@ For the technically inquisitive, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happ
 
 1. Tap **DEVICES** on the main menu, or via the hamburger menu.
 2. In-session credentials are cached, so if asked, enter your SSH username and password, then tap **CONNECT TO ROUTER**.
-3. Every device the router's seen since its birth is listed, plus what network that device is set to use. Pull the list down to read it again; changes you haven't applied yet are kept. Which tunnels are running is also checked quietly every 15 seconds while the screen is open, and again when you come back to it, so the notes under each device stay current after a tunnel stops or a router restarts.
-4. Tap a device to pick **Internet** or one of your WireGuard slots, or **Disabled** to take it off the internet altogether. Offline devices are listed too, greyed, at the bottom.
+3. Every device the router's seen since its birth is listed, plus what network that device is set to use. Pull the list down to read it again; changes you haven't applied yet are kept. Which tunnels are running is also checked quietly every 15 seconds while the screen is open, and again when you come back to it, so the notes under each device stay current after a tunnel stops or a router restarts. On stock firmware the same check also reads which devices are online, so a device that leaves or returns dims or lights itself without a pull, and a **REFRESH** button beside the heading first asks the router to scan its network, which the router's firmware allows only once every ten minutes, and the app says so under the heading when the router declines. A device that is switched off, on Wi-Fi or by cable, shows as offline within about 40 seconds. Devices on a guest network are not listed as online.
+4. Tap a device to pick **Internet** or one of your WireGuard slots, or **Disabled** to take it off the internet altogether. Offline devices are listed too, greyed, at the bottom. If a device's row has no picker and says "connect this device once to assign it", the router doesn't know its address yet. Switch the device on and wait for it to connect, then pull the list down.
 5. Tap a device's **name** to change it: type the new one and press Enter. It turns amber until you APPLY.
 6. **APPLY** shows every change as `from -> to` and asks before touching anything. **DISCARD CHANGES** puts them all back. If a tunnel you are moving devices onto is not running, or its server has not answered for a few minutes, APPLY says so before you confirm.
 
@@ -759,10 +759,13 @@ Laptops and desktops usually retain one address per adapter. If in doubt, the ta
 
 #### 5.4.5. Where the device list comes from
 
-The list is the router's own view of your network, not a scan this app runs. That has two consequences worth expecting rather than reporting:
+The list of devices is the router's own record of everything it has seen, not a scan this app runs. Which of them are online now is a separate question, and the answer depends on the firmware.
 
-- **Online and offline match the router's web interface, to the second.** The app reads the same source the web interface does. So when the two seem wrong, they are wrong together, and the most common case runs the other way to what you might expect: a device in standby can read online long after you switched it off. A games console that keeps its network up in standby stayed online in the web interface for almost an hour after it was powered off.
-- **A device you no longer own can linger.** The router holds an entry until its DHCP lease expires, and a phone that rotates its address (see [5.4.4](#544-phones-and-random-mac-addresses)) leaves one behind every time it does. A "ghost" with a name you vaguely recognise is usually the same phone under a new random MAC.
+- **On stock, online and offline come from the router's live tables, read again every 15 seconds.** The app asks the router which devices are in its Wi-Fi station lists, and for a wired device what its neighbour table says, asking the device itself when the table is out of date. It does not use the list the web interface's Clients tab shows, which is a cache the router fills only when its network scanner runs, and which let a games console that keeps its network up in standby stay online for almost an hour after it was powered off. I measured it once each on 2026-12-20 on stock: a phone with its Wi-Fi switched off showed offline in about 39 seconds and online again in about 8, and a games console shut down from its front button showed offline in about 23 seconds and online again about 9 seconds after the router saw it. A power cut with no shutdown I haven't measured. A guest network's Wi-Fi isn't read, so a device on one may show offline.
+- **REFRESH, on stock, asks the router's scanner to look again.** It is at the right of the heading, and pulling the list down does the same. ASUS lets the scanner run once every ten minutes, so a second press inside that time is declined, and the screen says so and shows the current state instead.
+- **On Merlin the list is read as it was.** The live tables were measured on stock only, so Merlin has no REFRESH, and its online and offline come from the router's own client list. I haven't measured how late that runs (ID-970).
+- **A device you no longer own can linger.** The router holds an entry until its DHCP lease expires, and a phone that rotates its address (see [5.4.4](#544-phones-and-random-mac-addresses)) leaves one behind every time it does. A "ghost" with a name you vaguely recognise is usually the same phone under a new random MAC. On stock, an offline row has a **DELETE** button that removes the record ([5.4.8](#548-deleting-a-stale-device-stock)).
+- **After your router restarts, an offline device has no address until it connects again.** The router keeps no address for a device that is off, and the ASUS Android app shows the same devices by MAC alone. DEVICES can't pin a device it has no address for, so its row says "connect this device once to assign it". I saw it once, on stock on 2026-12-21: before the restart the offline rows had addresses, and afterwards ten rows did. The router's list of DHCP leases is kept in memory, so a restart empties it too. The devices that kept an address were the ones that had reconnected, and a device you have pinned, since pinning gives it a fixed address (a DHCP reservation) that the router keeps.
 
 <a id="help-rename"></a>
 
@@ -797,6 +800,24 @@ On Merlin, DEVICES works through VPN Director's rules, and a rule the app did no
 A rule that is switched on, covers a pinned device's address and acts before its pin is flagged in amber, on its own tile and on the pinned device's row ("A rule you didn't make (wanpin) may override this pin"). Rules act in the order VPN Director numbers them: the WAN's first, then OpenVPN's, then each tunnel's from wgc1 to wgc5, and within one interface in the order of the router's list. A rule that covers the address but acts after the pin is listed and not flagged, and an OpenVPN rule that covers it is flagged as a "may", because its place is not known.
 
 Switching, deleting and **Delete switched-off rules** are staged like everything else on the screen: marked on the tile, counted in APPLY n CHANGES, listed in APPLY's confirmation (a delete says it cannot be undone), undone by DISCARD CHANGES, and written in the same APPLY as any change to a device. Reading is free; APPLY is paid, as always. Stock has no VPN Director, so none of this appears there.
+
+<a id="help-devices-delete"></a>
+
+#### 5.4.8. Deleting a stale device (stock)
+
+<p align="center">
+  <img src="./images/04.9-delete-stale-device.png" alt="DELETE on an offline device that holds a DHCP reservation, with the popup that says so" width="300">
+  <br>
+  DELETE on an offline device that holds a DHCP reservation - the device, its address and its MAC are invented. A device with a pin or a Disabled setting has the same popup, naming that instead.
+</p><br>
+
+**On stock firmware.** DEVICES lists every device your router has ever seen, so a device you have retired, or an address it took on a guest network, stays there as an offline row. Only the ASUS Android app could remove one; the router's web interface can't. An offline row now has a **DELETE** button, which stages the delete like a rename: the row is marked amber, **KEEP** puts it back, and **APPLY** shows it in the confirmation and does it. A device that is online has no DELETE, and one that comes back online before you APPLY is taken off the list of deletes, because the router would only list it again.
+
+**What it removes.** The device's record in your router's device list and in the copy of it the web interface reads, and the name you gave it. If the device is pinned to a tunnel, holds a DHCP reservation or is set to Disabled, tapping DELETE says so first and asks, and the delete takes those with it. It leaves any entries the device has in the router's QoS, wake-on-LAN and wireless MAC filter lists as they are. The record comes back by itself if the device connects again.
+
+**What it costs.** To stop the router putting the record straight back, the app stops the router's network scanner, replaces its device file and waits for the router to start the scanner again, which on the router measured took about 30 seconds. For that time the router's own network map is empty, and the app waits up to 90 seconds. A record that is only a name (a device the scanner no longer holds) costs no restart. If the scanner is not back after 90 seconds, the app says so and tells you to restart the router; it starts nothing by hand. Everything is done over SSH, as the rest of the app is; it never uses the router's web interface.
+
+**On Merlin** there is no DELETE yet: its method has not been tried there.
 
 <a id="help-network"></a>
 

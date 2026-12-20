@@ -242,7 +242,14 @@ A tag can't be made again for the same version, and a signed release build can f
    gh workflow run promote.yml -f build=585 -f source_track=internal -f target_track='** PRODUCTION **' -f stores=both -f dry_run=true
    ```
 
-   Read what each store says it would do, then run it again with `dry_run=false`. That run stops at **Waiting** until you approve it on its page in GitHub (Review deployments > store-production > Approve and deploy), because production has its own environment (ID-919). Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
+   Read what each store says it would do, then run it again with `dry_run=false`. That run stops at **Waiting**, because production has its own environment (ID-919). When Andrew asked for the release, his asking is the approval and Claude gives it with his `gh` login (ID-963); by hand it is Review deployments > store-production > Approve and deploy on the run's page:
+
+   ```bash
+   env=$(gh api repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments --jq '.[0].environment.id')
+   gh api -X POST repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments -F "environment_ids[]=$env" -f state=approved -f comment="Release asked for by Andrew"
+   ```
+
+   Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
 
 ---
 

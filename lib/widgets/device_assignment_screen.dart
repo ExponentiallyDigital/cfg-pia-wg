@@ -31,6 +31,8 @@ import 'app_button.dart';
 import '../app_colors.dart';
 import '../device_assignment.dart';
 import '../device_assignment_service.dart';
+import '../device_delete.dart' show DeviceDeleteException;
+import '../device_liveness.dart';
 import '../fail_closed_guard.dart' show GuardIncompleteException;
 import '../firmware.dart';
 import '../merlin_vpn_director.dart'
@@ -152,6 +154,16 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   bool _checking = false;
   int _sinceCheck = 0;
 
+  // ── Which devices are online now (ID-965) ─────────────────────────────────────────
+  //
+  // The same quiet round trip reads the router's live tables, and REFRESH asks the router to scan first. What earlier reads
+  // saw on Wi-Fi is kept here, so a phone that has left stays off while its neighbour entry fades.
+  final _liveMemory = LivenessMemory();
+  bool _refreshing = false;
+
+  /// What the router said to the last REFRESH when it did not scan, under the heading; null otherwise.
+  String? _refreshNote;
+
   @override
   void initState() {
     super.initState();
@@ -169,29 +181,23 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final cameBack = visible && !_wasVisible;
     _wasVisible = visible;
     _sinceCheck++;
-    if (!visible || _state == null || _service == null || _busy || _checking) return;
+    if (!visible || _state == null || _service == null || _busy || _checking || _refreshing) return;
     if (cameBack || _sinceCheck >= widget.quietCheckInterval.inSeconds) unawaited(_checkRunning());
   }
 
-  /// Which WireGuard tunnels are up, into the notes and the sort order. A failure changes nothing:
-  /// the next tick tries again, and the list must not flicker or complain on a dropped read.
+  /// Which WireGuard tunnels are up, into the notes and the sort order, and on stock which devices are online. A failure
+  /// changes nothing: the next tick tries again, and the list must not flicker or complain on a dropped read.
   Future<void> _checkRunning() async {
     final svc = _service;
     if (svc == null || _state == null) return;
     final slots = {for (final p in _wireguardProfiles) if (p.slot != null) p.slot!};
-    if (slots.isEmpty) return;
     _checking = true;
     _sinceCheck = 0;
     try {
-      final health = await svc.tunnelHealth(slots);
+      final read = await svc.quietRead(slots);
       if (!mounted) return;
-      final up = {for (final e in health.entries) if (e.value.up) e.key};
-      final changed = !(_activeSlots != null &&
-          _activeSlots!.where(slots.contains).toSet().length == up.length &&
-          up.every(_activeSlots!.contains));
-      if (changed) {
-        setState(() => _activeSlots = {...?_activeSlots?.where((s) => !slots.contains(s)), ...up});
-      }
+      _applyHealth(read.health.entries.where((e) => e.value.up).map((e) => e.key).toSet(), slots);
+      _applyLiveness(read.evidence);
     } catch (_) {
       // left as it was on purpose
     } finally {
@@ -199,18 +205,73 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     }
   }
 
-  /// Pull-to-refresh: the device list and the tunnels, read again. Staged changes are kept.
-  Future<void> _pullRefresh() async {
+  void _applyHealth(Set<int> up, Set<int> slots) {
+    if (slots.isEmpty) return;
+    final changed = !(_activeSlots != null &&
+        _activeSlots!.where(slots.contains).toSet().length == up.length &&
+        up.every(_activeSlots!.contains));
+    if (changed) {
+      setState(() => _activeSlots = {...?_activeSlots?.where((s) => !slots.contains(s)), ...up});
+    }
+  }
+
+  /// Online dots, dimming and the `offline` note change in place. The rows are put in order again only with nothing staged and
+  /// no name being edited, so a row never moves under a finger or a pending change; the full read does it otherwise (ID-965).
+  void _applyLiveness(LivenessEvidence? evidence) {
+    final state = _state;
+    if (evidence == null || state == null) return;
+    final tables = LiveTables(evidence, memory: _liveMemory);
+    final next = [for (final d in state.devices) d.withOnline(tables.online(d.mac, d.ip), address: tables.address(d.mac))];
+    _liveMemory.observe(evidence);
+    var changed = false;
+    for (var i = 0; i < next.length; i++) {
+      changed = changed || next[i].online != state.devices[i].online || next[i].ip != state.devices[i].ip;
+    }
+    if (!changed) return;
+    final settled = _pendingCount == 0 && _editingMac == null;
+    setState(() => _state = state.withDevices(settled ? sortDevicesForDisplay(next) : next, evidence: evidence));
+  }
+
+  /// REFRESH, and pulling the list down: on stock the router is asked to scan its network first, then the device list and the
+  /// tunnels are read again. Staged changes are kept.
+  Future<void> _refresh() async {
     final svc = _service;
-    if (svc == null || _busy) return;
+    if (svc == null || _busy || _refreshing) return;
+    setState(() => _refreshing = true);
     try {
-      final fresh = await svc.read();
-      if (mounted) setState(() => _state = fresh);
+      final note = await _scanFirst(svc);
+      final fresh = await svc.read(memory: _liveMemory);
+      final evidence = fresh.liveness;
+      if (evidence != null) _liveMemory.observe(evidence);
+      if (mounted) {
+        setState(() {
+          _state = fresh;
+          _refreshNote = note;
+        });
+      }
     } catch (e) {
       if (mounted) await AppErrors.system(context, _c, 'Could not read the device list: $e');
       return;
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
     await _checkRunning();
+  }
+
+  /// Asks the router to scan, on stock, and says what to show about it: nothing when it scanned. A scan that could not be
+  /// asked for does not stop the list being read.
+  Future<String?> _scanFirst(DeviceAssignmentService svc) async {
+    if (_state?.merlin ?? true) return null;
+    try {
+      return switch (await svc.refreshScan()) {
+        ScanOutcome.scanned => null,
+        ScanOutcome.declined => 'ASUS blocks a refresh more than once every ten minutes, below is the current state:',
+        ScanOutcome.notRunning => "The router's network scanner is not running, so this is the router's current state.",
+      };
+    } catch (_) {
+      // The service has written the failure to both logs.
+      return "The router could not be asked to scan, so this is the router's current state.";
+    }
   }
 
   @override
@@ -282,7 +343,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     if (refusal != null) return refusal;
 
     final svc = _assignmentService(client);
-    final state = await svc.read();
+    final state = await svc.read(memory: _liveMemory);
+    final evidence = state.liveness;
+    if (evidence != null) _liveMemory.observe(evidence);
     final (slots, active) = await _slotsIfReadable(slotSvc);
     if (!mounted) return null;
     _c.routerConnected = true;
@@ -349,7 +412,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   }
 
   int get _pendingCount =>
-      _staged.length + (_stagedDefault != null ? 1 : 0) + _stagedNames.length + _stagedBlocks.length + _c.stagedRules.length;
+      _staged.length +
+      (_stagedDefault != null ? 1 : 0) +
+      _stagedNames.length +
+      _stagedBlocks.length +
+      _c.stagedRules.length +
+      _stagedDeletes.length;
 
   /// Whether [d] will have no internet once APPLY runs: a staged change, else the router's own state.
   bool _blocked(LanDevice d) => _stagedBlocks[d.mac] ?? _state!.isBlocked(d);
@@ -674,12 +742,17 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     if (!_c.isUnlocked) {
       if (!await Paywall.show(context, _c, pitch: Pitch.assign) || !mounted) return;
     }
+    // A device staged for deletion that came back online is dropped first: the scanner would add it again (ID-971).
+    await _dropOnlineDeletions();
+    if (!mounted || _pendingCount == 0) return;
     final state = _state!;
     final reservations = _reservationsToCreate(state);
 
     // Reservations of devices leaving a tunnel, which the user may remove (ID-811). CANCEL there cancels the APPLY.
-    final removals = await _askReservationRemovals(state);
-    if (removals == null || !mounted) return;
+    final asked = await _askReservationRemovals(state);
+    if (asked == null || !mounted) return;
+    // A deleted device's reservation goes with it: the DELETE popup said so (ID-971).
+    final removals = {...asked, ..._deletedReservations(state)};
 
     // The tunnels this apply moves devices onto, read now rather than trusted from connect time.
     final tunnelWarnings = await _tunnelWarnings(state);
@@ -694,6 +767,41 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     if (mounted) setState(() => _busy = false);
     if (failure != null && mounted) await AppErrors.system(context, _c, failure);
   }
+
+  /// The staged deletes of a device that is online now, read afresh, are put back and reported (ID-971): a record the scanner sees
+  /// again is written back by it, so deleting it would only look done.
+  Future<void> _dropOnlineDeletions() async {
+    if (_stagedDeletes.isEmpty) return;
+    await _checkRunning();
+    final back = [for (final d in _state?.devices ?? const <LanDevice>[]) if (d.online && _stagedDeletes.contains(d.mac)) d];
+    if (back.isEmpty || !mounted) return;
+    setState(() => _stagedDeletes.removeAll([for (final d in back) d.mac]));
+    await _showBackOnline(back);
+  }
+
+  Future<void> _showBackOnline(List<LanDevice> back) {
+    final one = back.length == 1;
+    return showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: kSurface,
+        title: const Text('Not deleted', style: TextStyle(color: kText, fontSize: 16)),
+        content: Text(
+          '${joinNames([for (final d in back) _nameOf(d)])} ${one ? 'is' : 'are'} online again, so the router would list '
+          "${one ? 'it' : 'them'} again. ${one ? 'It was' : 'They were'} taken off the list of deletes.",
+          key: const Key('delete_back_text'),
+          style: const TextStyle(color: kMuted, fontSize: 12),
+        ),
+        actions: dialogActions(kHelpDevicesDelete, [AppButton(keyValue: 'delete_back_ok', label: 'OK', onPressed: () => Navigator.pop(context))]),
+      ),
+    );
+  }
+
+  /// MAC to name and address, for the DHCP reservations the staged deletes take with them.
+  Map<String, String> _deletedReservations(AssignmentState state) => {
+        for (final mac in _stagedDeletes)
+          if (_byMac(state, mac).reserved) mac: '${_byMac(state, mac).displayName} (${_byMac(state, mac).reservedIp ?? _byMac(state, mac).ip})',
+      };
 
   /// A device gains a reservation when it has none: the policy record is keyed by IP, and an
   /// address that is not pinned will eventually move to another device.
@@ -746,6 +854,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         scheduleWarning: _scheduleWarning(state, disabling),
         randomMacNames: [for (final d in disabling) if (d.hasRandomisedMac) _nameOf(d)],
         foreignNames: _foreignNames(state),
+        deletesRecords: _stagedDeletes.isNotEmpty,
       ),
     );
   }
@@ -781,6 +890,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           from: '${_ruleText(_rulesNow[e.key])}, ${_rulesNow[e.key].enabled ? 'switched on' : 'switched off'}',
           to: _stagedText(e.value, confirm: true),
         ),
+      ..._deleteLines(state),
       if (_stagedDefault != null)
         _ChangeLine(
           name: kDefaultConnectionLabel,
@@ -789,6 +899,16 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         ),
     ];
   }
+
+  /// What the confirmation says becomes of each deleted device: the record, and whatever [_deleteExtras] lists going with it.
+  List<_ChangeLine> _deleteLines(AssignmentState state) => [
+        for (final mac in _stagedDeletes)
+          _ChangeLine(
+            name: _nameOf(_byMac(state, mac)),
+            from: "a record in your router's device list",
+            to: _deleteExtras(_byMac(state, mac)).isEmpty ? 'deleted' : 'deleted, with ${_deleteExtras(_byMac(state, mac)).join(', ')}',
+          ),
+      ];
 
   /// The devices this apply disables.
   List<LanDevice> _disabling(AssignmentState state) =>
@@ -816,13 +936,16 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// readable a week later.
   ApplyRequest _applyRequest(AssignmentState state, Map<String, String> reservations, [Map<String, String> removals = const {}]) {
     LanDevice byMac(String mac) => _byMac(state, mac);
+    // A deleted device is first unpinned and enabled, as the web page's own delete does (ID-971), then its records are removed.
+    final (moves, blocks) = _withDeletions(state);
     return ApplyRequest(
-      changes: Map.of(_staged),
+      changes: moves,
       reservationsToCreate: reservations,
       reservationsToRemove: removals,
       newDefaultIndex: _stagedDefault,
+      deletions: {for (final mac in _stagedDeletes) mac: byMac(mac).displayName},
       changeDescriptions: [
-        for (final entry in _staged.entries)
+        for (final entry in moves.entries)
           '${_byIp(state, entry.key).displayName}: '
               '${_labelForDevice(assignedIndexFor(state.policies, entry.key))} -> ${_labelForDevice(entry.value)}',
       ],
@@ -839,16 +962,30 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
               ? '${byMac(e.key).displayName}: its name cleared, so the router shows ${_nameOf(byMac(e.key))}'
               : '${byMac(e.key).displayName} renamed to ${e.value}',
       ],
-      blocks: Map.of(_stagedBlocks),
-      blockNames: {for (final mac in _stagedBlocks.keys) mac: _nameOf(byMac(mac))},
+      blocks: blocks,
+      blockNames: {for (final mac in blocks.keys) mac: _nameOf(byMac(mac))},
       blockDescriptions: [
-        for (final e in _stagedBlocks.entries) '${_nameOf(byMac(e.key))}: internet access ${e.value ? 'disabled' : 'enabled again'}',
+        for (final e in blocks.entries) '${_nameOf(byMac(e.key))}: internet access ${e.value ? 'disabled' : 'enabled again'}',
       ],
       ruleActions: Map.of(_c.stagedRules),
       ruleDescriptions: [
         for (final e in _c.stagedRules.entries) '${_actionText(e.value)} ${_ruleName(_rulesNow[e.key])}: ${_ruleText(_rulesNow[e.key])}',
       ],
     );
+  }
+
+  /// The staged moves and enables with each deleted device's unpin and enable added: its address to null (back to the default) when
+  /// it holds a pin, and its MAC to false when it is disabled (ID-971).
+  (Map<String, int?>, Map<String, bool>) _withDeletions(AssignmentState state) {
+    final moves = Map<String, int?>.of(_staged);
+    final blocks = Map<String, bool>.of(_stagedBlocks);
+    for (final mac in _stagedDeletes) {
+      final d = _byMac(state, mac);
+      final ip = d.ip;
+      if (ip != null && assignedIndexFor(state.policies, ip) != null) moves[ip] = null;
+      if (state.isBlocked(d)) blocks[mac] = false;
+    }
+    return (moves, blocks);
   }
 
   /// Shows "Applying" and returns what closes it.
@@ -885,6 +1022,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     } on GuardIncompleteException catch (e) {
       // Written, and not held: it says so itself (ID-931).
       return e.toString();
+    } on DeviceDeleteException catch (e) {
+      // A refusal or a scanner that did not return, in words that say what was and was not done (ID-971).
+      return e.toString();
     } catch (e) {
       return 'Could not apply the changes: $e';
     }
@@ -897,7 +1037,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// leaving the screen as the only way out.
   Future<String?> _refreshAfterApply(String? failure) async {
     try {
-      final fresh = await _service!.read();
+      final fresh = await _service!.read(memory: _liveMemory);
+      final evidence = fresh.liveness;
+      if (evidence != null) _liveMemory.observe(evidence);
       if (mounted) {
         setState(() {
           _state = fresh;
@@ -1213,18 +1355,36 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       return const AppScaffold(fillViewport: true, child: ReconnectingBody());
     }
     return AppScaffold(
-      onRefresh: _state == null ? null : _pullRefresh,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Named after the menu item that opened it, in that item's colour (ID-112). Above both
-          // the login form and the device list, so the screen is named before it is connected.
-          destinationHeading(AppDestination.deviceAssignment, key: const Key('device_assignment_heading')),
-          const SizedBox(height: 16),
-          _state == null ? _buildConnect() : _buildList(),
-        ],
-      ),
+      onRefresh: _state == null ? null : _refresh,
+      header: _header(),
+      child: _state == null ? _buildConnect() : _buildList(),
     );
+  }
+
+  /// The screen's name, in its menu item's colour (ID-112), above both the login form and the device list so it is named before
+  /// it is connected, and held there while the list scrolls. REFRESH sits at its right on stock, once connected (ID-965, option A
+  /// of the mock-up Andrew chose on 2026-12-20); under it, what the router said when it declined to scan.
+  Widget _header() {
+    final refresh = _state != null && !_state!.merlin;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: destinationHeading(AppDestination.deviceAssignment, key: const Key('device_assignment_heading'))),
+        if (refresh)
+          AppButton(
+            keyValue: 'device_refresh',
+            label: 'REFRESH',
+            fontSize: 12,
+            compact: true,
+            busy: _refreshing,
+            onPressed: _busy || _refreshing ? null : _refresh,
+          ),
+      ]),
+      if (_refreshNote != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(_refreshNote!, key: const Key('refresh_note'), style: const TextStyle(color: kMuted, fontSize: 12)),
+        ),
+    ]);
   }
 
   Widget _buildConnect() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1400,14 +1560,57 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       blocked: _blocked(d),
       foreign: _isForeign(d),
       note: _rowNote(d),
-      onTap: _busy || !d.assignable ? null : () => _pick(d),
+      onTap: _busy || !d.assignable || _stagedDeletes.contains(d.mac) ? null : () => _pick(d),
       editing: editing,
       nameController: _nameCtrl,
       nameError: editing ? _nameError : null,
-      onNameTap: _busy ? null : () => _startRename(d),
+      onNameTap: _busy || _stagedDeletes.contains(d.mac) ? null : () => _startRename(d),
       onNameSubmitted: () => _submitRename(d),
       onNameCancel: _cancelRename,
+      deleted: _stagedDeletes.contains(d.mac),
+      // Stock only (ID-973 is Merlin), and only a device the live tables find offline (ID-971).
+      onDelete: _busy || d.online || _state!.merlin ? null : () => _toggleDelete(d),
     );
+  }
+
+  // ── Deleting a stale record (ID-971) ─────────────────────────────────────────────
+  //
+  // Staged like a rename and written by APPLY. A device that holds a pin, a DHCP reservation or a Disabled setting is asked about
+  // first, since the delete takes them with it (Andrew, 2026-12-20): CANCEL stages nothing. APPLY puts the unpin, the enable and the
+  // reservation removal into the same request.
+
+  Set<String> get _stagedDeletes => _c.stagedDeletes;
+
+  /// What deleting [d] takes with it besides its record, in words for the popup and the confirmation.
+  List<String> _deleteExtras(LanDevice d) {
+    final ip = d.ip;
+    final pinned = ip == null ? null : assignedIndexFor(_state!.policies, ip);
+    return [
+      if (pinned != null) 'its pin to ${_labelForIndex(pinned)}',
+      if (d.reserved) 'its DHCP reservation${d.reservedIp == null ? '' : ' (${d.reservedIp})'}',
+      if (_state!.isBlocked(d)) 'its Disabled setting, so it is no longer cut off from the internet',
+    ];
+  }
+
+  Future<void> _toggleDelete(LanDevice d) async {
+    if (_stagedDeletes.contains(d.mac)) {
+      setState(() => _stagedDeletes.remove(d.mac));
+      return;
+    }
+    final extras = _deleteExtras(d);
+    if (extras.isNotEmpty) {
+      final ok = await showDialog<bool>(context: context, builder: (_) => _DeleteDialog(name: _nameOf(d), extras: extras));
+      if (ok != true || !mounted) return;
+    }
+    setState(() {
+      // A delete replaces every other change staged for the device.
+      _stagedDeletes.add(d.mac);
+      _stagedNames.remove(d.mac);
+      _stagedBlocks.remove(d.mac);
+      final ip = d.ip;
+      if (ip != null) _staged.remove(ip);
+      if (_editingMac == d.mac) _editingMac = null;
+    });
   }
 
   /// One row, two equal halves, both buttons at HOME's height so the three read as one set rather
@@ -1489,9 +1692,17 @@ class _DeviceRow extends StatelessWidget {
     this.editing = false,
     this.nameError,
     this.onNameTap,
+    this.onDelete,
+    this.deleted = false,
   });
 
   final LanDevice device;
+
+  /// DELETE, or KEEP once staged (ID-971): null when the row is not offered one, which is every online row, and every row on Merlin.
+  final VoidCallback? onDelete;
+
+  /// Staged for deletion: the name is amber with a tag, and the picker is put away.
+  final bool deleted;
 
   /// The name shown: a staged rename when there is one (ID-261).
   final String name;
@@ -1510,17 +1721,16 @@ class _DeviceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tags = <String>[
-      if (!device.reserved && device.assignable) 'DHCP',
-      if (!device.online) 'offline',
-      if (device.hasRandomisedMac) 'random MAC',
-    ];
+    final tags = _tags;
     // The name and its exceptions on the first line, the address and MAC on the second (ID-032). The MAC is what
     // tells apart two devices the router gives the same name, and what matches the router's own client list.
     final head = tags.isEmpty ? name : '$name - ${tags.join(' | ')}';
     final address = [if (device.ip != null) device.ip!, device.mac].join(' ');
-    return Opacity(
-      opacity: device.online ? 1 : 0.55,
+    // The offline row is dimmed in two parts with DELETE between them, at the right of the name and address and level with their
+    // middle, as Andrew placed it (2026-12-21): a button dimmed with its row reads as disabled.
+    final dim = device.online ? 1.0 : 0.55;
+    final top = Opacity(
+      opacity: dim,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Teal, not the body grey: on a phone the whole screen read as one undifferentiated block
         // and the device names are what the eye needs to land on first (B1 feedback 2026-09-08).
@@ -1532,13 +1742,21 @@ class _DeviceRow extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: onNameTap,
             // Amber for a staged rename, as a staged picker is: not yet written.
-            child: Text(head, style: TextStyle(color: nameChanged ? kWarn : kHighlight, fontSize: 13)),
+            child: Text(head, style: TextStyle(color: nameChanged || deleted ? kWarn : kHighlight, fontSize: 13)),
           ),
         Text(
           address,
           key: Key('addr_${device.mac}'),
           style: const TextStyle(color: kMuted, fontSize: 12, fontFamily: 'monospace'),
         ),
+      ]),
+    );
+    final heading = onDelete == null
+        ? top
+        : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(child: top), const SizedBox(width: 8), _deleteButton()]);
+    final rest = Opacity(
+      opacity: dim,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 4),
         if (device.assignable)
           _PickerButton(
@@ -1560,7 +1778,26 @@ class _DeviceRow extends StatelessWidget {
         ],
       ]),
     );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [heading, rest]);
   }
+
+  /// The exceptions on the first line: the tags after the name.
+  List<String> get _tags => [
+        if (!device.reserved && device.assignable) 'DHCP',
+        if (!device.online) 'offline',
+        if (device.hasRandomisedMac) 'random MAC',
+        if (deleted) 'deleted when you APPLY',
+      ];
+
+  /// DELETE, red and at the right of the name and address, and KEEP in grey once the delete is staged.
+  Widget _deleteButton() => AppButton(
+        keyValue: 'delete_${device.mac}',
+        label: deleted ? 'KEEP' : 'DELETE',
+        role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
+        fontSize: 12,
+        compact: true,
+        onPressed: onDelete,
+      );
 
   /// Edited in place (ID-261). Enter keeps the name; tapping anywhere else leaves it as it was.
   Widget _nameEditor() => TapRegion(
@@ -1658,7 +1895,11 @@ class _ApplyDialog extends StatelessWidget {
     this.tunnelWarnings = const [],
     this.scheduleWarning,
     this.randomMacNames = const [],
+    this.deletesRecords = false,
   });
+
+  /// Device records are being deleted (ID-971): the router's network scanner may be restarted for it.
+  final bool deletesRecords;
 
   /// Schedules in the router's Time Scheduling that disabling a device would switch on (ID-261).
   final String? scheduleWarning;
@@ -1710,6 +1951,16 @@ class _ApplyDialog extends StatelessWidget {
                 style: TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
+            if (deletesRecords) ...[
+              const SizedBox(height: 8),
+              const Text(
+                "Deleting a record stops and restarts the router's network scanner when the router holds it, which leaves the router's "
+                'own network map empty for about 30 seconds while this app waits. The device comes back by itself if it connects again. '
+                'Entries it may have in the router\'s QoS, wake-on-LAN and wireless MAC filter lists are left as they are.',
+                key: Key('apply_delete_note'),
+                style: TextStyle(color: kWarn, fontSize: 12),
+              ),
+            ],
             if (scheduleWarning != null) ...[
               const SizedBox(height: 8),
               Text(scheduleWarning!, key: const Key('apply_schedule_warning'), style: const TextStyle(color: kWarn, fontSize: 12)),
@@ -1735,6 +1986,39 @@ class _ApplyDialog extends StatelessWidget {
         actions: dialogActions(kHelpDevices, [
           AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
           AppButton(keyValue: 'apply_confirm', label: 'APPLY', onPressed: () => Navigator.pop(context, true)),
+        ]),
+      );
+}
+
+/// DELETE's popup, for a device that holds a pin, a DHCP reservation or a Disabled setting (ID-971): the delete takes them with it, and
+/// CANCEL stages nothing. A plain stale record is staged without asking, and APPLY's confirmation lists it.
+class _DeleteDialog extends StatelessWidget {
+  const _DeleteDialog({required this.name, required this.extras});
+
+  final String name;
+
+  /// What goes with the record, in words that finish "It also removes ...".
+  final List<String> extras;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: kSurface,
+        title: Text('Delete $name?', style: const TextStyle(color: kText, fontSize: 16)),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              "Deleting takes this device's record out of your router's lists, as the ASUS app's delete does. It comes back by itself "
+              'if the device connects again.',
+              style: TextStyle(color: kMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            const Text('It also removes:', style: TextStyle(color: kText, fontSize: 13)),
+            for (final e in extras) SlotText('- $e', key: Key('delete_extra_${extras.indexOf(e)}'), style: const TextStyle(color: kWarn, fontSize: 12)),
+          ]),
+        ),
+        actions: dialogActions(kHelpDevicesDelete, [
+          AppButton(keyValue: 'delete_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
+          AppButton(keyValue: 'delete_confirm', label: 'DELETE', role: ButtonRole.destructive, onPressed: () => Navigator.pop(context, true)),
         ]),
       );
 }

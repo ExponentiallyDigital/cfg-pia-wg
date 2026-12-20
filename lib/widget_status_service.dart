@@ -114,8 +114,7 @@ class WidgetStatusService {
       dhcpStaticlist: at(4),
       cfgDeviceList: at(6),
       // Stock's own reads only on stock (ID-807); Merlin's list is right without them.
-      meshClientlist: merlin ? '' : at(14),
-      meshNodes: merlin ? '' : at(15),
+      mesh: (clientlist: merlin ? '' : at(14), nodes: merlin ? '' : at(15)),
     );
     return buildWidgetStatus(
       vpncClientlist: merlin ? parseMerlinSlots(at(12)).map((r) => r.serialise()).join('<') : at(0),

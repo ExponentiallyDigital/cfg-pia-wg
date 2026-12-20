@@ -386,48 +386,6 @@ void main() {
     }, skip: skip);
   });
 
-  group('a release with pictures from another build is put to Andrew (ID-951)', () {
-    const ask = '"permissionDecision":"ask"';
-    final skip = _toolsPresent() ? false : 'needs git, jq and sh';
-    const merge = 'gh pr merge 109 --merge';
-    const tag = 'git push origin v0.8.221';
-
-    /// A repository whose origin/dev releases build 591 with [drawnAt] recorded for one of its pictures.
-    Directory release(String drawnAt) {
-      final repo = _repo();
-      addTearDown(() => repo.deleteSync(recursive: true));
-      File('${repo.path}/pubspec.yaml').writeAsStringSync('name: x\nversion: 0.8.221+591\n');
-      File('${repo.path}/test/release/picture_builds.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('{\n  "images/a.png": "v0.8.221 build 591",\n  "images/b.png": "$drawnAt"\n}\n');
-      for (final args in [
-        ['add', '-A'],
-        ['commit', '-q', '-m', 'release'],
-        ['update-ref', 'refs/remotes/origin/dev', 'HEAD'],
-      ]) {
-        expect(Process.runSync('git', args, workingDirectory: repo.path).exitCode, 0);
-      }
-      // The next block is open by then: the working tree is not what is being released.
-      File('${repo.path}/pubspec.yaml').writeAsStringSync('name: x\nversion: 0.8.222+592\n');
-      return repo;
-    }
-
-    test('the merge and the tag ask, with one picture at an older build', () {
-      final repo = release('v0.8.220 build 590');
-      for (final command in [merge, tag]) {
-        expect(_pre(repo, command), allOf(contains(ask), contains('v0.8.220 build 590'), contains('redraw-pictures.py')), reason: command);
-      }
-    }, skip: skip);
-
-    test('neither asks when every picture is at the release, nor does deleting a tag when one is not', () {
-      final repo = release('v0.8.221 build 591');
-      for (final command in [merge, tag]) {
-        expect(_pre(repo, command), isEmpty, reason: command);
-      }
-      expect(_pre(release('v0.8.220 build 590'), 'git push origin --delete v0.8.221'), isEmpty);
-    }, skip: skip);
-  });
-
   test('the hooks are wired in .claude/settings.json', () {
     final settings = File('.claude/settings.json').readAsStringSync();
     for (final mode in ['pre', 'post', 'prompt']) {

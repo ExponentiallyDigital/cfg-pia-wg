@@ -15,7 +15,7 @@ Start the stock session with:
 
 > Read .claude/plans/plan_stock-session.md and BACKLOG section 2. The router is on stock. Walk me through the run order.
 
-1. Read this file, then `.claude/CONTEXT.md` section 1 and `ARCHITECTURE.md` 2 and 6.8.12. Ask Andrew for router permission afresh: his 2026-11-29 permission covered the Merlin session only. The router login is `root-arcman`, run from WSL with its own key (memory: router SSH). Never write a router address, a device name or a MAC in a tracked file.
+1. Read this file, then `.claude/CONTEXT.md` section 1 and `ARCHITECTURE.md` 2 and 6.8.12. Ask Andrew for router permission afresh: his 2026-11-29 permission covered the Merlin session only. The router login and the key it uses are in `.claude/testing/claude-on-hardware.md`, run from WSL (memory: router SSH). Never write a router address, a device name or a MAC in a tracked file.
 2. The tools used on 2026-11-29 are kept, untracked, in `.claude/testing/`: `2026-11-29_router-ssh-from-wsl.sh` (runs a script file on the router over SSH from WSL), `2026-11-29_emulator-ui-helper.py` (reads the emulator's screen as text and taps by label), `2026-11-29_merlin-baseline-capture.sh` and its output (what Merlin looked like), `2026-11-29_merlin-dot-off-measure.sh` and its result. The router's BusyBox has no `seq`, `tee`, `uniq`, `command` or `logread`, and `service` takes its action as one quoted word (`service "restart_wan_dns 0"`), which a bare `service restart_wan_dns 0` gets wrong ("Usage: service <action_service>").
 3. Before changing the router, back up what you change, and restore it and read it back at the end.
 

@@ -7,6 +7,7 @@
 // The real values cannot be listed here - writing them into a test would commit the very thing the
 // test exists to prevent. So this checks the two structural properties instead: verbatim hardware
 // logs stay out of the working tree, and any MAC address written down is a visibly invented one.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +44,76 @@ Iterable<File> _repoFiles() sync* {
   }
 }
 
+/// The maintainer's own list of words that must not appear anywhere (ID-967): router login names, a DDNS
+/// name, device names in any case. It lives on his machine only, in the ignored `.claude/testing/`, so
+/// the words never enter the repo, and a machine without it (CI, a clone) skips the check.
+const _privateNamesFile = '.claude/testing/private-names.txt';
+
+/// The words in [text]: one a line, blank lines and `#` lines left out, lower-cased for a case-blind match.
+List<String> privateWords(String text) => [
+      for (final l in const LineSplitter().convert(text))
+        if (l.trim().isNotEmpty && !l.trim().startsWith('#')) l.trim().toLowerCase(),
+    ];
+
+/// Where any of [words] appears in [files] (path to text), as `path:line  entry N`. The word itself is
+/// never printed, so a failing run does not copy a private name into a log.
+List<String> privateNameOffenders(Map<String, String> files, List<String> words) {
+  final offenders = <String>[];
+  files.forEach((path, text) {
+    final lines = const LineSplitter().convert(text);
+    for (var i = 0; i < lines.length; i++) {
+      final lower = lines[i].toLowerCase();
+      for (var w = 0; w < words.length; w++) {
+        if (lower.contains(words[w])) offenders.add('$path:${i + 1}  entry ${w + 1}');
+      }
+    }
+  });
+  return offenders;
+}
+
+/// Every file git tracks, plus any new one not yet added and not ignored, so a name is caught before `git add`.
+/// A file with a zero byte early on is binary and left out.
+Map<String, String> _trackedTexts() {
+  final listed = Process.runSync('git', ['ls-files', '--cached', '--others', '--exclude-standard']).stdout.toString();
+  final texts = <String, String>{};
+  for (final path in const LineSplitter().convert(listed)) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final bytes = file.readAsBytesSync();
+    if (bytes.take(8000).contains(0)) continue;
+    texts[path] = utf8.decode(bytes, allowMalformed: true);
+  }
+  return texts;
+}
+
 void main() {
+  // ID-967: the patterns below catch shapes (a MAC, an Arc name, a model); a login name or a DDNS name has
+  // no shape, so the maintainer lists those words in an ignored file and this fails when one is written down.
+  group('private names the maintainer lists', () {
+    test('the check finds a listed word in any case, and prints the entry, not the word', () {
+      final words = privateWords('# a comment\n\n  Invented-Login_9  \nsecond-word\n');
+      expect(words, ['invented-login_9', 'second-word']);
+      final offenders = privateNameOffenders({
+        'a.md': 'nothing here\nlogin as INVENTED-login_9 today',
+        'b.md': 'clean',
+      }, words);
+      expect(offenders, ['a.md:2  entry 1']);
+      expect(offenders.join(), isNot(contains('invented')));
+    });
+
+    test('no tracked file holds a word from the maintainer\'s private list', () {
+      final list = File(_privateNamesFile);
+      if (!list.existsSync()) {
+        markTestSkipped('$_privateNamesFile is absent: it is the maintainer\'s own list and is never committed');
+        return;
+      }
+      final offenders = privateNameOffenders(_trackedTexts(), privateWords(list.readAsStringSync()));
+      expect(offenders, isEmpty,
+          reason: 'a word from $_privateNamesFile is written in a tracked file (the entry number is its line in '
+              'that list); use an invented value:\n${offenders.join('\n')}');
+    });
+  });
+
   test('verbatim hardware session logs are not tracked by git', () {
     // `.claude/testing/` holds raw SSH and app output, so it is ignored wholesale rather than
     // scrubbed file by file - scrubbing relies on spotting every identifier, which failed once.

@@ -54,7 +54,12 @@ class AppButton extends StatelessWidget {
     this.fontSize,
     this.colour,
     this.borderColour,
+    this.compact = false,
   });
+
+  /// Less padding above and below the label, for a button that sits beside a heading and not in a column of controls
+  /// (DEVICES' REFRESH, ID-965).
+  final bool compact;
 
   /// A border in another colour than the label, for HELP alone: its label peach, its border the house teal, as HOME's is
   /// beside it (ID-808, Andrew 2026-12-03). A disabled button keeps one colour, `kHint`.
@@ -103,7 +108,7 @@ class AppButton extends StatelessWidget {
       foregroundColor: tone,
       disabledForegroundColor: kHint,
       side: BorderSide(color: enabled ? (borderColour ?? tone) : kHint),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: compact ? 14 : 16),
       // A size alone left the family to the platform: Roboto on Android, the system font on iOS, which
       // has no Roboto and falls back to it anyway. Named, so a test draws it too, not as blocks (ID-517).
       textStyle: fontSize == null ? null : TextStyle(fontSize: fontSize, fontFamily: 'Roboto'),

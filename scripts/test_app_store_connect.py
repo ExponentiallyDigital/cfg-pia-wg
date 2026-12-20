@@ -4,12 +4,27 @@ dry run sends nothing. Run by the quality workflow: python3 -m unittest discover
 No key and no network: the API is a fake that answers from a table and records what is sent."""
 import base64
 import hashlib
+import io
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app_store_connect as asc  # noqa: E402
+
+
+class Quiet(unittest.TestCase):
+    """The script prints GitHub workflow commands (`::error::`, `::warning::`), and GitHub reads them from a step's output
+    as its own, so a passing run of these tests listed three errors and three warnings that were the tests failing it on
+    purpose (ID-961). A test that makes the script print one captures it in [printed] and checks it, so what it says
+    is still tested and none of it reaches the run's page. `test/unit/script_tests_quiet_test.dart` fails if one does."""
+
+    def setUp(self):
+        self._stdout, self.printed = sys.stdout, io.StringIO()
+        sys.stdout = self.printed
+
+    def tearDown(self):
+        sys.stdout = self._stdout
 
 
 class FakeApi:
@@ -93,7 +108,7 @@ class TestflightStep(unittest.TestCase):
                 self.assertEqual(asc.testflight_step(state)[0], step)
 
 
-class PromoteProduction(unittest.TestCase):
+class PromoteProduction(Quiet):
     def run_it(self, state, attached, dry_run):
         api = FakeApi(version_answers(state, attached))
         lines = asc.promote_production(api, 'app', BUILD, '534', '0.8.164', dry_run)
@@ -127,9 +142,11 @@ class PromoteProduction(unittest.TestCase):
     def test_another_build_stops_the_run(self):
         with self.assertRaises(SystemExit):
             self.run_it('PENDING_DEVELOPER_RELEASE', 'b530', dry_run=False)
+        self.assertIn('::error::App Store version 0.8.164: PENDING_DEVELOPER_RELEASE, but with build b530, not this one',
+                      self.printed.getvalue())
 
 
-class PromoteTestflight(unittest.TestCase):
+class PromoteTestflight(Quiet):
     def answers(self, state, in_group):
         return {
             '/v1/apps/app/betaGroups': {'data': [
@@ -170,6 +187,7 @@ class PromoteTestflight(unittest.TestCase):
     def test_the_deleted_family_group_is_not_used(self):
         with self.assertRaises(SystemExit):
             asc.promote_testflight(FakeApi(self.groups('Family')), 'app', BUILD, '534', dry_run=False)
+        self.assertIn('::error::no external TestFlight group', self.printed.getvalue())
 
 
 
@@ -183,7 +201,7 @@ def prints(*ids):
     return {hashlib.sha1(i.encode()).hexdigest().upper() for i in ids}
 
 
-class NewCertificates(unittest.TestCase):
+class NewCertificates(Quiet):
     """ID-469: a run revokes the Development certificate it made, and nothing else. ID-941: one made somewhere
     else while the job ran is not the run's, and a list longer than one page is read to its end."""
 
@@ -226,6 +244,7 @@ class NewCertificates(unittest.TestCase):
     def test_the_command_deletes_the_run_s_development_certificate_only(self):
         sent = self.run_revoke(self.BEFORE + [cert('run', 'DEVELOPMENT'), cert('new-dist', 'DISTRIBUTION')])
         self.assertEqual(sent, [('DELETE', '/v1/certificates/run')])
+        self.assertIn('::warning::DISTRIBUTION "cert new-dist"', self.printed.getvalue())
 
     def test_the_command_leaves_andrews_own_and_the_shared_distribution_one(self):
         self.assertEqual(self.run_revoke(self.BEFORE), [])
@@ -233,6 +252,7 @@ class NewCertificates(unittest.TestCase):
     def test_one_made_on_another_mac_during_the_run_is_left_alone(self):
         sent = self.run_revoke(self.BEFORE + [cert('run', 'DEVELOPMENT'), cert('another-mac', 'DEVELOPMENT')])
         self.assertEqual(sent, [('DELETE', '/v1/certificates/run')])
+        self.assertIn('::warning::DEVELOPMENT "cert another-mac"', self.printed.getvalue())
 
     def test_the_run_s_own_is_found_on_the_second_page(self):
         self.assertEqual(self.run_revoke(self.BEFORE, next_page=[cert('run', 'DEVELOPMENT')]), [('DELETE', '/v1/certificates/run')])
@@ -360,7 +380,7 @@ LISTING_PLAN = {
 }
 
 
-class ListingOnALiveApp(unittest.TestCase):
+class ListingOnALiveApp(Quiet):
     """ID-549: run 42921606900 stopped at the app info, because the version that unlocks it came later."""
 
     def test_the_next_version_is_made_before_the_app_info_is_changed(self):
@@ -370,9 +390,10 @@ class ListingOnALiveApp(unittest.TestCase):
                                                          'privacyPolicyUrl': 'https://example.com/p'}), api.sent)
         kinds = [s[1] for s in api.sent]
         self.assertLess(kinds.index('appStoreVersions'), kinds.index('appInfoLocalizations'))
+        self.assertIn('::warning::No APP_REVIEW_PHONE secret', self.printed.getvalue())
 
 
-class WhatsNewOnAVersionMadeElsewhere(unittest.TestCase):
+class WhatsNewOnAVersionMadeElsewhere(Quiet):
     """ID-549: a version the listing run or a person made has no What's New, which Apple needs for an update."""
 
     def run_it(self, whats_new, notes):
@@ -420,6 +441,7 @@ class WhatsNewOnAVersionMadeElsewhere(unittest.TestCase):
     def test_no_notes_anywhere_stops_before_anything_is_sent(self):
         with self.assertRaises(SystemExit):
             self.run_it('', '')
+        self.assertIn('::error::build 534 has no TestFlight notes', self.printed.getvalue())
 
 
 if __name__ == '__main__':

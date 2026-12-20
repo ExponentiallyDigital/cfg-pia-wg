@@ -489,6 +489,12 @@ void main() {
     await devicesShot(tester, '04.03-assign-stopped-tunnel.png', () => tapKey(tester, tabletRow), stopped: true);
   }, skip: !_wanted || !fontsThere);
 
+  // ID-971: DELETE on an offline device's row, and the popup it opens when the device holds a DHCP reservation (the fixture reserves
+  // every device). The device, its address and its MAC are invented.
+  testWidgets('04.9-delete-stale-device.png', (tester) async {
+    await devicesShot(tester, '04.9-delete-stale-device.png', () => tapKey(tester, 'delete_EE:4A:31:D8:6C:92'));
+  }, skip: !_wanted || !fontsThere);
+
   testWidgets('04.031-assign-stopped-tunnel.png', (tester) async {
     await devicesShot(tester, '04.031-assign-stopped-tunnel.png', () async {
       await tapKey(tester, tabletRow);

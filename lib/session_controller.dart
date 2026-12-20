@@ -308,12 +308,16 @@ class SessionController extends ChangeNotifier {
   /// A rule's index in VPN Director's file -> what to do to it, for the rules the app does not own (ID-596). Merlin only.
   final Map<int, RuleAction> stagedRules = {};
 
+  /// MACs of the stale device records to delete once APPLY runs, stock only (ID-971). A device staged here has no other staged change.
+  final Set<String> stagedDeletes = {};
+
   void clearStagedAssignments() {
     stagedAssignments.clear();
     stagedDefaultIndex = null;
     stagedNames.clear();
     stagedBlocks.clear();
     stagedRules.clear();
+    stagedDeletes.clear();
   }
 
   // ── Router SSH session ─────────────────────────────────────────────────────────

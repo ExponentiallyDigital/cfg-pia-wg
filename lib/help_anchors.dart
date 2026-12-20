@@ -35,6 +35,9 @@ const String kHelpStandalone = 'help-standalone';
 const String kHelpManage = 'help-manage';
 const String kHelpWatchdog = 'help-watchdog';
 const String kHelpDevices = 'help-devices';
+
+/// DEVICES' DELETE popup: what deleting a stale device record also takes with it (ID-971).
+const String kHelpDevicesDelete = 'help-devices-delete';
 const String kHelpNetwork = 'help-network';
 const String kHelpDns = 'help-dns';
 const String kHelpRouterLog = 'help-router-log';

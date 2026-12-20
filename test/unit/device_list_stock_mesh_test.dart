@@ -39,8 +39,7 @@ List<LanDevice> _join({String clientlist = _clientlist, String relist = _relist}
       customClientlist: '',
       dhcpStaticlist: '',
       cfgDeviceList: _cfgDeviceList,
-      meshClientlist: clientlist,
-      meshNodes: relist,
+      mesh: (clientlist: clientlist, nodes: relist),
     );
 
 LanDevice _by(List<LanDevice> d, String mac) => d.firstWhere((x) => x.mac == mac);
@@ -59,7 +58,7 @@ void main() {
       final inv = _inventory.replaceFirst('"name":"console","type":0,"online":0', '"name":"console","type":0,"online":1');
       final d = buildDeviceList(
           nmpClJson: inv, nmpCache: _cache, customClientlist: '', dhcpStaticlist: '', cfgDeviceList: _cfgDeviceList,
-          meshClientlist: _clientlist, meshNodes: _relist);
+          mesh: (clientlist: _clientlist, nodes: _relist));
       expect(_by(d, '11:00:00:00:00:04').online, isFalse);
       expect(_by(d, '11:00:00:00:00:04').ip, isNull, reason: 'no source has its address: connect this device once');
     });
