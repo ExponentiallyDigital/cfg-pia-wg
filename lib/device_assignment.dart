@@ -388,6 +388,20 @@ class LanDevice {
   /// into a `custom_clientlist` record the app creates, or the icon turns generic (ID-025).
   final String? type;
 
+  /// This device with [online] changed: what a quiet re-read of the router's live tables decides (ID-965). A device with no
+  /// address takes [address], if given; one that has an address keeps it.
+  LanDevice withOnline(bool online, {String? address}) => LanDevice(
+        mac: mac,
+        ip: ip ?? address,
+        customName: customName,
+        detectedName: detectedName,
+        online: online,
+        reserved: reserved,
+        reservedIp: reservedIp,
+        type: type,
+        reservationAppShaped: reservationAppShaped,
+      );
+
   /// The user's own name wins, then whatever the router auto-detected, then the MAC.
   ///
   /// The auto-detected name is not unique - two devices on the test router shared an identical
@@ -627,8 +641,7 @@ List<LanDevice> parseDeviceSources(String output) {
     cfgDeviceList: at(2),
     nmpClJson: at(3),
     nmpCache: at(4),
-    meshClientlist: stock ? at(6) : '',
-    meshNodes: stock ? at(7) : '',
+    mesh: (clientlist: stock ? at(6) : '', nodes: stock ? at(7) : ''),
   );
 }
 
@@ -664,6 +677,16 @@ bool _deviceOnline(String mac, Map<String, dynamic>? inv, Map<String, dynamic>? 
   return _isOnline(inv, cac, cacheListsDevices: cacheListsDevices);
 }
 
+/// The router's live tables as [buildDeviceList] asks them (ID-965): whether a device is online, and the address the neighbour
+/// table has for it. Implemented in `device_liveness.dart`.
+abstract interface class LiveDeviceSource {
+  /// Whether [mac], at [ip] if known, is online now.
+  bool online(String mac, String? ip);
+
+  /// The address the router's neighbour table gives [mac], or null when it has none.
+  String? address(String mac);
+}
+
 /// Joins the four sources into the list the screen shows, sorted and with the router and any mesh
 /// node removed.
 ///
@@ -681,27 +704,31 @@ bool _deviceOnline(String mac, Map<String, dynamic>? inv, Map<String, dynamic>? 
 ///   - **the user's name** - `custom_clientlist`, else `nickName` from `nmp_cache.js`.
 ///   - **the detected name** - `name` from `nmp_cl_json.js`, else `nmp_cache.js`.
 ///
-/// Stock's callers also pass [meshClientlist], `/tmp/clientlist.json`, and [meshNodes], `cfg_relist` (ID-807). On
+/// Stock's callers also pass [mesh]: its `clientlist`, `/tmp/clientlist.json`, and its `nodes`, `cfg_relist` (ID-807). On
 /// stock `nmp_cache.js` leaves out devices that are on, so ID-715's rule (not in the cache, so off) showed them off;
 /// when the AiMesh list names devices, a device is on when it is in that list or the cache says so, at the list's
 /// address, and off otherwise, which keeps ID-715's departed device off. Paired AiMesh nodes are left out whether on
 /// or not. Merlin's callers pass neither, and its list is built as it was.
+///
+/// [liveSource], when given, decides whether a device is online from its MAC and address, and supplies an address for a device
+/// the rules above have none for, from the router's live tables (ID-965, `device_liveness.dart`); the rules above decide
+/// "online" only for a read that has none.
 List<LanDevice> buildDeviceList({
   required String nmpClJson,
   required String nmpCache,
   required String customClientlist,
   required String dhcpStaticlist,
   required String cfgDeviceList,
-  String meshClientlist = '',
-  String meshNodes = '',
+  ({String clientlist, String nodes}) mesh = (clientlist: '', nodes: ''),
+  LiveDeviceSource? liveSource,
 }) {
   final inventory = parseDeviceJson(nmpClJson);
   final cache = parseDeviceJson(nmpCache);
   final reservations = parseDhcpStaticlist(dhcpStaticlist);
   final customNames = parseCustomClientlistNames(customClientlist);
-  final live = parseMeshClientlist(meshClientlist);
+  final live = parseMeshClientlist(mesh.clientlist);
   final appShaped = appShapedReservationMacs(dhcpStaticlist);
-  final excluded = {...parseCfgDeviceListMacs(cfgDeviceList), ...parseCfgRelistMacs(meshNodes)};
+  final excluded = {...parseCfgDeviceListMacs(cfgDeviceList), ...parseCfgRelistMacs(mesh.nodes)};
 
   // Union rather than the inventory alone: the two files agreed on the test router, but a device
   // known to only one of them should still be listed rather than silently dropped.
@@ -724,11 +751,14 @@ List<LanDevice> buildDeviceList({
   for (final mac in macs) {
     final inv = inventory[mac];
     final cac = cache[mac];
-    // Known only by a reservation or a name: no read of the router's own says it is on.
-    final online = _deviceOnline(mac, inv, cac, live: live, cacheListsDevices: cache.isNotEmpty);
     final liveIp = live[mac];
-    final cachedIp = (liveIp == null || liveIp.isEmpty) ? str(cac, 'ip') : liveIp;
+    // The AiMesh list's address, else the neighbour table's (ID-965), else the cache's, which can be hours old.
+    final cachedIp = (liveIp == null || liveIp.isEmpty) ? (liveSource?.address(mac) ?? str(cac, 'ip')) : liveIp;
     final reservedIp = reservations[mac];
+    // Known only by a reservation or a name: no read of the router's own says it is on.
+    final online = liveSource != null
+        ? liveSource.online(mac, cachedIp ?? reservedIp)
+        : _deviceOnline(mac, inv, cac, live: live, cacheListsDevices: cache.isNotEmpty);
     devices.add(LanDevice(
       mac: mac,
       ip: online ? (cachedIp ?? reservedIp) : (reservedIp ?? cachedIp),

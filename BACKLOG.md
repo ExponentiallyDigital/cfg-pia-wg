@@ -2,63 +2,46 @@
 
 Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing this file.
 
-- [1. Current Release - planned work](#1-current-release---planned-work)
-- [2. Next Release - planned work](#2-next-release---planned-work)
-- [3. Backlog](#3-backlog)
+- [1. Current Release - sequenced planned work](#1-current-release---sequenced-planned-work)
+- [2. Next Release - sequenced planned work](#2-next-release---sequenced-planned-work)
+- [3. Backlog (sequenced)](#3-backlog-sequenced)
   - [3.1. Unconfirmed BUGs](#31-unconfirmed-bugs)
   - [3.2. FTR - future implementation](#32-ftr---future-implementation)
+    - [3.2.1 Translations](#321-translations)
+    - [3.2.2 Others](#322-others)
+    - [3.2.3 Requires Merlin firmware](#323-requires-merlin-firmware)
 - [4. New work items](#4-new-work-items)
 
 ---
 
-## 1. Current Release - planned work
-
-- ID-946 SEC: continues ID-919, ID-920, ID-921, ID-922 and ID-941: the new release gates are switched on at GitHub and seen to work.
-  - Known: GitHub runs the copy it is given, so none of this could be seen before build 617 was pushed; the workflows' text is held by tests.
-  - DoD: the rules and both environments exist, a force push, an outside tag and a store job on another branch are refused, the store secrets are only in the environments, and a dry run, the weekly workflow and the next release pass.
-  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
-  - Now: the rules and both environments are on and were seen to refuse, and the dry run, quality and weekly runs passed on 2026-12-19, as did the dry runs with the store secrets in the environments. The repository's copies are deleted and a promotion dry run passed without them; left: a real release.
-
-- ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
-  - Now: left open and watching, Andrew's decision of 2026-12-12: both upstream fixes were still open that day (workmanager PR #748, home_widget #503) and Flutter hadn't broken the build, so the plugins aren't patched ahead of need.
+## 1. Current Release - sequenced planned work
 
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
   - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
 
+- ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
+  - Now: left open and watching, Andrew's decision of 2026-12-12: both upstream fixes were still open that day (workmanager PR #748, home_widget #503) and Flutter hadn't broken the build, so the plugins aren't patched ahead of need.
+
 - ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's trial build.
   - Known: ID-841 and ID-842; read 2026-12-18, CodeQL's supported-compilers list for its latest CLI (v2.27.7) still says "Kotlin 1.8.0 to 2.4.2x", and 2.5.0 is the newest Kotlin on Maven, with 2.4.21 the newest 2.4.x.
   - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and the release pull request's bundle pass on it.
   - Now: left open and watching: the weekly Android tools job (ID-842) opens the PR itself when CodeQL's list takes in 2.5.0, so this item is the reminder and is closed when that PR merges.
-
-- ID-908 BLD: continues ID-631: a TestFlight upload built on the `xcode-27` runner arrives without Apple's ITMS-90725 email about the iOS SDK.
-  - Known: ID-631's dry run signed and archived the app on Xcode 27.1, and ITMS-90725 was sent for build 613, built on the iOS 26.5 SDK, which Apple will refuse from April 2027.
-  - DoD: a TestFlight upload from the release job on `xcode-27` is processed, and no ITMS-90725 email follows it.
-  - Now: waits for the next release, which Andrew decides, and there is nothing to run until then.
 
 - ID-910 BLD: continues ID-903: the weekly `sonar-rules` job is seen to run on `main` and pass.
   - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
   - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
   - Now: waits for the next schedule, Monday 2026-12-21 at 08:30 UTC.
 
+- ID-978 TST: continues ID-961: a pull request's run page lists none of the App Store script's six `::error::` and `::warning::` lines, seen after the push.
+  - Known: ID-961 records the six lines seen on PR #109's run, and `script_tests_quiet_test.dart` holds that the tests no longer print them; only GitHub's page can show that it reads none.
+  - DoD: the page of the quality run of a pull request that carries ID-961's change shows none of the six, and a real error from the script in a release or promotion still shows.
+  - Now: waits for build 620's pull request, whose run is the first to carry the change.
+
 ---
 
-## 2. Next Release - planned work
-
-- ID-916 OPS: renew the key of the router's own WireGuard VPN server, and give each of its three clients a new configuration. Andrew's to do, in the router's web interface.
-  - Known: nothing recorded on renewing this key; ID-815 records how the server's clients reach the LAN, which is worth rechecking afterwards.
-  - DoD: the server's public key differs from the one before, each of the three clients connects with its new configuration, and an old configuration no longer completes a handshake.
-
-- ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
-  - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
-  - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
-
-- ID-933 SEC: a device pinned to an OpenVPN, PPTP or L2TP profile is guarded as a WireGuard one is, or DEVICES and README say it isn't (security review F-04, Low, Medium if the leak is measured).
-  - Known: the guard leaves these pins alone by design and DEVICES says nothing; what the firmware does with such a device when its tunnel stops has not been measured.
-  - DoD: the behaviour is measured on stock with an OpenVPN profile stopped, then a `check-claims.sh` check covers such a pin, or DEVICES warns on it and README names the limit.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+## 2. Next Release - sequenced planned work
 
 - ID-882 ADD: a link opens the app on a chosen screen, such as WATCHDOG or ROUTER LOG, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
   - Known: the app can't receive a link on either platform, and iOS already has the Associated Domains capability for saved passwords; the findings are in the plan.
@@ -70,15 +53,25 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: README 5.3 (`#help-watchdog`) covers setting the watchdog up and 9.1 covers checking its script yourself, and TESTING.md holds the email troubleshooting that README points to; none covers a PIA 403, wrong credentials or a suspended account.
   - DoD: each WHAT TO DO step in the alert email has a README sub-heading that answers it, written from the script's real failure messages, and the email links each step to its own anchor.
 
+- ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
+  - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
+  - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+
+- ID-933 SEC: a device pinned to an OpenVPN, PPTP or L2TP profile is guarded as a WireGuard one is, or DEVICES and README say it isn't (security review F-04, Low, Medium if the leak is measured).
+  - Known: the guard leaves these pins alone by design and DEVICES says nothing; what the firmware does with such a device when its tunnel stops has not been measured.
+  - DoD: the behaviour is measured on stock with an OpenVPN profile stopped, then a `check-claims.sh` check covers such a pin, or DEVICES warns on it and README names the limit.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+
+- ID-977 TST: `python scripts/redraw-pictures.py` no longer ends "FAILED" on a set that is right, because its text reader misreads a digit. Raised 2026-12-21, when `alert-email-failed.png` read "build 628" on 2026-12-20 and again on 2026-12-21.
+  - Known: the email's source (`build/email_pictures/failed.html`) names build 620 twice, and `scripts/check_pictures.py` says its reader misreads a letter here and there (`v0.8.248` as `vo.8.248`); a digit misread was not recorded before.
+  - DoD: a redraw of a correct set ends without FAILED, and a picture that names a wrong build is still caught, seen failing.
+
 ---
 
-## 3. Backlog
+## 3. Backlog (sequenced)
 
 ### 3.1. Unconfirmed BUGs
-
-- ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
-  - Now: not confirmed whether earlier runs showed it, or whether the full database costs run time or coverage; build mode `none` may change what the analysis sees.
-  - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
 
 - ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
   - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
@@ -87,14 +80,16 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ### 3.2. FTR - future implementation
 
-- ID-695 FTR: `scripts/app_store_connect.py` gains a read-only `age-rating` command that prints every age rating question Apple's API returns with its current answer, and marks each one the script doesn't answer. Raised 2026-11-24, after two new questions (Shared Location, and Dating and Relationships) had to be found from a listing run's warning.
-  - DoD: the command lists every attribute of the declaration, flags those outside `AGE_NONE`, `AGE_NO` and `AGE_NOT_ASKED`, sends nothing, and has a test on a recorded declaration.
+#### 3.2.1 Translations
 
 - ID-024 FTR: decide whether and when to localise the app, starting with French, Spanish and Latin American Spanish. The groundwork and each language are ID-442 to ID-446.
   - DoD: decided, and those items sequenced or closed.
 
 - ID-442 FTR: the app's text moves into Flutter's localisation files, English only, nothing visibly changed. Every on-screen string read through `AppLocalizations`.
   - DoD: no user-facing string literal is left in `lib/` outside the English file, a test fails if one is added, and the full suite passes.
+
+- ID-462 REL: sell the iOS app in France, once the French encryption declaration is accepted. Split from ID-430 on 2026-10-20, Andrew's decision: France is left out of the first App Store release so the declaration can't delay it. Selling in France needs the declaration uploaded in App Store Connect (`app-store/export_compliance.md`), then `ITSAppUsesNonExemptEncryption` YES and Apple's `ITSEncryptionExportComplianceCode` in `Info.plist`.
+  - DoD: the declaration is accepted, the two keys are set with a test, and App Store Connect lists France.
 
 - ID-443 FTR: the app in French. After ID-442.
   - DoD: a test runs every screen in French with no missing key, and a French speaker has read it.
@@ -105,22 +100,25 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-445 FTR: the app in Latin American Spanish. After ID-444.
   - DoD: as ID-443, for `es-419`.
 
-- ID-446 FTR: the Play listing in each language the app is in, translated by hand. Google's automatic translations break the character limits.
+- ID-446 FTR: the Play listing in each language, machine translated (I'm open to help from users!). Google's automatic translation breaks character limits.
   - DoD: the Update Play listing workflow publishes each, within Play's limits.
+
+#### 3.2.2 Others
 
 - ID-127 FTR: contingency, not scheduled: ship our own `curl` if a firmware update breaks stock's two curl workarounds. Stock's `/usr/sbin/curl` refuses a caller with `crond` in its ancestry and any URL whose host is an IP address (ARCHITECTURE 2, rows 6 and 7); the script detaches from cron and uses hostnames with `--resolve`. Our own curl would make its TLS CVEs this project's job, outside the dependency scanning. Raised 2026-09-19.
   - Trigger: a firmware update breaks row 6 or 7. Until then there is nothing to do.
 
+- ID-695 FTR: `scripts/app_store_connect.py` gains a read-only `age-rating` command that prints every age rating question Apple's API returns with its current answer, and marks each one the script doesn't answer. Raised 2026-11-24, after two new questions (Shared Location, and Dating and Relationships) had to be found from a listing run's warning.
+  - DoD: the command lists every attribute of the declaration, flags those outside `AGE_NONE`, `AGE_NO` and `AGE_NOT_ASKED`, sends nothing, and has a test on a recorded declaration.
+
 - ID-375 BLD: retire `tool/launcher_icons.dart` (ID-374) once a flutter_launcher_icons release changes only `ASSETCATALOG_COMPILER_APPICON_NAME`. The fix was proposed on [PR #549](https://github.com/fluttercommunity/flutter_launcher_icons/pull/549#issuecomment-6674977473), posted 2026-11-06.
   - DoD: such a release is out, and the wrapper and its notes in the build scripts, workflows, BUILDING, CONTRIBUTING and `pubspec.yaml` are gone.
 
-- ID-462 REL: sell the iOS app in France, once the French encryption declaration is accepted. Split from ID-430 on 2026-10-20, Andrew's decision: France is left out of the first App Store release so the declaration can't delay it. Selling in France needs the declaration uploaded in App Store Connect (`app-store/export_compliance.md`), then `ITSAppUsesNonExemptEncryption` YES and Apple's `ITSEncryptionExportComplianceCode` in `Info.plist`.
-  - DoD: the declaration is accepted, the two keys are set with a test, and App Store Connect lists France.
+- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
+  - Now: for the first, the CI steps of ID-718 must run once on a pull request (the report, its artifact and the summary), and then a throwaway run gives SonarCloud the unstripped file, to see whether its parser takes records on lines with no line record. For the second, branch coverage of `fail_closed_guard.dart`, `merlin_guard.dart`, `router_watchdog.dart` and `device_assignment.dart` is read from the report, and a target is chosen for the ones where an untaken branch is a real gap.
+  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
 
-- ID-257 TST: parked 2026-09-28 (Andrew's decision): a pilot of hand tests as Flutter integration tests on the emulator, against a real router. Start with SET, ROUTER LOG, ROUTER RESOLVER STATUS and ROUTER DNS ROUTING. It stopped because `integration_test` put `androidx.test`, `junit` and `guava` into the debug build, which broke the Gradle lockfile and brought new OSV findings (ID-058). Plan: `.claude/plans/plan_integration-test-pilot.md`.
-  - To resume: lock the new libraries or exempt the debug build from locking.
-  - DoD: the four groups run as integration tests against the router, and Andrew has judged whether to go further.
-  - DoD: the report exists outside the repo and is untracked, and each finding becomes a fix, a work item or a recorded decision, with any unfixed weakness tracked in `.claude/testing/` and not in a public file.
+#### 3.2.3 Requires Merlin firmware
 
 - ID-755 FTR: on Merlin, the larger VPN Director rule manager that ID-596 left out: a BY RULE view in DEVICES grouped in the order VPN Director acts, with each tunnel's state and whether the guard holds the rule; OpenVPN rules listed read-only; one working copy of staged changes for both views; and adding and editing WireGuard and WAN rules, ranges and remote addresses included. Raised 2026-11-29, split from ID-596 by Andrew, because it is Merlin-only and the web page already adds and edits rules.
   - Now: not started, and not scheduled: it starts only if users ask. Adding ranges needs the guard's `prohibit` for a range sent to a tunnel measured on the router first, and Andrew's decision on a pinned device's remote address (refused, or allowed with a warning).
@@ -134,9 +132,16 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-850 TST: ID-784's REMOVE on a Merlin router the next time one is loaded: a VPN Director rule to a WireGuard tunnel for an address no device holds, added by hand, removed with DEVICES' REMOVE and APPLY, and the rule list and `ip rule` read back without it, then the rules put back as saved. Raised 2026-12-12, as the Merlin half of ID-849; stock passed that day.
   - DoD: the rule shows in the warning with REMOVE, is gone from both after APPLY, and the rules match the saved copy at the end; a failure is fixed or filed as a BUG.
 
-- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
-  - Now: for the first, the CI steps of ID-718 must run once on a pull request (the report, its artifact and the summary), and then a throwaway run gives SonarCloud the unstripped file, to see whether its parser takes records on lines with no line record. For the second, branch coverage of `fail_closed_guard.dart`, `merlin_guard.dart`, `router_watchdog.dart` and `device_assignment.dart` is read from the report, and a target is chosen for the ones where an untaken branch is a real gap.
-  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
+- ID-970 ADD: DEVICES on Merlin works out which devices are online from the router's live tables and gets REFRESH, as it does on stock from build 620. Continues ID-965, which was built on stock only.
+  - Known: ARCHITECTURE 6.11 records what was measured on stock and what Merlin's source says, and nothing about the station lists, the neighbour table or `arping` was measured on Merlin, which has an AiMesh list only when nodes are set up.
+  - DoD: on a Merlin router DEV-23 to DEV-27 pass with the live read switched on for Merlin, and the app log and the router log each get a line for a REFRESH.
+  - Plan: [plan_devices-live-list.md](.claude/plans/plan_devices-live-list.md)
+  - Now: not started, and it waits for a Merlin router to be loaded; until then Merlin keeps the old rule and has no REFRESH button.
+
+- ID-973 ADD: DEVICES deletes a stale device record on Merlin as it does on stock. Continues ID-971, which is built for stock only.
+  - Known: ID-971's method kills the scanner, replaces its database file and relies on the router starting the scanner again, which stock did within about 30 seconds (ARCHITECTURE 6.11). Merlin ships the same prebuilt scanner and its source has a watchdog that starts it (`rc/watchdog.c`, line 7184 at tag 3004.388.13), and none of it was run on Merlin.
+  - DoD: on a Merlin router a DELETE of an offline record stays gone through the scanner's next write, the router starts the scanner again, and the app log and the router log each get a line.
+  - Now: not started, and it waits for a Merlin router to be loaded; until then Merlin has no DELETE button.
 
 ---
 

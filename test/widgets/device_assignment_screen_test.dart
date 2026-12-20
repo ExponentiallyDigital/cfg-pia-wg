@@ -18,6 +18,7 @@ import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_scaffold.dart';
 import 'package:cfg_pia_wg/widgets/applying_panel.dart';
 import 'package:cfg_pia_wg/widgets/device_assignment_screen.dart';
+import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,18 +86,19 @@ RecordingSSHClient _router({
       return '';
     });
 
-Widget _wrap(RecordingSSHClient ssh) => SessionScope(
+Widget _wrap(RecordingSSHClient ssh, {DeviceAssignmentService Function(SSHClient)? serviceFactory}) => SessionScope(
       controller: SessionController(),
       child: MaterialApp(
         home: Scaffold(
-          body: DeviceAssignmentScreen(testClientFactory: (_, _, _) async => ssh),
+          body: DeviceAssignmentScreen(testClientFactory: (_, _, _) async => ssh, serviceFactory: serviceFactory),
         ),
       ),
     );
 
-Future<RecordingSSHClient> _pumpConnected(WidgetTester tester, {RecordingSSHClient? router}) async {
+Future<RecordingSSHClient> _pumpConnected(WidgetTester tester,
+    {RecordingSSHClient? router, DeviceAssignmentService Function(SSHClient)? serviceFactory}) async {
   final ssh = router ?? _router();
-  await tester.pumpWidget(_wrap(ssh));
+  await tester.pumpWidget(_wrap(ssh, serviceFactory: serviceFactory));
   await tester.enterText(find.byType(TextFormField).first, '192.168.1.1');
   await tester.enterText(find.byType(TextFormField).at(1), 'admin');
   await tester.enterText(find.byType(TextFormField).at(2), 'pw');
@@ -899,6 +901,21 @@ void main() {
       return _pumpConnected(tester, router: merlinRouter(rules: rules, netmask: netmask));
     }
 
+    // ID-965: the live tables were measured on stock only, so Merlin has no REFRESH and its list is read as it was.
+    testWidgets('has no REFRESH button, and its quiet check reads no live table', (tester) async {
+      final c = await connect(tester);
+      expect(find.byKey(const Key('device_refresh')), findsNothing);
+      expect(find.byKey(const Key('device_assignment_heading')), findsOneWidget);
+      expect(c.commands.any((cmd) => cmd.contains('arping') || cmd.contains('assoclist')), isFalse);
+    });
+
+    // ID-971: the record files were read on stock only; ID-973 is Merlin's.
+    testWidgets('has no DELETE on any device, offline or not', (tester) async {
+      await connect(tester);
+      expect(find.byKey(const Key('addr_22:33:44:55:66:77')), findsOneWidget, reason: 'an offline device is listed');
+      expect(find.byWidgetPredicate((w) => w.key.toString().startsWith("[<'delete_")), findsNothing);
+    });
+
     Future<void> pin(WidgetTester tester, String pick) async {
       await tester.tap(find.byKey(const Key('row_11:22:33:44:55:66')));
       await tester.pumpAndSettle();
@@ -1295,6 +1312,303 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.commands.where((cmd) => cmd.contains('cfg_device_list')).length, reads + 1);
       expect(find.byKey(exitKey), findsNothing);
+    });
+  });
+
+  // ID-965: which devices are online now, from the router's live tables, and REFRESH beside the heading. The router's tables
+  // are what ARCHITECTURE 6.11 measured on stock on 2026-12-20; the fake repeats their shapes with invented values.
+  group('which devices are online now (ID-965)', () {
+    const boxKey = Key('name_11:22:33:44:55:66'), laptopKey = Key('name_44:55:66:77:88:99');
+    const bothReachable = '192.168.1.20 dev br0 lladdr 11:22:33:44:55:66 REACHABLE\n'
+        '192.168.1.50 dev br0 lladdr 44:55:66:77:88:99 REACHABLE';
+    var stations = '';
+    var scan = const <String>[];
+    var scanAt = 0;
+    var quietWorks = true;
+    var ghostEntry = '';
+    var deleteResult = '';
+
+    setUp(() {
+      stations = 'assoclist 11:22:33:44:55:66\nassoclist 44:55:66:77:88:99';
+      scan = const ['2', '1', '2'];
+      scanAt = 0;
+      quietWorks = true;
+      ghostEntry = '';
+      deleteResult = 'RESULT done inv=1 cache=1 stopped=term';
+    });
+
+    // The cache is 3000 seconds old on the router's clock, so only the live tables count.
+    List<String> live() => ['10000\n7000', '', stations, '$bothReachable\n$ghostEntry', '', _cache];
+
+    String answer(String cmd) {
+      if (cmd.contains('cfg_device_list')) {
+        return ['', _clientlist, _policyList, '9', _staticlist, '', _cfgDeviceList, _clJson, _cache, '', '', '', '', '', ...live(), ''].join('\n$_sep\n');
+      }
+      if (cmd.contains('latest-handshakes')) {
+        return [
+          '',
+          '3: wgc1: <POINTOPOINT,NOARP,UP,LOWER_UP>',
+          '10000',
+          for (final _ in RegExp(r'wg show wgc\d latest-handshakes').allMatches(cmd)) 'peerkey=\t9950',
+          if (quietWorks) ...live() else ...['', '', '', '', '', ''],
+          '',
+        ].join('\n$_sep\n');
+      }
+      if (cmd == 'pidof networkmap' || cmd == 'pidof networkmap || true') return '1';
+      if (cmd == 'nvram get networkmap_fullscan') return scan[scanAt < scan.length - 1 ? scanAt++ : scanAt];
+      if (cmd == 'nvram get vpnc_clientlist') return _clientlist;
+      if (cmd.startsWith('INV=')) return deleteResult;
+      if (cmd == 'nvram get dhcp_staticlist') return _staticlist;
+      if (cmd == 'nvram get vpnc_dev_policy_list') return _policyList;
+      return '';
+    }
+
+    DeviceAssignmentService fast(SSHClient c) => DeviceAssignmentService(c, pollInterval: Duration.zero, scanPollInterval: Duration.zero);
+
+    Future<RecordingSSHClient> connect(WidgetTester tester, {RecordingSSHClient? router}) =>
+        _pumpConnected(tester, router: router ?? RecordingSSHClient(responder: answer), serviceFactory: fast);
+
+    int reads(RecordingSSHClient c) => c.commands.where((cmd) => cmd.contains('cfg_device_list')).length;
+    bool signalled(RecordingSSHClient c) => c.commands.contains('nvram set refresh_networkmap=1; killall -USR1 networkmap');
+
+    testWidgets('REFRESH sits at the right of the heading, on stock', (tester) async {
+      await connect(tester);
+      final heading = tester.getRect(find.byKey(const Key('device_assignment_heading')));
+      final button = tester.getRect(find.byKey(const Key('device_refresh')));
+      expect(button.left, greaterThan(heading.left));
+      expect((button.center.dy - heading.center.dy).abs(), lessThan(12), reason: 'on the heading\'s line');
+      expect(find.byKey(const Key('device_refresh')), findsOneWidget);
+    });
+
+    testWidgets('both devices read online from the station lists although the cache is old', (tester) async {
+      await connect(tester);
+      expect(find.text('Box'), findsOneWidget);
+      expect(find.text('Laptop - DHCP'), findsOneWidget);
+    });
+
+    testWidgets('a device that leaves Wi-Fi reads offline within 15 seconds, though its neighbour entry still answers, with nothing logged',
+        (tester) async {
+      await connect(tester);
+      final session = SessionScope.of(tester.element(find.byType(DeviceAssignmentScreen)));
+      final logged = session.log.length;
+      stations = 'assoclist 11:22:33:44:55:66';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(find.text('Laptop - DHCP | offline'), findsOneWidget);
+      expect(find.text('Box'), findsOneWidget);
+      expect(session.log.length, logged, reason: 'a quiet read writes nothing to the app log');
+    });
+
+    testWidgets('with nothing staged the rows are put in order again: the device that left sinks below the one that stayed', (tester) async {
+      await connect(tester);
+      expect(tester.getTopLeft(find.byKey(boxKey)).dy, lessThan(tester.getTopLeft(find.byKey(laptopKey)).dy));
+      stations = 'assoclist 44:55:66:77:88:99';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(laptopKey)).dy, lessThan(tester.getTopLeft(find.byKey(boxKey)).dy));
+    });
+
+    testWidgets('with a change staged the rows stay where they are, and the dot and note still change', (tester) async {
+      await connect(tester);
+      final session = SessionScope.of(tester.element(find.byType(DeviceAssignmentScreen)));
+      session.stagedNames['11:22:33:44:55:66'] = 'Renamed';
+      stations = 'assoclist 44:55:66:77:88:99';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(find.text('Renamed - offline'), findsOneWidget, reason: 'the note changed');
+      expect(tester.getTopLeft(find.byKey(boxKey)).dy, lessThan(tester.getTopLeft(find.byKey(laptopKey)).dy), reason: 'the order did not');
+    });
+
+    testWidgets('a device with no address takes the one the neighbour table has, at the next quiet read, and can then be assigned',
+        (tester) async {
+      await connect(tester);
+      expect(find.text('connect this device once to assign it'), findsOneWidget, reason: 'no source has an address for the ghost');
+      expect(find.byKey(const Key('addr_22:33:44:55:66:77')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('addr_22:33:44:55:66:77'))).data, '22:33:44:55:66:77', reason: 'its MAC alone');
+      ghostEntry = '192.168.1.77 dev br0 lladdr 22:33:44:55:66:77 REACHABLE';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(tester.widget<Text>(find.byKey(const Key('addr_22:33:44:55:66:77'))).data, '192.168.1.77 22:33:44:55:66:77');
+      expect(find.text('connect this device once to assign it'), findsNothing);
+      expect(find.byKey(const Key('row_22:33:44:55:66:77')), findsOneWidget, reason: 'it has a picker now');
+    });
+
+    testWidgets('a quiet read that fails changes nothing', (tester) async {
+      await connect(tester);
+      quietWorks = false;
+      stations = '';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      expect(find.text('Laptop - DHCP'), findsOneWidget);
+      expect(find.text('Box'), findsOneWidget);
+    });
+
+    testWidgets('REFRESH asks the scanner, then reads the list again, and says nothing when the router scanned', (tester) async {
+      final c = await connect(tester);
+      final before = reads(c);
+      await tester.tap(find.byKey(const Key('device_refresh')));
+      await tester.pumpAndSettle();
+      expect(signalled(c), isTrue);
+      expect(reads(c), before + 1);
+      expect(find.byKey(const Key('refresh_note')), findsNothing);
+      expect(c.commands.where((cmd) => cmd.contains('logger') && cmd.contains('DEVICES REFRESH')).length, 1);
+    });
+
+    testWidgets('REFRESH says so, under the heading, when the router declines to scan', (tester) async {
+      scan = const ['2'];
+      final c = await connect(tester);
+      await tester.tap(find.byKey(const Key('device_refresh')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('refresh_note')), findsOneWidget);
+      expect(find.text('ASUS blocks a refresh more than once every ten minutes, below is the current state:'), findsOneWidget,
+          reason: "the limit is ASUS's, not a choice the user made");
+      expect(reads(c), 2, reason: 'the list is still read');
+    });
+
+    testWidgets('REFRESH is held while it works: its button is a spinner and does nothing more', (tester) async {
+      final held = _HeldRouter(responder: answer, holdOn: 'pidof networkmap');
+      await connect(tester, router: held);
+      await tester.tap(find.byKey(const Key('device_refresh')));
+      await tester.pump();
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('device_refresh'))).onPressed, isNull);
+      expect(find.descendant(of: find.byKey(const Key('device_refresh')), matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+      held.release();
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('device_refresh'))).onPressed, isNotNull);
+    });
+
+    testWidgets('pulling the list down asks the scanner too, as REFRESH does', (tester) async {
+      final c = await connect(tester);
+      await tester.fling(find.byType(SingleChildScrollView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(signalled(c), isTrue);
+    });
+
+    testWidgets('the heading and REFRESH stay put while the list scrolls', (tester) async {
+      await connect(tester);
+      final top = tester.getTopLeft(find.byKey(const Key('device_refresh')));
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(const Key('device_refresh'))), top);
+    });
+
+    // ID-971: an offline device's record can be deleted, as the ASUS app's delete does, on stock only.
+    const ghostDelete = Key('delete_22:33:44:55:66:77'), laptopDelete = Key('delete_44:55:66:77:88:99');
+
+    Future<void> leaveWifi(WidgetTester tester) async {
+      stations = 'assoclist 11:22:33:44:55:66';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+    }
+
+    Future<void> tapKey(WidgetTester tester, Key key) async {
+      await tester.ensureVisible(find.byKey(key));
+      await tester.tap(find.byKey(key));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('DELETE is on a device that is offline, and on none that are online', (tester) async {
+      await connect(tester);
+      expect(find.byKey(ghostDelete), findsOneWidget);
+      expect(find.byKey(const Key('delete_11:22:33:44:55:66')), findsNothing, reason: 'online');
+      expect(find.byKey(laptopDelete), findsNothing, reason: 'online');
+      await leaveWifi(tester);
+      expect(find.byKey(laptopDelete), findsOneWidget, reason: 'now offline');
+    });
+
+    testWidgets('DELETE sits at the right of the name and address, level with their middle, and above the picker (Andrew, 2026-12-21)',
+        (tester) async {
+      await connect(tester);
+      await leaveWifi(tester);
+      final name = tester.getRect(find.byKey(const Key('name_44:55:66:77:88:99')));
+      final address = tester.getRect(find.byKey(const Key('addr_44:55:66:77:88:99')));
+      final button = tester.getRect(find.byKey(laptopDelete));
+      final picker = tester.getRect(find.byKey(const Key('row_44:55:66:77:88:99')));
+      expect(button.left, greaterThanOrEqualTo(name.right - 1), reason: 'beside the name, not under it');
+      expect(button.right, lessThanOrEqualTo(picker.right + 1));
+      expect(button.bottom, lessThanOrEqualTo(picker.top), reason: 'above the picker');
+      final middle = (name.top + address.bottom) / 2;
+      expect((button.center.dy - middle).abs(), lessThan(4), reason: 'level with the middle of the two lines');
+    });
+
+    testWidgets('a device with nothing attached to its record is staged at once, with no popup, and KEEP takes it back', (tester) async {
+      await connect(tester);
+      await tapKey(tester, ghostDelete);
+      expect(find.byKey(const Key('delete_confirm')), findsNothing);
+      expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
+      expect(find.text('KEEP'), findsOneWidget);
+      await tapKey(tester, ghostDelete);
+      expect(find.text('APPLY 0 CHANGES'), findsOneWidget);
+      expect(find.text('DELETE'), findsOneWidget);
+    });
+
+    testWidgets('a pinned device asks first, names the pin, offers HELP, and CANCEL stages nothing', (tester) async {
+      await connect(tester);
+      await leaveWifi(tester);
+      await tapKey(tester, laptopDelete);
+      expect(find.byKey(const Key('delete_extra_0')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(HelpButton)), findsOneWidget);
+      await tester.tap(find.byKey(const Key('delete_cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('APPLY 0 CHANGES'), findsOneWidget);
+      expect(find.text('KEEP'), findsNothing);
+    });
+
+    testWidgets('a device with a DHCP reservation names it in the popup', (tester) async {
+      await connect(tester);
+      stations = 'assoclist 44:55:66:77:88:99';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      await tapKey(tester, const Key('delete_11:22:33:44:55:66'));
+      expect(find.textContaining('DHCP reservation'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('delete_cancel')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('APPLY lists the delete and says the network map goes blank, then the router is asked once and the list read again', (tester) async {
+      final c = await connect(tester);
+      await tapKey(tester, ghostDelete);
+      await tapKey(tester, const Key('device_apply'));
+      expect(find.byKey(const Key('apply_delete_note')), findsOneWidget);
+      final before = reads(c);
+      await tapKey(tester, const Key('apply_confirm'));
+      expect(c.commands.where((cmd) => cmd.startsWith('INV=')).length, 1);
+      expect(c.commands.any((cmd) => cmd.contains('logger') && cmd.contains('Deleted the stale device record')), isTrue, reason: 'the router log says so');
+      expect(reads(c), greaterThan(before));
+    });
+
+    testWidgets('staging a delete replaces a rename staged for the same device', (tester) async {
+      await connect(tester);
+      final session = SessionScope.of(tester.element(find.byType(DeviceAssignmentScreen)));
+      session.stagedNames['22:33:44:55:66:77'] = 'Renamed';
+      await tester.pump();
+      await tapKey(tester, ghostDelete);
+      expect(session.stagedNames.containsKey('22:33:44:55:66:77'), isFalse);
+      expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
+    });
+
+    testWidgets('a device staged for delete that comes back online is taken off the stage before APPLY', (tester) async {
+      await connect(tester);
+      await leaveWifi(tester);
+      await tapKey(tester, laptopDelete);
+      await tapKey(tester, const Key('delete_confirm'));
+      expect(find.text('KEEP'), findsOneWidget);
+      stations = 'assoclist 11:22:33:44:55:66\nassoclist 44:55:66:77:88:99';
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      await tapKey(tester, const Key('device_apply'));
+      expect(find.byKey(const Key('apply_delete_note')), findsNothing);
+      expect(find.text('KEEP'), findsNothing);
+    });
+
+    testWidgets('a delete the router refuses is reported as nothing deleted', (tester) async {
+      deleteResult = 'RESULT refused inventory';
+      final c = await connect(tester);
+      await tapKey(tester, ghostDelete);
+      await tapKey(tester, const Key('device_apply'));
+      await tapKey(tester, const Key('apply_confirm'));
+      expect(c.commands.where((cmd) => cmd.startsWith('INV=')).length, 1);
+      expect(find.textContaining('Nothing was deleted'), findsWidgets);
     });
   });
 

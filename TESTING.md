@@ -1314,6 +1314,56 @@ logger "**DEV-20 END** A disabled device pinned to a tunnel"
 
 - Do on Merlin, logged in, with the app unlocked. In the router's web interface (VPN, VPN Director) add a rule for a range, sent to the WAN, covering a pinned device's address; note `ip rule show`. Open DEVICES. PASS if **Other VPN Director rules** lists it in words, the pinned device's row and the rule's tile are flagged in amber, and DEVICES' own pins and the default are not listed. Switch it off and press APPLY: PASS if the confirmation names it, `/jffs/openvpn/vpndirector_rulelist` has it as `<0>` and nothing else changed, `ip rule show` no longer has its priority, the guard's `prohibit` for the pins is still there, and the flag has gone. Add a second and **DELETE** it, APPLY: PASS if the confirmation says it cannot be undone and it is gone from the file. **Delete switched-off rules** stages a delete for each switched-off rule. Through a reboot: PASS if nothing the app deleted comes back and no pin has lost its guard. On stock, PASS if the section is not there.
 
+DEV-23 to DEV-27 are ID-965's, on stock only (nothing about the live tables was measured on Merlin, where there is no REFRESH button and the list is read as it was). Each states what to expect before it is run, from ARCHITECTURE 6.11 and the build's own reading of the router on 2026-12-20: the figures are predictions, and a result outside them is a finding, not a failure to explain away.
+
+**DEV-23** A Wi-Fi device leaves and returns [hand]
+
+- Set up: DEVICES open and connected, nothing staged, a phone online in it. Turn the phone's mobile data off, so it can't look online by another road.
+- Do: switch the phone's Wi-Fi off, and touch nothing on the screen.
+- See: within about 40 seconds its first line gains `offline`, the row dims and it moves below the online ones. The APP LOG gains no line. Run once on stock 3.0.0.4.388_24386 on 2026-12-20, a phone on the router's own radio: 39 seconds, of which the router's own station list dropped it at once and the AiMesh list, which also counts, held it about 20 seconds more.
+- Do: switch its Wi-Fi on again.
+- See: within about 10 seconds `offline` goes and the row returns to its place (run once, 8 seconds).
+
+**DEV-24** A wired device is switched off [hand]
+
+- Set up: as DEV-23, a wired device online in DEVICES, and another wired device that is on and idle (a NAS, a printer).
+- Do: switch the first one off with its own power button, and touch nothing on the screen. A cut of its power without shutting it down, a smart plug for example, is a harder case that has not been run.
+- See: within about 40 seconds its first line gains `offline` and the row dims. The idle one stays online throughout. Run once on 2026-12-20, a games console shut down from its front button: 23 seconds, the router's neighbour entry going STALE at 11 seconds, then DELAY, PROBE and gone by 27.
+- Do: switch it on again.
+- See: within about 10 seconds of the router seeing it (its neighbour entry returns) `offline` goes (run once, 9 seconds).
+
+**DEV-25** REFRESH [hand]
+
+- Set up: DEVICES open and connected, and more than ten minutes since REFRESH, or the web interface's own Refresh button, last asked the router to scan.
+- Do: tap **REFRESH**, beside the heading.
+- See: its label becomes a spinner for about 10 to 12 seconds (the scan takes 5 to 8, then the list is read again) and then returns, and no note appears under the heading. The APP LOG and ROUTER LOG each gain one `DEVICES REFRESH` line saying the router scanned its network.
+- Do: tap **REFRESH** again at once.
+- See: the spinner, then under the heading: "ASUS blocks a refresh more than once every ten minutes, below is the current state:" Each log gains a line saying the router declined. Pulling the list down does the same as REFRESH.
+
+**DEV-26** DEVICES agrees with the web interface [retired]
+
+- Retired before it was run (Andrew, 2026-12-20): the web interface's Clients tab reads the same cache file that DEVICES no longer trusts, so a disagreement would not show the app wrong. What was done instead, once each: the screen read as text from the emulator against the router's own tables read at the same moment, 12 devices in both and none disagreeing; and, later the same evening with every device powered on, against the web interface's own client list exported as a CSV: 18 clients, all 18 online on screen, none missing, none extra, and every online row with an address (ARCHITECTURE 6.11).
+
+**DEV-27** The list changes by itself [hand]
+
+- Do: leave DEVICES open for two minutes, switching one device off and on in that time, and touch nothing on the screen.
+- See: its row dims and returns without a pull-down, and nothing is written to the APP LOG.
+
+The rule, REFRESH and the 15-second read have automated tests too, which none of these replaces: `test/unit/device_liveness_test.dart`, `test/unit/device_refresh_test.dart` and `test/widgets/device_assignment_screen_test.dart`.
+
+**DEV-29** DELETE a stale device record (stock, ID-971) [hand]
+
+- Set up: DEVICES open and connected on stock, an offline row for a device you no longer own (a retired device, or an address from a guest network), and a copy of `/jffs/nmp_cl_json.js` and `/tmp/nmp_cache.js` taken first. Nothing staged. Expected before it is run, from ARCHITECTURE 6.11: the scanner's file loses exactly that record and no other.
+- Do: tap **DELETE** on that row. See: no popup for a plain record; the row goes amber and **KEEP** replaces the button, and the button reads `APPLY 1 CHANGE`. Tap **KEEP**, then **DELETE** again.
+- Do: tap **APPLY**. See: the confirmation names the device and says the network map goes blank for about 30 seconds. Tap APPLY in it.
+- See: within about 90 seconds the row is gone and nothing else moved. The APP LOG and the ROUTER LOG each carry `Deleted the stale device record`, `Stopped the router's network scanner (SIGTERM ...)` or `(SIGKILL, after it did not stop on SIGTERM)`, and `The router started its network scanner again`. Note which of the two ways the scanner stopped: SIGTERM has not been run before. `pidof networkmap` has a new pid, and the record is in neither file.
+- Do: wait five minutes, then press REFRESH once (the router writes its table every five minutes). See: the record has not come back. After the next reboot you do anyway: it is still gone.
+- Do: on a device that holds a DHCP reservation or a pin, tap **DELETE**. See: a popup naming each, with **HELP**; **CANCEL** stages nothing; **DELETE** stages it, and APPLY removes the reservation and the pin with the record.
+
+Run once on stock 3.0.0.4.388_24386 on 2026-12-21, an offline phone with a random MAC that was neither pinned nor reserved: no popup; APPLY at 00:34:18; the scanner stopped on SIGTERM (`stopped=term`, no SIGKILL) and both files went from 21 to 20 records at 00:34:17; the router started the scanner again at 00:34:42, 26 seconds after; the scanner's own writes at 00:39:43 and 00:45:24 kept 20 records without it; after a reboot the inventory still had 20 without it, the tunnels and the guard were back, and the screen did not list it. REFRESH at 00:43:21 was declined by the router's ten-minute limit and the note showed. The APP LOG carried the three lines, and also five `pidof` lines reported as failed commands (fixed since, not yet seen on the router). ARCHITECTURE 6.11 has the rest.
+
+The command has automated tests too, run on fixture files in a shell: `test/unit/device_delete_test.dart` and `test/unit/device_delete_service_test.dart`.
+
 ---
 
 ### <a name='def'></a>DEF. Default connection

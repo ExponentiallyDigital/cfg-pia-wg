@@ -10,6 +10,94 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-20 v0.8.250 build 620 - Stock DEVICES: live online status, REFRESH and DELETE; README, tests and process
+
+```play
+• Updates to stock DEVICES: correctly display devices which are currently online, updated every 15 seconds. Added a REFRESH button to manually update the device list. Added a DELETE button to remove devices from the list, with a warning if they hold a pin or fixed address. README updated.
+• DEVICE changes have not been ported to Merlin firmware.
+• Build: process and test enhancements.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-962 DOC: the README and store pictures are redrawn only when Andrew explicitly says to, and nothing asks about it. Andrew's decision, 2026-12-20, replacing ID-951's question.
+  - Closed 2026-12-20: CHANGE-PROCESS.md section 8 step 2 and CONTEXT.md say so, and `check-bash-rules.sh` no longer asks at a release's merge and tag. `picture_builds_test.dart` still holds the set to one build.
+
+- ID-963 DOC: a release Andrew asks for is approved by his asking, so Claude approves its production run and doesn't hand it back. Andrew's decision, 2026-12-20.
+  - Closed 2026-12-20: CONTEXT.md section 1 and BUILDING.md 2.1.10 say so, and build 619's production run (50505055035) was approved that way and passed. The environment keeps its reviewer, so a run nobody asked for still stops.
+
+- ID-946 SEC: continues ID-919, ID-920, ID-921, ID-922 and ID-941: the new release gates are switched on at GitHub and seen to work.
+  - Known: GitHub runs the copy it is given, so none of this could be seen before build 617 was pushed; the workflows' text is held by tests.
+  - DoD: the rules and both environments exist, a force push, an outside tag and a store job on another branch are refused, the store secrets are only in the environments, and a dry run, the weekly workflow and the next release pass.
+  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
+  - Closed 2026-12-20: build 619 was released through them: its tag run (50502889619) signed, attested and published with the environments' secrets alone, and production waited for approval and then passed (50505055035). The refusals and earlier runs of 2026-12-19 are in the plan.
+
+- REL: v0.8.249 (619) passed 2026-12-20 (run 50502889619): in production on Google Play and sent to App Review. The App Store job of the alpha promotion (50504699895) was refused once by Apple with a 401 and passed when re-run.
+
+- ID-908 BLD: continues ID-631: a TestFlight upload built on the `xcode-27` runner arrives without Apple's ITMS-90725 email about the iOS SDK.
+  - Known: ID-631's dry run signed and archived the app on Xcode 27.1, and ITMS-90725 was sent for build 613, built on the iOS 26.5 SDK, which Apple will refuse from April 2027.
+  - DoD: a TestFlight upload from the release job on `xcode-27` is processed, and no ITMS-90725 email follows it.
+  - Closed 2026-12-20: build 619's release run (50502889619) uploaded it from `xcode-27`, Apple took it for beta review and App Review, and Andrew had no ITMS-90725 email.
+
+- ID-964 DOC: ARCHITECTURE section 6.11 records how the router refreshes its device list, from Merlin's source, with what was measured, what is inferred and what is not known. Andrew's request, 2026-12-20.
+  - Closed 2026-12-20: 6.11 gives what Merlin's Refresh button runs (source), what the prebuilt scanner does with the signal (machine code, not run), what stock showed (a log line Andrew reported and a 2026-09-30 measurement) and a list of what is not known, and 6.6 points to it. `numbered_docs_test.dart` and the markdown tests pass with it.
+
+- ID-966 DOC: ARCHITECTURE 6.11 records the read-only test of stock's device refresh, run on 2026-12-20, in place of the readings it settled. Andrew's go, 2026-12-20.
+  - Closed 2026-12-20: the probe logged the files, flags and processes once a second for 18 minutes while signals, flags, a service restart, a Wi-Fi device, a wired device and a web page were each tried, and a second test of 15 minutes read what the page says for a device that has just left; 6.11 now says what was measured, which guesses it settled and what is still not known.
+
+- ID-967 TST: `no_lan_identifiers_test.dart` fails when a word from the maintainer's own list, kept in the ignored `.claude/testing/private-names.txt`, appears in a tracked or not-yet-added file. Andrew's decision, 2026-12-20: the shape checks cannot see a router login name or a DDNS name.
+  - Known: the test's seven checks match shapes (a MAC, an `Arc` hostname, the `192.168.0.x` range, a PIA username, a router model) and `.claude/testing/` is ignored; a login name has no shape, and the WAN address changes so it is not listed (CONTEXT.md section 1, the identifiers rule).
+  - DoD: a listed word in any case fails the test naming the file, line and entry but not the word, and a machine without the list skips it.
+  - Closed 2026-12-20: the test's first case seeds an invented word and sees it found in any case without the word printed; the second reads the list, which holds the maintainer's login names, DDNS name and device names, over every tracked and new file.
+
+- ID-968 DOC: the review after ID-967 is written into the rules: six lessons in CONTEXT.md section 1, and in CHANGE-PROCESS.md section 3 a Closed line is written after its check has run. Andrew's go, 2026-12-20.
+  - Known: CONTEXT.md section 1's single-observation, read-back and router-claim rules already exist, and each of these was broken again on 2026-12-20, so each moves to a line the reply or document must carry (rung 2, section 1.1).
+  - Closed 2026-12-20: the lessons are the ones listed in CONTEXT.md under "Lessons of 2026-12-20, the review after the private names", and CHANGE-PROCESS.md section 3 carries the Closed-line rule; the markdown and item tests pass with them.
+
+- ID-969 DOC: CONTEXT.md section 1 says Merlin's source is cloned in WSL and is read there rather than downloaded or searched for online.
+  - Closed 2026-12-20: the folder was listed over WSL and holds `release/src/router/rc/wireguard.c`, the `3004.388.13` tag and `main` checked out; the rule is in the firmware-source line of CONTEXT.md section 1.
+
+- ID-965 ADD: DEVICES shows which devices are online now, re-reading every 15 seconds, and gets a REFRESH button that asks the router to scan. Raised 2026-12-20, from the stale device list.
+  - Known: ARCHITECTURE 6.11 records what Merlin's Refresh button runs, what stock showed and what is not known; the cache file DEVICES reads is rewritten only when the web server answers a request, and a scan starts only if ten minutes have passed since the last.
+  - DoD: DEVICES works out which devices are online from the live sources, not the router's old cache, and re-reads every 15 seconds, and REFRESH scans when the router allows it and says when it declines. The stock hardware tests in the plan pass, and the app log and the router log each get a line for a REFRESH.
+  - Plan: [plan_devices-live-list.md](.claude/plans/plan_devices-live-list.md)
+  - Partly done 2026-12-21: built and run on stock against the router (DEV-23 to DEV-25 and DEV-27, DEV-26 retired by Andrew), with a line in the app log and the router log for each REFRESH; a power cut with no shutdown was not measured. Remainder: ID-970.
+
+- ID-961 TST: a passing quality run shows no errors or warnings that are only the App Store script's own tests failing it on purpose.
+  - Known: on 2026-12-20 a passing run of PR #109 listed three errors and three warnings, the same six lines `test_app_store_connect.py` prints on any machine, because GitHub reads `::error::` from a test's output as its own. The seventh, CodeQL's, is ID-730.
+  - DoD: the tests still check those messages, a run's page lists none of the six, and a real error from the script in a release or promotion still shows.
+  - Partly done 2026-12-21: the script's tests capture the six lines and check each, and `script_tests_quiet_test.dart` fails on the old tests with exactly those six. Remainder: ID-978.
+
+- ID-257 TST: parked 2026-09-28 (Andrew's decision): a pilot of hand tests as Flutter integration tests on the emulator, against a real router. Start with SET, ROUTER LOG, ROUTER RESOLVER STATUS and ROUTER DNS ROUTING. It stopped because `integration_test` put `androidx.test`, `junit` and `guava` into the debug build, which broke the Gradle lockfile and brought new OSV findings (ID-058). Plan: `.claude/plans/plan_integration-test-pilot.md`.
+  - To resume: lock the new libraries or exempt the debug build from locking.
+  - DoD: the four groups run as integration tests against the router, and Andrew has judged whether to go further.
+  - DoD: the report exists outside the repo and is untracked, and each finding becomes a fix, a work item or a recorded decision, with any unfixed weakness tracked in `.claude/testing/` and not in a public file.
+  - Closed 2026-12-20: no longer necessary, using hand tests and Claude driving the emulator over `adb`.
+
+- ID-916 OPS: closed, not needed.
+  - Closed 2026-12-20: no longer needed, Andrew's decision when he moved the open items out of the backlog.
+
+- ID-972 DOC: CONTEXT.md section 1 says the app changes the router only through its SSH session and never by driving the web interface. Andrew's rule, 2026-12-20, when ID-971's first plan was to run the web server's delete page from the router with the admin login.
+  - Closed 2026-12-20: the rule is in CONTEXT.md section 1 after the router-change logging rule, with what to do instead (work out the files and processes behind the change, stock first); ID-971's Known, DoD and Now lines say the same, and the document tests pass.
+
+- ID-971 ADD: DEVICES can delete a stale device record, such as a retired device or an address from a guest network, which only the ASUS Android app can remove today (the web interface can't). Raised 2026-12-20 by Andrew, after DEVICES listed four such records.
+  - Known: Merlin's source (tag 3004.388.13, `httpd/web.c`, `do_del_client_data_cgi` at line 23215, a page that needs the web login) deletes a client by MAC through the scanner's shared memory, which a shell can't write, and the app changes the router only over SSH (Andrew, 2026-12-20). Measured on stock the same day, a name-only record goes with `custom_clientlist`, and a record the scanner holds stays gone when the scanner is killed with SIGKILL, its database file replaced by rename and the cache file edited; ARCHITECTURE 6.11 has the run.
+  - DoD: a DELETE on an offline row, with a confirmation naming what it removes, takes the record out of the router's lists over SSH, seen on stock to stay gone through the scanner's next write and a reboot, and the app log and the router log each get a line.
+  - Plan: `.claude/plans/plan_devices-delete.md`.
+  - Partly done 2026-12-21: built for stock, tests seen failing with each old behaviour put back, and run on the router as DEV-29 (SIGTERM stopped the scanner, the record stayed gone through its next two writes and a reboot, the router log and the app log each carry the three lines; ARCHITECTURE 6.11). Remainder: ID-973.
+
+- ID-730 BUG: CodeQL's java-kotlin job warns "Cannot build an overlay database because build-mode is set to manual instead of none" and falls back to a full database. Seen 2026-11-25 in `quality_and_security`'s run on PR #93; the job passes.
+  - DoD: the warning is explained, and the job either runs in a mode that avoids it with the same findings or is left as it is with the reason written down.
+  - Closed 2026-12-20: read from nine runs through `gh`, the warning is an annotation of the run, not log text, and is on every run from 18 December (the action moved to v4.39.7 in build 612 that day) and on none of the three before; the job passes in about 200 seconds, its analysis step about 30. Andrew's decision to leave `manual` (autobuild fails, `none` untried): a comment above the matrix entry in `quality_and_security.yml` says so, and `ci_config_test.dart` and `workflow_timeouts_test.dart` pass.
+
+- ID-974 FIX: deleting a device wrote the router's name list again when the device had no entry in it, with no log line. Found 2026-12-21 in the DEV-29 run, when the list gained a leading separator and a record count moved from 15 to 16.
+  - Closed 2026-12-21: `_removeNames` writes only when the list holds a record for the MAC, and `device_delete_service_test.dart` has a list lacking the leading separator that fails with the old code; the list's 16 entries on the router were the same as before.
+
+- ID-975 FIX: the app log showed five "router command failed" lines for `pidof networkmap` in every normal delete, while the app waited for the router to start the scanner again. Found 2026-12-21 in the DEV-29 run.
+  - Closed 2026-12-21: the wait asks `pidof networkmap || true`, which exits 0, and four tests fail with the old command. The app log without those lines has not been seen on the router; the next delete will show it.
+
+- ID-976 DOC: CONTEXT.md section 1 gains four lessons from the review after DELETE. Andrew's review, 2026-12-21: a test that used up the records needed later, a control placed without showing it, a question in jargon, and a missing address explained before its sources were read.
+  - Closed 2026-12-21: the four lines are under "Lessons of 2026-12-21" in section 1, each at rung 2 and the last marked relearnt; ID-977 is the one gap that wasn't a correction, and the document tests pass.
+
 2026-12-20 v0.8.249 build 619 - One SonarCloud issue fixed, for the release of build 618's work
 
 ```play

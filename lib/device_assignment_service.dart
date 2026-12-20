@@ -21,6 +21,8 @@
 import 'package:dartssh2/dartssh2.dart';
 
 import 'device_assignment.dart';
+import 'device_delete.dart';
+import 'device_liveness.dart';
 import 'fail_closed_guard.dart';
 import 'merlin_guard.dart';
 import 'merlin_vpn_director.dart';
@@ -45,7 +47,30 @@ class AssignmentState {
     this.ipv6Service = '',
     this.merlin = false,
     this.lanSubnet = '',
+    this.liveness,
   });
+
+  /// What the router's live tables said when [devices] were read, or null when they weren't read (Merlin) or the read failed
+  /// and [devices] come from the cache and the inventory (ID-965).
+  final LivenessEvidence? liveness;
+
+  /// This state with [list] as its devices, and everything else as it was.
+  AssignmentState withDevices(List<LanDevice> list, {LivenessEvidence? evidence}) => AssignmentState(
+        devices: list,
+        policies: policies,
+        profiles: profiles,
+        defaultIndex: defaultIndex,
+        rawPolicyList: rawPolicyList,
+        rawClientlist: rawClientlist,
+        parental: parental,
+        rawCustomClientlist: rawCustomClientlist,
+        rawParental: rawParental,
+        guardRules: guardRules,
+        ipv6Service: ipv6Service,
+        merlin: merlin,
+        lanSubnet: lanSubnet,
+        liveness: evidence ?? liveness,
+      );
 
   /// Read from a Merlin router: [policies], [profiles] and [defaultIndex] come from VPN Director's
   /// rules and the `wgcN_*` keys, [rawPolicyList] is the rules file and [rawClientlist] the slots.
@@ -159,7 +184,12 @@ class ApplyRequest {
     this.blockDescriptions = const [],
     this.ruleActions = const {},
     this.ruleDescriptions = const [],
+    this.deletions = const {},
   });
+
+  /// Stock only (ID-971): MAC to the device's name for both logs, for the stale records to delete. The caller has already put an
+  /// unpin, an enable and a reservation removal for each into the other fields; this removes the records themselves.
+  final Map<String, String> deletions;
 
   /// Device IP to the profile index 6 it should route through, or null for the default connection.
   final Map<String, int?> changes;
@@ -190,7 +220,8 @@ class ApplyRequest {
   final Map<String, String> blockNames;
   final List<String> blockDescriptions;
 
-  bool get isEmpty => changes.isEmpty && newDefaultIndex == null && renames.isEmpty && blocks.isEmpty && ruleActions.isEmpty;
+  bool get isEmpty =>
+      changes.isEmpty && newDefaultIndex == null && renames.isEmpty && blocks.isEmpty && ruleActions.isEmpty && deletions.isEmpty;
 }
 
 class AssignmentConflictException implements Exception {
@@ -230,8 +261,19 @@ class MerlinNoSubnetException implements Exception {
       "the router's web interface, then open DEVICES again.";
 }
 
+/// What REFRESH came to (ID-965): the router scanned, declined to (its firmware allows a scan only once every ten minutes), or has
+/// no scanner running.
+enum ScanOutcome { scanned, declined, notRunning }
+
 /// Reads the router's DHCP reservations, before a change and after it.
 const String _kReadStaticlist = 'nvram get dhcp_staticlist';
+
+/// Reads the names the user gave devices, which a rename and a delete both rewrite.
+const String _kReadNames = 'nvram get custom_clientlist';
+
+/// The scanner's pid while waiting for the router to start it again. `pidof` exits 1 while it is down, which the app log would show
+/// as a failed command five times in a normal delete (seen 2026-12-21), so the wait asks in a way that always exits 0.
+const String _kScannerPid = 'pidof networkmap || true';
 
 class DeviceAssignmentService {
   DeviceAssignmentService(
@@ -240,7 +282,11 @@ class DeviceAssignmentService {
     this.pollInterval = const Duration(seconds: 2),
     this.maxPolls = 40,
     this.merlin = false,
+    this.scanPollInterval = const Duration(seconds: 1),
   });
+
+  /// How often REFRESH looks at the scanner's state while it waits (ID-965). Tests inject zero.
+  final Duration scanPollInterval;
 
   final SSHClient client;
 
@@ -285,7 +331,8 @@ class DeviceAssignmentService {
   // and none of these reads depends on another.
   static const String _sep = kSourceSeparator;
 
-  Future<AssignmentState> read() async {
+  /// Reads the router's lists and who is online now. [memory] is what earlier reads saw on Wi-Fi (ID-965).
+  Future<AssignmentState> read({LivenessMemory? memory}) async {
     if (merlin) return _readMerlin();
     onLog?.call('Reading device list...');
     // Written out rather than looped: an `eval "\$C"` loop is shorter, but a lower-case shell
@@ -306,21 +353,23 @@ class DeviceAssignmentService {
             // Stock's AiMesh client list and paired nodes (ID-807): which devices are on, and which are nodes.
             'echo "$_sep"; cat /tmp/clientlist.json 2>/dev/null; '
             'echo "$_sep"; nvram get cfg_relist; '
-            'echo "$_sep"'))
+            // Who is online now, in the same round trip (ID-965): parts 13 to 18, closed by its own separator.
+            '$kLivenessCommand'))
         .split(_sep);
 
     String at(int i) => i + 1 < parts.length ? parts[i + 1].trim() : '';
 
     final clientlist = at(0);
     final policyList = at(1);
+    final evidence = LivenessEvidence.fromParts([for (var i = 0; i < kLivenessParts; i++) at(13 + i)]);
     final devices = buildDeviceList(
       nmpClJson: at(6),
       nmpCache: at(7),
       customClientlist: at(4),
       dhcpStaticlist: at(3),
       cfgDeviceList: at(5),
-      meshClientlist: at(11),
-      meshNodes: at(12),
+      mesh: (clientlist: at(11), nodes: at(12)),
+      liveSource: evidence == null ? null : LiveTables(evidence, memory: memory),
     );
     onLog?.call('Found ${devices.length} devices.');
 
@@ -338,6 +387,7 @@ class DeviceAssignmentService {
       // Empty means the read failed, not that there are no rules: a router always has rule 0.
       guardRules: at(9).isEmpty ? null : at(9),
       ipv6Service: at(10),
+      liveness: evidence,
     );
   }
 
@@ -392,19 +442,104 @@ class DeviceAssignmentService {
   Future<Map<int, TunnelHealth>> tunnelHealth(Set<int> slots) async {
     if (slots.isEmpty) return const {};
     final ordered = slots.toList()..sort();
-    final parts = (await _read([
-      'echo "$_sep"; $kUpInterfacesCommand',
-      'echo "$_sep"; date +%s',
-      for (final slot in ordered) 'echo "$_sep"; wg show wgc$slot latest-handshakes 2>/dev/null',
-      'echo "$_sep"',
-    ].join('; ')))
-        .split(_sep);
-    String at(int i) => i + 1 < parts.length ? parts[i + 1].trim() : '';
-    return parseTunnelHealth(
-      upInterfaces: at(0),
-      routerNow: at(1),
-      handshakes: {for (var i = 0; i < ordered.length; i++) ordered[i]: at(2 + i)},
+    final parts = (await _read('${_healthCommand(ordered)}; echo "$_sep"')).split(_sep);
+    return _healthFrom(parts, ordered);
+  }
+
+  /// The tunnel check's reads, each opened by a separator and none closing the last.
+  static String _healthCommand(List<int> ordered) => [
+        'echo "$_sep"; $kUpInterfacesCommand',
+        'echo "$_sep"; date +%s',
+        for (final slot in ordered) 'echo "$_sep"; wg show wgc$slot latest-handshakes 2>/dev/null',
+      ].join('; ');
+
+  static String _part(List<String> parts, int i) => i + 1 < parts.length ? parts[i + 1].trim() : '';
+
+  static Map<int, TunnelHealth> _healthFrom(List<String> parts, List<int> ordered) => parseTunnelHealth(
+        upInterfaces: _part(parts, 0),
+        routerNow: _part(parts, 1),
+        handshakes: {for (var i = 0; i < ordered.length; i++) ordered[i]: _part(parts, 2 + i)},
+      );
+
+  /// One quiet round trip for DEVICES' 15-second check: which of [slots] are up (as [tunnelHealth]) and, on stock, who is
+  /// online now (ID-965). Writes nothing to either log. [evidence] is null on Merlin, where the live tables were not
+  /// measured, and when the read gave nothing usable.
+  Future<({Map<int, TunnelHealth> health, LivenessEvidence? evidence})> quietRead(Set<int> slots) async {
+    final ordered = slots.toList()..sort();
+    final withLiveness = !merlin;
+    final health = ordered.isEmpty ? <String>[] : [_healthCommand(ordered)];
+    final cmd = [...health, if (withLiveness) kLivenessCommand].join('; ');
+    if (cmd.isEmpty) return (health: const <int, TunnelHealth>{}, evidence: null);
+    // A health-only command still needs its closing separator, which kLivenessCommand carries itself.
+    final parts = (await _read(withLiveness ? cmd : '$cmd; echo "$_sep"')).split(_sep);
+    final first = ordered.isEmpty ? 0 : 2 + ordered.length;
+    return (
+      health: ordered.isEmpty ? const <int, TunnelHealth>{} : _healthFrom(parts, ordered),
+      evidence: withLiveness
+          ? LivenessEvidence.fromParts([for (var i = 0; i < kLivenessParts; i++) _part(parts, first + i)])
+          : null,
     );
+  }
+
+  /// What the web interface's Refresh button does, as far as the app can (ID-965; ARCHITECTURE 6.11): sets `refresh_networkmap`
+  /// and signals the scanner, then watches `networkmap_fullscan`. The scanner scans at most once in ten minutes, so the
+  /// answer says whether it did. The flag the app set is unset if the scanner has not cleared it after ten seconds. Both logs
+  /// get one line (CONTEXT.md section 1), and the caller reads the list again afterwards.
+  Future<ScanOutcome> refreshScan() async {
+    if ((await _read('pidof networkmap')).trim().isEmpty) {
+      return _logScan(ScanOutcome.notRunning, 'the router\'s network scanner is not running, so nothing was sent');
+    }
+    try {
+      return await _signalScanner();
+    } catch (e) {
+      await _afterFailedScan(e);
+      rethrow;
+    }
+  }
+
+  Future<ScanOutcome> _signalScanner() async {
+    await _run('nvram set refresh_networkmap=1; killall -USR1 networkmap');
+    // An accepted signal took the state off 2 within a second, and back to 2 after five seconds in one test and eight in
+    // another (measured on stock, 2026-12-20), so the wait for the end allows fifteen.
+    final accepted = await _pollNvram('networkmap_fullscan', (v) => v.isNotEmpty && v != '2', 4);
+    if (accepted) await _pollNvram('networkmap_fullscan', (v) => v == '2', 15);
+    final cleared = await _pollNvram('refresh_networkmap', (v) => v.isEmpty || v == '0', 10);
+    if (!cleared) await _run('nvram unset refresh_networkmap');
+    final left = cleared ? '' : ', and unset the flag it left set';
+    return accepted
+        ? _logScan(ScanOutcome.scanned, 'the router scanned its network$left')
+        : _logScan(ScanOutcome.declined, 'the router declined to scan, as its firmware allows one only once every ten minutes$left');
+  }
+
+  /// A REFRESH that failed part way may have left `refresh_networkmap` set, and the router's web server answers from its old
+  /// file while it is (ARCHITECTURE 6.11): unset it, and say so in both logs. Best effort: with the connection gone there is
+  /// nothing more to do, and the caller still gets the first failure.
+  Future<void> _afterFailedScan(Object error) async {
+    try {
+      final unset = (await _read('nvram get refresh_networkmap')).trim() == '1';
+      if (unset) await _run('nvram unset refresh_networkmap');
+      final line = 'DEVICES REFRESH: could not ask the router to scan${unset ? ' (unset the flag it had set)' : ''}: $error';
+      onLog?.call(line, isError: true);
+      await _read(buildLoggerCommand(line));
+    } catch (_) {
+      // the first failure is the one to report
+    }
+  }
+
+  /// Waits, up to [polls] seconds, for `nvram get [key]` to satisfy [done]; whether it did.
+  Future<bool> _pollNvram(String key, bool Function(String value) done, int polls) async {
+    for (var i = 0; i < polls; i++) {
+      if (done((await _read('nvram get $key')).trim())) return true;
+      await Future<void>.delayed(scanPollInterval);
+    }
+    return false;
+  }
+
+  Future<ScanOutcome> _logScan(ScanOutcome outcome, String what) async {
+    final line = 'DEVICES REFRESH: $what';
+    onLog?.call(line, isSuccess: outcome == ScanOutcome.scanned, isWarning: outcome != ScanOutcome.scanned);
+    await _read(buildLoggerCommand(line));
+    return outcome;
   }
 
   /// Changes the default connection - the setting that decides where an unassigned device goes,
@@ -612,6 +747,9 @@ class DeviceAssignmentService {
     await _applyRenames(base, request);
     await _applyBlocks(base, request);
     final written = await _applyChanges(base, request, guard);
+    // After the unpin, the enable and the reservation removal above have taken what each deleted device held, and before the default
+    // connection's minute of restarts (ID-971).
+    await _applyDeletions(request);
     if (request.newDefaultIndex != null) {
       await _setDefaultConnection(base, request.newDefaultIndex!, from: request.defaultFrom, to: request.defaultTo);
     }
@@ -655,8 +793,9 @@ class DeviceAssignmentService {
     if ((await _read('nvram get vpnc_clientlist')).trim() != base.rawClientlist) {
       throw const AssignmentConflictException('the VPN profile list was changed elsewhere');
     }
-    // The same for the two lists a rename and a disable rewrite whole (ID-261).
-    if (request.renames.isNotEmpty && (await _read('nvram get custom_clientlist')).trim() != base.rawCustomClientlist) {
+    // The same for the two lists a rename and a disable rewrite whole (ID-261); a delete takes a name out of the first (ID-971).
+    if ((request.renames.isNotEmpty || request.deletions.isNotEmpty) &&
+        (await _read(_kReadNames)).trim() != base.rawCustomClientlist) {
       throw const AssignmentConflictException('device names were changed elsewhere');
     }
     if (request.blocks.isNotEmpty && _joinParental(_parseParental(await _read(_parentalRead))) != base.rawParental) {
@@ -709,6 +848,78 @@ class DeviceAssignmentService {
       onLog?.call(d);
       await _read(buildLoggerCommand(d));
     }
+  }
+
+  /// Deleting stale device records, stock (ID-971): their records out of the scanner's database file and the web server's cache of it
+  /// in one bounded command on the router ([buildDeleteRecordsCommand]), then their names out of `custom_clientlist`, then the wait
+  /// for the router to start its scanner again if it was stopped. Every exit writes to both logs. The scanner is never started by hand:
+  /// that path was not tested, and a router that does not restart it says so and has to be restarted.
+  Future<void> _applyDeletions(ApplyRequest request) async {
+    if (request.deletions.isEmpty) return;
+    try {
+      await _deleteRecords(request.deletions);
+    } on Object catch (e) {
+      final line = e is DeviceDeleteException ? e.message : 'Could not delete the device records: $e';
+      onLog?.call(line, isError: true);
+      await _read(buildLoggerCommand(line));
+      rethrow;
+    }
+  }
+
+  Future<void> _deleteRecords(Map<String, String> deletions) async {
+    final macs = [for (final m in deletions.keys) m.toUpperCase()];
+    onLog?.call('Deleting ${macs.length} stale device record${macs.length == 1 ? '' : 's'}...');
+    final result = parseDeleteResult(await _read(buildDeleteRecordsCommand(macs)));
+    switch (result.outcome) {
+      case DeleteOutcome.refused:
+        throw DeviceDeleteException("Nothing was deleted from the router's device records: its device file was not as expected (${result.detail}).");
+      case DeleteOutcome.stuck:
+        throw const DeviceDeleteException("Nothing was deleted from the router's device records: its network scanner would not stop. Try again.");
+      case DeleteOutcome.nofile || DeleteOutcome.done:
+        break;
+    }
+    await _removeNames(macs);
+    for (final name in deletions.values) {
+      await _logBoth('Deleted the stale device record: $name');
+    }
+    if (!result.scannerStopped) return;
+    final how = result.stopped == 'kill' ? 'SIGKILL, after it did not stop on SIGTERM' : 'SIGTERM';
+    await _logBoth("Stopped the router's network scanner ($how) to drop ${result.inInventory} record${result.inInventory == 1 ? '' : 's'} from its table");
+    await _waitForScanner();
+  }
+
+  /// Removes [macs]' records from `custom_clientlist`, read again now, every other record untouched.
+  Future<void> _removeNames(List<String> macs) async {
+    final list = (await _read(_kReadNames)).trim();
+    // Only a record that is there is removed: setCustomName writes the whole list in its own shape, so comparing the result with
+    // what was read would call a list that merely lacks the leading separator "changed" and write it for nothing (seen 2026-12-21).
+    final held = [for (final mac in macs) if (list.toUpperCase().contains(mac.toUpperCase())) mac];
+    if (held.isEmpty) return;
+    var next = list;
+    for (final mac in held) {
+      next = setCustomName(next, mac: mac, name: '');
+    }
+    await _run('nvram set custom_clientlist=${shellSingleQuote(next)}');
+    await _run('nvram commit');
+  }
+
+  /// Up to [kScannerBackPolls] looks, five scan-poll intervals apart (90 seconds), for the scanner the router starts again.
+  Future<void> _waitForScanner() async {
+    for (var i = 0; i < kScannerBackPolls; i++) {
+      if ((await _read(_kScannerPid)).trim().isNotEmpty) {
+        await _logBoth("The router started its network scanner again");
+        return;
+      }
+      await Future<void>.delayed(scanPollInterval * 5);
+    }
+    throw const DeviceDeleteException(
+        'The records are deleted, but the router has not started its network scanner again after 90 seconds, so its own client list and '
+        "the ASUS app's will be out of date until it does. Restart the router; this app starts nothing by hand.");
+  }
+
+  Future<void> _logBoth(String line) async {
+    onLog?.call(line);
+    await _read(buildLoggerCommand(line));
   }
 
   /// Disabling and enabling a device: the router's own Time Scheduling, then `restart_firewall`,
@@ -838,6 +1049,8 @@ class DeviceAssignmentService {
   /// `service restart_vpnrouting0` to apply it (measured 2026-11-14), and [MerlinGuard] in place of
   /// the stock guard. A refused pin is refused before anything is written.
   Future<void> _applyMerlin(AssignmentState base, ApplyRequest request) async {
+    // The method was measured on stock only; Merlin has its own item (ID-973), and the screen offers no DELETE there.
+    if (request.deletions.isNotEmpty) throw UnsupportedError('Deleting a device record is not built for Merlin yet (ID-973).');
     final guard = MerlinGuard(read: _read, run: _run, onLog: onLog);
     await _checkUnchangedMerlin(base, request);
     if (request.newDefaultIndex != null && base.lanSubnet.isEmpty) throw const MerlinNoSubnetException();

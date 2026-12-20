@@ -440,6 +440,10 @@ jobs:
         include:
           - language: actions
             build-mode: none
+          # ID-730: `manual` makes the CodeQL action add a warning to the run, "Cannot build an overlay database because build-mode
+          # is set to manual instead of none ... Falling back to creating a normal full database instead". It is expected and costs
+          # nothing (the job takes about 200 seconds, its analysis step about 30), and it began when the action moved to v4.39.7 in
+          # build 612. `none` has not been tried here, and autobuild fails, so this stays manual.
           - language: java-kotlin
             build-mode: manual # "autobuild" fails :/
     steps:
