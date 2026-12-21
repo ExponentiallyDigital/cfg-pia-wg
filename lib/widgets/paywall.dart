@@ -110,6 +110,10 @@ abstract class Pitch {
   static const dnsOptions = "Saving writes your DNS settings to your router: the resolver, the encryption and the "
       'protections you chose. The app keeps a backup first and tests a lookup afterwards, so a setting that breaks '
       'lookups is undone for you.';
+  static const widgetKey = "Generating a key puts it on your router, so the home screen widget can show your VPNs' status without "
+      'you opening the app. The key can read that status and do nothing else.';
+  static const secureStartup = 'Saving writes Secure startup to your router, which decides whether devices on a VPN can ping outside '
+      'their tunnel while the router starts, showing your real internet address.';
 
   /// The control a pitch belongs to, for the app log.
   static String nameOf(String pitch) => switch (pitch) {
@@ -122,6 +126,8 @@ abstract class Pitch {
         Pitch.redeploy => 'watchdog REDEPLOY',
         Pitch.maxVpns => 'settings MAX ACTIVE VPNS',
         Pitch.dnsOptions => 'DNS SETTINGS',
+        Pitch.widgetKey => 'settings HOME SCREEN WIDGET KEY GENERATE',
+        Pitch.secureStartup => 'settings SECURE STARTUP',
         _ => 'a paid feature',
       };
 }
@@ -244,7 +250,7 @@ class _PaywallScreenState extends State<_PaywallScreen> {
           // style (CONTEXT 4.1).
           const SizedBox(height: 8),
           Row(children: [
-            const Expanded(child: HelpButton(keyValue: 'paywall_help', anchor: kHelpSettings, fullWidth: true)),
+            const Expanded(child: HelpButton(keyValue: 'paywall_help', anchor: kHelpUnlock, fullWidth: true)),
             const SizedBox(width: 12),
             Expanded(
               child: TextButton(

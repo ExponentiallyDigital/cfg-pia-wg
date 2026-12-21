@@ -8,7 +8,9 @@ SONAR_KEY="${SONAR_KEY:-ExponentiallyDigital_cfg-pia-wg}"
 
 # gh with the login's own token. A GITHUB_TOKEN or GH_TOKEN in the environment overrides the login, and the one on Andrew's PC is a
 # token for the pin updates that cannot review deployments, so the approval of build 620 was refused with a 403 (ID-981).
-login_gh() { env -u GITHUB_TOKEN -u GH_TOKEN gh "$@"; }
+# AI_AGENT and CLAUDECODE go too: with them gh adds "hint:" advice for a coding agent, which buried a script's own lines on
+# build 621 (ID-988).
+login_gh() { env -u GITHUB_TOKEN -u GH_TOKEN -u AI_AGENT -u CLAUDECODE gh "$@"; }
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 

@@ -13,7 +13,7 @@ Ten minutes, once. Everything below is explained in detail in the [README](READM
 > **Looking is free. Changing your router is a one-off lifetime unlock.**
 >
 > - **Free for everyone, forever:** STANDALONE configurations, NETWORK and its speed tests, and looking at your router's VPNs, devices, DNS and logs. You can always DISABLE or DELETE a VPN or a watchdog, and remove everything the app put on your router; your configured VPNs are kept.
-> - **Needs the unlock:** creating, enabling or editing a VPN (step 6) or a watchdog (step 7), APPLY in DEVICES (step 8) and SAVE in DNS SETTINGS (step 10). The first time you tap one of these, the app offers the unlock. One lifetime payment. No subscription, ever.
+> - **Needs the unlock:** creating, enabling or editing a VPN (step 6) or a watchdog (step 7), APPLY in DEVICES (step 8), SAVE in DNS SETTINGS (step 10), SECURE STARTUP, MAX ACTIVE VPNS and GENERATE for the widget's key. The first time you tap one of these, the app offers the unlock. One lifetime payment. No subscription, ever.
 >
 > You buy it in the app, separately from your PIA subscription. Nothing is tracked. No ads, no advertising id. The source is on GitHub and the build instructions are good enough to follow: what you're paying for is not having to.
 

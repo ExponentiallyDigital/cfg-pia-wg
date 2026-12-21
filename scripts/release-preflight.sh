@@ -75,6 +75,9 @@ fi
 # 5. SonarCloud on the pull request
 if [ -z "$PR" ]; then
   say "skip: no pull request number given, so SonarCloud was not read"
+elif ! curl -s "https://sonarcloud.io/api/project_pull_requests/list?project=$SONAR_KEY" | grep -q "\"key\":\"$PR\""; then
+  # It answers "0 issues" for a pull request it has not read, so ask whether it has (ID-988).
+  fail "SonarCloud has not analysed pull request $PR yet (or could not be asked): run this after watch-pr.sh says every check passed"
 else
   issues=$(curl -s "https://sonarcloud.io/api/issues/search?componentKeys=$SONAR_KEY&pullRequest=$PR&resolved=false" | sed -n 's/.*"total":\([0-9]*\).*/\1/p' | head -n 1)
   dup=$(curl -s "https://sonarcloud.io/api/measures/component?component=$SONAR_KEY&pullRequest=$PR&metricKeys=new_duplicated_lines" | sed -n 's/.*"value":"\([0-9]*\)".*/\1/p' | head -n 1)

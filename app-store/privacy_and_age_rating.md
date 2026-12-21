@@ -17,6 +17,7 @@ Drafts (ID-434), for App Store Connect's App Privacy section and its age rating 
 - **The PIA login** goes only to PIA, the service the user signed up to, to fetch a WireGuard key. Held in memory, never stored, never sent to the developer.
 - **The watchdog's email settings** go only to the user's router, which sends the alerts through the user's own mail account.
 - **Stored on the iPhone, never sent anywhere:** the router's LAN address, its SSH host key fingerprint, and PIA's public server list (SECURITY.md, "Data handling & privacy").
+- **The device's name** (ID-991) is read only when the home screen widget key popup is open, written to the user's own router beside that device's key, and kept in the Keychain on this device. It reaches neither the developer nor a third party, so it adds no data type (inferred from Apple's meaning of "collect", not asked of Apple).
 - **Purchases:** RevenueCat's, above. Nothing else in the app sends anything to the developer.
 
 ## Age rating

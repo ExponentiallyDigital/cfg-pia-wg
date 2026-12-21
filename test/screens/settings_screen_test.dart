@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/battery_optimisation.dart' show kBatteryOptimisedText;
+import 'package:cfg_pia_wg/build_info_service.dart' show buildInfoChannel, kGetDeviceNameMethod;
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_host_keys.dart';
@@ -1306,13 +1307,27 @@ void main() {
       expect(ssh.ran('cfg_pia_wg_lw_icmp'), isFalse);
     });
 
-    testWidgets('is free: protection is never behind the paywall', (tester) async {
-      Entitlement.debugSetUnlocked(false);
-      addTearDown(() => Entitlement.debugSetUnlocked(null));
-      await open(tester, router());
-      expect(find.byKey(const Key('paywall_buy')), findsNothing);
-      expect(find.text('Secure startup'), findsOneWidget);
-    });
+    // ID-992: saving writes to the router, so it is paid in both directions; reading stays free.
+    for (final (blocked, pick) in [(false, 'secure_startup_block'), (true, 'secure_startup_allow')]) {
+      testWidgets('without the unlock it reads, and SAVE after $pick meets the paywall and writes nothing', (tester) async {
+        Entitlement.debugSetUnlocked(false);
+        addTearDown(() => Entitlement.debugSetUnlocked(null));
+        final ssh = router(blocked: blocked);
+        final c = await open(tester, ssh);
+        expect(find.byKey(const Key('paywall_buy')), findsNothing, reason: 'reading is free');
+        expect(selected(tester, blocked ? 'secure_startup_block' : 'secure_startup_allow'), isTrue);
+
+        await tester.tap(find.byKey(Key(pick)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('secure_startup_save')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('paywall_buy')), findsOneWidget);
+        expect(c.log.map((e) => e.message).join('\n'), contains('Paywall shown for settings SECURE STARTUP.'));
+        expect(ssh.ran('nvram set cfg_pia_wg_lw_icmp'), isFalse);
+        expect(ssh.ran('nvram unset cfg_pia_wg_lw_icmp'), isFalse);
+      });
+    }
   });
 
   // ID-046, reported: after logging in on a SETTINGS prompt, MAX ACTIVE VPNS asked for the login again, every
@@ -1581,7 +1596,7 @@ void main() {
     testWidgets('with no key yet, the dialog says so and offers CLOSE, REMOVE and GENERATE', (tester) async {
       await openDialog(tester);
 
-      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('No key exists'));
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, 'Not set up.');
       for (final k in ['widget_key_close', 'widget_key_remove', 'widget_key_generate']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
       }
@@ -1647,17 +1662,6 @@ void main() {
       }
     });
 
-    // ID-534: each platform names its own store.
-    test('the generated line names the store of the platform it is on', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final ios = widgetKeyGeneratedText();
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final android = widgetKeyGeneratedText();
-      debugDefaultTargetPlatformOverride = null;
-      expect(ios, 'Key generated: saved in the iOS Keychain, and installed on your router.');
-      expect(android, "Key generated: saved to Android's local keystore, and installed on your router.");
-    });
-
     testWidgets('GENERATE installs on the router, reads it back, then saves on the phone', (tester) async {
       final r = FakeKeysRouter('');
       final c = connected();
@@ -1670,8 +1674,8 @@ void main() {
       // ID-940: the line says what kind of device made it, and when.
       expect(r.nv.trim(), matches(RegExp(r' cfg-pia-wg-widget android \d{4}-\d\d-\d\d$')));
       expect(r.nv.trim().length, lessThan(250), reason: "the web interface's box takes 2,999 characters (ID-467)");
-      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('Key generated'));
-      expect(tester.widget<Text>(find.byKey(const Key('widget_key_note'))).data, contains('installed on your router'));
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('saved on this device'));
+      expect(find.byKey(const Key('widget_key_note')), findsNothing, reason: 'the top line has said it');
       // ID-616: the install is in the app log, once, and in the router's.
       expect(c.log.where((e) => e.message.endsWith('Widget key: installed on the router; 1 widget key there now')), hasLength(1));
       expect(r.client.commands.where((cmd) => cmd.startsWith('logger -t ') && cmd.contains('installed on the router; 1 widget key there now')), hasLength(1));
@@ -1708,6 +1712,75 @@ void main() {
       expect(atRefresh, isNotNull, reason: 'a refresh was started');
       expect(atRefresh, isNot(old), reason: 'not with the key GENERATE replaced');
       expect(atRefresh, await store.read(), reason: 'with the key now saved');
+    });
+
+    // ID-990: GENERATE writes to the router, so it is paid; the dialog still reads and REMOVE is free.
+    testWidgets('without the unlock GENERATE meets the paywall before the router, and saves nothing', (tester) async {
+      Entitlement.debugSetUnlocked(false);
+      addTearDown(() => Entitlement.debugSetUnlocked(null));
+      final r = FakeKeysRouter('');
+      final c = connected();
+      await openDialog(tester, controller: c, ssh: r.client);
+      expect(find.byKey(const Key('widget_key_status')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('widget_key_generate')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('paywall_buy')).hitTestable(), findsOneWidget, reason: 'on top of the popup');
+      expect(c.log.map((e) => e.message).join('\n'), contains('Paywall shown for settings HOME SCREEN WIDGET KEY GENERATE.'));
+      expect(r.client.commands, isEmpty);
+      expect(await store.exists(), isFalse);
+      expect(scheduled, 0);
+    });
+
+    testWidgets('without the unlock REMOVE still works', (tester) async {
+      Entitlement.debugSetUnlocked(false);
+      addTearDown(() => Entitlement.debugSetUnlocked(null));
+      final r = FakeKeysRouter('');
+      await openDialog(tester, ssh: r.client);
+      await tester.tap(find.byKey(const Key('widget_key_remove')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('widget_key_remove_confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('paywall_buy')), findsNothing);
+      expect(r.client.commands, isNotEmpty);
+    });
+
+    // ID-991: the key is labelled with the name the phone gives, said once, at the top, and kept out of both logs.
+    testWidgets("the top names the key GENERATE will write, then the key it wrote, with no second message", (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          buildInfoChannel, (call) async => call.method == kGetDeviceNameMethod ? 'Kitchen tablet' : null);
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(buildInfoChannel, null));
+      final r = FakeKeysRouter('');
+      final c = connected();
+      await openDialog(tester, controller: c, ssh: r.client);
+      String status() => tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data!;
+      final next = tester.widget<Text>(find.byKey(const Key('widget_key_label'))).textSpan! as TextSpan;
+      expect(status(), 'Not set up.');
+      expect(next.toPlainText(), 'GENERATE names it "Kitchen tablet".');
+      // ID-533: a button's name in this popup is in the button's colour.
+      expect(next.children!.cast<TextSpan>().firstWhere((x) => x.text == 'GENERATE').style?.color, kHighlight);
+      expect(tester.getTopLeft(find.byKey(const Key('widget_key_label'))).dy,
+          lessThan(tester.getTopLeft(find.byKey(const Key('widget_key_status_rule'))).dy), reason: 'above the line');
+
+      await tester.tap(find.byKey(const Key('widget_key_generate')));
+      await tester.pumpAndSettle();
+
+      expect(status(), 'Key "Kitchen tablet" is saved on this device and your router.');
+      expect(find.byKey(const Key('widget_key_label')), findsNothing);
+      expect(find.byKey(const Key('widget_key_note')), findsNothing);
+      expect(await store.readLabel(), 'Kitchen tablet');
+      expect(r.nv.trim(), endsWith(' cfg-pia-wg-widget Kitchen tablet'));
+      expect(c.log.map((e) => e.message).join('\n'), isNot(contains('Kitchen tablet')));
+      expect(r.client.commands.where((cmd) => cmd.startsWith('logger ') && cmd.contains('Kitchen tablet')), isEmpty);
+    });
+
+    // A key made before its name was kept has none to show, and today's device name might not be what it carries.
+    testWidgets('a key with no saved name is not given one', (tester) async {
+      await store.save(generateWidgetKeyPair().seed);
+      await openDialog(tester);
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, 'Key saved on this device and your router.');
+      expect(find.byKey(const Key('widget_key_label')), findsNothing);
     });
 
     testWidgets('GENERATE remembers the login it installed under, and starts the periodic refresh', (tester) async {
@@ -1765,7 +1838,7 @@ void main() {
       await store.save(generateWidgetKeyPair().seed);
       await openDialog(tester);
 
-      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('Key generated'));
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, contains('saved on this device'));
     });
 
     // ID-407: REMOVE takes every widget key, any device's and leftovers alike, after asking.

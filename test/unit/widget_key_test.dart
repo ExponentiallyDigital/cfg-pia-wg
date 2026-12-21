@@ -193,6 +193,21 @@ void main() {
         expect(widgetKeyComment(ios: true, now: day), 'cfg-pia-wg-widget ios 2026-12-19');
       });
 
+      // ID-991: the device's own name instead, in characters that are safe in a key list and on the router's page.
+      test("the comment names the device when its name can be read", () {
+        expect(widgetKeyComment(deviceName: 'Kitchen tablet', ios: false), 'cfg-pia-wg-widget Kitchen tablet');
+        // What iOS gives without Apple's grant tells two iPhones apart only by the day.
+        for (final generic in ['iPhone', 'iPad', 'iPod touch']) {
+          expect(widgetKeyComment(deviceName: generic, ios: true, now: DateTime(2026, 12, 19)),
+              'cfg-pia-wg-widget $generic 2026-12-19');
+        }
+        expect(widgetKeyComment(deviceName: ' Sam’s "phone" <2>\n;rm', ios: true), 'cfg-pia-wg-widget Sams phone 2 rm');
+        expect(widgetKeyComment(deviceName: 'x' * 80, ios: true), 'cfg-pia-wg-widget ${'x' * 30}');
+        expect(widgetKeyComment(deviceName: '手机', ios: false, now: DateTime(2026, 12, 19)),
+            'cfg-pia-wg-widget android 2026-12-19', reason: 'nothing left of it');
+        expect(widgetKeyLineCount('ssh-ed25519 AAAA ${widgetKeyComment(deviceName: 'Kitchen tablet')}'), 1);
+      });
+
       test('old and new are both counted, and REMOVE takes both', () {
         expect(widgetKeyLineCount('$theirs\n$tablet\n$phone'), 2);
         expect(removeAllWidgetKeyLines('$theirs\n$tablet\n$phone'), theirs);
@@ -260,14 +275,19 @@ void main() {
       expect(backing.length, 1);
     });
 
-    test('nothing but the widget key seed and its login is ever written to secure storage', () async {
+    test('nothing but the widget key seed, its login and its name is ever written to secure storage', () async {
       final store = WidgetKeyStore();
       await store.save(Uint8List(32));
       await store.saveLogin('admin');
+      await store.saveLabel('Kitchen tablet');
 
-      // Named one by one on purpose: a third key appearing here is a new thing kept on the user's
+      // Named one by one on purpose: a fourth key appearing here is a new thing kept on the user's
       // phone, which is a decision, not a detail - see WidgetKeyStore's header.
-      expect(backing.keys.toSet(), {WidgetKeyStore.kStorageKey, WidgetKeyStore.kLoginKey});
+      expect(backing.keys.toSet(), {WidgetKeyStore.kStorageKey, WidgetKeyStore.kLoginKey, WidgetKeyStore.kLabelKey});
+      expect(await store.readLabel(), 'Kitchen tablet');
+
+      await store.remove();
+      expect(backing, isEmpty, reason: 'the name goes with the key');
     });
 
     test('the login reads back, and remove() takes it with the key rather than orphaning it', () async {

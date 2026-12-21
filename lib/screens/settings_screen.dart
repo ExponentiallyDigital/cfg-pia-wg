@@ -25,7 +25,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +32,7 @@ import '../widgets/app_button.dart';
 
 import '../app_colors.dart';
 import '../battery_optimisation.dart';
+import '../build_info_service.dart' show loadDeviceName;
 import '../device_assignment_service.dart';
 import '../entitlement.dart';
 import '../firmware.dart';
@@ -151,6 +151,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// A row's action, or nothing while another runs.
   VoidCallback? _unlessBusy(VoidCallback action) => _busy ? null : action;
+
+  /// Whether a change to the router may go on: with the unlock, or once bought on the screen this opens over [context], and
+  /// with this screen still there.
+  Future<bool> _mayWrite(BuildContext context, String pitch) async =>
+      (_c.isUnlocked || await Paywall.show(context, _c, pitch: pitch)) && mounted;
 
   /// Says, in the log and on screen, why a stock-only setting changes nothing on this router.
   void _notStock(RouterFirmware? firmware, String onMerlin) {
@@ -624,9 +629,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// user decision behind a warning rather than something the app recommends.
   Future<void> _maxActiveVpns() async {
     // Paid first, so a locked user is not asked for router credentials only to meet the paywall after.
-    if (!_c.isUnlocked) {
-      if (!await Paywall.show(context, _c, pitch: Pitch.maxVpns) || !mounted) return;
-    }
+    if (!await _mayWrite(context, Pitch.maxVpns)) return;
     final creds = await _credentials();
     if (creds == null || !mounted) return;
     final (ip, user, pass) = creds;
@@ -675,6 +678,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         builder: (_) => _WidgetKeyDialog(
           store: _widgetKeyStore,
+          // The dialog's own context, so the purchase screen opens over it (ID-990).
+          mayGenerate: (context) => _mayWrite(context, Pitch.widgetKey),
           installOnRouter: _installWidgetKeyOnRouter,
           removeFromRouter: _removeWidgetKeysFromRouter,
           startRefresh: widget.testScheduleRefresh ?? scheduleWidgetRefresh,
@@ -749,8 +754,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// SECURE STARTUP (ID-356): whether pings to the internet are blocked for every device not on a
   /// VPN, which is the only way stock can stop a pinned device's pings leaking while it starts. The
-  /// firmware's filter holds pings for the whole network or not at all (ID-348). Free, like the guard
-  /// it completes: protection is never behind the paywall.
+  /// firmware's filter holds pings for the whole network or not at all (ID-348). Reading it is free and saving a
+  /// change is paid, in both directions, as every write to the router is (ID-992).
   Future<void> _secureStartup() async {
     final creds = await _credentials();
     if (creds == null || !mounted) return;
@@ -772,6 +777,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final chosen = await showDialog<bool>(context: context, builder: (_) => _SecureStartupDialog(blocked: blocked));
     if (chosen == null || chosen == blocked || !mounted) return;
+    if (!await _mayWrite(context, Pitch.secureStartup)) return;
 
     var held = false, pinned = true;
     final changed = await _onRouter(ip, 'Could not change secure startup', () async {
@@ -875,8 +881,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: _unlessBusy(_rebootRouter),
         ),
         // ID-376: makes or removes the widget's key, on the router and the phone. The dialog itself
-        // reads the current state, so nothing here needs it in advance. Android only: iOS has no
-        // widget for the key to serve (ID-425).
+        // reads the current state, so nothing here needs it in advance. Android and iOS (ID-438).
         if (homeWidgetSupported())
           _Action(
             keyValue: 'settings_widget_key',
@@ -1091,11 +1096,15 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
 class _WidgetKeyDialog extends StatefulWidget {
   const _WidgetKeyDialog(
       {required this.store,
+      required this.mayGenerate,
       required this.installOnRouter,
       required this.removeFromRouter,
       required this.startRefresh,
       required this.isBatteryOptimised});
   final WidgetKeyStore store;
+
+  /// Whether GENERATE may go on: true with the unlock, or once bought on the screen it opens (ID-990). REMOVE is free.
+  final Future<bool> Function(BuildContext context) mayGenerate;
   final Future<String?> Function(String publicKeyLine) installOnRouter;
   final Future<String?> Function() removeFromRouter;
 
@@ -1118,6 +1127,12 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
   bool _batteryOptimised = false;
   String? _note;
 
+  /// What GENERATE labels this device's key with (ID-991); empty when the phone won't say.
+  String _deviceName = '';
+
+  /// The name the key on this phone was given; null when there is no key, or it was made before names were kept.
+  String? _label;
+
   /// Asks again on the way back from Android's settings, so the warning goes once it is put right.
   late final AppLifecycleListener _lifecycle;
 
@@ -1127,6 +1142,12 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     _lifecycle = AppLifecycleListener(onResume: _checkBattery);
     _load();
     _checkBattery();
+    unawaited(_readDeviceName());
+  }
+
+  Future<void> _readDeviceName() async {
+    final name = widgetDeviceName(await loadDeviceName());
+    if (mounted) setState(() => _deviceName = name);
   }
 
   @override
@@ -1142,30 +1163,46 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
 
   Future<void> _load() async {
     final exists = await widget.store.exists();
+    final label = exists ? await widget.store.readLabel() : null;
     if (!mounted) return;
     setState(() {
       _exists = exists;
+      _label = label;
       _loading = false;
     });
   }
 
   Future<void> _generate() async {
+    if (!await widget.mayGenerate(context) || !mounted) return;
     setState(() => _working = true);
     final pair = generateWidgetKeyPair();
-    final line = widgetKeyLine(pair.publicKeyBytes, comment: widgetKeyComment()); // the read script as its only command (ID-467)
+    // The read script as its only command (ID-467), labelled with this device's name (ID-991).
+    final comment = widgetKeyComment(deviceName: _deviceName);
+    final line = widgetKeyLine(pair.publicKeyBytes, comment: comment);
     final error = await widget.installOnRouter(line);
     if (error == null) {
       await widget.store.save(pair.seed);
+      await widget.store.saveLabel(_labelIn(comment));
       await widget.startRefresh();
     }
     if (!mounted) return;
     setState(() {
       _exists = error == null;
+      _label = error == null ? _labelIn(comment) : null;
       _working = false;
-      _note = error == null
-          ? 'Key generated, and installed on your router. The widget can now refresh itself.'
-          : 'Not installed: $error';
+      // Success is what the top line now says, so there is no second message (Andrew, 2026-12-21).
+      _note = error == null ? null : 'Not installed: $error';
     });
+  }
+
+  /// The name in [comment], after the words every widget key's comment starts with.
+  String _labelIn(String comment) => comment.substring(kWidgetKeyComment.length + 1);
+
+  /// The state, with the key's own name when it was kept.
+  String get _status {
+    if (!_exists) return 'Not set up.';
+    final name = _label == null ? '' : ' "$_label"';
+    return name.isEmpty ? 'Key saved on this device and your router.' : 'Key$name is saved on this device and your router.';
   }
 
   Future<void> _remove() async {
@@ -1231,12 +1268,18 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                 child: SingleChildScrollView(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     // ID-533: the state stands out, with a line under it; ID-538: in its SETTINGS row's colour, not
-                    // the teal or white around it. ID-534: where the key is kept, by platform.
+                    // the teal or white around it.
                     Text(
-                      _exists ? widgetKeyGeneratedText() : 'No key exists yet.',
+                      _status,
                       key: const Key('widget_key_status'),
                       style: TextStyle(color: kSettingsRowColours['settings_widget_key'], fontSize: 13),
                     ),
+                    if (!_exists && _deviceName.isNotEmpty)
+                      Text.rich(
+                        TextSpan(children: buttonNameSpans('GENERATE names it "${_labelIn(widgetKeyComment(deviceName: _deviceName))}".')),
+                        key: const Key('widget_key_label'),
+                        style: const TextStyle(color: kText, fontSize: 12, height: 1.4),
+                      ),
                     const Divider(key: Key('widget_key_status_rule'), color: kBorder, height: 24),
                     if (_batteryOptimised) ...[
                       const Text(kBatteryOptimisedText,
@@ -1253,8 +1296,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                       const SizedBox(height: 12),
                     ],
                     const Text(
-                      "This allows the home screen widget to display your router's VPN status, and do nothing else. "
-                      'An unlocked stolen phone could read the status but it could not change anything at all.',
+                      "Lets the widget read your VPN status. It can't change anything.",
                       style: TextStyle(color: kText, fontSize: 12, height: 1.4),
                     ),
                     const SizedBox(height: 8),
@@ -1303,16 +1345,8 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
   }
 }
 
-/// ID-534: where this phone keeps its widget key, named for the platform it is on.
-String widgetKeyGeneratedText() => defaultTargetPlatform == TargetPlatform.iOS
-    ? 'Key generated: saved in the iOS Keychain, and installed on your router.'
-    : "Key generated: saved to Android's local keystore, and installed on your router.";
-
-const String kWidgetKeyHelp = 'GENERATE makes a new key for this phone and installs it on your router. Keys belonging to '
-    'your other phones or tablets are left alone.\n\n'
-    'REMOVE takes every widget key off your router, including those of your other phones and tablets, '
-    "and deletes this phone's key. Their widgets stop refreshing until you tap GENERATE on each one "
-    "again. Use it if GENERATE fails, or after clearing the app's storage.";
+const String kWidgetKeyHelp = 'GENERATE: new key for this device.\n\n'
+    'REMOVE: deletes the widget keys of all your devices.';
 
 /// ID-533: each REMOVE in [text] in red and each GENERATE in teal, the colours of their buttons.
 List<TextSpan> buttonNameSpans(String text) {

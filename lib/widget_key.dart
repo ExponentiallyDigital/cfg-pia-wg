@@ -175,12 +175,26 @@ String widgetKeyRestriction(String statusCommand) {
 /// known as a widget's by its start, never its end.
 const String kWidgetKeyComment = 'cfg-pia-wg-widget';
 
-/// The comment a new widget key gets: [kWidgetKeyComment], the kind of device and the day it was made,
-/// `cfg-pia-wg-widget android 2026-12-19` (ID-940), so the keys can be told apart by eye after a phone is
-/// lost. Never the device's name: the router's web page shows the line to anyone who opens it.
-String widgetKeyComment({bool? ios, DateTime? now}) {
+/// The comment a new widget key gets: [kWidgetKeyComment] and the device's own name, `cfg-pia-wg-widget Kitchen tablet`
+/// (ID-991, Andrew, 2026-12-21, replacing ID-940's rule never to write it), so the keys can be told apart by eye after a
+/// phone is lost. When the name can't be read, the kind of device and the day it was made, as ID-940 had it. When iOS
+/// gives only the kind of device, the day goes after it, so two iPhones don't read the same.
+String widgetKeyComment({String deviceName = '', bool? ios, DateTime? now}) {
+  final name = widgetDeviceName(deviceName);
   final day = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
-  return '$kWidgetKeyComment ${ios ?? Platform.isIOS ? 'ios' : 'android'} $day';
+  if (name.isEmpty) return '$kWidgetKeyComment ${ios ?? Platform.isIOS ? 'ios' : 'android'} $day';
+  return _genericNames.contains(name) ? '$kWidgetKeyComment $name $day' : '$kWidgetKeyComment $name';
+}
+
+/// What iOS calls a device when it won't give the user's own name for it (ID-991).
+const Set<String> _genericNames = {'iPhone', 'iPad', 'iPod touch'};
+
+/// [raw] as it goes into the key's comment: letters, digits, spaces, `.`, `_` and `-` only, at most 30. An apostrophe is
+/// dropped rather than spaced, so "Sam’s" reads "Sams"; anything else becomes one space. The router's key box takes 2,999
+/// characters for every key together (ID-467).
+String widgetDeviceName(String raw) {
+  final plain = raw.replaceAll(RegExp("['’]"), '').replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), ' ').trim();
+  return plain.length <= 30 ? plain : plain.substring(0, 30).trim();
 }
 
 /// The base64 key on an `ssh-ed25519` line - the part after `ssh-ed25519 ` - or null for a line
@@ -243,10 +257,13 @@ const IOSOptions kWidgetKeyIosOptions = IOSOptions(accessibility: KeychainAccess
 /// decision to have a background refresh at all. It is NOT a credential on its own: it cannot log
 /// in without the key, and the key cannot log in without it. It deliberately does not go in
 /// `router_prefs.dart`, which stays the router address and nothing else, for the reasons its own
-/// header gives. README, SECURITY.md and the privacy policy have to say both are kept.
+/// header gives.
 ///
-/// **Never backed up** (ID-527, 2026-11-06): on iOS both are kept "this device only"
-/// ([kWidgetKeyIosOptions]), so neither goes into an iCloud or computer backup, nor is restored
+/// **The name** (ID-991, Andrew, 2026-12-21) is what GENERATE wrote beside this key on the router, kept so the popup can
+/// say which line is this phone's. README, SECURITY.md and the privacy policy have to say all three are kept.
+///
+/// **Never backed up** (ID-527, 2026-11-06): on iOS all are kept "this device only"
+/// ([kWidgetKeyIosOptions]), so none goes into an iCloud or computer backup, nor is restored
 /// onto another iPhone. Android's side is the manifest: no backup, and no device-to-device transfer.
 class WidgetKeyStore {
   WidgetKeyStore({FlutterSecureStorage? storage, this._protectedDataAvailable})
@@ -268,7 +285,14 @@ class WidgetKeyStore {
   /// secret by itself; see this class's header.
   static const String kLoginKey = 'cfg_pia_wg_widget_key_login';
 
+  /// The name in this key's comment on the router, `Kitchen tablet` (ID-991). Missing for a key made before it was kept.
+  static const String kLabelKey = 'cfg_pia_wg_widget_key_label';
+
   Future<void> save(Uint8List seed) async => _write(kStorageKey, base64.encode(seed));
+
+  Future<void> saveLabel(String label) async => _write(kLabelKey, label);
+
+  Future<String?> readLabel() async => _storage.read(key: kLabelKey);
 
   /// Deletes, then writes. On iOS an item saved before ID-527, under the plugin's default (backed
   /// up), cannot be overwritten under this device only: the plugin finds it for a read but its
@@ -283,8 +307,10 @@ class WidgetKeyStore {
   Future<void> keepOnThisDevice() async {
     final seed = await _storage.read(key: kStorageKey);
     final login = await _storage.read(key: kLoginKey);
+    final label = await _storage.read(key: kLabelKey);
     if (seed != null) await _write(kStorageKey, seed);
     if (login != null) await _write(kLoginKey, login);
+    if (label != null) await _write(kLabelKey, label);
   }
 
   /// The stored seed, or null if none has been generated (or it was removed).
@@ -300,11 +326,12 @@ class WidgetKeyStore {
 
   Future<String?> readLogin() async => _storage.read(key: kLoginKey);
 
-  /// Takes the key AND the login off the phone - never one without the other, since neither is
+  /// Takes the key, the login and the name off the phone - never the key or login without the other, since neither is
   /// any use alone. The router side - removing the matching line from `sshd_authkeys` - is not
   /// this file's job; it needs a router connection, which this file deliberately never makes.
   Future<void> remove() async {
     await _storage.delete(key: kStorageKey);
     await _storage.delete(key: kLoginKey);
+    await _storage.delete(key: kLabelKey);
   }
 }

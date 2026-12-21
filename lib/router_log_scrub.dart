@@ -13,7 +13,7 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 //
-// People copy a log to ask for help with it, usually in public. ROUTER LOG shows the router's whole log, and the
+// Both log screens' COPY use it, APP LOG's since ID-994. People copy a log to ask for help with it, usually in public. ROUTER LOG shows the router's whole log, and the
 // firmware writes more into it than it needs to: its dynamic DNS client was seen on 2026-12-19 logging the router's
 // public name, its address, its MAC address and an authorisation header. COPY runs the text through here; the screen
 // shows it as it is, since the person reading it there owns the router.
@@ -85,17 +85,25 @@ bool _isLocal(String ip) {
   };
 }
 
+/// An SSH key: a public key after its type, or a fingerprint as dropbear and `ssh` write one (ID-994). Neither logs
+/// anyone in, but each is the same in every log that key appears in. Taken out before [_credential], whose value stops at
+/// the space after the type.
+final RegExp _sshKey = RegExp(r'(?<=(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-[A-Za-z0-9-]+)(?:@openssh\.com)? )AAAA[A-Za-z0-9+/]+={0,2}'
+    r'|SHA256:[A-Za-z0-9+/]{20,}={0,2}'
+    r'|(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){15}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])');
+
 /// [text] with its credentials and the network's identifiers replaced, and how many replacements were made.
 ///
 /// Each MAC address, public address, device name and email address gets a label, the same one every time, so the log
 /// can still be followed. [secrets] are the session's own (`SessionController.secretForms`), and go wherever they are.
 /// The lines, and their number, stay as they are.
 ({String text, int count}) scrubRouterLog(String text, {required NetworkNames names, Iterable<String> secrets = const []}) {
-  final scrub = _Scrub(text)
-    ..replace(_authHeader, (m) => '${m.group(1)}$_removed')
-    ..replace(_credential, (m) => '${m.group(1)}$_removed')
-    ..words(secrets, (_) => _removed);
+  final scrub = _Scrub(text);
   scrub
+    ..replace(_authHeader, (m) => '${m.group(1)}$_removed')
+    ..replace(_sshKey, (m) => scrub.label('key', m.group(0)!))
+    ..replace(_credential, (m) => '${m.group(1)}$_removed')
+    ..words(secrets, (_) => _removed)
     ..replace(_email, (m) => scrub.label('email', m.group(0)!))
     ..replace(_ipv6, (m) => scrub.label('ip', m.group(0)!))
     ..replace(_mac, (m) => scrub.label('mac', m.group(0)!.replaceAll(RegExp('[:-]'), '')));
@@ -111,8 +119,8 @@ bool _isLocal(String ip) {
 /// What COPY says it did. [namesRead] is false when the router couldn't be asked for its devices' names.
 String copiedLogMessage(int count, {required bool namesRead}) {
   final done = count == 0
-      ? 'Copied. It held no passwords, MAC addresses, public addresses or device names to take out.'
-      : 'Copied. Passwords, MAC addresses, public addresses and device names were taken out ($count).';
+      ? 'Copied. It held no passwords, SSH keys, MAC addresses, public addresses or device names to take out.'
+      : 'Copied. Passwords, SSH keys, MAC addresses, public addresses and device names were taken out ($count).';
   return namesRead ? done : "$done The router couldn't be asked for its device names, so look for those before you share it.";
 }
 

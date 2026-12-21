@@ -54,6 +54,9 @@ const String kHelpRename = 'help-rename';
 const String kHelpRules = 'help-rules';
 const String kHelpWidgetKey = 'help-widget-key';
 
+/// The purchase screen's: what the unlock gives, what stays free and Restore (ID-989).
+const String kHelpUnlock = 'help-unlock';
+
 // What the app does to the router, and what to do when something goes wrong.
 const String kHelpNotes = 'help-notes';
 const String kHelpWhatItDoes = 'help-what-it-does';

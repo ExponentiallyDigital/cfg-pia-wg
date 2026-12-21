@@ -10,6 +10,83 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-21 v0.8.252 build 622 - Unlock for every router write, named widget keys, safer log copies and HELP fixes
+
+```play
+• SECURE STARTUP and creating a widget key require an unlock. Removing keys stays free.
+• Copying the router or app log removes SSH keys and other identifying details.
+• Widget keys are named after your device, and the key screen is shorter.
+• Fix: HELP buttons open the right pages, including a new one about the unlock.
+• Fix: the main menu no longer moves when it fits on screen.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- REL: v0.8.251 (621) passed 2026-12-21 (run 50738150823): in production on Google Play and sent to App Review, after 0.8.250 was withdrawn from review for it. The pull request was #111, and no check or run needed a re-run.
+
+- ID-985 REL: continues ID-982: `watch-pr.sh` and `drive-release.sh` are run on a real release, and what that shows is fixed. Raised 2026-12-21: their tests answer from a fake `gh`, so nothing had yet seen the real output.
+  - Known: ID-982's tests cannot show how the real `gh` formats a run's jobs, how long a promotion takes, or whether the log lines the read-back looks for still read as they did on 2026-12-20 (`Promoted 620 (v0.8.250)` from Play, `Sent 0.8.250 (620) to App Review` from the App Store).
+  - DoD: the next release Andrew asks for is run from the preflight to the read-back with the scripts alone, and each step done by hand instead is a new item.
+  - Closed 2026-12-21: build 621 went from the preflight through `watch-pr.sh` to `drive-release.sh`'s read-back of both stores with no step of theirs done by hand; withdrawing 0.8.250 was a separate step Andrew asked for, the merge is by design outside them, and the two findings are ID-988.
+
+- ID-997 NOTE: a private analysis for Andrew written to an untracked file under `.claude/testing/`. Raised 2026-12-21.
+  - Closed 2026-12-21: `git check-ignore` names `.gitignore` for the file, and `git status` does not list it.
+
+- ID-989 BUG: HELP on the purchase screen opens README 5.9 SETTINGS; it opens a new README section about buying the app: what the unlock gives, what stays free, restore, and that buying it supports the developer.
+  - Known: `paywall.dart` gives its HELP `kHelpSettings` for every action and platform, and README has no section on the unlock; README 12 is Donations.
+  - DoD: HELP on the purchase screen opens the new section on both platforms, the section doesn't mention donations, and a test fails on the old anchor.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Closed 2026-12-21: HELP on the purchase screen opens README 5.14, which mentions no donations, and its test failed on the old anchor.
+
+- ID-990 BUG: SETTINGS, HOME SCREEN WIDGET KEY's GENERATE works without the unlock; it opens the purchase screen, saying what it does and why to buy. REMOVE stays free (Andrew, 2026-12-21).
+  - Known: `settings_screen.dart` has no unlock check on GENERATE (ID-376, ID-407).
+  - DoD: without the unlock the popup still opens and reads, REMOVE works, and GENERATE opens the purchase screen before any router login.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Closed 2026-12-21: without the unlock GENERATE opens the purchase screen before the router, its test failing on the old code, and REMOVE still works.
+
+- ID-992 BUG: SETTINGS, SECURE STARTUP changes the router without the unlock; reading it stays free and saving a change opens the purchase screen.
+  - Known: ID-356.
+  - DoD: without the unlock the current choice is shown and SAVE, to BLOCK or to ALLOW, opens the purchase screen with nothing written, and with it the change and its app log and router log lines are as before.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Closed 2026-12-21: without the unlock SAVE opens the purchase screen and writes nothing, to BLOCK and to ALLOW, both tests failing on the old code.
+
+- ID-993 BUG: every HELP button opens the README section for what it sits on; WATCHDOG's DELETE and DISABLE popups open 5.2 MANAGE.
+  - Known: `_confirm` in `slot_modal.dart` gives every popup MANAGE's anchor, and `help_anchors_test.dart` checks that an anchor exists, not that it is the right one.
+  - DoD: each HELP button is listed in the plan with its section, the wrong ones are fixed, and a test on the list is seen failing on WATCHDOG's DELETE.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Closed 2026-12-21: WATCHDOG's DELETE and DISABLE tests failed on the old code and pass, and the connectivity check targets were wrong too; the list is in the plan.
+
+- ID-994 SEC: COPY on ROUTER LOG takes out SSH key fingerprints and public key lines, and APP LOG's COPY gets the same clean-up as ROUTER LOG's.
+  - Known: the router log holds dropbear's "Pubkey auth succeeded" fingerprints and the app log the router's host key fingerprint; neither can be used to log in, but each identifies a key across posts (ID-937).
+  - DoD: a test copies each log holding a fingerprint, a key line, a MAC address, a public address and a device name and finds none in the result, seen failing with the change taken out.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Closed 2026-12-21: the key and fingerprint test failed on the old code, and both APP LOG copy tests failed with the clean-up taken out.
+
+- ID-996 DOC: README says a speed test on iOS can be cut off when the screen turns off, and shows orange text saying the test gave no figure.
+  - Known: ID-796's README text doesn't mention it; Andrew saw it on an iPhone, and that iOS suspending the app is the cause is inferred.
+  - DoD: README's NETWORK section says it, quoting the app's words, without stating the cause as known.
+  - Closed 2026-12-21: README 5.5 says it, quoting the app's words, without giving a cause.
+
+- ID-995 UI: the main menu can be swiped up and down when all of it fits on the screen; it stays still then, and still scrolls when it doesn't fit.
+  - Known: nothing recorded after searching; ID-107 centres the menu in a scrolling area.
+  - DoD: a widget test drags the menu on Android and iOS sizes and it doesn't move when it fits, and scrolls when it doesn't.
+  - Closed 2026-12-21: the widget test found the menu 10 pixels too tall at Pixel 7 Pro size and 16 at iPhone 11, and passes with no margin above or below it.
+
+- ID-991 CHG: a new widget key's line on the router names the device it was made for, looked up by the app on both platforms and never asked of the user (Andrew, 2026-12-21).
+  - Known: this reverses ID-940's choice never to write the name, and from iOS 16 an app is given only "iPhone" unless Apple grants an entitlement, whose criteria this may not meet.
+  - DoD: the device's name appears in the new key's line and in the widget key popup, REMOVE and UNINSTALL still take the line out, any declaration it needs is made in both stores and the privacy page, and the app log and router log lines are as before, without the name.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Partly done 2026-12-21: a new key is labelled with the device's name on both platforms, the popup shows it, the privacy page says so, its tests pass and the Android build compiles. Remainder: ID-998.
+
+- ID-988 REL: continues ID-985: the preflight is run after the pull request's checks and says so when SonarCloud has not analysed it yet, and the scripts' output is not buried under `gh`'s "hint:" lines. Raised 2026-12-21, from the first real run.
+  - Known: on PR #111 the preflight run straight after opening failed on an unread duplicated-lines figure while SonarCloud already answered 0 issues, and passed after the checks; BUILDING.md 2.1.10 puts it before them, and `gh` printed a six-line hint beside most calls.
+  - DoD: the checklist runs `watch-pr.sh` and then the preflight, a preflight before analysis fails saying SonarCloud has not analysed the pull request (seen on a stub), and a run of the scripts shows no "hint:" line.
+  - Partly done 2026-12-21: the checklist and preflight are changed, and tests against a fake `gh` and `curl` failed on the old scripts and pass. Remainder: ID-999.
+
+- ID-1000 UI: the widget key popup is shorter, says the key's state and name once at the top, and shows no success message below. Andrew's request, 2026-12-21, after seeing "Key generated" twice.
+  - Known: ID-991 writes the device's name beside the key, and nothing on the phone kept it.
+  - DoD: the top names the key GENERATE wrote, a key with no saved name is given none, the privacy page says the name is kept, and the tests fail with the old popup.
+  - Closed 2026-12-21: the changed tests failed on the old popup and pass, the phone keeps the name as a third item that REMOVE deletes, and Andrew checked the popup on the emulator.
+
 2026-12-21 v0.8.251 build 621 - FIX: AIMesh stock DEVICES - IP address display corrected; release preflight and driver scripts
 
 ```play

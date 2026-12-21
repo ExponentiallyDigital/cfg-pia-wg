@@ -298,7 +298,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
         backgroundColor: kSurface,
         title: SlotText(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: _confirmBody(message, warning),
-        actions: dialogActions(kHelpManage, [
+        actions: dialogActions(_helpAnchor, [
           AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(
             label: confirmLabel,
@@ -350,7 +350,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
       backgroundColor: kSurface,
       title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
       content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
-      actions: dialogActions(kHelpManage, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
+      actions: dialogActions(_helpAnchor, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
     ),
   );
 
@@ -391,6 +391,9 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
 
   String get _heading;
   AppDestination get _destination;
+
+  /// The README section for this screen's popups: MANAGE's or WATCHDOG's (ID-993).
+  String get _helpAnchor => kDestinationHelp[_destination]!;
   List<Widget> _buttons();
 
   // ── UI ────────────────────────────────────────────────────────────────────────────
@@ -1309,7 +1312,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
   @override
   Widget build(BuildContext context) {
     return _FormDialog(
-      helpAnchor: kHelpWatchdog,
+      helpAnchor: kHelpManage, // MANAGE's ENABLE is what asks for these (ID-993)
       title: 'Connectivity check targets',
       fields: [
         TextField(

@@ -298,7 +298,11 @@ class AppScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // With a header above it, the body starts under the header's own space, not 20 below it.
-    final bodyPadding = header == null ? const EdgeInsets.all(20) : const EdgeInsets.fromLTRB(20, 0, 20, 20);
+    // The main menu, the one screen that fills the space and has no HELP and HOME row, takes none above and below: its own
+    // spacers share what is spare. With 20 each, a menu that was all on the screen still swiped by 10 to 16 pixels on a
+    // phone (ID-995).
+    final vertical = fillViewport && !showClose ? 0.0 : 20.0;
+    final bodyPadding = EdgeInsets.fromLTRB(20, header == null ? vertical : 0, 20, vertical);
 
     // Material, not a ColoredBox. It paints the same background, and it gives the page a Material
     // ancestor of its own - which a ColoredBox actively prevents: anything inking below it (a

@@ -16,6 +16,16 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
+- ID-998 CHG: continues ID-991: the device name in a widget key is seen on real devices, and an iPhone gives the user's own name.
+  - Known: ID-991 reads Android's device name with no permission, and iOS gives "iPhone" until Apple grants an entitlement that the plan expects may be refused.
+  - DoD: a key generated on the emulator or a phone, and on an iPhone, shows its name on the router; the privacy page on the website is updated; and Apple's answer to the entitlement request is recorded.
+  - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
+  - Now: seen on the emulator, the privacy page uploaded and the request sent to Apple on 2026-12-21; waits for Apple's answer and for the name to be seen on an iPhone.
+
+- ID-999 REL: continues ID-988: a real release with the scripts shows no "hint:" line, with the preflight run after the checks.
+  - Known: the tests assume `gh` adds its hints when `AI_AGENT` or `CLAUDECODE` is set, since both names are in its program and no pull request was waiting to show it.
+  - DoD: the next release's preflight and watch output hold no "hint:" line.
+
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
@@ -33,11 +43,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
   - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
   - Now: waits for the next schedule, Monday 2026-12-21 at 08:30 UTC.
-
-- ID-985 REL: continues ID-982: `watch-pr.sh` and `drive-release.sh` are run on a real release, and what that shows is fixed. Raised 2026-12-21: their tests answer from a fake `gh`, so nothing has yet seen the real output.
-  - Known: ID-982's tests cannot show how the real `gh` formats a run's jobs, how long a promotion takes, or whether the log lines the read-back looks for still read as they did on 2026-12-20 (`Promoted 620 (v0.8.250)` from Play, `Sent 0.8.250 (620) to App Review` from the App Store).
-  - DoD: the next release Andrew asks for is run from the preflight to the read-back with the scripts alone, and each step done by hand instead is a new item.
-  - Now: the preflight and `watch-pr.sh` were run read-only against the real `gh` on 2026-12-21 (PR #110, `origin/dev`) and passed; `drive-release.sh` waits for a release.
 
 ---
 

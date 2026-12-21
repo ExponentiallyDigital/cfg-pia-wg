@@ -26,6 +26,20 @@ void main() {
     expect(scrub("auth for 'norbert9' ok; norbert90 stays", secrets: ['norbert9']), "auth for '<redacted>' ok; norbert90 stays");
   });
 
+  // ID-994: neither can be used to log in, but each is the same in every log that key appears in.
+  test('SSH key fingerprints and public key lines go, one label a key', () {
+    const print = 'SHA256:AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/AbCdE';
+    expect(
+        scrub("Pubkey auth succeeded for 'x' with ssh-ed25519 key $print from 192.168.1.20\nagain $print"),
+        "Pubkey auth succeeded for 'x' with ssh-ed25519 key <key-1> from 192.168.1.20\nagain <key-1>");
+    expect(scrub('key md5 aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 x'), 'key md5 <key-1> x');
+    for (final type in ['ssh-rsa', 'ssh-ed25519', 'ecdsa-sha2-nistp256']) {
+      expect(scrub('line $type AAAAB3NzaC1yc2EAAAADAQAB+/= me'), 'line $type <key-1> me', reason: type);
+    }
+    // After a `name=` that says credential, the type goes too.
+    expect(scrub('sshd_authkeys=ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB+/= me'), 'sshd_authkeys=<redacted> <key-1> me');
+  });
+
   test('a MAC address keeps one label through the log, in any form', () {
     expect(
         scrub('AA:BB:CC:DD:EE:FF joined; 11:22:33:44:55:66 left; aa-bb-cc-dd-ee-ff, AABBCCDDEEFF'), '<mac-1> joined; <mac-2> left; <mac-1>, <mac-1>');
