@@ -10,6 +10,50 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-21 v0.8.251 build 621 - FIX: AIMesh stock DEVICES - IP address display corrected; release preflight and driver scripts
+
+```play
+• Fix (stock with AIMesh): DEVICES showed a device's old IP address after it was given a static one, so a pin could be written for the wrong address.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-978 TST: continues ID-961: a pull request's run page lists none of the App Store script's six `::error::` and `::warning::` lines, seen after the push.
+  - Known: ID-961 records the six lines seen on PR #109's run, and `script_tests_quiet_test.dart` holds that the tests no longer print them; only GitHub's page can show that it reads none.
+  - DoD: the page of the quality run of a pull request that carries ID-961's change shows none of the six, and a real error from the script in a release or promotion still shows.
+  - Closed 2026-12-21: PR #110's run (50641943964) has 0 annotations on `Quality & static analysis`, where PR #109's had six, and its only one is CodeQL's, ID-730. The change was to `test_app_store_connect.py` alone, so `app_store_connect.py` still prints a real error (read from the diff, not run).
+
+- ID-979 DOC: store screenshots that were redrawn are published with the next store build. Andrew's rule, 2026-12-21, after build 620 redrew the whole set on 2026-12-20 and nothing in the release sent it to either store.
+  - Known: neither `release.yml` nor `promote.yml` uploads screenshots, only the two listing workflows do, and the App Store script uses the editable version the promotion also uses; `BUILDING.md`, `CHANGE-PROCESS.md` and `play-store/README.md` named the workflows and gave no rule for when to run them.
+  - Closed 2026-12-21: CHANGE-PROCESS.md section 8 step 2 and BUILDING.md 2.1.10 step 6 say it and put the App Store listing before the production promotion, and the document tests pass; ID-982's preflight is the check that fails without it.
+
+- REL: v0.8.250 (620) passed 2026-12-21 (run 50648527431): in production on Google Play and sent to App Review. Both listings were published first, with 8 phone and 8 tablet screenshots on Play (run 50648574976) and 8 iPhone and 8 iPad on the App Store (run 50650648195); PR #110's iOS simulator job stalled once and passed on re-run (ID-909).
+
+- ID-981 DOC: BUILDING.md 2.1.10's production approval is the command that worked for build 619, with `GITHUB_TOKEN` and `GH_TOKEN` taken away, and a stalled step in a pull request's check is cancelled and re-run at once. Found 2026-12-21: the step was written on 2026-12-19 without that prefix, so build 620's approval used Andrew's pin-update token, which has no Deployments permission, and was refused with a 403.
+  - Known: the transcript of 2026-12-19 shows 619's approval at 15:33 UTC run with `export GITHUB_TOKEN= GH_TOKEN=` and the step written two minutes later without it; Andrew's token (made 2026-09-26 for the pin updates) had worked for months, and the production gate of ID-919 is what added a call it can't make.
+  - Closed 2026-12-21: the same two calls with `env -u GITHUB_TOKEN` approved run 50651043488, which passed on both stores, and step 7 now carries the prefix; the release preflight that checks it before a tag is ID-982.
+
+- ID-984 DOC: CONTEXT.md section 1 gains four lessons from the review after build 620's release. Andrew's review, 2026-12-21: an approval step written from memory, a failed job step waited out, item numbers quoted before the items existed, and two readings of his words taken without asking.
+  - Closed 2026-12-21: the four lines are under "Lessons of 2026-12-21, the review after the release of build 620" in section 1, each at rung 2 with its incident, and the document tests pass; the second names ID-982's script as the rung-3 check.
+
+- ID-983 TST: a test fails when `pubspec.yaml`'s version and build differ from the newest CHANGELOG block's, including while the block says `in progress`. Raised 2026-12-21, when the 621 bump was left unapplied and every test passed.
+  - Known: `bash_rules_hook_test.dart`, `bot_pr_test.dart` and `release_gate_test.dart` read both files for other reasons, and CHANGE-PROCESS.md 8 step 4 says the two must match and is checked by hand only.
+  - DoD: the test fails with the bump left out, naming both versions, and passes with it applied, seen failing before the commit that adds it.
+  - Closed 2026-12-21: `version_matches_changelog_test.dart` read the real files and failed with `pubspec.yaml` put back to 0.8.250+620 beside the open 621 block, naming both, and passes with the bump; five control cases cover the committed block, a lone version or build, and a missing line.
+
+- ID-982 REL: a release Andrew asks for runs from a preflight check before the merge to a driver that tags, watches, publishes redrawn pictures, promotes, approves and reads each store back, applying a written failure policy. Raised 2026-12-21, after build 620 needed Andrew's intervention five times.
+  - Known: BUILDING.md 2.1.10 and CHANGE-PROCESS.md 8 hold the steps as sentences (ID-979, ID-981), `check-release-driven.sh` only blocks ending a tag turn with no promotion (ID-905), and the plan lists what went wrong in build 620 and the design.
+  - DoD: `release-preflight.sh` fails, naming the cause, for each condition in the plan with that condition broken, and passes with it restored; `drive-release.sh` is run on a release and finishes it with no step done by hand; and a failed pull-request step is cancelled and re-run by the script, seen on a stub.
+  - Plan: [plan_release-driver.md](.claude/plans/plan_release-driver.md)
+  - Partly done 2026-12-21: `release-lib.sh`, `release-preflight.sh`, `watch-pr.sh` and `drive-release.sh` are built, and their 33 tests against a fake `gh` and a real git repository were each seen failing with the defect put back (the login check, the note counted in characters, the version, the title check, the re-run policy, the read-back, the cancel of a failed pull-request step). Remainder: ID-985.
+
+- ID-986 BUG: on stock, DEVICES and the widget showed the address a device had before it was given a static one, so a pin made then would be written for the wrong address. Found 2026-12-21 by Andrew on three devices, whose AiMesh list entries kept the old addresses while the neighbour table, the cache and the reservations had the new ones.
+  - Known: `buildDeviceList` took the AiMesh list's address before the neighbour table's and the cache's since build 605 (ID-807), which added the list because the cache left out every 5 GHz device (ARCHITECTURE 6.11).
+  - DoD: an address in use comes from the neighbour table, then the cache, then the reservation, and from the AiMesh list only when none has one; an APPLY writes a pin for that address; the tests fail with the old order.
+  - Closed 2026-12-21: the old order failed the list, widget-path and APPLY tests, and after a hot restart DEVICES, read as text on the emulator against the router, showed the three devices at their static addresses (ARCHITECTURE 6.11).
+
+- ID-987 DOC: BUILDING.md 2.1.10 records how long Apple's App Review takes for each release measured. Andrew's request, 2026-12-21.
+  - Closed 2026-12-21: 0.8.249's time is there, 10 hours 46 minutes, worked from Andrew's submission and availability times, and the document tests pass.
+
 2026-12-20 v0.8.250 build 620 - Stock DEVICES: live online status, REFRESH and DELETE; README, tests and process
 
 ```play

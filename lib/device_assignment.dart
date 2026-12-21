@@ -752,16 +752,19 @@ List<LanDevice> buildDeviceList({
     final inv = inventory[mac];
     final cac = cache[mac];
     final liveIp = live[mac];
-    // The AiMesh list's address, else the neighbour table's (ID-965), else the cache's, which can be hours old.
-    final cachedIp = (liveIp == null || liveIp.isEmpty) ? (liveSource?.address(mac) ?? str(cac, 'ip')) : liveIp;
+    // The address the device uses: the neighbour table's entry (ID-965), else the cache's, which can be hours old. The AiMesh list
+    // kept the address a device had before it was given a static one (measured on stock 2026-12-21, ID-986), so it answers only when
+    // no other source does, as for the 5 GHz devices the cache left out (ID-807).
+    final knownIp = liveSource?.address(mac) ?? str(cac, 'ip');
+    final listIp = (liveIp == null || liveIp.isEmpty) ? null : liveIp;
     final reservedIp = reservations[mac];
     // Known only by a reservation or a name: no read of the router's own says it is on.
     final online = liveSource != null
-        ? liveSource.online(mac, cachedIp ?? reservedIp)
+        ? liveSource.online(mac, knownIp ?? reservedIp ?? listIp)
         : _deviceOnline(mac, inv, cac, live: live, cacheListsDevices: cache.isNotEmpty);
     devices.add(LanDevice(
       mac: mac,
-      ip: online ? (cachedIp ?? reservedIp) : (reservedIp ?? cachedIp),
+      ip: online ? (knownIp ?? reservedIp ?? listIp) : (reservedIp ?? knownIp ?? listIp),
       // `custom_clientlist` first: it is what a rename writes, and the cache's `nickName` catches up
       // with it only when the router next rewrites the cache, so a list re-read straight after a
       // rename showed the old name (ID-261).

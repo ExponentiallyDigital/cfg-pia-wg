@@ -223,6 +223,16 @@ Play accepts each version code once. Once a build's upload has succeeded, a seco
 
 #### 2.1.10. Before the tag, and watching the release
 
+**A release Andrew asks for, in order** (ID-982). The two scripts do the steps that follow and print each one; what is left to do by hand is when one stops.
+
+1. `git fetch origin`, `dev` brought up to date, the full `flutter test` and the whole-project `flutter analyze --fatal-infos` passing.
+2. CHANGE-PROCESS.md section 8 steps 1 to 4: the header's summary, the `play` fence, the commit, then the next block and the version bump, uncommitted.
+3. `git push origin dev`, and the dev-to-main pull request.
+4. `sh scripts/release-preflight.sh <pull request number>`: every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots changed.
+5. `sh scripts/watch-pr.sh <pull request number>`: the pull request's checks, read job by job and step by step. A step that has failed in a job still running cancels the run and re-runs its failed jobs once (step 4 below); a download error, a 429, a job no runner took or an unresolved host is re-run once; anything else stops it with the log. It ends `every check passed` only when SonarCloud, CodeQL and the rest have passed too. Merge with a merge commit when it does.
+6. `sh scripts/drive-release.sh <build>`: it tags, watches the release run job by job, publishes both listings when a picture changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
+7. Report each store in its own words, and offer the review if Andrew corrected something (CONTEXT.md section 1.1).
+
 A tag can't be made again for the same version, and a signed release build can fail where every check on the pull request passed: v0.8.214's Android build ran out of memory in R8 on 2026-11-17 (ID-622), and the release became v0.8.215. So:
 
 1. **Before the tag, when the signing keys or store secrets, the release workflow, or the machine or Xcode it builds on changed**, run a trial build on `dev`, with Andrew's yes: `release.yml` builds and signs both apps and publishes nothing. An ordinary release needs none, a Flutter, Gradle or package update included, because the pull request builds a release bundle (ID-623, ID-953). Run the full `flutter test` first, since a trial build costs 10 minutes or more and CI runs the same tests. Push `dev` first, since the run reads GitHub's copy:
@@ -234,9 +244,10 @@ A tag can't be made again for the same version, and a signed release build can f
    `tag_name` is `v` and the version in `pubspec.yaml` on `dev`; without it the first job fails within seconds. The trial build makes the signed Android bundle and the signed iOS build, and skips the Play upload, the GitHub release and, unless `testflight` is set, the TestFlight upload. Tag only when its Android job passes. CONTEXT.md section 1 holds the rule (ID-416). The pull request's bundle is signed with a throwaway key, so a trial build is the only one before the tag that uses the real ones.
 2. **Run one release-workflow run at a time.** Each iOS job creates certificates in the Apple account and revokes its development ones at the end. Since ID-625 GitHub queues the iOS jobs, one at a time, but it keeps only one waiting: a third job replaces the second, and a tag's iOS job could be the one dropped. So before a tag, a trial build or a re-run, `gh run list --workflow release.yml --limit 5` should still show nothing `in_progress`.
 3. **After the tag, watch the run yourself, about every 20 seconds, and act on each result as it arrives:** `gh run view <id> --json status,conclusion,jobs`. Work out how long a job has left from its step's `started_at` and what the step does, never from when the job began.
-4. **A check that failed on a download error**, an HTTP 429 from Maven Central for example, is re-run with `gh run rerun <id> --failed`. `gh` refuses while the run is in progress, so wait for it to complete. The same goes for an iOS job that GitHub cancels with "The job was not acquired by Runner of type hosted" after waiting 20 minutes for a macOS runner (2026-11-18, a capacity shortage): nothing ran, so re-run the failed job.
+4. **A step that has failed while its job goes on running** is acted on at once, not waited out. A pull request's checks publish nothing, so `gh run cancel <id>` and then `gh run rerun <id> --failed` is safe: on 2026-12-21 the iOS simulator job's test step failed at its 20-minute limit and the runner then spent 20 more minutes in clean-up steps, 13 of them after the failure had been seen (ID-909). A release run is not cancelled (step 5). **A check that failed on a download error**, an HTTP 429 from Maven Central for example, is re-run with `gh run rerun <id> --failed`. `gh` refuses while the run is in progress, so wait for it to complete. The same goes for an iOS job that GitHub cancels with "The job was not acquired by Runner of type hosted" after waiting 20 minutes for a macOS runner (2026-11-18, a capacity shortage): nothing ran, so re-run the failed job.
 5. **Don't cancel the run to hurry it.** Since ID-624 the iOS job stops waiting for the GitHub release as soon as the Android job has failed or been cancelled, so a failed release no longer holds a macOS runner for 30 minutes. A force-cancel still skips the clean-up steps that revoke the certificates the run made.
-6. **Promote, with a dry run first when Andrew wants one.** A dry run is a promotion that shows what would move and moves nothing; the term means only that (ID-953):
+6. **Publish redrawn pictures before promoting** (ID-979). A tag run and a promotion send builds only, never the store screenshots. When `git diff --stat <previous tag> -- play-store/screenshots app-store/screenshots` shows a change, run both listing workflows on `main` after the merge and watch them to the end: `gh workflow run app_store_listing.yml --ref main` first, since the production promotion in step 7 uses the editable version it creates or reuses, and `gh workflow run play_listing.yml --ref main`. `-f check_only=true` sends nothing and is safe to run first.
+7. **Promote, with a dry run first when Andrew wants one.** A dry run is a promotion that shows what would move and moves nothing; the term means only that (ID-953):
 
    ```bash
    gh workflow run promote.yml -f build=585 -f source_track=internal -f target_track='** PRODUCTION **' -f stores=both -f dry_run=true
@@ -245,11 +256,16 @@ A tag can't be made again for the same version, and a signed release build can f
    Read what each store says it would do, then run it again with `dry_run=false`. That run stops at **Waiting**, because production has its own environment (ID-919). When Andrew asked for the release, his asking is the approval and Claude gives it with his `gh` login (ID-963); by hand it is Review deployments > store-production > Approve and deploy on the run's page:
 
    ```bash
-   env=$(gh api repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments --jq '.[0].environment.id')
-   gh api -X POST repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments -F "environment_ids[]=$env" -f state=approved -f comment="Release asked for by Andrew"
+   env=$(env -u GITHUB_TOKEN -u GH_TOKEN gh api repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments --jq '.[0].environment.id')
+   env -u GITHUB_TOKEN -u GH_TOKEN gh api -X POST repos/ExponentiallyDigital/cfg-pia-wg/actions/runs/<id>/pending_deployments -F "environment_ids[]=$env" -f state=approved -f comment="Release asked for by Andrew"
    ```
 
+   Both calls take `GITHUB_TOKEN` and `GH_TOKEN` away, so `gh` uses the login's own token, as build 619's approval did on 2026-12-19. Andrew's `GITHUB_TOKEN` is a token for the pin updates that has worked for months and was never meant to review deployments: that call only appeared with the production environment (ID-919), and with the variable set it is refused with a 403 ("Resource not accessible by personal access token", seen 2026-12-21). This step was first written without the prefix, although 619's approval had run with both variables emptied (ID-981).
+
    Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
+
+   **How long App Review takes** (ID-987), one line for each release measured, from the submission to the version being available. A release that follows while the last one still waits can't make its App Store version, so read the last one's status first.
+   - 0.8.249: 10 hours 46 minutes. Submitted 19 December 2026 at 07:34 Pacific (15:34 UTC), available 20 December at 13:20 Melbourne time (02:20 UTC).
 
 ---
 

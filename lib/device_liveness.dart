@@ -97,7 +97,8 @@ NeighbourState _stateOf(String word) => switch (word) {
     final at = w.indexOf('lladdr');
     final mac = at > 0 && at + 1 < w.length ? w[at + 1].toUpperCase() : '';
     if (_mac.hasMatch(mac)) {
-      byMac[mac] = NeighbourEntry(w[0], state);
+      // A device that changed address can have an entry for both: the reachable one is the address it uses now (ID-986).
+      if (byMac[mac]?.state != NeighbourState.fresh || state == NeighbourState.fresh) byMac[mac] = NeighbourEntry(w[0], state);
     } else if (state == NeighbourState.failed && w.contains('br0')) {
       failedIps.add(w[0]);
     }

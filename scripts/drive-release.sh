@@ -1,0 +1,198 @@
+#!/bin/sh
+# scripts/drive-release.sh - a release from the tag to a read-back of both stores, with the failure policy applied by the script (ID-982).
+#
+#   sh scripts/drive-release.sh BUILD [auto|yes|no]
+#
+# Run after the dev-to-main pull request is merged. BUILD is the build number in pubspec.yaml on origin/main. The second argument says
+# whether the store listings are published: `auto` (the default) does it when a store screenshot differs from the previous tag.
+# WATCH_INTERVAL is the seconds between looks (20), STALL_MINUTES how long any one run may take before the script stops (75).
+#
+# What it does, in order, each step printed:
+#   1. checks BUILD is the version on origin/main, and that no release run is queued or running; tags origin/main and pushes the tag;
+#   2. watches the release run job by job, and re-runs its failed jobs once if the log shows a download error, an HTTP 429, a job no
+#      runner took or a host that would not resolve; any other failure, or a second one, stops the script with the log's last lines.
+#      A release run is never cancelled (BUILDING.md 2.1.10 step 5);
+#   3. when the pictures changed, publishes the App Store listing and then the Play listing, each watched to its result;
+#   4. promotes internal to alpha, alpha to beta and beta to production on both stores, each run's title checked against the build
+#      and track asked for, production approved once with the gh login, every run watched to its result;
+#   5. reads back, from the production run's own log, that Play promoted the build and that the App Store sent it to App Review.
+# It never cancels, never approves a run whose title is not the one it started, and does nothing it was not asked to after a stop.
+set -u
+. "$(dirname "$0")/release-lib.sh"
+
+BUILD="${1:-}"
+LISTINGS="${2:-auto}"
+INTERVAL="${WATCH_INTERVAL:-20}"
+STALL_MIN="${STALL_MINUTES:-75}"
+# What a re-run of failed jobs is worth: the causes that are the network's or the runner's, not the code's.
+RERUN_CAUSES='HTTP 429|Too Many Requests|not acquired by Runner|Could not resolve host'
+PROMOTE_CAUSES="$RERUN_CAUSES|HTTP 401|401 Client Error|status code 401"
+
+stop() { say "STOP: $*"; exit 1; }
+
+[ -n "$BUILD" ] || { echo "usage: sh scripts/drive-release.sh BUILD [auto|yes|no]" >&2; exit 2; }
+case "$LISTINGS" in auto | yes | no) ;; *) echo "the second argument is auto, yes or no" >&2; exit 2 ;; esac
+
+latest_id() { login_gh run list --repo "$REPO" --workflow "$1" --limit 1 --json databaseId --jq '.[0].databaseId'; }
+
+# The id of the first run of workflow $1 newer than $2, after looking for up to fifteen intervals; fails when none appears.
+wait_new_run() {
+  n=0
+  while [ "$n" -lt 15 ]; do
+    cur=$(latest_id "$1")
+    if [ -n "$cur" ] && [ "$cur" != "$2" ]; then echo "$cur"; return 0; fi
+    sleep "$INTERVAL"
+    n=$((n + 1))
+  done
+  return 1
+}
+
+# Watches run $1, labelled $2, and says every change of its status or of its jobs that are not finished well. Returns when it is
+# completed, with its conclusion in WATCH_CONCLUSION; stops the script when it runs longer than STALL_MIN minutes.
+watch_run() {
+  w_id=$1
+  w_label=$2
+  w_last=""
+  w_start=$(date +%s)
+  while :; do
+    st=$(login_gh run view "$w_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"') || stop "cannot read $w_label (run $w_id)"
+    jobs=$(login_gh run view "$w_id" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped")) | "\(.name | split(" / ") | last):\(.status):\(.conclusion)"] | join(" | ")' 2>/dev/null)
+    cur="$st $jobs"
+    if [ "$cur" != "$w_last" ]; then say "$w_label (run $w_id): $st${jobs:+ | $jobs}"; w_last=$cur; fi
+    case "$st" in
+      completed\|*) WATCH_CONCLUSION=${st#completed|}; return 0 ;;
+    esac
+    if [ $(($(date +%s) - w_start)) -gt $((STALL_MIN * 60)) ]; then
+      stop "$w_label (run $w_id) has run for more than $STALL_MIN minutes. Nothing was cancelled; read its steps with: gh run view $w_id --json jobs"
+    fi
+    sleep "$INTERVAL"
+  done
+}
+
+# Watches run $1 ($2 its label) to a success, applying the policy: a failure on one of the causes $3 gets one re-run of the failed
+# jobs; any other failure, or a second, stops the script with the last 40 lines of the failed jobs' log.
+settle() {
+  s_id=$1
+  s_label=$2
+  s_causes=$3
+  s_rerun=0
+  while :; do
+    watch_run "$s_id" "$s_label"
+    if [ "$WATCH_CONCLUSION" = "success" ]; then say "$s_label: passed"; return 0; fi
+    s_log=$(login_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+    if [ "$s_rerun" -eq 0 ] && printf '%s\n' "$s_log" | grep -Eqi "$s_causes"; then
+      say "$s_label failed on a cause worth one re-run (a download error, a 429, a job no runner took, an unresolved host, or Apple's 401): re-running its failed jobs once"
+      login_gh run rerun "$s_id" --repo "$REPO" --failed || stop "the re-run of $s_label could not be started"
+      s_rerun=1
+      sleep "$INTERVAL"
+      continue
+    fi
+    say "the last 40 lines of the failed jobs' log:"
+    printf '%s\n' "$s_log"
+    stop "$s_label ended '$WATCH_CONCLUSION'$([ "$s_rerun" -eq 1 ] && echo ' after its one re-run'), or on a cause the policy does not re-run. Nothing further was done; the log is above."
+  done
+}
+
+# Starts workflow $1 on main, finds the run it made, and settles it.
+run_listing() {
+  before=$(latest_id "$1")
+  login_gh workflow run "$1" --repo "$REPO" --ref main || stop "could not start $1"
+  id=$(wait_new_run "$1" "$before") || stop "no run of $1 appeared after it was started"
+  settle "$id" "$2" "$RERUN_CAUSES"
+}
+
+# Approves the production run $1 once it waits, with the login's own token, and nothing else.
+approve() {
+  a_id=$1
+  n=0
+  while [ "$n" -lt 15 ]; do
+    waiting=$(login_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq 'length' 2>/dev/null)
+    [ "${waiting:-0}" -gt 0 ] && break
+    sleep "$INTERVAL"
+    n=$((n + 1))
+  done
+  if [ "${waiting:-0}" -eq 0 ]; then
+    say "run $a_id is not waiting for an approval, so none is given"
+    return 0
+  fi
+  env_id=$(login_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq '.[0].environment.id') || stop "could not read the environment run $a_id waits for"
+  if login_gh api -X POST "repos/$REPO/actions/runs/$a_id/pending_deployments" -F "environment_ids[]=$env_id" -f state=approved \
+    -f comment="Release of build $BUILD asked for by Andrew" >/dev/null 2>"${TMPDIR:-/tmp}/drive-release-approve.$$"; then
+    say "production approved for run $a_id with the gh login"
+  else
+    stop "the approval of run $a_id was refused: $(head -c 200 "${TMPDIR:-/tmp}/drive-release-approve.$$")"
+  fi
+  rm -f "${TMPDIR:-/tmp}/drive-release-approve.$$"
+}
+
+# Promotes BUILD from track $1 to track $2 on both stores and settles the run. The run's id is left in PROMOTE_ID.
+promote() {
+  before=$(latest_id promote.yml)
+  login_gh workflow run promote.yml --repo "$REPO" -f build="$BUILD" -f source_track="$1" -f target_track="$2" -f stores=both -f dry_run=false \
+    || stop "could not start the promotion $1 to $2"
+  PROMOTE_ID=$(wait_new_run promote.yml "$before") || stop "no promotion run appeared after $1 to $2 was started"
+  title=$(login_gh run view "$PROMOTE_ID" --repo "$REPO" --json displayTitle --jq .displayTitle)
+  want="Promote build $BUILD - $1 to $2"
+  case "$title" in
+    "$want"*) ;;
+    *) stop "run $PROMOTE_ID is titled '$title', not '$want': it was not started by this script, so it is left alone" ;;
+  esac
+  case "$2" in *PRODUCTION*) approve "$PROMOTE_ID" ;; esac
+  settle "$PROMOTE_ID" "the promotion $1 to $2" "$PROMOTE_CAUSES"
+}
+
+# ---- 1. the build, the tag ----
+git fetch origin --tags --quiet || stop "git fetch origin failed"
+spec=$(git show origin/main:pubspec.yaml | pubspec_version)
+[ "${spec#*+}" = "$BUILD" ] || stop "build $BUILD was given, and pubspec.yaml on origin/main says '${spec}': the merge has not happened, or the build number is wrong"
+TAG="v${spec%+*}"
+prev=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1)
+busy=$(login_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+[ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running; one at a time (BUILDING.md 2.1.10 step 2)"
+if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+  say "tag $TAG is already on origin; it is not made again"
+else
+  git tag "$TAG" origin/main && git push origin "$TAG" || stop "the tag $TAG could not be made and pushed"
+  say "tagged origin/main as $TAG and pushed it"
+fi
+
+# ---- 2. the release run ----
+rid=""
+n=0
+while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
+  line=$(login_gh run list --repo "$REPO" --workflow release.yml --limit 1 --json databaseId,headBranch --jq '.[0] | "\(.databaseId) \(.headBranch)"')
+  case "$line" in *" $TAG") rid=${line%% *} ;; esac
+  if [ -z "$rid" ]; then sleep "$INTERVAL"; n=$((n + 1)); fi
+done
+[ -n "$rid" ] || stop "no release.yml run for $TAG appeared"
+settle "$rid" "the release run" "$RERUN_CAUSES"
+
+# ---- 3. the listings ----
+do_listings=no
+case "$LISTINGS" in
+  yes) do_listings=yes ;;
+  auto) if [ -n "$prev" ] && pictures_changed "$prev" origin/main; then do_listings=yes; fi ;;
+esac
+if [ "$do_listings" = "yes" ]; then
+  say "the store screenshots changed since ${prev:-the first release}: publishing both listings, the App Store first (BUILDING.md 2.1.10 step 6)"
+  run_listing app_store_listing.yml "the App Store listing"
+  run_listing play_listing.yml "the Play listing"
+else
+  say "no store screenshot changed since ${prev:-the first release}: the listings are left as they are"
+fi
+
+# ---- 4. the promotions ----
+promote internal alpha
+promote alpha beta
+promote beta '** PRODUCTION **'
+PROD_ID=$PROMOTE_ID
+
+# ---- 5. the read-back ----
+prod_log=$(login_gh run view "$PROD_ID" --repo "$REPO" --log 2>&1)
+play_line=$(printf '%s\n' "$prod_log" | grep -E "Promoted $BUILD \(v" | head -n 1 | sed -E 's/^.*(Promoted )/\1/')
+apple_line=$(printf '%s\n' "$prod_log" | grep -E "Sent .*\($BUILD\) to App Review" | head -n 1 | sed -E 's/^.*(Sent )/\1/')
+[ -n "$play_line" ] || stop "the production run passed, but its log has no 'Promoted $BUILD' line from Google Play, so production is not confirmed"
+[ -n "$apple_line" ] || stop "the production run passed, but its log has no 'Sent ... ($BUILD) to App Review' line from the App Store, so the review is not confirmed"
+say "Google Play: $play_line"
+say "App Store: $apple_line"
+say "RELEASE DONE: $TAG (build $BUILD) is in production on Google Play and sent to App Review; the App Store releases it when Apple approves"

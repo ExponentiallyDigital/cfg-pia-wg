@@ -1327,6 +1327,7 @@ void main() {
     var quietWorks = true;
     var ghostEntry = '';
     var deleteResult = '';
+    var meshList = '';
 
     setUp(() {
       stations = 'assoclist 11:22:33:44:55:66\nassoclist 44:55:66:77:88:99';
@@ -1335,6 +1336,7 @@ void main() {
       quietWorks = true;
       ghostEntry = '';
       deleteResult = 'RESULT done inv=1 cache=1 stopped=term';
+      meshList = '';
     });
 
     // The cache is 3000 seconds old on the router's clock, so only the live tables count.
@@ -1342,7 +1344,8 @@ void main() {
 
     String answer(String cmd) {
       if (cmd.contains('cfg_device_list')) {
-        return ['', _clientlist, _policyList, '9', _staticlist, '', _cfgDeviceList, _clJson, _cache, '', '', '', '', '', ...live(), ''].join('\n$_sep\n');
+        return ['', _clientlist, _policyList, '9', _staticlist, '', _cfgDeviceList, _clJson, _cache, '', '', '', meshList, '', ...live(), '']
+            .join('\n$_sep\n');
       }
       if (cmd.contains('latest-handshakes')) {
         return [
@@ -1431,6 +1434,26 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('addr_22:33:44:55:66:77'))).data, '192.168.1.77 22:33:44:55:66:77');
       expect(find.text('connect this device once to assign it'), findsNothing);
       expect(find.byKey(const Key('row_22:33:44:55:66:77')), findsOneWidget, reason: 'it has a picker now');
+    });
+
+    // ID-986: the AiMesh list kept the laptop's old address; the neighbour table and the cache have the one it uses.
+    testWidgets('a device whose AiMesh entry is old shows the address it uses, and APPLY writes its rule for that one', (tester) async {
+      meshList = '{"AA:BB:CC:DD:EE:FF":{"wired_mac":{"44:55:66:77:88:99":{"ip":"192.168.1.81"}}}}';
+      final c = await connect(tester);
+      expect(tester.widget<Text>(find.byKey(const Key('addr_44:55:66:77:88:99'))).data, '192.168.1.50 44:55:66:77:88:99');
+      await tester.ensureVisible(find.byKey(laptopKey));
+      await tester.tap(find.byKey(const Key('row_44:55:66:77:88:99')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pick_internet')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('device_apply')));
+      await tester.tap(find.byKey(const Key('device_apply')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('apply_confirm')));
+      await tester.pumpAndSettle();
+      final write = c.commands.firstWhere((cmd) => cmd.startsWith('nvram set vpnc_dev_policy_list='), orElse: () => '');
+      expect(write, contains('192.168.1.50'), reason: '${c.commands}');
+      expect(write, isNot(contains('192.168.1.81')));
     });
 
     testWidgets('a quiet read that fails changes nothing', (tester) async {
