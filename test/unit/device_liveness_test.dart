@@ -196,11 +196,11 @@ void main() {
       expect(d.assignable, isTrue);
     });
 
-    test('it is preferred to a cache record, which can be hours old, and the AiMesh list is preferred to it', () {
+    test('it is preferred to a cache record, which can be hours old, and to the AiMesh list, which keeps an old address (ID-986)', () {
       const cache = '{"11:22:33:44:55:01":{"ip":"192.168.1.99","isOnline":"1"}}';
       expect(build(source: tables, cache: cache).single.ip, '192.168.1.20');
       const mesh = '{"22:00:00:00:00:01":{"5G":{"11:22:33:44:55:01":{"ip":"192.168.1.55"}}}}';
-      expect(build(source: tables, cache: cache, mesh: mesh).single.ip, '192.168.1.55');
+      expect(build(source: tables, cache: cache, mesh: mesh).single.ip, '192.168.1.20');
     });
 
     test('a device the table does not list keeps what it had, and a quiet read fills only a missing address', () {

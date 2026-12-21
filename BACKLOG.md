@@ -34,10 +34,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
   - Now: waits for the next schedule, Monday 2026-12-21 at 08:30 UTC.
 
-- ID-978 TST: continues ID-961: a pull request's run page lists none of the App Store script's six `::error::` and `::warning::` lines, seen after the push.
-  - Known: ID-961 records the six lines seen on PR #109's run, and `script_tests_quiet_test.dart` holds that the tests no longer print them; only GitHub's page can show that it reads none.
-  - DoD: the page of the quality run of a pull request that carries ID-961's change shows none of the six, and a real error from the script in a release or promotion still shows.
-  - Now: waits for build 620's pull request, whose run is the first to carry the change.
+- ID-985 REL: continues ID-982: `watch-pr.sh` and `drive-release.sh` are run on a real release, and what that shows is fixed. Raised 2026-12-21: their tests answer from a fake `gh`, so nothing has yet seen the real output.
+  - Known: ID-982's tests cannot show how the real `gh` formats a run's jobs, how long a promotion takes, or whether the log lines the read-back looks for still read as they did on 2026-12-20 (`Promoted 620 (v0.8.250)` from Play, `Sent 0.8.250 (620) to App Review` from the App Store).
+  - DoD: the next release Andrew asks for is run from the preflight to the read-back with the scripts alone, and each step done by hand instead is a new item.
+  - Now: the preflight and `watch-pr.sh` were run read-only against the real `gh` on 2026-12-21 (PR #110, `origin/dev`) and passed; `drive-release.sh` waits for a release.
 
 ---
 
@@ -76,7 +76,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
   - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
   - DoD: the step passes on `xcode-27` run after run, or one stall's kept log names a cause and the cause is fixed.
-  - Now: not seen again, and nobody has reproduced it. Moved here on 2026-12-20, Andrew's decision; the limit and the kept log stay for the next one.
+  - Now: seen again on PR #110's run (50641943964, 2026-12-21): the kept log ends with the simulator clone "unable to connect to com.apple.instruments.deviceservice.lockdown - timed out after 120 seconds" at 15:23:40 UTC, then nothing until the 20-minute limit, and the runner then hung in "Complete job" past the job's 45 minutes. The re-run passed; the fix, such as turning parallel testing off so no clone is made, is not tried.
 
 ### 3.2. FTR - future implementation
 

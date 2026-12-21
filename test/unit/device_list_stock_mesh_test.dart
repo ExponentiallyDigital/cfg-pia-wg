@@ -6,6 +6,7 @@
 // device that is on and its address, and the node in `cfg_relist` but not `cfg_device_list`. MACs and addresses are
 // invented - see test/unit/no_lan_identifiers_test.dart.
 import 'package:cfg_pia_wg/device_assignment.dart';
+import 'package:cfg_pia_wg/device_liveness.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The inventory: a NAS, a tablet and a phone on, a console off, and the node off. No addresses, as stock keeps it.
@@ -43,6 +44,34 @@ List<LanDevice> _join({String clientlist = _clientlist, String relist = _relist}
     );
 
 LanDevice _by(List<LanDevice> d, String mac) => d.firstWhere((x) => x.mac == mac);
+
+/// The router's live tables as [buildDeviceList] sees them: every device on, at [neighbour] when the table has it.
+class _Live implements LiveDeviceSource {
+  const _Live(this.neighbour, {this.on = true});
+  final String? neighbour;
+  final bool on;
+  @override
+  bool online(String mac, String? ip) => on;
+  @override
+  String? address(String mac) => neighbour;
+}
+
+// Measured on stock 2026-12-21: three devices given a static address each kept their old DHCP address in the AiMesh list, while the
+// neighbour table, the cache and the reservation had the new one (ID-986). The addresses here are invented.
+const _oldList = '{"AA:BB:CC:DD:EE:FF":{"wired_mac":{"11:00:00:00:00:02":{"ip":"192.168.1.58"}}}}';
+String _cacheWith(String ip) => '{"maclist":["11:00:00:00:00:02"],"11:00:00:00:00:02":{"name":"tablet","ip":"$ip","isOnline":"1"}}';
+
+LanDevice _addressOf({String cache = '{}', String reserved = '', LiveDeviceSource? liveSource, String list = _oldList}) => _by(
+    buildDeviceList(
+      nmpClJson: _inventory,
+      nmpCache: cache,
+      customClientlist: '',
+      dhcpStaticlist: reserved.isEmpty ? '' : '<11:00:00:00:00:02>$reserved>>tablet',
+      cfgDeviceList: _cfgDeviceList,
+      mesh: (clientlist: list, nodes: ''),
+      liveSource: liveSource,
+    ),
+    '11:00:00:00:00:02');
 
 void main() {
   group('stock: the AiMesh client list says which devices are on (ID-807)', () {
@@ -94,6 +123,38 @@ void main() {
       expect(parseMeshClientlist('not json'), isEmpty);
       expect(parseMeshClientlist('[1,2]'), isEmpty);
       expect(parseMeshClientlist('{"AA:BB:CC:DD:EE:FF":{"5G":{"11:00:00:00:00:02":"x"}}}'), {'11:00:00:00:00:02': ''});
+    });
+
+    test('a device given a static address is at that address: the neighbour table, then the cache, then the reservation, not the old list',
+        () {
+      expect(_addressOf(liveSource: const _Live('192.168.1.110'), cache: _cacheWith('192.168.1.111'), reserved: '192.168.1.112').ip,
+          '192.168.1.110');
+      expect(_addressOf(liveSource: const _Live(null), cache: _cacheWith('192.168.1.111'), reserved: '192.168.1.112').ip, '192.168.1.111');
+      expect(_addressOf(liveSource: const _Live(null), reserved: '192.168.1.112').ip, '192.168.1.112');
+    });
+
+    test('without the live tables, as the widget reads it, the cache and then the reservation still come before the list', () {
+      expect(_addressOf(cache: _cacheWith('192.168.1.111'), reserved: '192.168.1.112').ip, '192.168.1.111');
+      expect(_addressOf(reserved: '192.168.1.112').ip, '192.168.1.112');
+    });
+
+    test('the list still answers when nothing else has an address, as for the 5 GHz devices the cache left out (ID-807)', () {
+      expect(_addressOf(liveSource: const _Live(null)).ip, '192.168.1.58');
+      expect(_addressOf().ip, '192.168.1.58');
+    });
+
+    test('an offline device keeps its reservation first, and is not given the old address while any other is known', () {
+      const off = _Live(null, on: false);
+      expect(_addressOf(liveSource: off, reserved: '192.168.1.112', cache: _cacheWith('192.168.1.111')).ip, '192.168.1.112');
+      expect(_addressOf(liveSource: off, cache: _cacheWith('192.168.1.111')).ip, '192.168.1.111');
+    });
+
+    test('a MAC with two neighbour entries takes the reachable one, whichever line comes last', () {
+      const fresh = '192.168.1.110 dev br0 lladdr 11:00:00:00:00:02 REACHABLE';
+      const old = '192.168.1.58 dev br0 lladdr 11:00:00:00:00:02 STALE';
+      for (final lines in ['$fresh\n$old', '$old\n$fresh']) {
+        expect(parseNeighbours(lines).byMac['11:00:00:00:00:02']!.ip, '192.168.1.110', reason: lines);
+      }
     });
 
     test('cfg_relist gives every MAC in it', () {
