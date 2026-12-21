@@ -10,7 +10,7 @@ Reviewing without an ASUS router: almost every screen needs a router to connect 
 
 Permissions: the app asks only for local network access, because it reaches the router at its private address on the home network.
 
-In-app purchase: one non-consumable, "Router features" (lifetime_unlock), a one-time US$9.99 unlock of what writes to the router: creating, editing and enabling VPN tunnels, the watchdog, and assigning devices to a VPN. Everything that only looks at the router is free, as is GENERATE.
+In-app purchase: one non-consumable, "Router features" (lifetime_unlock), a one-time US$9.99 unlock of what writes to the router: creating, editing and enabling VPN tunnels, the watchdog, and assigning devices to a VPN. Looking at the router is free, as is STANDALONE's GENERATE.
 
 ---
 

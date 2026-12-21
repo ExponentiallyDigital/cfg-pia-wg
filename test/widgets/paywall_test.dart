@@ -3,7 +3,10 @@
 // A declined card or a slow approval used to flash a message at the foot of the screen and vanish,
 // and Restore said nothing when the account held no purchase. These pin that every outcome now
 // reaches the app log, and that Restore answers in the same words as the settings screen.
+import 'dart:io';
+
 import 'package:cfg_pia_wg/session_controller.dart';
+import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:cfg_pia_wg/widgets/paywall.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -79,6 +82,16 @@ void main() {
       expect(Pitch.watchdog, isNot(contains('every few minutes')));
       expect(Pitch.watchdog, endsWith('or worse, not knowing you were unprotected.'));
     });
+  });
+
+  // ID-989: it opened README 5.9 SETTINGS, which says nothing about buying.
+  testWidgets('HELP opens the section about buying the app', (tester) async {
+    await open(tester, offer());
+    expect(tester.widget<HelpButton>(find.byType(HelpButton)).anchor, 'help-unlock');
+    final readme = File('README.md').readAsStringSync().replaceAll('\r\n', '\n');
+    final section = readme.split('<a id="help-unlock"></a>')[1].split('<a id=')[0];
+    expect(section.toLowerCase(), isNot(contains('donat')), reason: 'the stores refuse a purchase screen that leads to another way to pay');
+    expect(section, contains('Restore'));
   });
 
   group('logging', () {

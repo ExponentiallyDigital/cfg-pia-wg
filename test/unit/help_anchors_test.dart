@@ -63,6 +63,45 @@ void main() {
     expect(short, isEmpty);
   });
 
+  // ID-993: the list of where each HELP goes, so a new or changed one is looked at. A target is right when its section is
+  // about what the button sits on. `destination` is the shared MANAGE and WATCHDOG screen's own, and `helpAnchor` is passed in
+  // by whoever opens the popup.
+  test('every HELP button opens the section on the list', () {
+    final target = RegExp(r'(?:dialogActions\(|dialogButtons\(|logHelpButton\(|[Aa]nchor: )\s*(_helpAnchor|[\w.]*[Aa]nchor\b|kHelp\w+)');
+    final found = <String, Set<String>>{};
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final path = f.path.replaceAll('\\', '/').substring(4);
+      if (path == 'help_anchors.dart' || path == 'widgets/help_button.dart') continue;
+      final targets = target.allMatches(f.readAsStringSync()).map((m) => m.group(1)!).toSet();
+      if (targets.isNotEmpty) found[path] = targets;
+    }
+    expect(found, {
+      'screens/about_screen.dart': {'kHelpAbout'},
+      'screens/dns_options_screen.dart': {'kHelpDns'},
+      'screens/dns_screen.dart': {'kHelpDns'},
+      'screens/log_screen.dart': {'kHelpAppLog'},
+      'screens/network_screen.dart': {'kHelpNetwork'},
+      'screens/router_dns_screen.dart': {'kHelpDns'},
+      'screens/router_log_screen.dart': {'kHelpRouterLog'},
+      'screens/settings_screen.dart': {'kHelpSettings', 'kHelpWidgetKey'},
+      'screens/slot_params_editor.dart': {'kHelpManage'},
+      'screens/standalone_config_screen.dart': {'kHelpStandalone'},
+      'watchdog_dialog.dart': {'kHelpWatchdog'},
+      'widgets/app_drawer.dart': {'kHelpExit'},
+      'widgets/app_scaffold.dart': {'helpAnchor'},
+      'widgets/device_assignment_screen.dart': {'kHelpDevices', 'kHelpDevicesDelete'},
+      'widgets/error_presenter.dart': {'kHelpNotes'},
+      'widgets/firmware_notice.dart': {'kHelpPrerequisites'},
+      'widgets/install_binaries_dialog.dart': {'kHelpBinaries'},
+      'widgets/log_copy.dart': {'helpAnchor'},
+      'widgets/paywall.dart': {'kHelpUnlock'},
+      'widgets/quickstart_offer.dart': {'kHelpContents'},
+      'widgets/region_picker_sheet.dart': {'widget.helpAnchor', 'helpAnchor'},
+      'widgets/slot_modal.dart': {'_helpAnchor', 'kHelpManage', 'kHelpWatchdog', 'helpAnchor'},
+      'widgets/ssh_creds_dialog.dart': {'widget.helpAnchor', 'helpAnchor'},
+    });
+  });
+
   test('the main menu has HELP too, opening the place to start', () {
     expect(File('lib/screens/main_menu_screen.dart').readAsStringSync(), contains("keyValue: 'menu_help'"));
     expect(kDestinationHelp[AppDestination.menu], kHelpContents, reason: 'the table of contents');

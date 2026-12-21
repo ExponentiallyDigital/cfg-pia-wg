@@ -98,7 +98,7 @@
   </head>
   <body>
     <h1>Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> 13 December, 2026</p>
+    <p><strong>Effective Date:</strong> 21 December, 2026</p>
     <p>
       Exponentially Digital ("we", "our", or "us") operates the
       <strong>cfg-pia-wg</strong> mobile application (the "App"). This Privacy Policy (the "Policy") outlines our strict data
@@ -180,13 +180,14 @@
       SETTINGS → REMOVE CACHED PIA SERVERS deletes it.
     </p>
     <p>
-      The home screen widget is optional. If you choose to set it up, two further things are stored in Android's Keystore-backed
-      secure storage: a WireGuard-style SSH key the app generates on your device, and your router's login name. The key is
+      The home screen widget is optional. If you choose to set it up, three further things are stored in Android's Keystore-backed
+      secure storage: a WireGuard-style SSH key the app generates on your device, your router's login name, and the device's name. The key is
       installed on your router restricted to a single command — reading your tunnel status — and your router refuses it everything
       else. The login name is stored because SSH cannot connect without one; it is useless without the key, and the key is useless
-      without it. Each phone or tablet you set it up on has a key of its own. SETTINGS → HOME SCREEN WIDGET KEY → REMOVE deletes
-      every widget key from your router, your other devices' included, and both items from the device you use it on. If you do not
-      add the widget, neither is ever stored. With the widget set up, the app also keeps the time and outcome of each background
+      without it. Each phone or tablet you set it up on has a key of its own. So that you can tell them apart, the app reads the
+      device's name, writes it beside that device's key on your router, and keeps a copy on the device so it can show you which key is its own. It goes nowhere else. SETTINGS → HOME SCREEN WIDGET KEY → REMOVE deletes
+      every widget key from your router, your other devices' included, and all three items from the device you use it on. If you do not
+      add the widget, none of them is ever stored. With the widget set up, the app also keeps the time and outcome of each background
       refresh, such as "read the router" or "phone locked", the newest 500 of them, so you can see how often your phone lets it
       refresh. Nothing read from the router is kept in it.
     </p>

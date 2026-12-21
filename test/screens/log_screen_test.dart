@@ -5,17 +5,20 @@ import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/common_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/device_assignment.dart' show kSourceSeparator;
+
+import '../watchdog_test_utils.dart';
 
 SessionController _controller() => SessionController(
       tickInterval: const Duration(hours: 1),
       clipboardWriter: (_) async {},
     );
 
-Widget _host(SessionController c) => SessionScope(
+Widget _host(SessionController c, {RecordingSSHClient? ssh}) => SessionScope(
       controller: c,
       // A Scaffold ancestor, because COPY reports through a snackbar. Production gets one from
       // AppChrome, which hosts every pushed screen.
-      child: const MaterialApp(home: Scaffold(body: LogScreen())),
+      child: MaterialApp(home: Scaffold(body: LogScreen(testClientFactory: ssh == null ? null : (_, _, _) async => ssh))),
     );
 
 void main() {
@@ -120,6 +123,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(copied, startsWith('Log truncated by 6 lines'));
     expect(copied!.split('\n'), hasLength(c.log.length), reason: 'the copy is exactly what is on screen');
+
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+
+  // ID-994: APP LOG's COPY took nothing out, where ROUTER LOG's did. The values are invented.
+  testWidgets('COPY takes out key fingerprints, key lines, MAC addresses and public addresses, and keeps the screen whole',
+      (tester) async {
+    String? copied;
+    const fingerprint = 'SHA256:AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/AbCdE';
+    final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (t) async => copied = t)
+      ..logEntry('Router SSH key recorded ($fingerprint). Later connections are checked against it.')
+      ..logEntry('line ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ== someone')
+      ..logEntry('Pinned AA:BB:CC:DD:EE:FF; public address 203.0.113.9');
+    await tester.pumpWidget(_host(c));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('app_log_copy')));
+    await tester.pumpAndSettle();
+
+    for (final secret in [fingerprint, 'AAAAB3NzaC1yc2E', 'AA:BB:CC:DD:EE:FF', '203.0.113.9']) {
+      expect(copied, isNot(contains(secret)));
+    }
+    expect(copied, contains('<key-1>'));
+    expect(find.textContaining(fingerprint), findsOneWidget, reason: 'the screen shows it, so the key can be checked');
+    expect(find.textContaining('were taken out (4).'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+
+  testWidgets('COPY takes out device names when the router is connected', (tester) async {
+    String? copied;
+    final ssh = RecordingSSHClient(
+      responder: (cmd) => cmd.contains('custom_clientlist')
+          ? [
+              '',
+              '<AA:BB:CC:DD:EE:FF>192.168.1.20>>',
+              '<Kitchen tablet>AA:BB:CC:DD:EE:FF>0>1>>>>>',
+              ...List.filled(6, ''),
+            ].join('\n$kSourceSeparator\n')
+          : '',
+    );
+    final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (t) async => copied = t)
+      ..routerIp = '192.168.1.1'
+      ..sshUsername = 'admin'
+      ..sshPassword = 'pw'
+      ..routerConnected = true
+      ..logEntry('Renamed Kitchen tablet.');
+    await tester.pumpWidget(_host(c, ssh: ssh));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('app_log_copy')));
+    await tester.pumpAndSettle();
+
+    expect(copied, endsWith('Renamed <device-1>.'));
 
     await tester.pumpWidget(const SizedBox());
     c.dispose();

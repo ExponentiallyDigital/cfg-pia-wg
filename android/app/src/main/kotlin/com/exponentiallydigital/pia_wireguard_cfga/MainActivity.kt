@@ -47,6 +47,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     METHOD_GET_BUILD_INFO -> result.success(collectBuildInfo())
+                    METHOD_GET_DEVICE_NAME -> result.success(deviceName())
                     else -> result.notImplemented()
                 }
             }
@@ -278,6 +279,10 @@ class MainActivity : FlutterActivity() {
     private fun legacyInstallerPackageName(): String? =
         packageManager.getInstallerPackageName(packageName)
 
+    /** The device's name, as Settings shows it, which labels its widget key (ID-991). Needs no permission. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+
     private fun osVersionLabel(): String {
         // RELEASE_OR_CODENAME (API 30+) reports e.g. "VanillaIceCream" on preview builds,
         // where plain RELEASE is the useless placeholder "REL".
@@ -293,6 +298,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "com.exponentiallydigital.pia_wireguard_cfga/build_info"
         const val METHOD_GET_BUILD_INFO = "getBuildInfo"
+        const val METHOD_GET_DEVICE_NAME = "getDeviceName"
         // Mirrored in lib/clipboard_service.dart; a test fails if the two drift apart.
         const val CLIPBOARD_CHANNEL = "com.exponentiallydigital.pia_wireguard_cfga/clipboard"
         const val METHOD_CLEAR_CLIPBOARD = "clearClipboard"

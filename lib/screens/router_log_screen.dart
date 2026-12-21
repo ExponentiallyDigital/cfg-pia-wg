@@ -27,7 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_colors.dart';
 import '../router_command.dart';
 import '../router_log_paging.dart';
-import '../router_log_scrub.dart';
+import '../widgets/log_copy.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../router_slot_service.dart' show openSshClient;
 import '../session_controller.dart';
@@ -264,29 +264,9 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
   /// Android puts its own Copy/Share toolbar wherever the selection is, which on a full-height
   /// selection lands on top of these buttons - reported 2026-09-10, when a tap meant for Copy
   /// cleared the watchdog log instead. An in-app copy removes the need for the system toolbar in
-  /// the one case where it gets in the way. armAutoClear: false - a log is not a credential, and
-  /// the 60-second wipe would take back what was just copied.
-  Future<void> _copy() async {
-    final names = await _networkNames();
-    final log = scrubRouterLog(_pages.join(), names: names ?? (devices: {}, hosts: {}), secrets: _c.secretForms);
-    await _c.copyToClipboard(log.text, armAutoClear: false);
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(copiedLogMessage(log.count, namesRead: names != null))));
-    }
-  }
-
-  /// The names COPY takes out, read from the router now; null when it can't be asked, which COPY then says.
-  Future<NetworkNames?> _networkNames() async {
-    final creds = await _credentials(prompt: false);
-    if (creds == null) return null;
-    final (ip, user, pass) = creds;
-    try {
-      return parseNetworkNames((await runRouterCommand(_client(ip, user, pass), kNetworkNamesCommand)).stdout);
-    } catch (_) {
-      return null;
-    }
-  }
+  /// the one case where it gets in the way.
+  Future<void> _copy() =>
+      copyScrubbedLog(context, _c, _pages.join(), helpAnchor: kHelpRouterLog, testClientFactory: widget.testClientFactory);
 
   /// One page, with the app's own lines picked out by colour.
   ///

@@ -16,6 +16,8 @@ import '../watchdog_harness.dart' show findShell;
 /// Answers from `$STATE`: sequences (one line for each look, the last repeating) for a run's status, single files for the rest.
 const String _gh = r'''#!/bin/sh
 echo "$* [GITHUB_TOKEN=${GITHUB_TOKEN-unset} GH_TOKEN=${GH_TOKEN-unset}]" >> "$STATE/calls"
+# Assumed (ID-988): gh adds "hint:" advice when these say a coding agent is running it; both names are in its binary.
+if [ -n "${AI_AGENT-}${CLAUDECODE-}" ]; then echo "$*" >> "$STATE/hints"; fi
 count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 bump() { echo $(($(count "$1") + 1)) > "$STATE/$1"; }
 next() {
@@ -63,6 +65,7 @@ exit 0
 
 const String _curl = r'''#!/bin/sh
 case "$*" in
+  *project_pull_requests*) cat "$STATE/sonar_prs" 2>/dev/null ;;
   *issues/search*) cat "$STATE/sonar_issues" 2>/dev/null ;;
   *measures*) cat "$STATE/sonar_dup" 2>/dev/null ;;
 esac
@@ -98,6 +101,7 @@ void main() {
       }
       File('${root.path}/bin/gh').writeAsStringSync(_gh);
       File('${root.path}/bin/curl').writeAsStringSync(_curl);
+      File('${root.path}/state/sonar_prs').writeAsStringSync('{"pullRequests":[{"key":"110","title":"x"}]}');
       File('${root.path}/state/sonar_issues').writeAsStringSync('{"total":0,"issues":[]}');
       File('${root.path}/state/sonar_dup')
           .writeAsStringSync('{"component":{"measures":[{"metric":"new_duplicated_lines","periods":[{"index":1,"value":"0","bestValue":true}]}]}}');
@@ -171,6 +175,24 @@ echo "exit=\$?"
           expect(out, contains(ok), reason: out);
         }
         expect(out, isNot(contains('FAIL')));
+      });
+
+      // ID-988: SonarCloud answers "0 issues" for a pull request it has not read, so it is asked whether it has.
+      test('a pull request SonarCloud has not analysed yet fails it, saying so', () async {
+        await commitRelease();
+        setState('sonar_prs', '{"pullRequests":[{"key":"109","title":"x"}]}');
+        final out = await check();
+        expect(out, contains('FAIL: SonarCloud has not analysed pull request 110 yet'), reason: out);
+        expect(out, isNot(contains('SonarCloud shows 0 new issues')));
+        expect(out, contains('exit=1'));
+      });
+
+      test('no gh call is made in a way that has it add its hint lines, when a coding agent runs the script', () async {
+        await commitRelease();
+        final out = await run(preflight, '110 dev', extraEnv: 'AI_AGENT=x CLAUDECODE=1; export AI_AGENT CLAUDECODE');
+        expect(out, contains('PREFLIGHT PASSED'), reason: out);
+        expect(calls(), isNotEmpty);
+        expect(File(state('hints')).existsSync(), isFalse, reason: 'no call saw AI_AGENT or CLAUDECODE');
       });
 
       test('every call it makes to gh uses the login: the token variables are not seen', () async {

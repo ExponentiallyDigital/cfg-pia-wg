@@ -25,6 +25,20 @@ const MethodChannel buildInfoChannel = MethodChannel('com.exponentiallydigital.p
 
 /// The method the channel answers.
 const String kGetBuildInfoMethod = 'getBuildInfo';
+const String kGetDeviceNameMethod = 'getDeviceName';
+
+/// What this phone or tablet calls itself, which labels its widget key (ID-991): Android's device name, and on iOS the
+/// name iOS gives the app, "iPhone" or "iPad" unless Apple has granted the entitlement for the user's own. Empty when it
+/// can't be read, as under `flutter test`.
+Future<String> loadDeviceName({MethodChannel channel = buildInfoChannel}) async {
+  try {
+    return await channel.invokeMethod<String>(kGetDeviceNameMethod) ?? '';
+  } on MissingPluginException {
+    return '';
+  } on PlatformException {
+    return '';
+  }
+}
 
 /// Placeholder used for every field the host could not determine.
 const String kUnknownBuildValue = 'unknown';

@@ -22,6 +22,14 @@ void main() {
     expect(swift, contains('static let getBuildInfo = "$kGetBuildInfoMethod"'));
   });
 
+  // ID-991: the widget key's label comes over the same channel, on both platforms.
+  test('both native sides answer the device name method the Dart side calls', () {
+    final kotlin = File('android/app/src/main/kotlin/com/exponentiallydigital/pia_wireguard_cfga/MainActivity.kt').readAsStringSync();
+    expect(swift, contains('static let getDeviceName = "$kGetDeviceNameMethod"'));
+    expect(kotlin, contains('const val METHOD_GET_DEVICE_NAME = "$kGetDeviceNameMethod"'));
+    expect(kotlin, contains('METHOD_GET_DEVICE_NAME -> result.success(deviceName())'));
+  });
+
   test('every key the Dart side reads is in the map the Swift side answers, except Android-only Kotlin', () {
     final read = all(RegExp(r"value\('(\w+)'\)"), dart);
     final answered = all(RegExp(r'^\s+"(\w+)": ', multiLine: true), swift);

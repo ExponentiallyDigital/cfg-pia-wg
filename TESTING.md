@@ -1849,7 +1849,7 @@ The widget is the one part of the app that keeps a login, so these check what it
 
 **WGT-1** It works with nothing stored [hand]
 
-- Starts with: no widget key (SETTINGS, HOME SCREEN WIDGET KEY says "No key exists yet").
+- Starts with: no widget key (SETTINGS, HOME SCREEN WIDGET KEY says "Not set up.").
 - Do: long-press an empty spot on the home screen, Widgets, cfg-pia-wg, drag the 4x2 size on.
 - See: it draws. With no reading yet it shows the grey "Not checked" badge, no tunnel rows, and a plain (untinted) refresh button.
 - Do: tap the widget.
@@ -1863,7 +1863,7 @@ The widget is the one part of the app that keeps a login, so these check what it
 - Pass if: the dialog says it is installed, and **the widget fills in within a few seconds** - a row per configured tunnel, the badge, and a footer reading "Router checked HH:MM" at the current time. An answering tunnel's row names the devices pinned to it, as DEVICES names them, `wgc1 · up · TABLET`; one with none reads `0 pinned` (ID-587). It must not sit empty waiting for the schedule: a key install reads the router straight away for exactly this reason. Stock: the widget on the emulator's home screen read `wgc1 · up · TABLET` and `wgc5 · up` followed by the other pinned devices' names, "Router checked 22:32" after Check the router now, on 3.0.0.4.388_24386 on 2026-11-29 (the key was already installed, so GENERATE itself was not re-run) (ID-588).
 - See: the footer is a clock time, never "just now". It is written once and nothing redraws it until the next refresh, so an age there would be a lie within minutes (ID-376, 2026-10-12).
 - Do: on the router, `nvram get sshd_authkeys`.
-- Pass if: one line ending `cfg-pia-wg-widget android` and today's date (`ios` on an iPhone; from build 617, ID-940), under 250 characters, carrying `command="/bin/sh /jffs/cfg-pia-wg/widget-read.sh"`, `no-port-forwarding`, `no-agent-forwarding`, `no-X11-forwarding` and `no-pty`, and any key of your own is still there untouched. `cat /jffs/cfg-pia-wg/widget-read.sh` shows the read, under a header naming it (ID-467).
+- Pass if: one line ending `cfg-pia-wg-widget` and the device's name ("iPhone" on an iPhone; from ID-991), under 250 characters, carrying `command="/bin/sh /jffs/cfg-pia-wg/widget-read.sh"`, `no-port-forwarding`, `no-agent-forwarding`, `no-X11-forwarding` and `no-pty`, and any key of your own is still there untouched. `cat /jffs/cfg-pia-wg/widget-read.sh` shows the read, under a header naming it (ID-467).
 - Do: in the router's web interface, Administration, System, and scroll to Authorized Keys. Don't click Apply.
 - Pass if: you can type in the box. Until ID-467 four widget keys filled it past its 2,999 characters, and it took no more.
 
@@ -1940,7 +1940,7 @@ Until build 500, clearing the app's storage left its key on the router, and once
 - Starts with: an iPhone where WGT-8 passed on a build before 566, at home, and this build ready in TestFlight.
 - Do: in TestFlight, tap Update beside cfg-pia-wg. Open the app and connect to the router.
 - Do: SETTINGS, HOME SCREEN WIDGET KEY.
-- Pass if: the top line reads "Key generated: saved in the iOS Keychain, and installed on your router." in teal, with a line under it, and nothing in the dialog names Android. In the help text below, REMOVE is red and GENERATE is teal.
+- Pass if: the top reads "Key "iPhone 2026-12-21" is saved on this device and your router." with today's date, with a line under it, and no second message below the help. In the help text, REMOVE is red and GENERATE is teal.
 - Do: tap CLOSE. Go to the home screen: swipe up from the bottom edge. Wait two minutes, then tap the Tunnels widget. The app opens. Go back to the home screen.
 - Pass if: the footer's time is now the time you tapped it. The app saved the key again, this device only, when it connected, and the refresh on opening logged in with it; a key lost in the move would leave the old time there.
 - See: that the key is left out of backups is checked by `test/unit/widget_key_test.dart`, which fails unless both items are saved "this device only". Proving it on hardware means restoring a backup onto a second iPhone.

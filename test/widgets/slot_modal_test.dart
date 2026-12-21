@@ -3,6 +3,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:cfg_pia_wg/widgets/applying_panel.dart';
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator;
@@ -2089,6 +2090,35 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
+  });
+
+  // ID-993: every popup of the shared screen opened MANAGE's README section, WATCHDOG's included.
+  group('a popup\'s HELP opens its own screen\'s section', () {
+    for (final (mode, button, anchor) in [
+      (SlotModalMode.watchdog, 'slot_delete', 'help-watchdog'),
+      (SlotModalMode.watchdog, 'slot_wd_disable', 'help-watchdog'),
+      (SlotModalMode.manage, 'slot_delete', 'help-manage'),
+      (SlotModalMode.manage, 'slot_disable', 'help-manage'),
+    ]) {
+      testWidgets('${mode.name} $button', (tester) async {
+        final c = _controller();
+        final ssh = RecordingSSHClient(responder: (_) => '');
+        final slot = _slot(1, desc: 'aus_melbourne', watchdog: mode == SlotModalMode.watchdog, enabled: true);
+        await tester.pumpWidget(_host(ssh, mode, _slots({1: slot}, active: {1}), c));
+        await _open(tester);
+        await tester.tap(find.byKey(const Key('slot_row_1')));
+        await tester.pump();
+        await tester.ensureVisible(find.byKey(Key(button)));
+        await tester.tap(find.byKey(Key(button)));
+        await tester.pumpAndSettle();
+
+        final help = find.descendant(of: find.byType(AlertDialog), matching: find.byType(HelpButton));
+        expect(tester.widget<HelpButton>(help).anchor, anchor);
+
+        await tester.pumpWidget(const SizedBox());
+        c.dispose();
+      });
+    }
   });
 
   // GATED is create or change; FREE is remove. A locked user can always undo, never build.

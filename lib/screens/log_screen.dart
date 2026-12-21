@@ -17,9 +17,11 @@
 // HOME in one pinned row at the bottom. It opens at the newest entry, because the reason
 // anyone comes here is to see what just happened.
 
+import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../widgets/log_copy.dart';
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart';
 import '../help_anchors.dart';
@@ -28,7 +30,10 @@ import '../widgets/common_fields.dart';
 import '../widgets/log_buttons.dart';
 
 class LogScreen extends StatefulWidget {
-  const LogScreen({super.key});
+  const LogScreen({super.key, this.testClientFactory});
+
+  /// Injected by tests so COPY can read the router's device names without a router.
+  final Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory;
 
   @override
   State<LogScreen> createState() => _LogScreenState();
@@ -75,14 +80,9 @@ class _LogScreenState extends State<LogScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
   }
 
-  Future<void> _copy(SessionController c) async {
-    // The rendered panel is one run of text; COPY hands over the same thing, so what is pasted
-    // matches what was on screen. Not a secret, so it arms no clipboard countdown.
-    await c.copyToClipboard(c.log.map((e) => e.message).join('\n'), armAutoClear: false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('App log copied.')));
-    }
-  }
+  // The panel's lines as they read, with what identifies this network taken out (ID-994). The screen still shows it all.
+  Future<void> _copy(SessionController c) => copyScrubbedLog(context, c, c.log.map((e) => e.message).join('\n'),
+      helpAnchor: kHelpAppLog, testClientFactory: widget.testClientFactory);
 
   @override
   Widget build(BuildContext context) {

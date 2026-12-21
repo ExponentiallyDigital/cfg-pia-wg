@@ -50,6 +50,9 @@ enum WidgetRefresh {
 enum BuildInfo {
   static let channelName = "com.exponentiallydigital.pia_wireguard_cfga/build_info"
   static let getBuildInfo = "getBuildInfo"
+  /// The device's name, which labels its widget key (ID-991). "iPhone" or "iPad" unless Apple has granted the
+  /// user-assigned-device-name entitlement; adding it to Runner.entitlements before then would break signing.
+  static let getDeviceName = "getDeviceName"
   static let unknown = "unknown"
 
   static func register(with messenger: FlutterBinaryMessenger) {
@@ -57,6 +60,8 @@ enum BuildInfo {
     channel.setMethodCallHandler { call, result in
       if call.method == getBuildInfo {
         result(collect())
+      } else if call.method == getDeviceName {
+        result(UIDevice.current.name)
       } else {
         result(FlutterMethodNotImplemented)
       }
