@@ -2534,7 +2534,7 @@ nvset "rip="''';
 // POSIX sh. __SLOT__ is the only placeholder; everything else is literal shell.
 // Logs to both /jffs/watchdog_wgcN.log and the router syslog (logger -t cfg-pia-wg).
 //
-// There is a ~7 KB heredoc size limitation for the following payload.
+// The payload has no size limit: [heredocWriteCommands] uploads it in ~4 KB heredoc chunks.
 //
 // NB /usr/sbin/curl creates /jffs/curllst with 666 permissions, this file contains every
 // curl command line executed (!) and there is no way to disable this, so after every

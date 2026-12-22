@@ -16,16 +16,62 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
+#### Commit 1: the app in Spanish
+
+- ID-1040 CHG: the app's text is in plain English: short sentences, no idioms, one word for one thing.
+  - Known: nothing recorded; the plan's section 2 says what changes and what doesn't.
+  - DoD: Andrew has approved the before and after list, and each changed safety line still matches the function it describes.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-442 ARC: all the app's text moves into the English language file, one screen at a time, starting with STANDALONE, and nothing visibly changes. After ID-1040.
+  - Known: the plan's section 3 has the design and the code that breaks if missed, and the router log, router emails and bug reports stay in English. Screen names and the app log are translated (Andrew, 2026-12-23).
+  - DoD: no text shown on screen is left in the code, a test fails if any is added, and the router log's lines are unchanged. The full suite passes after each screen.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1046 ARC: the home screen widgets, the native text and the phone's own setting for an app's language are ready for a second language. After ID-442.
+  - Known: the background refresh runs without the app's state, so it reads a saved language (the plan's sections 3.3 and 3.4).
+  - DoD: with a test language, the widgets change on Android and iOS, and the background refresh uses the saved language.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1047 ADD: SETTINGS offers a LANGUAGE option, as its last row, in teal with a world icon. After ID-1046.
+  - Known: Andrew's decision of 2026-12-23, with the mock-up in the plan's section 4.2.
+  - DoD: a pick changes the app at once, survives a restart and wins over the phone's language, and "Phone's language" follows the phone.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-444 ADD: the app in Spanish: one neutral Spanish for Spain and Latin America, with a "Report a translation problem" link in ABOUT. After ID-1047.
+  - Known: Andrew's decisions of 2026-12-23: it can ship before a Spanish speaker has read it, but not with any text left in English.
+  - DoD: every screen fits in Spanish with nothing missing, Opus has reviewed it, and Andrew has read every safety warning translated back into English.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1055 DOC: README and QUICKSTART in Spanish, so HELP opens in the user's language. After ID-444.
+  - Known: Andrew's decision of 2026-12-23; HELP opens README.md by anchor, and the design is in the plan's section 3.9.
+  - DoD: a test fails if a translated copy lacks an anchor or a section, HELP opens the Spanish copy from every screen, and every safety passage's back-translation is confirmed.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1048 BLD: the listing tools and workflows publish several languages to both stores. After ID-1055.
+  - Known: they handle `en-AU` alone, and Apple copies the last version's release note into each new one.
+  - DoD: a check-only run passes for every language, and every App Store language carries the current release note.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-446 ADD: both store listings in Spanish, with the unlock's name and description, translated by Claude from a shorter English text (I'm open to help from users!). After ID-1048, and published with the same release as ID-444.
+  - Known: the English Play description is at the 4,000 character limit, and Google's automatic translation is to stay off. ID-1033, the listings' search wording, touches the same English text.
+  - DoD: both stores show the Spanish listing, within their limits, from English text Andrew approved.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+#### Commit 2: router emails in Spanish
+
+- ID-1051 ADD: router emails, subject line included, in the language chosen for each VPN in the WATCHDOG form, in Spanish first. After ID-446.
+  - Known: the choice is saved on the router so every phone expects the same script, and it defaults to the device's language on iOS and Android (Andrew, 2026-12-23; the plan's section 4.3).
+  - DoD: two phones in different languages leave the script alone, a watchdog with no saved language still sends English, and the change is in the app log and the router log. An email with accented letters in its subject and body is read correctly from stock and from Merlin.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+#### Waiting on something outside the project
+
 - ID-998 CHG: continues ID-991: the device name in a widget key is seen on real devices, and an iPhone gives the user's own name.
   - Known: ID-991 reads Android's device name with no permission, and iOS gives "iPhone" until Apple grants an entitlement that the plan expects may be refused.
   - DoD: a key generated on the emulator or a phone, and on an iPhone, shows its name on the router; the privacy page on the website is updated; and Apple's answer to the entitlement request is recorded.
   - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
   - Now: on 2026-12-22 build 622 saved the device's name on Android and "iPhone" with the date on an iPhone, as expected without the entitlement; waits for Apple's answer to the request of 2026-12-21.
-
-- ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
-  - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
-  - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
-  - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
 
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
   - Now: left open and watching, Andrew's decision of 2026-12-12: both upstream fixes were still open that day (workmanager PR #748, home_widget #503) and Flutter hadn't broken the build, so the plugins aren't patched ahead of need.
@@ -35,19 +81,44 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and the release pull request's bundle pass on it.
   - Now: left open and watching: the weekly Android tools job (ID-842) opens the PR itself when CodeQL's list takes in 2.5.0, so this item is the reminder and is closed when that PR merges.
 
-- ID-1027 BLD: continues ID-1022 and ID-1024: the changed release workflow is seen to work.
-  - Known: a trial build runs the checks, build and secrets, and skips the attestation and the GitHub release.
-  - DoD: a trial build passes, and the next release carries the provenance file.
-  - Now: waits for a commit.
+- ID-1037 TST: the new job permissions of the PIA key check, weekly updates, target API reminder and re-run watcher are seen to work.
+  - Known: ID-1023 moved their write permissions into jobs, and none has run with a write since the change.
+  - DoD: each has a green run from `main` since build 623, one that writes where it can be provoked.
+  - Now: waits for their schedules.
 
-- ID-1031 SEC: the OpenSSF Best Practices badge entry 13102 is answered and submitted.
-  - Known: the answers are drafted, and the maintainer has to sign in to bestpractices.dev.
-  - DoD: the entry shows the answers, each true of `main`.
-  - Now: submitted last, when the rest of this release's work is on `main`.
+- ID-1056 SEC: continues ID-1038: the Scorecard badge on `main` shows the score.
+  - Known: Scorecard publishes from `main` only, so the badge has nothing to read until this build is merged and its run finishes.
+  - DoD: the README on GitHub shows the badge with a score, and it matches the run's.
+  - Now: waits for the next merge to `main`.
+
+- ID-1039 REL: BUILDING.md 2.1.10 records how long Apple and Google took to review build 623.
+  - Known: ID-987 and ID-1011 keep earlier releases' times there.
+  - DoD: both stores' times for 623 are in the list.
+  - Now: waits for the maintainer's store notices.
 
 ---
 
 ## 2. Next Release - sequenced planned work
+
+- ID-462 REL: sell the iOS app in France, once the French encryption declaration is accepted.
+  - Known: the steps are in `app-store/export_compliance.md` and the plan's section 9.2.
+  - DoD: the declaration is accepted, the two keys are set with a test, and App Store Connect lists France.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-443 ADD: the app, its emails, README and both listings in French. After ID-1051, and best after ID-462, since the iOS app isn't sold in France until then.
+  - Known: the languages are ordered by number of speakers among those ASUS and PIA both support (the plan's section 1).
+  - DoD: as ID-444, ID-446, ID-1051 and ID-1055, for French.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1049 ADD: the app, its emails, README and both listings in Portuguese, as written in Brazil. After ID-443.
+  - Known: as ID-443.
+  - DoD: as ID-443, for Portuguese.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1050 ADD: the app, its emails, README and both listings in German. After ID-1049.
+  - Known: as ID-443.
+  - DoD: as ID-443, for German.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
 - ID-882 ADD: a link opens the app on a chosen screen, such as WATCHDOG or ROUTER LOG, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
   - Known: the app can't receive a link on either platform, and iOS already has the Associated Domains capability for saved passwords; the findings are in the plan.
@@ -88,26 +159,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 #### 3.2.1 Translations
 
-- ID-024 FTR: decide whether and when to localise the app, starting with French, Spanish and Latin American Spanish. The groundwork and each language are ID-442 to ID-446.
-  - DoD: decided, and those items sequenced or closed.
-
-- ID-442 FTR: the app's text moves into Flutter's localisation files, English only, nothing visibly changed. Every on-screen string read through `AppLocalizations`.
-  - DoD: no user-facing string literal is left in `lib/` outside the English file, a test fails if one is added, and the full suite passes.
-
-- ID-462 REL: sell the iOS app in France, once the French encryption declaration is accepted. Split from ID-430 on 2026-10-20, Andrew's decision: France is left out of the first App Store release so the declaration can't delay it. Selling in France needs the declaration uploaded in App Store Connect (`app-store/export_compliance.md`), then `ITSAppUsesNonExemptEncryption` YES and Apple's `ITSEncryptionExportComplianceCode` in `Info.plist`.
-  - DoD: the declaration is accepted, the two keys are set with a test, and App Store Connect lists France.
-
-- ID-443 FTR: the app in French. After ID-442.
-  - DoD: a test runs every screen in French with no missing key, and a French speaker has read it.
-
-- ID-444 FTR: the app in Spanish (Spain). After ID-442.
-  - DoD: as ID-443, for `es`.
-
-- ID-445 FTR: the app in Latin American Spanish. After ID-444.
-  - DoD: as ID-443, for `es-419`.
-
-- ID-446 FTR: the Play listing in each language, machine translated (I'm open to help from users!). Google's automatic translation breaks character limits.
-  - DoD: the Update Play listing workflow publishes each, within Play's limits.
+- ID-1052 FTR: decide on Russian, Turkish and Italian, and on Chinese, Japanese, Korean and Thai. After ID-1050.
+  - Known: the last five need font work, and installs before translation are too few to guide the choice.
+  - DoD: decided from how the first four languages do, with an item for each language chosen.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
 #### 3.2.2 Others
 
@@ -143,6 +198,11 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: on a Merlin router DEV-23 to DEV-27 pass with the live read switched on for Merlin, and the app log and the router log each get a line for a REFRESH.
   - Plan: [plan_devices-live-list.md](.claude/plans/plan_devices-live-list.md)
   - Now: not started, and it waits for a Merlin router to be loaded; until then Merlin keeps the old rule and has no REFRESH button.
+
+- ID-1036 TST: a Merlin router is seen to connect with build 623's SSH settings.
+  - Known: ID-1019 and ID-1028 were checked on stock only; the Merlin source offers curve25519 and HMAC-SHA2.
+  - DoD: an app login and a widget refresh on a Merlin router succeed.
+  - Now: waits for a Merlin router to be loaded.
 
 - ID-973 ADD: DEVICES deletes a stale device record on Merlin as it does on stock. Continues ID-971, which is built for stock only.
   - Known: ID-971's method kills the scanner, replaces its database file and relies on the router starting the scanner again, which stock did within about 30 seconds (ARCHITECTURE 6.11). Merlin ships the same prebuilt scanner and its source has a watchdog that starts it (`rc/watchdog.c`, line 7184 at tag 3004.388.13), and none of it was run on Merlin.

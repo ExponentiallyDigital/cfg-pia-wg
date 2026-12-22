@@ -163,6 +163,13 @@ case "$mode" in
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2> /dev/null)
     [ -n "$cmd" ] || exit 0
     out=$(printf '%s' "$input" | jq -r '.tool_response | tostring' 2> /dev/null)
+    # Output too large to hand over whole (ID-1035): the response holds its first part, which has no last line, and the path of
+    # the file holding all of it. The verdict is read from that file, and with no file there is none.
+    saved=$(printf '%s' "$input" | jq -r '.tool_response.persistedOutputPath? // empty' 2> /dev/null | tr -d '\r')
+    if [ -n "$saved" ]; then
+      [ -f "$saved" ] || exit 0
+      out=$(grep -ohE 'Some tests failed|All tests passed!|No issues found!' "$saved")
+    fi
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[0-9]?[>|;&])'; then
       case "$out" in

@@ -49,12 +49,15 @@ void main() {
     expect(z, isNot(contains('contents: write')));
   });
 
-  test('Scorecard runs on main and does not publish its score yet (ID-1015)', () {
+  test('Scorecard runs on main and publishes its score, which the README badge reads (ID-1015, ID-1038)', () {
     final s = File('.github/workflows/scorecard.yml').readAsStringSync();
     expect(s, contains(RegExp(r'uses: ossf/scorecard-action@[0-9a-f]{40} ')));
-    // Publishing puts the score on OpenSSF's public API, badge or not; Andrew wants it high first.
-    expect(s, contains('publish_results: false'));
-    expect(File('README.md').readAsStringSync(), isNot(contains('securityscorecards.dev')));
+    expect(s, contains('publish_results: true'));
+    // The action signs what it publishes with GitHub's token, and its API refuses a job that runs commands of its own.
+    expect(s, contains('id-token: write'));
+    expect(s, isNot(contains(RegExp(r'^\s*(- )?run:', multiLine: true))));
+    expect(File('README.md').readAsStringSync(),
+        contains('https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge'));
   });
 
   String workflow(File file) => file.readAsStringSync().replaceAll('\r\n', '\n');

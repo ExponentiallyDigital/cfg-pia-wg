@@ -681,3 +681,43 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50927194391,2026-12-21T23:39:49Z,Quality & security,schedule,Quality & static analysis,success,10.8
 50927194391,2026-12-21T23:45:14Z,Quality & security,schedule,MobSF security scan,success,0.5
 50949608957,2026-12-22T01:59:11Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+50972326625,2026-12-22T04:28:52Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
+50972326625,2026-12-22T04:29:00Z,Quality & security,pull_request,Did iOS change,success,0.2
+50972312343,2026-12-22T04:29:02Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+50972326625,2026-12-22T04:29:08Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+50972312343,2026-12-22T04:29:30Z,Build and release,workflow_dispatch,Were the checks already passed for this tree,success,0.1
+50972326625,2026-12-22T04:29:41Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+50972326625,2026-12-22T04:29:41Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.3
+50972326625,2026-12-22T04:29:41Z,Quality & security,pull_request,Quality & static analysis,success,9.6
+50972326625,2026-12-22T04:29:42Z,Quality & security,pull_request,Build debug APK,success,2.5
+50972326625,2026-12-22T04:29:42Z,Quality & security,pull_request,Build release bundle,success,5.7
+50972326625,2026-12-22T04:29:42Z,Quality & security,pull_request,CodeQL (python),success,0.9
+50972326625,2026-12-22T04:29:43Z,Quality & security,pull_request,MobSF security scan,success,0.5
+50972312343,2026-12-22T04:29:44Z,Build and release,workflow_dispatch,Quality & security checks / Did iOS change,success,0.2
+50972312343,2026-12-22T04:29:44Z,Build and release,workflow_dispatch,Quality & security checks / zizmor workflow scan,success,0.3
+50972312343,2026-12-22T04:29:45Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.3
+50972312343,2026-12-22T04:29:46Z,Build and release,workflow_dispatch,Build the Android release,success,7.9
+50972312343,2026-12-22T04:30:13Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+50972312343,2026-12-22T04:30:25Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,3.6
+50972312343,2026-12-22T04:30:25Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (python),success,0.8
+50972312343,2026-12-22T04:30:27Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,8.7
+50972312343,2026-12-22T04:35:38Z,Build and release,workflow_dispatch,Signed iOS build,success,14.6
+50972312343,2026-12-22T04:37:45Z,Build and release,workflow_dispatch,Publish the Android release,success,1.7
+50972312343,2026-12-22T04:39:16Z,Build and release,workflow_dispatch,Record the passed checks for this tree,success,0.1
+50974678253,2026-12-22T04:44:46Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+50972326625,2026-12-22T04:44:53Z,Quality & security,pull_request,iOS simulator build,success,24.0
+50978462617,2026-12-22T05:10:21Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
+50978487815,2026-12-22T05:10:45Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+50978487815,2026-12-22T05:10:56Z,Build and release,push,Were the checks already passed for this tree,success,0.1
+50978487815,2026-12-22T05:11:13Z,Build and release,push,Build the Android release,success,8.2
+50978487815,2026-12-22T05:11:23Z,Build and release,push,Signed iOS build,success,17.9
+50978487815,2026-12-22T05:19:35Z,Build and release,push,Publish the Android release,success,1.0
+50981430964,2026-12-22T05:30:01Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+50981430964,2026-12-22T05:30:11Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+50981430964,2026-12-22T05:30:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981633773,2026-12-22T05:31:13Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+50981633773,2026-12-22T05:31:23Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981633773,2026-12-22T05:31:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+50981769432,2026-12-22T05:32:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+50981769432,2026-12-22T05:32:21Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981769432,2026-12-22T05:32:21Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5

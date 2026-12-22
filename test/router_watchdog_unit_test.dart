@@ -740,8 +740,7 @@ void main() {
     });
   });
 
-  // The heredoc ceiling rules out runtime branching, so the firmware differences are baked in
-  // when the script is generated.
+  // The firmware is known when the script is generated, so its differences are baked in then.
   // Reported: DELETE left wgcN_enforce / _fw / _rip behind on stock. The app never writes them
   // there (kMerlinOnlySlotKeys) so DELETE never unsets them - but the watchdog script did.
   group('Merlin-only NVRAM keys', () {
