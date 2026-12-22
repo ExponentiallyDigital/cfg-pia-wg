@@ -1,0 +1,21 @@
+---
+# mobsfscan's settings (ID-1021). Each rule here is one that mobsfscan 1.2.0 reported on Linux, on 2026-12-22, for a protection
+# it cannot find in this source or one the app does without on purpose. Removing a line shows the finding again.
+# On Windows mobsfscan silently skips its semgrep rules, so a run there proves little.
+ignore-rules:
+  # The app pins PIA's own certificate authority in Dart (lib/pia_service.dart), which mobsfscan does not read.
+  - android_certificate_pinning
+  - android_ssl_pinning
+  # FLAG_SECURE is set in MainActivity.kt for every release build, behind a debug-build condition the rule does not follow.
+  - android_prevent_screenshot
+  # Overlays are handled by hiding them (Android 12 and later) and filtering obscured touches (earlier), in MainActivity.kt.
+  - android_detect_tapjacking
+  # Applies only below targetSdk 29, and the app targets 36. MainActivity also has an empty taskAffinity.
+  - android_task_hijacking2
+  # SafetyNet is retired, and the app has no server that could check an attestation.
+  - android_safetynet
+  - android_safetynet_api
+  # No root refusal, on purpose: it is the user's own device, and the app holds nothing of anyone else's.
+  - android_root_detection
+  # PIA's API is reached with PIA's pinned authority, which certificate transparency would add nothing to.
+  - android_certificate_transparency

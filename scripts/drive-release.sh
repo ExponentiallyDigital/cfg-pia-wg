@@ -131,7 +131,15 @@ promote() {
   login_gh workflow run promote.yml --repo "$REPO" -f build="$BUILD" -f source_track="$1" -f target_track="$2" -f stores=both -f dry_run=false \
     || stop "could not start the promotion $1 to $2"
   PROMOTE_ID=$(wait_new_run promote.yml "$before") || stop "no promotion run appeared after $1 to $2 was started"
-  title=$(login_gh run view "$PROMOTE_ID" --repo "$REPO" --json displayTitle --jq .displayTitle)
+  # GitHub names a new run after its workflow and applies promote.yml's run-name a few seconds later (ID-1001), so the
+  # workflow's name is not yet an answer about what the run is.
+  n=0
+  while :; do
+    title=$(login_gh run view "$PROMOTE_ID" --repo "$REPO" --json displayTitle --jq .displayTitle)
+    if [ "$title" != "Promote release" ] || [ "$n" -ge 15 ]; then break; fi
+    sleep "$INTERVAL"
+    n=$((n + 1))
+  done
   want="Promote build $BUILD - $1 to $2"
   case "$title" in
     "$want"*) ;;

@@ -1,0 +1,10 @@
+# Snyk Code findings read against the code and found to be false alarms (ID-1007), so release-preflight.sh passes over them (ID-1010).
+# One line for each rule in each file: how many, the rule, the path, then why. Counts, not line numbers, so an edit doesn't make an old
+# finding look new. Add a line, or raise a count, only after reading the flagged code and finding it harmless.
+3 python/InsecureHash scripts/app_store_connect.py  # Apple's upload checksum and certificate fingerprint; no password
+1 python/InsecureHash/test scripts/test_app_store_connect.py  # the test of the same fingerprint
+2 python/PT scripts/app_store_connect.py  # GitHub's own output and summary files
+1 python/PT scripts/play_promote.py  # GitHub's own summary file
+1 python/PT scripts/network-traffic-logical.py  # output path typed by whoever runs it
+1 python/PT scripts/network-traffic-representative.py  # output path typed by whoever runs it
+1 python/PT scripts/svg-dark-variant.py  # input path typed by whoever runs it

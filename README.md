@@ -92,7 +92,8 @@ You'll need SSH enabled on the router, a PIA subscription, and firmware with Wir
     - [8.1.3. Storage access](#813-storage-access)
       - [8.1.3.1. Write external storage (android.permission.WRITE\_EXTERNAL\_STORAGE)](#8131-write-external-storage-androidpermissionwrite_external_storage)
       - [8.1.3.2. Read external storage (android.permission.READ\_EXTERNAL\_STORAGE)](#8132-read-external-storage-androidpermissionread_external_storage)
-    - [8.1.4. Billing (com.android.vending.BILLING)](#814-billing-comandroidvendingbilling)
+    - [8.1.4. Hide overlay windows (android.permission.HIDE\_OVERLAY\_WINDOWS)](#814-hide-overlay-windows-androidpermissionhide_overlay_windows)
+    - [8.1.5. Billing (com.android.vending.BILLING)](#815-billing-comandroidvendingbilling)
   - [8.2 iOS permissions](#82-ios-permissions)
     - [8.2.1. Local Network access (NSLocalNetworkUsageDescription)](#821-local-network-access-nslocalnetworkusagedescription)
     - [8.2.2. Background execution (UIBackgroundModes - fetch \& BGTaskSchedulerPermittedIdentifiers)](#822-background-execution-uibackgroundmodes---fetch--bgtaskschedulerpermittedidentifiers)
@@ -156,9 +157,10 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [SonarQube](https://docs.sonarsource.com/sonarqube-cloud) - code quality and test coverage;
   - [OSV](https://github.com/google/osv-scanner) - open-source dependency scanning against Google's vulnerability database flagging out-of-date third-party packages;
   - [Dependabot](https://docs.github.com/code-security/dependabot) - automates updates to monitor and patch insecure or outdated dependencies;
-  - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - performs static binary security analysis on the app's source code checking for platform-specific vulnerabilities;
+  - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - static analysis of the app's Android and iOS source code, checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
-  - Testing: across 45522 lines of code and 61873 lines of tests, and as at build 622 (21 December 2026), 3740 automated tests run on every build against a line-coverage target of 80%, actual 97.58 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (4512 of 4974 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - [zizmor](https://github.com/zizmorcore/zizmor) - static analysis of the GitHub Actions workflows, which hold the signing keys and store credentials;
+  - Testing: across 45930 lines of code and 62445 lines of tests, and as at build 623 (22 December 2026), 3774 automated tests run on every build against a line-coverage target of 80%, actual 97.59 (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (4512 of 4974 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -816,7 +818,7 @@ Switching, deleting and **Delete switched-off rules** are staged like everything
 
 **What it removes.** The device's record in your router's device list and in the copy of it the web interface reads, and the name you gave it. If the device is pinned to a tunnel, holds a DHCP reservation or is set to Disabled, tapping DELETE says so first and asks, and the delete takes those with it. It leaves any entries the device has in the router's QoS, wake-on-LAN and wireless MAC filter lists as they are. The record comes back by itself if the device connects again.
 
-**What it costs.** To stop the router putting the record straight back, the app stops the router's network scanner, replaces its device file and waits for the router to start the scanner again, which on the router measured took about 30 seconds. For that time the router's own network map is empty, and the app waits up to 90 seconds. A record that is only a name (a device the scanner no longer holds) costs no restart. If the scanner is not back after 90 seconds, the app says so and tells you to restart the router; it starts nothing by hand. Everything is done over SSH, as the rest of the app is; it never uses the router's web interface.
+**What it costs.** To stop the router putting the record straight back, the app stops the router's network scanner, replaces its device file and waits for the router to start the scanner again, which on the router measured took about 30 seconds. For that time the router's own network map is empty, and the app waits up to 90 seconds. Note: offline devices' icons in the router's list can reset. A record that is only a name (a device the scanner no longer holds) costs no restart. If the scanner is not back after 90 seconds, the app says so and tells you to restart the router; it starts nothing by hand. Everything is done over SSH, as the rest of the app is; it never uses the router's web interface.
 
 **On Merlin** there is no DELETE yet: its method has not been tried there.
 
@@ -1177,6 +1179,7 @@ In summary, the app requires only the following:
 - View network connections
 - Google Play/App Store billing service
 - Google Play/App Store license check
+- Hide other apps' overlays while the app is on screen (Android)
 
 ### 8.1. Android permissions
 
@@ -1213,7 +1216,13 @@ The application can export generated WireGuard configuration files to the device
 - used only on older Android versions where required by the operating system
 - allows the application to verify exported configuration files
 
-#### 8.1.4. Billing (com.android.vending.BILLING)
+#### 8.1.4. Hide overlay windows (android.permission.HIDE_OVERLAY_WINDOWS)
+
+Lets the app hide other apps' overlays while it is on screen, on Android 12 and later, so that nothing drawn over it can steer your tap. A screen dimmer or blue-light filter drawn that way comes back when you leave the app.
+
+- it is a normal permission: nothing is requested at runtime and no dialog appears
+
+#### 8.1.5. Billing (com.android.vending.BILLING)
 
 Required to offer the one-off in-app purchase through Google Play.
 

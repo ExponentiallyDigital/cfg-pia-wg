@@ -1,0 +1,6 @@
+# Snyk policy file. Folders Snyk Code doesn't scan: developer tools and tests, neither of which ships in the app.
+# scripts/ stays in, as it runs releases with the store keys. test/unit/snyk_policy_test.dart holds this list.
+exclude:
+  code:
+    - tool/**
+    - test/**

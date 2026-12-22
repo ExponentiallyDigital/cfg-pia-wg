@@ -20,11 +20,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: ID-991 reads Android's device name with no permission, and iOS gives "iPhone" until Apple grants an entitlement that the plan expects may be refused.
   - DoD: a key generated on the emulator or a phone, and on an iPhone, shows its name on the router; the privacy page on the website is updated; and Apple's answer to the entitlement request is recorded.
   - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
-  - Now: seen on the emulator, the privacy page uploaded and the request sent to Apple on 2026-12-21; waits for Apple's answer and for the name to be seen on an iPhone.
-
-- ID-999 REL: continues ID-988: a real release with the scripts shows no "hint:" line, with the preflight run after the checks.
-  - Known: the tests assume `gh` adds its hints when `AI_AGENT` or `CLAUDECODE` is set, since both names are in its program and no pull request was waiting to show it.
-  - DoD: the next release's preflight and watch output hold no "hint:" line.
+  - Now: on 2026-12-22 build 622 saved the device's name on Android and "iPhone" with the date on an iPhone, as expected without the entitlement; waits for Apple's answer to the request of 2026-12-21.
 
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - Now: it can't be provoked, so this waits for GitHub to leave a job without a runner, on `main`, where the watcher runs.
@@ -39,10 +35,15 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: `android/settings.gradle.kts` names the newer Kotlin, the Gradle lockfile is regenerated, and the CodeQL job and the release pull request's bundle pass on it.
   - Now: left open and watching: the weekly Android tools job (ID-842) opens the PR itself when CodeQL's list takes in 2.5.0, so this item is the reminder and is closed when that PR merges.
 
-- ID-910 BLD: continues ID-903: the weekly `sonar-rules` job is seen to run on `main` and pass.
-  - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
-  - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
-  - Now: waits for the next schedule, Monday 2026-12-21 at 08:30 UTC.
+- ID-1027 BLD: continues ID-1022 and ID-1024: the changed release workflow is seen to work.
+  - Known: a trial build runs the checks, build and secrets, and skips the attestation and the GitHub release.
+  - DoD: a trial build passes, and the next release carries the provenance file.
+  - Now: waits for a commit.
+
+- ID-1031 SEC: the OpenSSF Best Practices badge entry 13102 is answered and submitted.
+  - Known: the answers are drafted, and the maintainer has to sign in to bestpractices.dev.
+  - DoD: the entry shows the answers, each true of `main`.
+  - Now: submitted last, when the rest of this release's work is on `main`.
 
 ---
 
@@ -147,6 +148,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: ID-971's method kills the scanner, replaces its database file and relies on the router starting the scanner again, which stock did within about 30 seconds (ARCHITECTURE 6.11). Merlin ships the same prebuilt scanner and its source has a watchdog that starts it (`rc/watchdog.c`, line 7184 at tag 3004.388.13), and none of it was run on Merlin.
   - DoD: on a Merlin router a DELETE of an offline record stays gone through the scanner's next write, the router starts the scanner again, and the app log and the router log each get a line.
   - Now: not started, and it waits for a Merlin router to be loaded; until then Merlin has no DELETE button.
+
+- ID-1033 FTR: the store listings' search wording brings more people to the app's page.
+  - Known: about 1,000 store page visits across both stores by 2026-12-21; posts are already made (`promotion/posts.md`), so no more promotion is wanted elsewhere.
+  - Now: not started.
 
 ---
 

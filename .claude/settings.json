@@ -42,6 +42,12 @@
           },
           {
             "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-house-style-read.sh\" pre 2>/dev/null || true",
+            "timeout": 15,
+            "statusMessage": "Checking the house style was read"
+          },
+          {
+            "type": "command",
             "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-docs-read.sh\" pre 2>/dev/null || true",
             "timeout": 15,
             "statusMessage": "Checking CONTEXT.md was read"

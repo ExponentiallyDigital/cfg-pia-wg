@@ -46,6 +46,10 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
+# ID-1023: every job states what it needs; anything else only reads.
+permissions:
+  contents: read
+
 jobs:
   # =================================================================
   # Step 0: The tag must name the version being released (ID-062)
@@ -64,6 +68,7 @@ jobs:
       - name: Checkout pubspec.yaml
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: pubspec.yaml
           sparse-checkout-cone-mode: false
 
@@ -141,7 +146,8 @@ jobs:
       security-events: write
       actions: read
       packages: read
-    secrets: inherit
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   # Records that the checks passed for this tree, for a later tag run to find (ID-685).
   record-verified:
@@ -577,11 +583,15 @@ jobs:
 
       # After the checks, and only for a bundle that is being published (ID-921): an attestation says this project released
       # it, and a trial build's bundle, or one whose checks failed, is not a release.
-      - name: Attest AAB
+      - name: Attest the release's files
+        id: attest
         if: ${{ inputs.dry_run != true }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_google-play-store.aab
+          subject-path: |
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_google-play-store.aab
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_sbom.spdx.json
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_dart-licenses.json
 
       - name: Upload release to Google Play Store
         if: ${{ inputs.dry_run != true }}
@@ -601,6 +611,14 @@ jobs:
         if: ${{ inputs.dry_run == true }}
         run: echo "Trial build completed -- no release was created."
 
+      # ID-1024: the signed provenance as a release file, where someone who downloads the others can check them.
+      - name: Name the provenance for the release
+        if: ${{ inputs.dry_run != true }}
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          TAG: ${{ needs.android-build.outputs.tag }}
+        run: cp "$BUNDLE" "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_provenance.intoto.jsonl"
+
       - name: Upload release assets to GitHub
         if: ${{ inputs.dry_run != true }}
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -611,6 +629,7 @@ jobs:
           files: |
             ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_sbom.spdx.json
             ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_dart-licenses.json
+            ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_provenance.intoto.jsonl
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -627,7 +646,9 @@ jobs:
       contents: read
     with:
       check_only: false
-    secrets: inherit
+    # Inherited on purpose (ID-1022): the listing job reads secrets in the store-upload environment. Inferred, not
+    # tried: a called workflow is not given an environment's secrets when they are named here one by one.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
 
   # =================================================================
   # Step 3: Signed iOS build (ID-418)

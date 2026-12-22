@@ -20,7 +20,6 @@
 // owned by the caller (mirroring RouterWatchdog), so RecordingSSHClient drives these in tests.
 
 import 'dart:async';
-import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 import 'router_command.dart';
 import 'router_ops.dart';
@@ -439,6 +438,23 @@ Map<int, int> parseHandshakeAges(String raw) {
   return (host: v.substring(0, colon), port: port);
 }
 
+/// The key exchanges the app offers the router, in the order it prefers them (ID-1019): dartssh2's defaults without
+/// group exchange, the one method that lets the router choose a Diffie-Hellman group, which dartssh2 accepts down to
+/// 1024 bits. Every SSH connection the app makes passes this.
+const SSHAlgorithms kRouterSshAlgorithms = SSHAlgorithms(
+  kex: [
+    SSHKexType.mlkem768x25519,
+    SSHKexType.x25519Rfc,
+    SSHKexType.x25519,
+    SSHKexType.nistp521,
+    SSHKexType.nistp384,
+    SSHKexType.nistp256,
+    SSHKexType.dh14Sha256,
+  ],
+  // dartssh2's defaults without HMAC-SHA1 (ID-1028).
+  mac: [SSHMacType.hmacSha256Etm, SSHMacType.hmacSha512Etm, SSHMacType.hmacSha256, SSHMacType.hmacSha512],
+);
+
 /// Opens an authenticated SSH connection to the router, checking its host key (ID-308).
 ///
 /// The first successful login records the key's fingerprint; after that a different key is refused
@@ -450,18 +466,14 @@ Future<SSHClient> openSshClient(String ip, String user, String pass,
   final id = '${target.host}:${target.port}';
   final keys = hostKeys ?? routerHostKeys;
   final recorded = await keys.recorded(id);
-  String? presented;
-  var refused = false;
+  final check = HostKeyCheck(id, recorded);
   final socket = await SSHSocket.connect(target.host, target.port, timeout: const Duration(seconds: 5));
   final client = SSHClient(
     socket,
     username: user,
+    algorithms: kRouterSshAlgorithms,
     onPasswordRequest: () => pass,
-    onVerifyHostKey: (type, fingerprint) {
-      presented = utf8.decode(fingerprint, allowMalformed: true);
-      refused = recorded != null && recorded != presented;
-      return !refused;
-    },
+    onVerifyHostKeyBlob: (type, fingerprint, hostKey) => check.verify(fingerprint, hostKey),
   );
   try {
     await client.authenticated;
@@ -469,12 +481,13 @@ Future<SSHClient> openSshClient(String ip, String user, String pass,
     // dartssh2 reports the refusal as "Connection closed before authentication" - an
     // SSHAuthAbortError, which the connect screen would have called a wrong password (measured
     // against a router 2026-09-30). The verifier's own verdict is what counts.
-    if (refused) throw RouterHostKeyChanged(id, recorded!, presented!);
+    final refused = check.failure();
+    if (refused != null) throw refused;
     rethrow;
   }
   // Only after the login worked, as the router address itself is remembered: a wrong address or
   // password must not leave a key recorded.
-  await recordFirstHostKey(keys, id, recorded: recorded, presented: presented, onWarning: onWarning);
+  await recordFirstHostKey(keys, id, recorded: recorded, presented: check.presented, onWarning: onWarning);
   return client;
 }
 

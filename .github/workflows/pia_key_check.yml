@@ -25,8 +25,6 @@ on:
 
 permissions:
   contents: read
-  issues: write # to find and open the "key changed" issue
-  actions: read # to read the last scheduled run's result
 
 concurrency:
   group: pia-key-check
@@ -37,6 +35,10 @@ jobs:
     name: Has PIA's key changed?
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write # to find and open the "key changed" issue
+      actions: read # to read the last scheduled run's result
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,16 +75,19 @@ jobs:
       - name: Check the key
         id: check
         continue-on-error: true
-        run: >-
-          dart run tool/check_pia_server_list.dart --out out
-          ${{ steps.last.outputs.failed == 'true' && '--list-failed-last-time' || '' }}
-          ${{ inputs.swap_key && '--swap-key' || '' }}
+        env:
+          LAST_FAILED: ${{ steps.last.outputs.failed == 'true' && '--list-failed-last-time' || '' }}
+          SWAP_KEY: ${{ inputs.swap_key && '--swap-key' || '' }}
+        # Unquoted so that an empty one adds no argument.
+        run: dart run tool/check_pia_server_list.dart --out out $LAST_FAILED $SWAP_KEY
 
       - name: Keep this run's result for the next
         if: github.event_name == 'schedule' && steps.check.outcome == 'success'
+        env:
+          LIST_FAILED: ${{ steps.check.outputs.list_failed }}
         run: |
           mkdir -p state
-          echo "${{ steps.check.outputs.list_failed }}" > state/list_failed
+          echo "$LIST_FAILED" > state/list_failed
 
       - name: Upload this run's result
         if: github.event_name == 'schedule' && steps.check.outcome == 'success'
