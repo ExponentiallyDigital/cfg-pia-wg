@@ -7,6 +7,10 @@
     <!-- Required for TCP latency probes and API calls -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Lets the app hide other apps' overlays while it is on screen, on Android 12 and later (ID-1020). Granted at
+         install, with no prompt. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
     <!-- Google Play Billing. Declared BEFORE any billing code exists, because Play will not let you
          create a one-time product until it has seen an uploaded artifact asking for this. The SDK
          declares it too; identical uses-permission entries merge, so both can stand. -->

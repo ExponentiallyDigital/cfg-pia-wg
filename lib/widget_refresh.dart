@@ -41,7 +41,7 @@ import 'package:workmanager/workmanager.dart';
 import 'background_refresh_log.dart';
 import 'router_host_keys.dart';
 import 'router_prefs.dart';
-import 'router_slot_service.dart' show splitHostPort;
+import 'router_slot_service.dart' show kRouterSshAlgorithms, splitHostPort;
 import 'widget_bridge.dart';
 import 'widget_key.dart';
 import 'widget_status.dart';
@@ -81,7 +81,8 @@ typedef WidgetSshConnector = Future<SSHClient> Function({required String ip, req
 
 /// Connects as [user] with [pem] (the widget's key, from [openSshPrivateKeyPem]) - key only, no
 /// password, and no accepting an unrecorded host key. Throws [StateError] when none is recorded,
-/// and [RouterHostKeyChanged] when the router presents a different one than the app recorded.
+/// [RouterHostKeyChanged] when the router presents a different one than the app recorded, and [RouterHostKeyTooSmall]
+/// for an RSA key under 2048 bits.
 ///
 /// [hostKeys] and [connectTimeout] stand in for the app's store and the five seconds, in a test.
 Future<SSHClient> openWidgetSshClient({
@@ -97,48 +98,23 @@ Future<SSHClient> openWidgetSshClient({
   if (recorded == null) {
     throw StateError('No SSH host key recorded for $id; connect in the app once first.');
   }
-  final check = WidgetHostKeyCheck(id, recorded);
+  final check = HostKeyCheck(id, recorded);
   final socket = await SSHSocket.connect(target.host, target.port, timeout: connectTimeout);
   final client = SSHClient(
     socket,
     username: user,
+    algorithms: kRouterSshAlgorithms,
     identities: SSHKeyPair.fromPem(pem),
-    onVerifyHostKey: (type, fingerprint) => check.verify(fingerprint),
+    onVerifyHostKeyBlob: (type, fingerprint, hostKey) => check.verify(fingerprint, hostKey),
   );
   try {
     await client.authenticated;
   } catch (_) {
-    final changed = check.changedKey();
-    if (changed != null) throw changed;
+    final refused = check.failure();
+    if (refused != null) throw refused;
     rethrow;
   }
   return client;
-}
-
-/// Whether the host key a router presents is the one recorded for it, for [openWidgetSshClient]. A widget refresh
-/// runs with nobody to ask, so a key that differs is refused outright, and the refresh reports it, not a login
-/// failure, when the connection then fails.
-class WidgetHostKeyCheck {
-  WidgetHostKeyCheck(this.id, this.recorded);
-
-  /// `host:port`, and the fingerprint recorded for it.
-  final String id, recorded;
-
-  /// The fingerprint the router presented, once it has.
-  String? presented;
-
-  /// True once the router presented a key other than the recorded one.
-  bool refused = false;
-
-  /// The answer to the SSH library's question: true only for the recorded key.
-  bool verify(List<int> fingerprint) {
-    presented = String.fromCharCodes(fingerprint);
-    refused = recorded != presented;
-    return !refused;
-  }
-
-  /// What a failed connection means when the key was refused, null when it was something else.
-  RouterHostKeyChanged? changedKey() => refused ? RouterHostKeyChanged(id, recorded, presented ?? '') : null;
 }
 
 /// One refresh, start to finish. Every dependency is injectable so the decisions here - when to
@@ -194,6 +170,9 @@ Future<WidgetRefreshOutcome> _refresh(
   } on StateError {
     await failed(clock(), WidgetAttemptFailure.needsApp);
     return WidgetRefreshOutcome.noRecordedHostKey;
+  } on RouterHostKeyTooSmall {
+    await failed(clock(), WidgetAttemptFailure.needsApp);
+    return WidgetRefreshOutcome.unreachable;
   } on RouterHostKeyChanged {
     // Not "could not reach": something answered with a different key. The app is where that is
     // explained and decided, so the footer sends the reader there.

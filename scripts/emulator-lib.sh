@@ -23,7 +23,11 @@ dump() {
 }
 
 # Every text and content-desc in the last dump, one a line.
-texts() { grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$UI" | grep -v '=""'; }
+# The note goes to stderr, so the list can still be piped (ID-1004: a line it left out was reported as missing).
+texts() {
+  echo 'note: a line not listed here may still be on the screen; ask, or read it another way, before saying it is missing' >&2
+  grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$UI" | grep -v '=""'
+}
 
 # Whether the last dump has $1 anywhere in it.
 has() { grep -q "$1" "$UI"; }

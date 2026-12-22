@@ -13,7 +13,8 @@
 #   3. pubspec.yaml's version and build are the newest CHANGELOG block's, and that block is no longer `in progress` (ID-983);
 #   4. the block's ```play fence exists and is 500 characters or fewer (CONTEXT.md section 1);
 #   5. SonarCloud shows no new issue and no new duplicated line on the pull request (CHANGE-PROCESS.md 8 step 5);
-#   6. the store screenshots against the previous tag: a change makes both listing workflows part of the release (ID-979).
+#   6. the store screenshots against the previous tag: a change makes both listing workflows part of the release (ID-979);
+#   7. Snyk's code scan shows nothing beyond scripts/snyk-known.txt, when code has changed since the previous tag (ID-1010).
 set -u
 . "$(dirname "$0")/release-lib.sh"
 
@@ -99,6 +100,62 @@ elif pictures_changed "$prev" "$REF"; then
 else
   ok "no store screenshot changed since $prev"
 fi
+
+# 7. Snyk's code scan, for code changed since the last release. The free plan has 100 scans a month, so the same code is scanned once
+#    and the result is kept under .git. A scan that cannot run is skipped, never failed: it must not hold up a release on its own.
+known="${SNYK_KNOWN:-$(dirname "$0")/snyk-known.txt}"
+snyk="${SNYK_BIN:-$(command -v snyk || echo "${LOCALAPPDATA:-}/snyk/vscode-cli/snyk-win.exe")}"
+python=""
+for p in python3 python; do
+  if "$p" -c 'import json' >/dev/null 2>&1; then python="$p"; break; fi
+done
+reader=$(cd "$(dirname "$0")" && pwd)/snyk_findings.py
+
+snyk_check() {
+  if [ -n "$prev" ] && git diff --quiet "$prev" "$REF" -- lib scripts android ios; then
+    ok "no code changed since $prev, so no Snyk scan was run"
+    return
+  fi
+  if [ ! -x "$snyk" ]; then say "skip: the Snyk tool was not found, so no scan was run"; return; fi
+  if [ -z "$python" ]; then say "skip: no Python to read Snyk's result with, so no scan was run"; return; fi
+  key=$(git ls-tree "$REF" -- lib scripts android ios .snyk | git hash-object --stdin)
+  cache="$(git rev-parse --git-common-dir)/snyk-scan/$key"
+  if [ -f "$cache" ]; then
+    say "note: this code was scanned before, so the saved result is used"
+  else
+    copy=$(mktemp -d) || { say "skip: no temporary folder for the Snyk scan"; return; }
+    mkdir -p "${cache%/*}"
+    if ! git archive "$REF" | tar -x -C "$copy"; then
+      say "skip: could not make a copy of $REF to scan"
+      rm -rf "$copy"
+      return
+    fi
+    say "scanning a copy of $REF with Snyk, which uses one of this month's scans"
+    (cd "$copy" && "$snyk" code test --json) >"$tmp" 2>&1
+    status=$?
+    rm -rf "$copy"
+    # 0 is no finding and 1 is findings; anything else is a scan that did not happen.
+    if [ "$status" -gt 1 ] || ! "$python" -I "$reader" <"$tmp" >"$cache.new"; then
+      rm -f "$cache.new"
+      say "skip: Snyk could not scan (exit $status): $(tr -s ' \r\n' '   ' <"$tmp" | head -c 160)"
+      return
+    fi
+    tr -d '\r' <"$cache.new" >"$cache"
+    rm -f "$cache.new"
+  fi
+  if [ ! -f "$known" ]; then fail "$known is missing, so Snyk's findings cannot be told apart from the known ones"; return; fi
+  new=$(awk '
+    FILENAME == ARGV[1] { if ($1 ~ /^[0-9]+$/) expected[$2 " " $3] = $1; next }
+    { got[$1 " " $2]++ }
+    END { for (k in got) if (got[k] > expected[k]) printf "%d %s; ", got[k] - expected[k], k }
+  ' "$known" "$cache")
+  if [ -n "$new" ]; then
+    fail "Snyk found something new: ${new%; }. Fix it, or if it is harmless add it to scripts/snyk-known.txt with the reason"
+  else
+    ok "Snyk found nothing new in $(wc -l <"$cache" | tr -d ' ') finding(s)"
+  fi
+}
+snyk_check
 
 if [ "$fails" -eq 0 ]; then say "PREFLIGHT PASSED"; exit 0; fi
 say "PREFLIGHT FAILED: $fails problem(s) above"

@@ -111,34 +111,6 @@ void main() {
     );
   });
 
-  // The host key a widget refresh will trust, with nobody there to ask.
-  group('WidgetHostKeyCheck', () {
-    final recorded = 'SHA256:${'A' * 43}';
-    final other = 'SHA256:${'B' * 43}';
-
-    test('the recorded key is accepted, and nothing is reported', () {
-      final check = WidgetHostKeyCheck('192.168.1.1:22', recorded);
-      expect(check.verify(recorded.codeUnits), isTrue);
-      expect(check.refused, isFalse);
-      expect(check.presented, recorded);
-      expect(check.changedKey(), isNull);
-    });
-
-    test('a different key is refused, and a failed connection then says the key changed, naming both', () {
-      final check = WidgetHostKeyCheck('192.168.1.1:22', recorded);
-      expect(check.verify(other.codeUnits), isFalse);
-      expect(check.refused, isTrue);
-      final changed = check.changedKey()!;
-      expect(changed.target, '192.168.1.1:22');
-      expect(changed.recorded, recorded);
-      expect(changed.presented, other);
-    });
-
-    test('before any key is presented there is nothing to report', () {
-      expect(WidgetHostKeyCheck('192.168.1.1:22', recorded).changedKey(), isNull);
-    });
-  });
-
   group('runBackgroundTask', () {
     test('runs the refresh and always says it succeeded, even when the router could not be reached', () async {
       for (final outcome in WidgetRefreshOutcome.values) {

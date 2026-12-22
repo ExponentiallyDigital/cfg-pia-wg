@@ -1,252 +1,102 @@
 # Contributing to cfg-pia-wg
 
-- [1. Project expectations](#1-project-expectations)
-- [2. How to contribute](#2-how-to-contribute)
-  - [2.1. Fork the repository](#21-fork-the-repository)
-  - [2.2. Create a feature branch](#22-create-a-feature-branch)
-  - [2.3. Set up your development environment](#23-set-up-your-development-environment)
-  - [2.4. Follow code style \& quality rules](#24-follow-code-style--quality-rules)
-  - [2.5. Respect dependency pinning](#25-respect-dependency-pinning)
-  - [2.6. GitHub Actions security requirements](#26-github-actions-security-requirements)
-  - [2.7. Commit your changes](#27-commit-your-changes)
-  - [2.8. Push and open a pull request](#28-push-and-open-a-pull-request)
-- [3. Security‑sensitive contributions](#3-securitysensitive-contributions)
-- [4. Testing guidelines](#4-testing-guidelines)
-- [5. Build determinism requirements](#5-build-determinism-requirements)
-- [6. Documentation contributions](#6-documentation-contributions)
-- [7. Bugs \& feature requests](#7-bugs--feature-requests)
-- [8. Code of conduct](#8-code-of-conduct)
-- [9. Licensing](#9-licensing)
-- [10. Thank you](#10-thank-you)
+Want to fix something, or add to it? Good. This page says how a change gets in, and what it has to pass on the way.
 
-Thank you for your interest in contributing to **cfg-pia-wg**. A security‑sensitive, reproducible‑build Android application that generates Private Internet Access (PIA) WireGuard configurations and optionally deploys them to ASUS routers running stock or Asuswrt‑Merlin firmware.
-
-This document explains how to contribute safely, consistently, and in a way that aligns with the project’s security and build‑determinism goals.
+- [1. Before you start](#1-before-you-start)
+- [2. Setting up](#2-setting-up)
+- [3. Making a change](#3-making-a-change)
+- [4. What a change has to pass](#4-what-a-change-has-to-pass)
+- [5. Dependencies and workflows](#5-dependencies-and-workflows)
+- [6. Changes that touch secrets or the router](#6-changes-that-touch-secrets-or-the-router)
+- [7. Opening the pull request](#7-opening-the-pull-request)
+- [8. Bugs and feature requests](#8-bugs-and-feature-requests)
+- [9. Conduct and licence](#9-conduct-and-licence)
 
 ---
 
-## 1. Project expectations
+## 1. Before you start
 
-This project places strong emphasis on:
+cfg-pia-wg is a Flutter app for Android and iOS. It makes Private Internet Access (PIA) WireGuard configurations and, over SSH, manages them on ASUS routers running stock or Asuswrt-Merlin firmware.
 
-- **Security** (credential handling, memory safety, no persistence, certificate pinning)
-- **Reproducible builds** (strict dependency pinning, deterministic CI)
-- **Code quality** (Flutter analysis, high test coverage, SonarCloud, OSV scanning)
-- **Supply‑chain hardening** (pinned GitHub Actions SHAs, SBOM generation)
-- **Clear, auditable changes** (lockfile enforcement, structured PRs)
+For anything larger than a small fix, please [open an issue](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues) first, so we can agree what success looks like before you spend an evening on it. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the app and the router scripts fit together, and what has been measured on real hardware.
 
-Contributions must respect these principles.
+Found a security problem? Please don't open a public issue. [SECURITY.md](SECURITY.md) says how to report it privately.
 
----
+## 2. Setting up
 
-## 2. How to contribute
+You need:
 
-### 2.1. Fork the repository
+- the Flutter version pinned as `flutter:` under `environment` in [pubspec.yaml](pubspec.yaml);
+- JDK 21, and Android Studio with the Android SDK command-line tools; and
+- for iOS only, a Mac with Xcode.
 
-Create your own fork on GitHub and clone it locally.
-
-### 2.2. Create a feature branch
-
-Use a descriptive branch name:
+[BUILDING.md](BUILDING.md) has each step, and how to check them. Then:
 
 ```bash
-git checkout -b feature/<short-description>
-```
-
-Examples:
-
-- `feature/router-slot-validation`
-- `fix/latency-probe-timeout`
-- `docs/update-build-instructions`
-
-### 2.3. Set up your development environment
-
-Follow the build instructions from the README:
-
-- Flutter SDK ≥ 3.10
-- Android Studio + JDK 17
-- Android SDK Command-line Tools
-- Physical device or AVD
-- Run:
-
-```bash
-flutter clean
 flutter pub get --enforce-lockfile
 dart run tool/launcher_icons.dart
 ```
 
-### 2.4. Follow code style & quality rules
+Use that wrapper for the icons, never `flutter_launcher_icons` directly, which damages the Xcode project.
 
-Before committing:
+## 3. Making a change
 
-- Run static analysis
-
-```bash
-flutter analyze
-```
+Fork the repository and branch from `main`:
 
 ```bash
-- Format all Dart code
-flutter format .
+git checkout -b fix/<short-description>
 ```
 
-- Run tests
+A name starting `feature/` or `fix/` runs the checks on your fork each time you push.
+
+Code style is `package:flutter_lints`, with lines up to 130 characters. Format new files if you like, but don't run `dart format` over a file that already exists: it relays the whole file, and the real change is lost in the noise. Markdown isn't line-wrapped.
+
+## 4. What a change has to pass
 
 ```bash
-flutter analyze
-flutter test --coverage
+flutter analyze --fatal-infos
+flutter test
 ```
 
-> [!NOTE]
-> This project targets **>80% test coverage**.  
-> New features must include tests; PRs without tests will not be accepted.
+- **Tests come with the change.** New behaviour and fixes both need them, including the error paths. A pull request without tests won't be merged.
+- **Coverage stays at or above 80%.** `flutter test --coverage` writes the figures.
+- **A few limits are tests:** cognitive complexity of 15 or less, at most 7 parameters, no string literal used three or more times in a file, and no duplicated block of ten lines or more.
+- **The router is faked in tests.** Never connect a test to a real router or the network.
 
-### 2.5. Respect dependency pinning
+The pull request then runs SonarCloud, CodeQL, OSV-Scanner, mobsfscan, zizmor and real builds. SECURITY.md lists what each covers.
 
-This project uses **Gradle dependency locking in strict mode** and pinned Dart dependencies.
+## 5. Dependencies and workflows
 
-If you add or update dependencies:
-
-1. Update the relevant Gradle or Dart manifest.
-2. Regenerate lockfiles:
+Versions are pinned, and builds fail if a lockfile is out of date. After changing a Dart package, commit `pubspec.lock`. After changing Android dependencies, rewrite the Gradle lockfiles and commit them:
 
 ```bash
 ./android/gradlew -p android :dependencies :app:dependencies --write-locks
 ```
 
-3. Commit the updated lockfiles.
+Either way, regenerate the notices with `dart run tool/third_party_notices.dart`.
 
-PRs that modify dependencies **without updated lockfiles will fail CI**.
+Every GitHub Action is pinned to a full commit SHA. `scripts/pin-actions-latest.sh` (or `.ps1` on Windows) does the pinning and checks each one.
 
-### 2.6. GitHub Actions security requirements
+## 6. Changes that touch secrets or the router
 
-All GitHub Actions must be pinned to **full commit SHAs**, not tags.
+The app handles PIA credentials, router logins and WireGuard private keys, so changes to sign-in, cryptography, memory handling or anything written to the router get a closer look.
 
-If you modify workflows:
+A change to a protection (the kill switch, the watchdog, certificate or signature checks) is only done when a check that breaks the protected path has been seen to fail. If you can't test on a router, say so in the pull request and we'll work it out. Please don't put real IP addresses, MAC addresses, host names or credentials in code, tests or logs you attach.
 
-- Run the repository’s `update-shgas.ps1` script to regenerate pinned SHAs.
-- Commit the updated workflow files.
+## 7. Opening the pull request
 
-### 2.7. Commit your changes
+Push your branch and open a pull request against `main`. Say:
 
-Use clear, conventional commit messages:
+- what was wrong or missing, and what is now true;
+- how you tested it, on which phone and firmware if it matters; and
+- what you didn't test.
 
-```bash
-git commit -m "feat: add router slot description parsing"
-git commit -m "fix: correct CA pinning fallback logic"
-git commit -m "docs: update screenshots for tablet layout"
-```
+Screenshots help for anything on screen. A short subject line that says what changed is all a commit needs. Each change is recorded in [CHANGELOG.md](CHANGELOG.md) the way [CHANGE-PROCESS.md](CHANGE-PROCESS.md) describes; I'll add the entry if you'd rather not.
 
-### 2.8. Push and open a pull request
+## 8. Bugs and feature requests
 
-```bash
-git push origin feature/<short-description>
-```
+Use [GitHub issues](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues). For a bug, include the steps to reproduce it, your phone and its OS version, the router model and firmware (stock or Merlin, with the version), and the log. The app's COPY BUILD INFO button and the COPY button on either log give you text that's safe to paste, though do read it first.
 
-Then open a PR against `main`.
+## 9. Conduct and licence
 
-Your PR **must include**:
-
-- A clear description of the change
-- Test coverage for new logic
-- Confirmation that `flutter analyze` passes
-- Confirmation that lockfiles are updated (if applicable)
-- Screenshots for UI changes (phone + tablet if relevant)
-
----
-
-## 3. Security‑sensitive contributions
-
-Because this app handles:
-
-- WireGuard private keys
-- PIA credentials
-- Router SSH credentials
-- Certificate pinning
-- Memory‑resident secrets
-
-…any contribution that touches authentication, cryptography, memory handling, or router‑push logic will undergo **enhanced review**.
-
-If you believe you have found a security issue:
-
-Please **do not open a public issue.** Follow the private reporting process in **SECURITY.md**.
-
----
-
-## 4. Testing guidelines
-
-All new features must include:
-
-- Unit tests for logic in `lib/`
-- Integration tests where applicable
-- Router‑push logic tests using mocks (never real SSH)
-- Tests for error paths, not just success paths
-
-Coverage reports can be generated with:
-
-```bash
-flutter test --coverage
-fcr coverage/lcov.info --open
-```
-
----
-
-## 5. Build determinism requirements
-
-To maintain reproducible builds:
-
-- Never commit keystore files
-- Never commit generated artifacts
-- Never modify CI signing logic
-- Never introduce dynamic or floating dependency versions
-- Never bypass lockfile enforcement
-
-If a PR breaks reproducibility, it will be rejected.
-
----
-
-## 6. Documentation contributions
-
-Documentation updates are welcome.  
-When updating screenshots:
-
-- Provide phone + 7" + 10" tablet screenshots (as in README)
-- Use consistent dark‑mode theme (`#12141A`)
-- Place images under `/images/` with descriptive filenames
-
----
-
-## 7. Bugs & feature requests
-
-Use the GitHub Issues page:
-
-- Provide reproduction steps
-- Include device model + Android version
-- Include relevant log output (sanitised)
-- For router issues, include router model + Merlin version
-
----
-
-## 8. Code of conduct
-
-Be respectful, constructive, and security‑minded.  
-This project values:
-
-- Clear communication
-- Evidence‑based reasoning
-- High‑quality engineering
-- Respect for user privacy and safety
-
----
-
-## 9. Licensing
-
-By contributing, you agree that your contributions will be licensed under the **GNU GPLv3**, the same license as the project.
-
----
-
-## 10. Thank you
-
-We deeply appreciate security researchers and contributors who help keep this project safe. Your efforts directly protect users’ privacy, routers, and VPN credentials. If you have questions about this policy, please [open an issue](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues) and/or see **SECURITY.md**.
-
----
+The [code of conduct](CODE_OF_CONDUCT.md) applies. By contributing, you agree your work is licensed under the GNU GPL, version 3 or later, the same as the rest of the project.

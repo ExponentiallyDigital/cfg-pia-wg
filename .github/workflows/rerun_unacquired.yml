@@ -13,13 +13,12 @@
 name: "Re-run a job that never got a runner"
 
 on:
-  workflow_run:
+  # It runs no code from the run that triggered it and uses no secret (above).
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["Build and release", "Quality & security"]
     types: [completed]
 
 permissions:
-  actions: write
-  checks: read
   contents: read
 
 jobs:
@@ -29,6 +28,10 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1 }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      actions: write # to re-run the jobs
+      checks: read
+      contents: read
     steps:
       - name: Look for a job that was not acquired, and re-run the failed jobs once
         env:

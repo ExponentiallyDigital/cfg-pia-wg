@@ -35,8 +35,10 @@ On a Mac, `build.ps1 ipa` builds the iOS app as `build/cfg-pia-wg-v<version>_bui
 These are for the primary build pathway, Windows with VS Code. Building on a MacBook instead is [7. Alternative: a MacBook, with VS Code](#7-alternative-a-macbook-with-vs-code).
 
 - **Flutter SDK:** the version pinned as `flutter:` under `environment` in `pubspec.yaml`, which every workflow installs; `scripts/build.ps1` and `build.sh` warn when yours differs ([Flutter installation guide](https://flutter.dev/docs/get-started/install))
-- **Android SDK / Studio:** [download Android Studio](https://developer.android.com/studio) and configure with Java Development Kit (JDK 17), also install Android SDK Command-line Tools and check your config with `flutter doctor`
+- **Android SDK / Studio:** [download Android Studio](https://developer.android.com/studio) and configure with Java Development Kit (JDK 21, as the workflows use), also install Android SDK Command-line Tools and check your config with `flutter doctor`
 - A connected physical Android device (with USB Debugging enabled) or an active Android Virtual Device (AVD) Emulator.
+- Optional, to run the security scans before GitHub does: `uv tool install zizmor==1.33.1`, [Scorecard](https://github.com/ossf/scorecard/releases) on your `PATH` (checked against its checksum file). Then `zizmor --offline .github/workflows`, `sh scripts/mobsfscan.sh` in WSL and `scorecard --repo=github.com/ExponentiallyDigital/cfg-pia-wg`, which reads `main` and needs a token in `GITHUB_AUTH_TOKEN`. Snyk is in `scripts/release-preflight.sh`.
+- mobsfscan runs in WSL or Linux only, never the Windows build of it, which silently skips its semgrep rules (ID-1029). Install it once in WSL with `sudo apt install python3-venv`, `python3 -m venv ~/.venvs/mobsfscan` and `~/.venvs/mobsfscan/bin/pip install mobsfscan==1.2.0`, then run `wsl.exe sh scripts/mobsfscan.sh` from the repository's root.
 
 ## 2. Building
 
@@ -229,7 +231,7 @@ Play accepts each version code once. Once a build's upload has succeeded, a seco
 2. CHANGE-PROCESS.md section 8 steps 1 to 4: the header's summary, the `play` fence, the commit, then the next block and the version bump, uncommitted.
 3. `git push origin dev`, and the dev-to-main pull request.
 4. `sh scripts/watch-pr.sh <pull request number>`: the pull request's checks, read job by job and step by step. A step that has failed in a job still running cancels the run and re-runs its failed jobs once (step 4 below); a download error, a 429, a job no runner took or an unresolved host is re-run once; anything else stops it with the log. It ends `every check passed` only when SonarCloud, CodeQL and the rest have passed too.
-5. `sh scripts/release-preflight.sh <pull request number>`, after the checks, since SonarCloud has nothing to read before them (ID-988): every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots changed. Merge with a merge commit when it passes.
+5. `sh scripts/release-preflight.sh <pull request number>`, after the checks, since SonarCloud has nothing to read before them (ID-988): every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots changed. When code in `lib/`, `scripts/`, `android/` or `ios/` changed since the last tag, it also runs Snyk's code scan on a copy of that commit, and fails on anything not in `scripts/snyk-known.txt`; the same code is scanned once, and a `skip` line means the scan did not run, usually because the Snyk tool is signed out (`snyk auth`) or the month's scans are used up. Merge with a merge commit when it passes.
 6. `sh scripts/drive-release.sh <build>`: it tags, watches the release run job by job, publishes both listings when a picture changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
 7. Report each store in its own words, and offer the review if Andrew corrected something (CONTEXT.md section 1.1).
 
@@ -264,8 +266,11 @@ A tag can't be made again for the same version, and a signed release build can f
 
    Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
 
-   **How long App Review takes** (ID-987), one line for each release measured, from the submission to the version being available. A release that follows while the last one still waits can't make its App Store version, so read the last one's status first.
-   - 0.8.249: 10 hours 46 minutes. Submitted 19 December 2026 at 07:34 Pacific (15:34 UTC), available 20 December at 13:20 Melbourne time (02:20 UTC).
+   **How long the stores' reviews take** (ID-987), one line for each release and store measured, from the submission to the approval or the version being available. A release that follows while the last one still waits on App Review can't make its App Store version, so read the last one's status first.
+   - App Store, 0.8.249: 10 hours 46 minutes. Submitted 19 December 2026 at 07:34 Pacific (15:34 UTC), available 20 December at 13:20 Melbourne time (02:20 UTC).
+   - App Store, 0.8.252: 8 hours 41 minutes. Submitted 21 December 2026 at 03:59 Pacific (11:59 UTC), approved 22 December at 07:40 Melbourne time (21 December 20:40 UTC).
+   - Google Play, 0.8.252: 24 minutes. Promoted to production 21 December 2026 at 11:59 UTC, live at 23:23 Melbourne time (12:23 UTC).
+   - TestFlight needs no line: 0.8.252 was there at 22:55 Melbourne time on 21 December, when its upload finished.
 
 ---
 

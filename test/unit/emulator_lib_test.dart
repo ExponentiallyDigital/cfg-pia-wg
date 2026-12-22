@@ -58,6 +58,14 @@ void main() {
     expect(out.split('\n'), ['content-desc="NETWORK"', 'content-desc="REFRESH"', 'text="State: up, not answering"']);
   }, skip: skip);
 
+  // ID-1004: a line the reader did not list was reported to Andrew as missing from the screen.
+  test('texts says with its output that a line it does not list may still be on the screen', () {
+    final lib = File(kLib).absolute.path.replaceAll(r'\', '/');
+    final r = Process.runSync('sh', ['-c', '. "$lib"; UI="$ui"; texts']);
+    expect('${r.stderr}', contains('not listed here may still be on the screen'));
+    expect('${r.stdout}', isNot(contains('may still be')), reason: 'the list itself stays as it was');
+  }, skip: skip);
+
   test('wait_for returns once the label shows, and fails when it never does', () {
     // dump is replaced: the first read has REFRESH busy, the next ready, as NETWORK's lookup does.
     final busy = '${dir.path}/busy.xml'.replaceAll(r'\', '/');

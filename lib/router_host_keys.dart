@@ -23,6 +23,7 @@
 // What is stored is a fingerprint - public, and the same line `ssh` prints - keyed by address and
 // port. It is kept apart from router_prefs.dart, whose one-value rule is enforced by a test.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -47,6 +48,77 @@ class RouterHostKeyChanged implements Exception {
       'you first connected ($recorded). No password was sent. If you reset, reflashed or replaced the router, '
       'that is expected: tap FORGET ROUTER IP on the SETTINGS screen, then connect again. If you did none of '
       'those, something on your network may be posing as the router - do not connect until you know which.';
+}
+
+/// The smallest RSA host key the app accepts (ID-1028): NIST's minimum through 2030.
+const int kMinRsaHostKeyBits = 2048;
+
+/// The size of the RSA key in [hostKey], a host key in SSH wire format: a name, then for RSA the exponent and the modulus,
+/// each preceded by its length. Null for a key of any other type, and 0 for an RSA key that can't be read.
+int? rsaHostKeyBits(Uint8List hostKey) {
+  var at = 0;
+  List<int>? field() {
+    if (at + 4 > hostKey.length) return null;
+    final length = ByteData.sublistView(hostKey, at, at + 4).getUint32(0);
+    final end = at + 4 + length;
+    if (end > hostKey.length) return null;
+    final value = hostKey.sublist(at + 4, end);
+    at = end;
+    return value;
+  }
+
+  final name = field();
+  if (name == null || String.fromCharCodes(name) != 'ssh-rsa') return null;
+  field(); // the exponent
+  final modulus = (field() ?? const <int>[]).skipWhile((byte) => byte == 0).toList();
+  return modulus.isEmpty ? 0 : (modulus.length - 1) * 8 + modulus.first.bitLength;
+}
+
+/// The router's RSA host key is too short to be trusted.
+class RouterHostKeyTooSmall implements Exception {
+  RouterHostKeyTooSmall(this.target, this.bits);
+
+  final String target;
+  final int bits;
+
+  @override
+  String toString() => 'The router at $target presented an RSA SSH key of $bits bits, and the app accepts none under '
+      '$kMinRsaHostKeyBits. No password was sent. Current router firmware makes longer keys: if this router is yours, '
+      'reset its SSH keys or update its firmware, then connect again.';
+}
+
+/// The answer to the SSH library's question about one connection's host key: it is long enough, and it is the one
+/// recorded for the router, if one is.
+class HostKeyCheck {
+  HostKeyCheck(this.id, this.recorded);
+
+  /// `host:port`.
+  final String id;
+
+  /// The fingerprint recorded for [id], null before the first login.
+  final String? recorded;
+
+  /// The fingerprint the router presented, once it has.
+  String? presented;
+
+  Exception? _failure;
+
+  /// True when the key may be used.
+  bool verify(List<int> fingerprint, Uint8List hostKey) {
+    presented = String.fromCharCodes(fingerprint);
+    final bits = rsaHostKeyBits(hostKey);
+    if (bits != null && bits < kMinRsaHostKeyBits) {
+      _failure = RouterHostKeyTooSmall(id, bits);
+    } else if (recorded != null && recorded != presented) {
+      _failure = RouterHostKeyChanged(id, recorded!, presented!);
+    } else {
+      _failure = null;
+    }
+    return _failure == null;
+  }
+
+  /// What a failed connection means when the key was refused, null when it was something else.
+  Exception? failure() => _failure;
 }
 
 class RouterHostKeys {

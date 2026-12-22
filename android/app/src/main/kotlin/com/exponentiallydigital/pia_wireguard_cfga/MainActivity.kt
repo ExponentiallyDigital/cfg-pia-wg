@@ -36,6 +36,21 @@ class MainActivity : FlutterActivity() {
             )
         }
         super.onCreate(savedInstanceState)
+        guardAgainstOverlays()
+    }
+
+    /**
+     * ID-1020: another app drawing over this one can steer a tap onto DELETE or ENABLE. Android 12 and later can hide
+     * other apps' overlays while this window shows. It only blocks taps through overlays that are 80% opaque or more by
+     * itself, and filtering every obscured tap there would stop taps for someone with a screen dimmer running, so the
+     * filter is for Android 11 and earlier, which have no way to hide an overlay.
+     */
+    private fun guardAgainstOverlays() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setHideOverlayWindows(true)
+        } else {
+            window.decorView.setFilterTouchesWhenObscured(true)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

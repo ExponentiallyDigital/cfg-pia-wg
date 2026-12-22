@@ -10,6 +10,160 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-21 v0.8.253 build 623 - Overlay and SSH hardening, new security scans and signed release provenance
+
+```play
+• Security: another app drawing over this one can no longer steer your taps. Screen dimmers and filters may disappear while you use the app.
+• Security: old, weaker SSH options are no longer offered.
+• Security: a router SSH key under 2048 bits is now refused, before your password is sent.
+• Security: updates to build process and scripts.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- REL: v0.8.252 (622) passed 2026-12-21 (run 50791442343): in production on Google Play and sent to App Review, after 0.8.251 was withdrawn from review for it. The pull request was #112, and the promotions after the first were started by hand (ID-1001).
+
+- ID-999 REL: continues ID-988: a real release with the scripts shows no "hint:" line, with the preflight run after the checks.
+  - Known: the tests assume `gh` adds its hints when `AI_AGENT` or `CLAUDECODE` is set, since both names are in its program and no pull request was waiting to show it.
+  - DoD: the next release's preflight and watch output hold no "hint:" line.
+  - Closed 2026-12-21: the preflight and `watch-pr.sh` output for pull request #112, run inside a coding agent, held no "hint:" line.
+
+- ID-1002 DOC: a screen change is shown as one mock-up of the whole screen, in every state, before it is built. From the session review of 2026-12-21, on Andrew's go.
+  - Closed 2026-12-21: CHANGE-PROCESS.md section 3 and CONTEXT.md section 1 say it.
+
+- ID-1003 BLD: an edit of a screen file is denied until ARCHITECTURE.md section 13 has been read since the last compaction.
+  - Known: CLAUDE.md asked for the read and Claude's memory repeated it; `check-docs-read.sh` (ID-912) is the pattern.
+  - DoD: `check-house-style-read.sh` denies and allows as its tests say, the tests failing without it, and it is registered in `.claude/settings.json`.
+  - Closed 2026-12-21: its five tests failed before the script and its registration and pass with them.
+
+- ID-1004 TST: the emulator text reader says with its output that a line it does not list may still be on the screen.
+  - Known: CONTEXT.md section 1 already said a missing line proves nothing (ID-836, ID-861), and on 2026-12-21 a popup line the reader left out was investigated as a fault.
+  - DoD: `texts` prints the note outside the list, and its test fails without it.
+  - Closed 2026-12-21: the test failed on the old reader and passes.
+
+- ID-1005 DOC: a recommendation is checked against any principle Andrew has stated before it is sent.
+  - Closed 2026-12-21: CONTEXT.md section 1 says it.
+
+- ID-1006 CFG: Snyk shows this app and the command-line tool under their current names, and checks the code of both and the tool's Go dependencies. The app's two Android build files and the other repositories are deactivated there.
+  - Known: nothing recorded on Snyk; `android/app/gradle.lockfile` lists the four libraries it flagged under `androidLintTool` only, and OSV scans the app's dependencies in `quality_and_security.yml`.
+  - DoD: Snyk's project list shows the old names gone, three projects active and the rest Inactive.
+  - Closed 2026-12-22: the list read back after the change showed 3 of 18 projects active and 15 Inactive, under the new names.
+
+- ID-1007 SEC: every finding Snyk reports on this app's code is checked against the code, before any is ignored.
+  - Known: ID-1006 set up the scan; nothing recorded on its findings.
+  - DoD: each finding has a verdict and a reason, and nothing in Snyk is changed.
+  - Closed 2026-12-22: all 59 on commit 8563295 were read, none is in `lib/` and none is a real bug.
+
+- ID-1008 CFG: `.snyk` keeps `tool/` and `test/` out of Snyk's code scan.
+  - Known: ID-1007 found 49 of its 59 findings in those two folders, all false; `scripts/` stays in because it runs releases with the store keys.
+  - DoD: the file lists those two folders only, and its test fails without it.
+  - Closed 2026-12-22: the test failed with no `.snyk` and passes with it; Snyk's command-line scan of commit 8563295 found 59 without the file and 10 with it.
+
+- ID-1009 DOC: Snyk's monthly code scans are few, so at most one is run for a release, and only when code has changed.
+  - Closed 2026-12-22: CONTEXT.md section 1 says it.
+
+- ID-1010 BLD: the release preflight runs Snyk's code scan when code has changed, and stops the release on a finding that is not known to be false.
+  - Known: ID-982 built the preflight, ID-1007 read the 59 findings, and `scripts/` holds the 10 that `.snyk` leaves.
+  - DoD: `release-preflight.sh` fails on a new finding, scans the same code once, and skips with the reason when Snyk cannot run; one real scan passes.
+  - Closed 2026-12-22: its eight tests failed without the check and pass with it, and a real run on a temporary commit found nothing new in 10 findings.
+
+- ID-1011 DOC: how long each store took to publish 0.8.252 is recorded, Google Play's beside Apple's.
+  - Known: ID-987 keeps App Review's times in BUILDING.md 2.1.10; nothing recorded them for Google Play.
+  - Closed 2026-12-22: BUILDING.md has both, from the maintainer's store notices and promote run 50795433981.
+
+- ID-1012 BUG: the MobSF scan is given the app's Android and iOS source. It was given the built APK, which it cannot read, and reported nothing.
+  - Known: SECURITY.md and README.md both said the scan ran; mobsfscan 1.2.0 takes source files or folders.
+  - DoD: the job names `android` and `ios`, and its test fails on the APK.
+  - Closed 2026-12-22: the test failed on the old job and passes; the scan itself has not yet run in CI.
+
+- ID-1013 SEC: CodeQL analyses the Python release scripts, which run with the store keys.
+  - Known: CodeQL covered the workflows and Kotlin only.
+  - Closed 2026-12-22: the test failed without the matrix entry and passes; CodeQL has not yet run on it in CI.
+
+- ID-1014 SEC: zizmor checks the GitHub Actions workflows.
+  - Known: nothing recorded; every action was already pinned to a commit.
+  - Closed 2026-12-22: the test failed without the job and passes; the job has not yet run in CI.
+
+- ID-1015 SEC: OpenSSF Scorecard grades the repository, without publishing its score.
+  - Known: OpenSSF has no published score for this repository.
+  - DoD: the workflow is in place with `publish_results` false and no badge in the README.
+  - Closed 2026-12-22: its test failed without the workflow and passes; Scorecard reads `main`, so it first runs after the next release.
+
+- ID-1016 DOC: CONTRIBUTING.md is rewritten to match how the project works today.
+  - Known: it asked for JDK 17 and `flutter format`, named a script that does not exist and mentioned Android only.
+  - Closed 2026-12-22: each command and file it names was checked against the repository.
+
+- ID-1017 BLD: zizmor, mobsfscan and Scorecard are installed on the build PC, and the new jobs are rehearsed with them.
+  - Known: ID-1012, ID-1014 and ID-1015 had not run anywhere.
+  - Closed 2026-12-22: mobsfscan found nothing in the APK and 10 things in the source, zizmor reported its findings, and Scorecard scored `main` 6.2 of 10. The mobsfscan figures came from Windows, where it skips its semgrep rules (ID-1021).
+
+- ID-1019 SEC: the app's SSH connection accepts no Diffie-Hellman group under 2048 bits.
+  - Known: `dartssh2` 4.5.0 asks for group exchange with a 1024-bit minimum, and the Merlin SSH server's source does not name that method.
+  - DoD: the app names its key exchange methods without group exchange, a test fails with it back, and it connects to the stock router.
+  - Partly done 2026-12-22: both connections are given the list, and the test failed with group exchange back and with one connection left out. Remainder: ID-1025.
+
+- ID-1020 SEC: another app drawing over this one can't steer a tap.
+  - Known: Android 12 and later block taps only through overlays at least 80% opaque.
+  - DoD: overlays are hidden from Android 12, obscured taps are ignored before it, and the app starts and takes taps.
+  - Partly done 2026-12-22: it is built, and its test failed without the permission and without the hiding. Remainder: ID-1026.
+
+- ID-1021 SEC: the MobSF scan reports only what is new, with each silenced rule's reason in `.mobsf`.
+  - Known: mobsfscan 1.2.0 skips its semgrep rules on Windows, and on Linux runs them.
+  - Closed 2026-12-22: on Linux it reported nine rules without the file and none with it; CI has not yet run it.
+
+- ID-1022 SEC: the workflows keep no token or secret further than a step needs it.
+  - Known: zizmor reported one high, eight medium and four lesser findings.
+  - DoD: zizmor reports nothing at medium or above, and a release run still works.
+  - Partly done 2026-12-22: zizmor 1.33.1 reports one informational and two low findings, which are left. Remainder: ID-1027.
+
+- ID-1023 SEC: no workflow grants a write to all its jobs.
+  - Known: Scorecard's Token-Permissions check scored 0 of 10.
+  - Closed 2026-12-22: its test failed on two workflows the first edit had missed and passes now; Scorecard reads `main`, so the score is not yet known.
+
+- ID-1024 SEC: a release carries the signed provenance of its files.
+  - Known: the bundle alone was attested, and no release asset carried a signature or provenance.
+  - DoD: a release has the `.intoto.jsonl` file, and `gh attestation verify` accepts its SBOM.
+  - Partly done 2026-12-22: the workflow is changed, and its test failed with the file left out of the release. Remainder: ID-1027.
+
+- ID-910 BLD: continues ID-903: the weekly `sonar-rules` job is seen to run on `main` and pass.
+  - Known: ID-903 added the job to `weekly_updates.yml`, and a schedule runs only from the default branch, which `main` carries since PR #107.
+  - DoD: the Monday run after the merge shows `sonar-rules` green in the Actions list, or red naming a rule that is then mapped.
+  - Closed 2026-12-22: scheduled run 50865501109 of Monday 21 December shows the job green.
+
+- ID-1026 SEC: continues ID-1020: the app is seen to start and take taps with the overlay protection.
+  - Known: ID-1020's build compiled and had not been run.
+  - Closed 2026-12-22: on the emulator the window carries `HIDE_NON_SYSTEM_OVERLAY_WINDOWS`, and MANAGE, HOME and APP LOG answered taps.
+
+- ID-1028 SEC: an RSA router host key under 2048 bits is refused, and HMAC-SHA1 is not offered.
+  - Known: `dartssh2` checks no RSA key size, gives the size check the same fingerprint the app stores, and prefers Ed25519 host keys.
+  - DoD: both connections refuse a short key before the password, and a recorded key still connects.
+  - Closed 2026-12-22: its tests failed with the limit at 1024 bits and with HMAC-SHA1 back, and pass now; the router connection is ID-1025's.
+
+- ID-1029 BLD: mobsfscan is installed in WSL for good and run by `scripts/mobsfscan.sh`; the Windows one is removed.
+  - Known: ID-1021 found that the Windows build skips its semgrep rules.
+  - Closed 2026-12-22: the script's run reported no issues.
+
+- ID-1030 DOC: README 5.4.8 notes that a delete can reset offline devices' icons.
+  - Known: the section already said the delete restarts the router's scanner.
+  - Closed 2026-12-22: the sentence is in 5.4.8.
+
+- ID-1032 BLD: each CI job's duration is recorded in `scripts/ci-job-times.csv`.
+  - Known: nothing recorded job durations.
+  - DoD: the file holds recent runs, and each commit adds the new ones.
+  - Closed 2026-12-22: 682 jobs are recorded from the latest 200 runs, and CHANGE-PROCESS section 8 has the step.
+
+- ID-1025 SEC: continues ID-1019: an app login and a widget refresh, without group exchange, connect to the stock router.
+  - Known: ID-1019 offers curve methods that the Merlin source names; stock's SSH server is closed source.
+  - Closed 2026-12-22: on a build with ID-1028, MANAGE read the router's slots after a login, and a widget refresh moved its checked time from 14:38 to 14:40.
+
+- ID-1001 REL: `drive-release.sh` waits for a promotion run to get its title before judging it. Raised 2026-12-21, when build 622's first promotion was still called "Promote release" as the script read it, so it stopped and the rest was run by hand.
+  - Known: `promote.yml` names a run with `run-name`, which GitHub applies a few seconds after creating the run; `promote()` reads the title once.
+  - DoD: a fake `gh` that answers the workflow's name first and the build's title next lets the promotion go on, and one that never gives the title still stops it, seen failing on the old script.
+  - Closed 2026-12-22: the waiting test failed on the old script, and all 45 release script tests pass.
+
+- ID-1034 DOC: the play block is worded from the user's point of view, most important change first, and Andrew approves it before it is committed.
+  - Known: CHANGE-PROCESS.md section 8 step 2 asked for terms a user understands, in order of importance, and said nothing of approval.
+  - Closed 2026-12-22: step 2 says all three.
+
 2026-12-21 v0.8.252 build 622 - Unlock for every router write, named widget keys, safer log copies and HELP fixes
 
 ```play

@@ -47,7 +47,10 @@ case "$args" in
     fi ;;
   "run view "*"--json status,conclusion"*) id=$3; next "status_$id" || echo "completed|success" ;;
   "run view "*"--json jobs"*) cat "$STATE/jobs_$3" 2>/dev/null ;;
-  "run view "*"--json displayTitle"*) id=$3; if [ -f "$STATE/title_force_$id" ]; then cat "$STATE/title_force_$id"; else cat "$STATE/title_$id"; fi ;;
+  "run view "*"--json displayTitle"*) id=$3
+    # GitHub gives a new run its workflow's name until it has applied run-name (ID-1001).
+    if [ -f "$STATE/untitled_looks" ] && [ "$(count "looks_$id")" -lt "$(cat "$STATE/untitled_looks")" ]; then bump "looks_$id"; echo "Promote release"
+    elif [ -f "$STATE/title_force_$id" ]; then cat "$STATE/title_force_$id"; else cat "$STATE/title_$id"; fi ;;
   "run view "*"--log-failed"*) cat "$STATE/failedlog_$3" 2>/dev/null || cat "$STATE/failedlog" 2>/dev/null ;;
   "run view "*"--log"*) cat "$STATE/log_$3" 2>/dev/null || cat "$STATE/log" 2>/dev/null ;;
   "run rerun "*) bump reruns ;;
@@ -70,6 +73,23 @@ case "$*" in
   *measures*) cat "$STATE/sonar_dup" 2>/dev/null ;;
 esac
 ''';
+
+/// Stands in for Snyk (ID-1010): records each scan and the files it was shown, and answers with the output and exit status the test
+/// sets. No test spends one of the month's real scans, since SNYK_BIN always points here.
+const String _snyk = r'''#!/bin/sh
+echo "$*" >> "$STATE/snyk_calls"
+find . -type f | sed 's|^\./||' | sort > "$STATE/snyk_saw"
+cat "$STATE/snyk_out" 2>/dev/null
+exit "$(cat "$STATE/snyk_exit" 2>/dev/null || echo 0)"
+''';
+
+/// A Snyk result in SARIF, holding one entry for each `rule path` pair.
+String _sarif(List<(String, String)> findings) {
+  final results = findings
+      .map((f) => '{"ruleId":"${f.$1}","locations":[{"physicalLocation":{"artifactLocation":{"uri":"${f.$2}"},"region":{"startLine":1}}}]}')
+      .join(',');
+  return '{"version":"2.1.0","runs":[{"results":[$results]}]}';
+}
 
 const String _changelog = '''## 1. Implemented - chronological change history
 
@@ -101,6 +121,9 @@ void main() {
       }
       File('${root.path}/bin/gh').writeAsStringSync(_gh);
       File('${root.path}/bin/curl').writeAsStringSync(_curl);
+      File('${root.path}/bin/snyk').writeAsStringSync(_snyk);
+      File('${root.path}/state/snyk_out').writeAsStringSync(_sarif([]));
+      File('${root.path}/state/snyk_known').writeAsStringSync('# count rule path\n1 python/PT scripts/a.py  # a reason\n');
       File('${root.path}/state/sonar_prs').writeAsStringSync('{"pullRequests":[{"key":"110","title":"x"}]}');
       File('${root.path}/state/sonar_issues').writeAsStringSync('{"total":0,"issues":[]}');
       File('${root.path}/state/sonar_dup')
@@ -111,7 +134,7 @@ void main() {
       final made = await runSh(shell!, [
         '-c',
         '''
-chmod +x "$r/bin/gh" "$r/bin/curl"
+chmod +x "$r/bin/gh" "$r/bin/curl" "$r/bin/snyk"
 git init -q --bare "$r/origin.git"
 git init -q "$r/work" && cd "$r/work" || exit 1
 git config user.email t@example.com; git config user.name t; git config core.autocrlf false
@@ -152,6 +175,7 @@ PATH="$r/bin:\$PATH"; export PATH
 STATE="$r/state"; export STATE
 GITHUB_TOKEN=a-token-that-cannot-approve; GH_TOKEN=another; export GITHUB_TOKEN GH_TOKEN
 GITHUB_REPOSITORY=owner/repo; export GITHUB_REPOSITORY
+SNYK_BIN="$r/bin/snyk"; SNYK_KNOWN="$r/state/snyk_known"; export SNYK_BIN SNYK_KNOWN
 WATCH_INTERVAL=0; export WATCH_INTERVAL
 $extraEnv
 sh "$path" $args
@@ -288,6 +312,101 @@ echo "exit=\$?"
         setState('release_busy', '2\n');
         final out = await check();
         expect(out, contains('PREFLIGHT FAILED: 3 problem(s)'), reason: out);
+      });
+    });
+
+    // ------------------------------------------------------------------------------------- the preflight's Snyk scan
+    group('release-preflight.sh, the Snyk scan (ID-1010)', () {
+      Future<String> check({String extraEnv = ''}) => run(preflight, '110 dev', extraEnv: extraEnv);
+      int scans() => File(state('snyk_calls')).existsSync() ? File(state('snyk_calls')).readAsLinesSync().length : 0;
+
+      /// Puts [text] in the work tree at [path] and commits it as part of the release.
+      Future<void> commitFile(String path, String text) async {
+        File('${root.path}/work/$path')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(text);
+        await commitRelease();
+      }
+
+      test('a release that changes no code is not scanned', () async {
+        await commitRelease();
+        final out = await check();
+        expect(out, contains('ok:   no code changed since v0.8.1, so no Snyk scan was run'), reason: out);
+        expect(scans(), 0);
+      });
+
+      test('the known findings pass, and only the committed files are scanned', () async {
+        await commitFile('lib/a.dart', 'void a() {}\n');
+        File('${root.path}/work/private.md').writeAsStringSync('never uploaded\n');
+        setState('snyk_out', _sarif([('python/PT', 'scripts/a.py')]));
+        setState('snyk_exit', '1');
+        final out = await check();
+        expect(out, contains('ok:   Snyk found nothing new'), reason: out);
+        expect(out, contains('PREFLIGHT PASSED'), reason: out);
+        expect(scans(), 1);
+        final saw = File(state('snyk_saw')).readAsLinesSync();
+        expect(saw, contains('lib/a.dart'));
+        expect(saw, isNot(contains('private.md')));
+      });
+
+      test('a finding that is not known fails it, naming the type and file', () async {
+        await commitFile('lib/a.dart', 'void a() {}\n');
+        setState('snyk_out', _sarif([('dart/PT', 'lib/a.dart')]));
+        setState('snyk_exit', '1');
+        final out = await check();
+        expect(out, contains('FAIL: Snyk found something new: 1 dart/PT lib/a.dart'), reason: out);
+        expect(out, contains('exit=1'));
+      });
+
+      test('one more of a known type in a known file fails it', () async {
+        await commitFile('scripts/a.py', 'x = 1\n');
+        setState('snyk_out', _sarif([('python/PT', 'scripts/a.py'), ('python/PT', 'scripts/a.py')]));
+        setState('snyk_exit', '1');
+        expect(await check(), contains('FAIL: Snyk found something new: 1 python/PT scripts/a.py'));
+      });
+
+      test('the same code is scanned once, however often the preflight runs', () async {
+        await commitFile('lib/a.dart', 'void a() {}\n');
+        await check();
+        await commitFile('notes.md', 'a later commit that changes no code\n');
+        final out = await check();
+        expect(out, contains('ok:   Snyk found nothing new'), reason: out);
+        expect(out, contains('saved result'), reason: out);
+        expect(scans(), 1);
+        await commitFile('lib/a.dart', 'void a() { a(); }\n');
+        await check();
+        expect(scans(), 2);
+      });
+
+      test('a scan that cannot run is skipped with its reason, and is tried again next time', () async {
+        await commitFile('lib/a.dart', 'void a() {}\n');
+        setState('snyk_out', 'ERROR Authentication error (SNYK-0005)\n');
+        setState('snyk_exit', '2');
+        final out = await check();
+        expect(out, contains('skip: Snyk could not scan (exit 2): ERROR Authentication error'), reason: out);
+        expect(out, contains('PREFLIGHT PASSED'), reason: out);
+        await check();
+        expect(scans(), 2, reason: 'a failure is not saved as a result');
+      });
+
+      test('no Snyk tool is a skip, not a failure', () async {
+        await commitFile('lib/a.dart', 'void a() {}\n');
+        final out = await check(extraEnv: 'SNYK_BIN=/nowhere/snyk; export SNYK_BIN');
+        expect(out, contains('skip: the Snyk tool was not found'), reason: out);
+        expect(out, contains('PREFLIGHT PASSED'), reason: out);
+      });
+
+      test('the known list in the repository names files that exist, and holds the ten of the first pass', () {
+        final entries = File('scripts/snyk-known.txt')
+            .readAsLinesSync()
+            .where((l) => l.isNotEmpty && !l.startsWith('#'))
+            .map((l) => l.split(RegExp(r'\s+')))
+            .toList();
+        for (final e in entries) {
+          expect(File(e[2]).existsSync(), isTrue, reason: e[2]);
+          expect(e, contains('#'), reason: 'each entry says why it is a false alarm: ${e[2]}');
+        }
+        expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 10);
       });
     });
 
@@ -462,6 +581,23 @@ echo "exit=\$?"
         expect(out, contains('after its one re-run'));
         expect(out, contains('exit=1'));
         expect(calls(), isNot(contains('workflow run')));
+      });
+
+      test('a promotion that has not got its title yet is waited for, and the release goes on (ID-1001)', () async {
+        await mergeRelease();
+        setState('untitled_looks', '3\n');
+        final out = await drive();
+        expect(out, contains('RELEASE DONE'), reason: out);
+        expect(count('approvals'), 1);
+      });
+
+      test('a promotion that never gets its title is left alone and never approved (ID-1001)', () async {
+        await mergeRelease();
+        setState('untitled_looks', '1000\n');
+        final out = await drive();
+        expect(out, contains("STOP: run 501 is titled 'Promote release'"), reason: out);
+        expect(count('approvals'), 0);
+        expect(out, contains('exit=1'));
       });
 
       test('a promotion titled for another build is left alone and never approved', () async {
