@@ -1,7 +1,7 @@
 name: "OpenSSF Scorecard"
 
 # ID-1015: grades how the repository is set up and run. It reads the default branch only, so it starts working once this file
-# is on main. publish_results stays false until the score is one to show: publishing puts it on OpenSSF's public API.
+# is on main. It publishes the score to OpenSSF's public API, which the README badge reads, so the badge follows it (ID-1038).
 on:
   push:
     branches:
@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       security-events: write
+      id-token: write # signs what is published
       contents: read
       actions: read
     steps:
@@ -33,7 +34,7 @@ jobs:
         with:
           results_file: scorecard.sarif
           results_format: sarif
-          publish_results: false
+          publish_results: true
 
       - name: Keep the results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

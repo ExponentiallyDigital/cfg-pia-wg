@@ -10,6 +10,58 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-22 v0.8.254 build 624 - Scorecard badge and published score, a commit check fix, and the plan for other languages
+
+```play
+• Security: this project's security score from OpenSSF, an independent foundation, is now public on its GitHub page.
+• Behind the scenes: updates to our build checks and documentation. The app itself works exactly as before.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- REL: v0.8.253 (623) passed 2026-12-22 (run 50978487815): in production on Google Play and sent to App Review. The pull request was #113, and the promotions 50981430964, 50981633773 and 50981769432.
+
+- ID-1027 BLD: continues ID-1022 and ID-1024: the changed release workflow is seen to work.
+  - Known: a trial build runs the checks, build and secrets, and skips the attestation and the GitHub release.
+  - DoD: a trial build passes, and the next release carries the provenance file.
+  - Closed 2026-12-22: trial build 50972312343 passed, and `gh attestation verify` accepts the release's SBOM and licence list against its provenance file.
+
+- ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
+  - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
+  - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
+  - Closed 2026-12-22: the iOS simulator job of run 50972326625 was not acquired by a runner, and watcher run 50974678253 re-ran it once, which passed.
+
+- ID-1031 SEC: the OpenSSF Best Practices badge entry 13102 is answered and submitted.
+  - Known: the answers are drafted, and the maintainer has to sign in to bestpractices.dev.
+  - DoD: the entry shows the answers, each true of `main`.
+  - Closed 2026-12-22: the entry is at passing, 100%, with `build_floss_tools` alone unmet, a suggested criterion that Xcode can't meet.
+
+- ID-1035 BUG: the commit hook records a full test run that passed, however large its output is.
+  - Known: on 2026-12-22 a passing run's 731 KB of output was saved to a file with a short preview, and `check-bash-rules.sh` then refused the commit.
+  - DoD: a test feeds the hook the response of a large passing run and the run is recorded, and a failing one is not.
+  - Closed 2026-12-22: its test failed on the old hook and passes, and a full run whose output was cut to a preview was then recorded.
+
+- ID-024 DEC: which languages the app is translated into, and in what order.
+  - DoD: decided, and the translation items sequenced or closed.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-23: Andrew approved Spanish first, then French, Portuguese (Brazil) and German, and BACKLOG's Current Release and Next Release hold the items in order.
+
+- ID-445 DEC: Latin American Spanish is not a translation of its own.
+  - Closed 2026-12-23: Andrew approved one neutral Spanish for Spain and Latin America, which is ID-444.
+
+- ID-1053 DOC: CONTEXT.md and two code comments no longer say the watchdog script has a size limit, since it is uploaded in chunks.
+  - Closed 2026-12-23: `heredocWriteCommands` was read, its chunk tests pass, and no such statement is left in CONTEXT.md, `lib/` or `test/`.
+
+- ID-1054 DOC: added ossf badge to README
+  - Closed 2026-12-23: README's last badge line carries the Best Practices badge of ID-1031's entry.
+
+- ID-1038 SEC: the Scorecard score is published, with its badge in the README.
+  - Known: ID-1015 kept the score unpublished until it was high enough; it was 7.2 of 10 on 2026-12-23, which Andrew accepted.
+  - DoD: the workflow publishes the score, and the badge shows it and follows it.
+  - Partly done 2026-12-23: the workflow publishes and README has the badge, and their test failed on the old workflow and passes. Remainder: ID-1056.
+
+- ID-1057 DOC: CONTEXT.md records the two lessons of the review after build 623.
+  - Closed 2026-12-23: both are in section 1, on quoting what a CI or platform claim rests on, and on seeing a new scanner find something planted.
+
 2026-12-21 v0.8.253 build 623 - Overlay and SSH hardening, new security scans and signed release provenance
 
 ```play

@@ -225,6 +225,29 @@ void main() {
       expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'only flutter test counts');
     }, skip: skip);
 
+    test('a full run too large to hand over whole is read from the file it was saved to (ID-1035)', () {
+      // As the harness gives it: the first part of the output in stdout, and the whole of it in a file.
+      final marker = File('${repo.path}/.claude/full-test-passed');
+      final saved = File('${repo.parent.path}/${repo.uri.pathSegments.where((s) => s.isNotEmpty).last}.saved');
+      addTearDown(() {
+        if (saved.existsSync()) saved.deleteSync();
+      });
+      String response(String end, String path) {
+        saved.writeAsStringSync('00:00 +0: loading\n${'00:01 +1: a test\n' * 3000}$end\n');
+        return jsonEncode({
+          'tool_input': {'command': 'flutter test'},
+          'tool_response': {'stdout': '00:00 +0: loading\n00:01 +1: a test', 'stderr': '', 'persistedOutputPath': path},
+        });
+      }
+
+      _run(repo, 'post', stdin: response('04:00 +3000 -1: Some tests failed.', saved.path));
+      expect(marker.existsSync(), isFalse, reason: 'a failure beyond the preview is a failure');
+      _run(repo, 'post', stdin: response('04:00 +3000: All tests passed!', '${saved.path}.gone'));
+      expect(marker.existsSync(), isFalse, reason: 'a file that is not there proves nothing');
+      _run(repo, 'post', stdin: response('04:00 +3000: All tests passed!', saved.path));
+      expect(marker.existsSync(), isTrue);
+    }, skip: skip);
+
     test('a full run that passes is recorded, with or without flags and redirection', () {
       // ID-820: `2>&1` straight after the command was not recorded, and three passing runs were lost on 2026-12-03.
       for (final cmd in [
