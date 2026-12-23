@@ -142,12 +142,16 @@ class PiaWgApp extends StatefulWidget {
   /// Where "Don't ask again" is kept. Null, as every test leaves it, offers no quick start; main() passes one (ID-866).
   final QuickStartPrefs? quickStart;
 
+  /// Where the background refreshes are recorded. Null uses the app's own file, which a test has none of.
+  final BackgroundRefreshLog? refreshLog;
+
   const PiaWgApp({
     super.key,
     this.controller,
     this.sessionGrace = kBackgroundSessionGrace,
     this.fontFamilyFallback,
     this.quickStart,
+    this.refreshLog,
   });
 
   @override
@@ -172,7 +176,7 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     // The router address remembered from a previous session. Fire and forget: a router screen
     // reads it when it prefills, and the controller notifies if it arrives after that.
     final addressLoaded = _controller.loadRememberedRouterIp();
-    unawaited(_controller.loadLanguage());
+    final languageLoaded = _controller.loadLanguage();
     final quickStart = widget.quickStart;
     if (quickStart != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(addressLoaded, quickStart)));
@@ -180,7 +184,7 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     unawaited(_startPurchasing());
     // ID-438: on iOS the widget is brought up to date as the app opens, until it can refresh itself.
     unawaited(refreshWidgetOnOpen());
-    unawaited(_logBackgroundRefreshes());
+    unawaited(_logBackgroundRefreshes(languageLoaded));
   }
 
   /// ID-866: after the remembered address has been read, or a returning user would be asked too.
@@ -192,9 +196,14 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
 
   /// ID-424: the last two days of background refreshes, into the LOG screen once per start, where
   /// they can be shared. Nothing on a phone that never ran one.
-  Future<void> _logBackgroundRefreshes() async {
+  Future<void> _logBackgroundRefreshes(Future<void> languageLoaded) async {
     if (!backgroundRefreshSupported()) return;
-    final entries = await BackgroundRefreshLog().since(DateTime.now().subtract(kBackgroundRefreshLogShown));
+    final entries = await (widget.refreshLog ?? BackgroundRefreshLog()).since(DateTime.now().subtract(kBackgroundRefreshLogShown));
+    // The lines are text once written, so they wait for the language: the saved pick, then the frame that applies it.
+    // Written at once, they came out in English in a Spanish app (ID-1090).
+    await languageLoaded;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     for (final line in backgroundRefreshLogLines(entries)) {
       _controller.logEntry(line);
     }

@@ -371,6 +371,24 @@ void main() {
         expect((await checkRouterScripts(c, canUpdate: true)).updated, ['watchdog_wgc1.sh']);
       });
 
+      // ID-1051: a slot whose emails are in Spanish holds the Spanish script, and is compared with that one's code.
+      test('a slot set to Spanish keeps a Spanish script, and has an English one replaced', () async {
+        useStock();
+        final en = watchdogFingerprint(RouterFirmware.stock);
+        final es = watchdogFingerprint(RouterFirmware.stock, language: 'es');
+        final health = [
+          watchdogLine(1, 'v0.8.184 build 554', ' [$es]'),
+          watchdogLine(2, 'v0.8.184 build 554', ' [$en]'),
+          watchdogLine(3, 'v0.8.184 build 554', ' [$en]'),
+        ].join('\n');
+        final c = RecordingSSHClient(responder: (cmd) {
+          if (cmd == kScriptHealthCommand) return health;
+          if (cmd == kSpanishEmailSlotsCommand) return '@@ES 1\n@@ES 2\n';
+          return '';
+        });
+        expect((await checkRouterScripts(c, canUpdate: true)).updated, ['watchdog_wgc2.sh']);
+      });
+
       test("the fingerprint is the code's, the same for every slot and setting, and it differs by firmware", () {
         final a = buildWatchdogScript(const WatchdogConfig(slotIndex: 1, primaryIp: '1.1.1.1', secondaryIp: '8.8.8.8'),
             firmware: RouterFirmware.stock);

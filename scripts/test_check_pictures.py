@@ -15,6 +15,10 @@ class Problems(unittest.TestCase):
         self.assertEqual(self.check(HOME, 'cfg-pia-wg vo.8.248'), [])
         self.assertEqual(self.check(LOG, 'VO. 8.248 [script vo. 8. 248 build 618]'), [])
 
+    def test_a_dot_read_as_a_hyphen_is_still_the_version_and_a_wrong_one_is_still_found(self):
+        self.assertEqual(self.check(HOME, 'vo-8.248'), [])
+        self.assertIn('0.8.235', self.check(HOME, 'vo-8.235')[0])
+
     def test_an_old_header_or_log_line_is_found(self):
         self.assertIn('0.8.235', self.check(HOME, 'vo.8.235')[0])
         self.assertIn('build 564', self.check(LOG, 'vo.8.248 [script build 564]')[0])

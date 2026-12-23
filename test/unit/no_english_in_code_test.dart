@@ -105,9 +105,10 @@ const _exempt = <String, String>{
   'lib/license_text.dart': 'the licence, which stays in English',
   'lib/pia_ca.dart': 'a certificate',
   'lib/s50_template.dart': 'a script for the router',
-  'lib/watchdog_email.dart': "the router's emails, translated by ID-1051",
-  'lib/watchdog_email_html.dart': "the router's emails, translated by ID-1051",
-  'lib/watchdog_email_layout.dart': "the router's emails, translated by ID-1051",
+  'lib/watchdog_email.dart': "the router's emails; watchdog_email_spanish.dart holds their Spanish",
+  'lib/watchdog_email_html.dart': "the router's emails; watchdog_email_spanish.dart holds their Spanish",
+  'lib/watchdog_email_layout.dart': "the router's emails; watchdog_email_spanish.dart holds their Spanish",
+  'lib/watchdog_email_spanish.dart': "the router's emails in Spanish, chosen per watchdog rather than by the app's language",
 };
 
 /// Literals that are the same in every language, by file.
@@ -196,6 +197,57 @@ List<String> textsIn(String code) {
   return v.found;
 }
 
+/// One lower-case word, such as "running", which the check above takes for an identifier (ID-1066).
+final _singleWord = RegExp(r'^ ?[a-z]{3,}[.:]? ?$');
+
+/// The files that draw the screens, where such a word is likely to be shown.
+bool _draws(String path) =>
+    path.startsWith('lib/screens/') || path.startsWith('lib/widgets/') || path == 'lib/watchdog_dialog.dart' || path == 'lib/app_shell.dart';
+
+/// Single words in those files that are never shown as they are, each read in its place: the font; a slot's field names and
+/// a choice's stored value; an outcome code; an answer picked inside a message; ABOUT's licence codes, shown in the app's
+/// language; 'unknown' in the English report to the maintainer.
+const _neverShown = <String, Set<String>>{
+  'lib/app_shell.dart': {'monospace'},
+  'lib/screens/about_screen.dart': {'homegrown', 'licensed', 'unknown', 'unlicenced'},
+  'lib/screens/dns_options_screen.dart': {'firmware', 'wan'},
+  'lib/screens/main_menu_screen.dart': {'apple', 'google'},
+  'lib/screens/router_log_screen.dart': {'monospace'},
+  'lib/screens/slot_params_editor.dart': {'addr', 'aips', 'alive', 'desc', 'dns', 'monospace', 'mtu', 'ppub', 'priv'},
+  'lib/screens/standalone_config_screen.dart': {'monospace'},
+  'lib/watchdog_dialog.dart': {'down', 'monospace', 'rejected'},
+  'lib/widgets/common_fields.dart': {'monospace'},
+  'lib/widgets/device_assignment_screen.dart': {'default', 'disabled', 'monospace'},
+  'lib/widgets/install_binaries_dialog.dart': {'monospace', 'yes'},
+  'lib/widgets/region_picker_sheet.dart': {'monospace'},
+  'lib/widgets/slot_modal.dart': {'monospace'},
+};
+
+class _Words extends RecursiveAstVisitor<void> {
+  final found = <String>[];
+
+  @override
+  void visitImportDirective(ImportDirective node) {}
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    final p = node.parent;
+    // A key, a lookup, a case and a comparison are not shown.
+    if (p is IndexExpression || p is SwitchPatternCase || p is ConstantPattern || (p is MapLiteralEntry && p.key == node)) return;
+    if (p is BinaryExpression && (p.operator.lexeme == '==' || p.operator.lexeme == '!=')) return;
+    // A named argument that is a key, as `keyValue: 'save'` is.
+    if (RegExp(r'^\w*[Kk]ey\w*:').hasMatch(p?.toSource() ?? '')) return;
+    if (p?.parent?.toSource().startsWith('Key(') ?? false) return;
+    if (_singleWord.hasMatch(node.value)) found.add(node.value);
+  }
+}
+
+List<String> wordsIn(String code) {
+  final v = _Words();
+  parseString(content: code, throwIfDiagnostics: false).unit.accept(v);
+  return v.found;
+}
+
 Iterable<String> _libFiles() => Directory('lib')
     .listSync(recursive: true)
     .whereType<File>()
@@ -224,6 +276,25 @@ void main() {
       }
     ''';
     expect(sinkTextsIn(code), ['Config written.', 'Probing ...', 'No servers.']);
+  });
+
+  test('finds a single word that would be shown, and leaves keys and comparisons', () {
+    const code = '''
+      final a = up ? 'running' : other;
+      final b = map['name'] == 'main';
+      final c = const Key('wd_save');
+    ''';
+    expect(wordsIn(code), ['running']);
+  });
+
+  test('the screens hold no single English word either', () {
+    final found = [
+      for (final path in _libFiles())
+        if (_draws(path))
+          for (final word in wordsIn(File(path).readAsStringSync()))
+            if (!(_neverShown[path]?.contains(word) ?? false)) '$path: $word',
+    ];
+    expect(found, isEmpty, reason: 'translate it, or add it to _neverShown with why it is never shown');
   });
 
   test('converted files hold no text of their own', () {

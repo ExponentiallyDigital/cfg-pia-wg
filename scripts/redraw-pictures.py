@@ -25,6 +25,9 @@ def main():
     steps = [
         [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true'],
         [sys.executable, 'scripts/readme-crops.py'],
+        # The store screenshots' screens again, in Spanish (ID-1080).
+        [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true',
+         '--dart-define=SPANISH_STORE=true'],
         [sys.executable, 'scripts/play-screenshots.py'],
         [sys.executable, 'scripts/app-store-screenshots.py'],
         [flutter, 'test', 'test/release/email_pictures_test.dart', '--dart-define=README_SHOT=true'],

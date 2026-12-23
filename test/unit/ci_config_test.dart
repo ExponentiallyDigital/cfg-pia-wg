@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/android_tools.dart' show kCodeqlCompilersUrl;
 import '../../tool/flutter_pin.dart';
+import '../../tool/play_listing.dart' show kListings;
 
 /// Each `subosito/flutter-action` step in [yaml], as the lines from its `uses:` to the next step.
 List<String> _flutterSteps(String yaml) {
@@ -285,7 +286,11 @@ void main() {
   test('the Play listing workflow replaces all three screenshot sets inside the one edit', () {
     final yaml = File('.github/workflows/play_listing.yml').readAsStringSync().replaceAll('\r\n', '\n');
     expect(yaml, contains('phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10'));
-    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"'''), delete = yaml.indexOf(r'call -X DELETE "$api/edits/$edit_id/listings/$LISTING_LANGUAGE/$type"');
+    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"'''), delete = yaml.indexOf(r'call -X DELETE "$api/edits/$edit_id/listings/$language/$type"');
+    // ID-1080: every listing language sends the screenshots in its own folder, the pairs the text goes by.
+    for (final listing in kListings.entries) {
+      expect(yaml, contains(' ${listing.key}:${listing.value}'));
+    }
     final upload = yaml.indexOf(r'?uploadType=media'), commit = yaml.indexOf(r'"$api/edits/$edit_id:commit"');
     expect([open, delete, upload, commit].every((i) => i > 0), isTrue);
     expect(open < delete && delete < upload && upload < commit, isTrue, reason: 'opened, emptied, filled, then committed');

@@ -45,23 +45,29 @@ SETS = [
 def main():
     font = play.font_path()
     with tempfile.TemporaryDirectory() as tmp:
-        for folder, W, H, src_dir, box, picks in SETS:
-            dst_dir = os.path.join(OUT, folder)
-            os.makedirs(dst_dir, exist_ok=True)
-            for old in os.listdir(dst_dir):
-                if old.endswith('.png'):
-                    os.remove(os.path.join(dst_dir, old))
-            for n, i in enumerate(picks, 1):
-                phone_name, tablet_name, caption = play.SHOTS[i]
-                name = phone_name if folder.startswith('iphone') else tablet_name
-                cropped = os.path.join(tmp, f'{folder}-{n}.png')
-                Image.open(os.path.join(src_dir, name)).convert('RGB').crop(box).save(cropped)
-                dst = os.path.join(dst_dir, f'{n:02d}.png')
-                play.build(cropped, caption, font, dst, W, H)
-                with Image.open(dst) as im:
-                    if im.size != (W, H):
-                        sys.exit(f'{dst} is {im.size}, not {W} x {H}')
-                print(f'{dst}  {caption!r}')
+        for out_root, phones, tablets, captions in LANGUAGES:
+            for folder, W, H, _, box, picks in SETS:
+                dst_dir = os.path.join(out_root, folder)
+                os.makedirs(dst_dir, exist_ok=True)
+                for old in os.listdir(dst_dir):
+                    if old.endswith('.png'):
+                        os.remove(os.path.join(dst_dir, old))
+                for n, i in enumerate(picks, 1):
+                    phone_name, tablet_name, _ = play.SHOTS[i]
+                    phone = folder.startswith('iphone')
+                    cropped = os.path.join(tmp, 'cropped.png')
+                    source = os.path.join(phones, phone_name) if phone else os.path.join(tablets, tablet_name)
+                    Image.open(source).convert('RGB').crop(box).save(cropped)
+                    dst = os.path.join(dst_dir, f'{n:02d}.png')
+                    play.build(cropped, captions[i], font, dst, W, H)
+                    with Image.open(dst) as im:
+                        if im.size != (W, H):
+                            sys.exit(f'{dst} is {im.size}, not {W} x {H}')
+                    print(f'{dst}  {captions[i]!r}')
+
+
+# The same languages as Play's, from the same screens and captions, under app-store/ (ID-1080).
+LANGUAGES = [(OUT, *play.LANGUAGES[0][1:]), (os.path.join(ROOT, 'app-store', 'es', 'screenshots'), *play.LANGUAGES[1][1:])]
 
 
 if __name__ == '__main__':

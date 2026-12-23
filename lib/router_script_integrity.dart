@@ -473,11 +473,7 @@ Future<RouterScriptCheck> checkRouterScripts(
   final guardBlocked = await _blockedByDamage(w, health.guard);
 
   // By the build in each header, and within this app's build by the fingerprint of its code (ID-839).
-  final watchdogCode = watchdogFingerprint(firmware);
-  final slots = <int>{
-    for (final s in health.watchdogs)
-      if (s.needsUpdateFrom(watchdogCode)) s.slot!,
-  };
+  final slots = await _staleWatchdogSlots(w, firmware, health.watchdogs);
   final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdateFrom(kGuardFingerprint) ?? false);
   final broken = [for (final s in health.damaged) s.problem!.replaceFirst('ERROR: ', '')];
   if (!canUpdate) return RouterScriptCheck(unfixed: [...broken, ?hook]);
@@ -487,6 +483,34 @@ Future<RouterScriptCheck> checkRouterScripts(
   if (guardBlocked != null && check.updated.contains(_kGuardFile)) await _logDamageReplaced(w, onLog, guardBlocked);
   await _putModesRight(w, onLog);
   return RouterScriptCheck(updated: check.updated, unfixed: [...check.unfixed, ?hook]);
+}
+
+/// The slots whose watchdog script is to be replaced. Each script is in its slot's email language, so is compared with that
+/// language's code (ID-1051).
+Future<Set<int>> _staleWatchdogSlots(RouterWatchdog w, RouterFirmware firmware, List<DeployedScript> watchdogs) async {
+  if (watchdogs.isEmpty) return <int>{};
+  final spanish = await _spanishEmailSlots(w);
+  final english = watchdogFingerprint(firmware);
+  final other = watchdogFingerprint(firmware, language: 'es');
+  return {
+    for (final s in watchdogs)
+      if (s.needsUpdateFrom(spanish.contains(s.slot) ? other : english)) s.slot!,
+  };
+}
+
+/// Prints `@@ES <slot>` for each watchdog whose emails are in Spanish.
+const String kSpanishEmailSlotsCommand =
+    r'for s in 1 2 3 4 5; do [ "$(nvram get wgc${s}_wd_email_lang)" = es ] && echo "@@ES $s"; done; true';
+
+/// The slots whose watchdog emails are in Spanish. Never throws: one that can't be read counts as English, and its script is
+/// then replaced by the same language's, from its own settings.
+Future<Set<int>> _spanishEmailSlots(RouterWatchdog w) async {
+  try {
+    final out = await w.read(kSpanishEmailSlotsCommand);
+    return {for (final m in RegExp(r'^@@ES ([1-5])\s*$', multiLine: true).allMatches(out)) int.parse(m.group(1)!)};
+  } catch (_) {
+    return const {};
+  }
 }
 
 /// Says in both logs that a damaged guard.sh was replaced, and that devices had been [blocked] by it if any had (ID-930).

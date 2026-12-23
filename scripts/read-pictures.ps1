@@ -28,11 +28,20 @@ function Wait-Operation($Operation, $Type) {
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) { throw 'Windows has no text recognition for your language.' }
 $root = Split-Path $PSScriptRoot -Parent
-foreach ($f in Get-ChildItem "$root\images\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png") {
+foreach ($f in Get-ChildItem "$root\images\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png",
+        "$root\play-store\es\screenshots\*\*.png", "$root\app-store\es\screenshots\*\*.png") {
     $file = Wait-Operation ([Windows.Storage.StorageFile]::GetFileFromPathAsync($f.FullName)) ([Windows.Storage.StorageFile])
     $stream = Wait-Operation ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     $decoder = Wait-Operation ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-    $bitmap = Wait-Operation ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    # Read at twice its size (ID-977): at its own size an email's small digits were misread, "build 620" as "build 628".
+    $twice = [Windows.Graphics.Imaging.BitmapTransform]::new()
+    $twice.ScaledWidth = $decoder.PixelWidth * 2
+    $twice.ScaledHeight = $decoder.PixelHeight * 2
+    $twice.InterpolationMode = [Windows.Graphics.Imaging.BitmapInterpolationMode]::Fant
+    $bitmap = Wait-Operation ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8,
+            [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $twice,
+            [Windows.Graphics.Imaging.ExifOrientationMode]::IgnoreExifOrientation,
+            [Windows.Graphics.Imaging.ColorManagementMode]::DoNotColorManage)) ([Windows.Graphics.Imaging.SoftwareBitmap])
     $text = (Wait-Operation ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])).Text
     $stream.Dispose()
     @{ path = $f.FullName.Substring($root.Length + 1).Replace('\', '/'); text = $text } | ConvertTo-Json -Compress

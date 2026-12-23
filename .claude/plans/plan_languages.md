@@ -363,6 +363,8 @@ The other states:
 - **Opened:** the app's languages, each in its own name, the current one marked.
 - **Saving:** the form is covered by the "Applying" panel, as now.
 
+**Before a language is translated, Andrew confirms each key term of the glossary,** with its literal English beside it (ID-1066).
+
 ## 5. Store listings
 
 People who don't read English find the app through its listing or not at all.

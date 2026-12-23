@@ -44,6 +44,7 @@ Necesitarás SSH activado en el router, una suscripción a PIA y un firmware con
 
 <a id="contents"></a>
 
+- [Guía rápida: protegido en diez minutos](QUICKSTART.es.md)
 - [1. ¿Para qué sirve?](#1-why-use-this)
   - [1.1. ¿Por qué usar WireGuard?](#11-why-use-wireguard)
 - [2. Funciones](#2-features)
@@ -574,6 +575,7 @@ Los campos:
 - **Usuario SMTP:** normalmente tu dirección de correo completa.
 - **Contraseña SMTP:** tu contraseña de **aplicación**, no la normal.
 - **Asunto:** ya viene rellenado. Cámbialo si quieres.
+- **Idioma del correo:** inglés o español. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO), así que cambia cualquier regla de correo que busque la palabra en inglés.
 
 Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **REGISTRO DE LA APP** dice por qué.
 
@@ -784,7 +786,7 @@ Dos cosas que debes saber de la `conexión predeterminada`:
 Y seis cosas que te pueden pillar:
 
 1. **Un dispositivo que el router nunca ha visto no se puede asignar.** Conéctalo a tu red y haz que intercambie algo de tráfico a través del router; entonces aparecerá en la lista. Hay un retraso que depende de cosas fuera de nuestro control. Pero aparecerá. Ojalá pronto, aunque a veces a su ritmo. Insistirle navegando a través del router suele convencerlo.
-2. **Asignar un dispositivo fija su dirección de forma permanente.** Y es lo importante. Impide que una asignación acabe en otro dispositivo. Un dispositivo fijado se queda así cuando lo desasignas: el router nunca quita la reserva, ni esta app.
+2. **Asignar un dispositivo fija su dirección de forma permanente.** Y es lo importante. Impide que una asignación acabe en otro dispositivo. La dirección fija se queda cuando desasignas el dispositivo. El router nunca la quita, y la app solo la quita si dejas su casilla marcada cuando te pregunta (arriba).
 3. **Una dirección MAC aleatoria rompe la asignación en silencio.** Esos dispositivos aparecen en la lista con la etiqueta `MAC aleatoria`. Muchos teléfonos cambian su MAC por red de serie, y la asignación deja de funcionar la próxima vez que cambia la dirección, sin nada que te avise. [5.4.4](#544-phones-and-random-mac-addresses) te dice qué ajustes cambiar según el teléfono.
 4. **Apagar un túnel deja sin conexión sus dispositivos asignados.** Conservan su asignación y no tienen internet hasta que lo vuelvas a ENCENDER o los muevas, y la app los nombra antes de que confirmes. Eliminar una ranura es otra cosa: la app pasa sus dispositivos a Internet, te dice cuáles, y devuelve la conexión predeterminada a Internet si ese túnel lo era.
 5. **Los dispositivos de una red de invitados nunca aparecen.** Normalmente no llegan a tu LAN, así que ponerlos en una VPN es otro caso de uso.
@@ -1004,13 +1006,13 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
 
   - **CLAVE DEL WIDGET**: crea o quita la clave que el widget opcional de la pantalla de inicio usa para consultar tu router por sí solo. No se guarda nada en tu teléfono hasta que tocas GENERAR aquí, y QUITAR la saca del router y del teléfono. GENERAR necesita [el desbloqueo](#514-unlocking-the-router-features); QUITAR es gratis. Toda la historia, incluido qué se guarda exactamente y qué puede y no puede hacer la clave, está en [5.13](#513-home-screen-widget-optional).
   - **ARRANQUE SEGURO**: cierra el último hueco de la asignación en el firmware de fábrica. Durante unos segundos mientras tu router arranca, o medio minuto tras reiniciar su red, los dispositivos en una VPN pueden hacer ping directo a internet, lo que muestra tu dirección real a lo que hagan ping. Tu router solo puede bloquear los pings de todos a la vez, así que activarlo significa que los dispositivos que no están en una VPN nunca podrán hacer ping a nada de internet, lo que dificulta diagnosticar problemas. Apagado de serie, y para la mayoría debe seguir así. Ver el ajuste es gratis; guardar un cambio, encender o apagar, necesita [el desbloqueo](#514-unlocking-the-router-features). La app pregunta antes de cambiar nada, y toda la historia está en [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard). Solo en el de fábrica: el excelente corte de seguridad de Merlin ya cubre este hueco.
-  - **OLVIDAR IP DEL ROUTER**: borra la dirección del router recordada y la huella de su clave SSH. Esas dos y la lista de servidores de PIA (abajo), además de la clave del widget si lo has añadido y tu elección de "No volver a preguntar" en la guía rápida y el idioma que muestra la app, son los _**únicos**_ datos que quedan en tu dispositivo. Sin credenciales SSH, sin nombres de usuario, sin contraseña de PIA, sin rastreo, sin identificador publicitario, sin caché de anuncios, sin recorridos de usuario. Nada de nada.
+  - **OLVIDAR IP DEL ROUTER**: borra la dirección del router recordada y la huella de su clave SSH. Esas dos y la lista de servidores de PIA (abajo), además de la clave del widget si lo has añadido y tu elección de "No volver a preguntar" en la guía rápida, el breve registro de las actualizaciones en segundo plano del widget y el idioma que muestra la app, son los _**únicos**_ datos que quedan en tu dispositivo. Sin credenciales SSH, sin nombres de usuario, sin contraseña de PIA, sin rastreo, sin identificador publicitario, sin caché de anuncios, sin recorridos de usuario. Nada de nada.
   - **BORRAR SERVIDORES PIA GUARDADOS**: borra, del router y de este teléfono, la última lista de servidores de PIA que superó la comprobación de firma. ¿Por qué guardar una? PIA firma su lista y una que falla la comprobación podría haber sido manipulada, así que no se usa. Guardar la última buena hace que una lista que falle no detenga una reconstrucción ni un CREAR. Si la borras, hasta que pase una lista nueva, una que falle no se usará.
   - **BORRAR CERTIFICADO PIA GUARDADO**: borra la copia del certificado de PIA del router, que el vigilante usa para demostrar que un servidor es de verdad de PIA antes de darle una clave. El certificado viene con la app, así que el vigilante lo vuelve a escribir en su próxima reconstrucción y no se descarga nada. ¿Y entonces para qué el botón? Por si acaso. No deberías necesitarlo: el vigilante comprueba la copia antes de cada uso y la sustituye si ha cambiado. Si PIA cambia algún día de certificado, una actualización de la app trae el nuevo.
   - **MÁXIMO DE VPN ACTIVAS**: permite tener más de dos clientes VPN simultáneos en tu router. Sin ningún soporte. Leíste el acuerdo de licencia, ¿verdad? Si no, está en ACERCA DE, porque a todos nos encanta leer documentos legales.
   - **RESTAURAR COMPRA**: si instalas en otro dispositivo, recupera en Google Play tu derecho de la compra única de por vida de `pia-cfg-wg`; la hiciste, ¿no? Ayuda a apoyar el desarrollo de software libre independiente. Si no hay nada que coincida con la cuenta de Play Store con la sesión iniciada, también te lo dirá. Este botón solo aparece si instalaste la versión oficial de Play Store.
   - **DESINSTALAR LO INSTALADO EN EL ROUTER**: quita por completo los vigilantes, sus programas auxiliares y toda la configuración que la app puso en tu router; las VPN WireGuard configuradas se conservan. Consulta [¿Qué hace la app en mi router?](#7-what-does-the-app-do-to-my-router). Pregunta dos veces. De verdad se quita todo, no queda nada atrás ni restos sueltos que llenen el almacenamiento. Es buena práctica de software, ojalá la siguiera más gente.
-  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés o español. El registro del router y los correos de aviso siguen en inglés.
+  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés o español. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
 
 <a id="help-about"></a>
 
@@ -1420,7 +1422,7 @@ Lo que la app guarda en tu dispositivo, todo:
 - **Siempre:** el idioma que la app mostró por última vez y, si eliges uno en AJUSTES > IDIOMA (LANGUAGE), tu elección, para que el widget use el correcto al actualizarse en segundo plano. Ninguno dice nada sobre ti.
 - **Siempre:** la dirección LAN de tu router, la huella de su clave SSH y la última lista de servidores de PIA que superó la comprobación de firma. Ninguna es una credencial: la dirección no identifica nada fuera de tu red, la huella es pública por diseño y la lista de servidores es la lista pública de PIA. **OLVIDAR IP DEL ROUTER** borra las dos primeras y **BORRAR SERVIDORES PIA GUARDADOS** la tercera.
 - **Solo si marcas "No volver a preguntar":** un archivo vacío que impide que la app ofrezca la [guía rápida](QUICKSTART.es.md) al abrirse. OLVIDAR IP DEL ROUTER lo conserva.
-- **Solo si añades el widget de inicio:** la clave SSH restringida del widget y el nombre de usuario de tu router, ambos en almacenamiento seguro basado en Keystore. **QUITAR** borra los dos, junto con la clave del router. Si no añades el widget, ninguno existe; consulta [5.13](#513-home-screen-widget-optional).
+- **Solo si añades el widget de inicio:** la clave SSH restringida del widget y el nombre de usuario de tu router, ambos en almacenamiento seguro basado en Keystore. **QUITAR** borra los dos, junto con la clave del router. También se guarda un breve registro de lo que hizo la actualización en segundo plano del widget, que muestra el REGISTRO DE LA APP. Si no añades el widget, nada de esto existe; consulta [5.13](#513-home-screen-widget-optional).
 - **Nunca, en ninguna configuración:** tu usuario o contraseña de PIA, la contraseña SSH de tu router, tu contraseña SMTP ni una configuración WireGuard generada.
 
 ---

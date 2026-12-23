@@ -14,6 +14,20 @@ login_gh() { env -u GITHUB_TOKEN -u GH_TOKEN -u AI_AGENT -u CLAUDECODE gh "$@"; 
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
+# Whether run $1 has a job that no runner took. GitHub says so only in an annotation: the job never started, so it has no log,
+# and a search of the failed jobs' log never found it (ID-1083).
+no_runner() { login_gh run view "$1" --repo "$REPO" 2>/dev/null | grep -q 'was not acquired by Runner'; }
+
+# Re-runs the failed jobs of run $1 for want of a runner, on its first four attempts, the bound rerun_unacquired.yml keeps too.
+# That workflow may have re-run it already, and then the refusal is nothing to stop on.
+rerun_for_runner() {
+  attempt=$(login_gh run view "$1" --repo "$REPO" --json attempt --jq .attempt)
+  [ "${attempt:-99}" -le 4 ] || return 1
+  say "run $1: no runner took a job (attempt $attempt of 5): re-running its failed jobs"
+  login_gh run rerun "$1" --repo "$REPO" --failed && return 0
+  [ "$(login_gh run view "$1" --repo "$REPO" --json status --jq .status)" != "completed" ]
+}
+
 # The newest release block of the CHANGELOG on stdin, its header line included.
 newest_block() {
   awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] v[0-9.]+ build [0-9]+ - / { if (n++) exit } n'
@@ -43,7 +57,12 @@ play_fence_chars() {
 # The highest version tag.
 previous_tag() { git tag --list 'v*' --sort=-v:refname | head -n 1; }
 
-# Succeeds when a store screenshot differs between tag $1 and ref $2.
-pictures_changed() {
-  [ -n "$(git diff --name-only "$1" "$2" -- play-store/screenshots app-store/screenshots 2>/dev/null)" ]
+# Whether anything a store listing is made from differs between two commits: the screenshots, or the text the two listing
+# workflows send (ID-1064: the Spanish text changed with no new picture, so no release would have published it).
+LISTING_PATHS='play-store/screenshots app-store/screenshots play-store/description.md play-store/description_short.md
+  play-store/es/description.md play-store/es/description_short.md play-store/es/screenshots app-store/listing.md app-store/description.md
+  app-store/es'
+listings_changed() {
+  # shellcheck disable=SC2086 # one path a word
+  [ -n "$(git diff --name-only "$1" "$2" -- $LISTING_PATHS 2>/dev/null)" ]
 }

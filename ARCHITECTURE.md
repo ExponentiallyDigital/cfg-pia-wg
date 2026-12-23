@@ -2084,6 +2084,7 @@ All watchdog configuration is stored on your router's NVRAM. Defaults are as fol
 wgcN_wd_check_interval=5
 wgcN_wd_email_enabled=0
 wgcN_wd_email_from=
+wgcN_wd_email_lang=en            # en or es: the language of this watchdog's emails
 wgcN_wd_email_subject=cfg-pia-wg alert
 wgcN_wd_email_to=
 wgcN_wd_primary_ip=8.8.8.8
@@ -2545,7 +2546,7 @@ What each workflow in `.github/workflows` does, and when it runs. A release goes
 | `release.yml` | a `v*` tag, or by hand | **Builds beside the checks, publishes after them (ID-630):** both release jobs start with the checks and stop at "Wait for the quality and security checks" (`scripts/wait-for-checks.sh`) before they publish anything. **A tag run reuses what a release run on dev recorded for the same source tree (ID-685):** the checks that passed, and the signed iOS build Apple's own check accepted, each found by the tree's hash (`scripts/find-recorded-build.sh`) and trusted only from a successful `release.yml` run on dev, main or a tag; with none, it checks and builds as always. **Android:** builds and uploads to Play's internal track, and makes the GitHub release and SBOM. **iOS:** builds, signs, uploads to TestFlight with notes and testers, and makes the iOS SBOM. A build number Apple already has isn't uploaded again. A manual run can also update the App Store listing and attach the build to the App Store version. |
 | `promote.yml` | by hand | **Both stores, or either:** moves one build onwards. On Play, between tracks; on the App Store, to the step that matches the track (below). |
 | `quality_and_security.yml` | pull requests to `main`, pushes to `feature/` and `fix/` branches, a schedule, and beside each release | tests (Flutter's and the release scripts'), analysis, OSV, CodeQL, MobSF, the debug APK, the release bundle (R8) and the iOS simulator build. A pull request builds the simulator only when `ios/`, `pubspec.yaml`, `pubspec.lock` or this workflow changed. A release run leaves out the debug APK, the release bundle, MobSF and the simulator build, which the signed builds replace, and the weekly scan leaves out the release bundle and the simulator build. |
-| `rerun_unacquired.yml` | after a finished run of `release.yml` or `quality_and_security.yml` | re-runs the failed jobs once when one never got a macOS runner ("was not acquired by Runner"), and nothing else |
+| `rerun_unacquired.yml` | after a finished run of `release.yml` or `quality_and_security.yml` | re-runs the failed jobs, up to four times, when one never got a macOS runner ("was not acquired by Runner"), and nothing else |
 | `play_listing.yml` | by hand | Play listing text |
 | `app_store_listing.yml` | by hand (once on `main`), or from `release.yml` | App Store listing, screenshots, review notes, age rating |
 | `pia_key_check.yml` | daily | emails Andrew if PIA's server list key changes |

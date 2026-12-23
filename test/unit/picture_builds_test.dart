@@ -28,8 +28,10 @@ void main() {
     final pictures = [
       for (final f in Directory('images').listSync().whereType<File>())
         if (numbered.hasMatch(f.uri.pathSegments.last) || f.uri.pathSegments.last.startsWith('alert-email-')) 'images/${f.uri.pathSegments.last}',
-      for (final f in Directory('play-store/screenshots/tablet-source').listSync().whereType<File>())
-        if (f.path.endsWith('.png')) 'play-store/screenshots/tablet-source/${f.uri.pathSegments.last}',
+      // The store screens, and the Spanish copies of them (ID-1080).
+      for (final dir in ['play-store/screenshots/tablet-source', 'play-store/es/screenshots/tablet-source', 'play-store/es/screenshots/phone-source'])
+        for (final f in Directory(dir).listSync().whereType<File>())
+          if (f.path.endsWith('.png')) '$dir/${f.uri.pathSegments.last}',
     ].where((p) => !_notDrawn.contains(p)).toList();
     expect(pictures.length, greaterThan(30), reason: 'the pictures were not found');
     expect(pictures.where((p) => p.contains('alert-email-')), hasLength(4), reason: 'the emails are in the set too (ID-950)');

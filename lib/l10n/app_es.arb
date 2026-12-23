@@ -303,6 +303,7 @@
   "emailFrom": "De",
   "emailTo": "Para",
   "emailSubject": "Asunto",
+  "emailLanguage": "Idioma del correo",
   "emailSmtpServer": "Servidor SMTP (host:puerto)",
   "emailSmtpUser": "Usuario SMTP",
   "emailSmtpPass": "Contraseña SMTP",
@@ -1351,7 +1352,7 @@
   "wMore": "{count, plural, =1{+1 túnel más} other{+{count} túneles más}}",
   "languageRow": "IDIOMA (LANGUAGE)",
   "languagePhone": "Idioma del teléfono ({name})",
-  "languageNote": "{choice}. El registro y los correos del router van siempre en inglés.",
+  "languageNote": "{choice}. El registro del router va siempre en inglés. El idioma del correo se elige en VIGILANTE.",
   "languageTitle": "Idioma",
   "languageChosen": "Idioma cambiado a {name}.",
   "languageNotSaved": "No se pudo guardar el idioma en este teléfono, así que no se ha cambiado.",
@@ -1411,5 +1412,7 @@
   "aboutLicensed": "con licencia",
   "aboutUnlicenced": "sin licencia",
   "aboutHomegrown": "compilación propia",
-  "aboutUnknownValue": "desconocido"
+  "aboutUnknownValue": "desconocido",
+  "devTagOffline": "desconectado",
+  "aboutStockFirmware": "de fábrica"
 }

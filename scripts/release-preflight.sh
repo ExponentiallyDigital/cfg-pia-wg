@@ -95,10 +95,10 @@ fi
 prev=$(previous_tag)
 if [ -z "$prev" ]; then
   say "skip: no earlier version tag, so the screenshots were not compared"
-elif pictures_changed "$prev" "$REF"; then
-  say "note: the store screenshots changed since $prev, so both listing workflows are part of this release (BUILDING.md 2.1.10 step 6); drive-release.sh runs them"
+elif listings_changed "$prev" "$REF"; then
+  say "note: the store listings changed since $prev, so both listing workflows are part of this release (BUILDING.md 2.1.10 step 6); drive-release.sh runs them"
 else
-  ok "no store screenshot changed since $prev"
+  ok "no store listing changed since $prev"
 fi
 
 # 7. Snyk's code scan, for code changed since the last release. The free plan has 100 scans a month, so the same code is scanned once

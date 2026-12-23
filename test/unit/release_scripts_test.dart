@@ -53,6 +53,9 @@ case "$args" in
     elif [ -f "$STATE/title_force_$id" ]; then cat "$STATE/title_force_$id"; else cat "$STATE/title_$id"; fi ;;
   "run view "*"--log-failed"*) cat "$STATE/failedlog_$3" 2>/dev/null || cat "$STATE/failedlog" 2>/dev/null ;;
   "run view "*"--log"*) cat "$STATE/log_$3" 2>/dev/null || cat "$STATE/log" 2>/dev/null ;;
+  "run view "*"--json attempt"*) next "attempt_$3" || echo 1 ;;
+  "run view "*"--json status --jq"*) echo in_progress ;;
+  "run view "*"--repo owner/repo") cat "$STATE/annotations_$3" 2>/dev/null ;;
   "run rerun "*) bump reruns ;;
   "api -X POST"*)
     if [ -f "$STATE/approve_fail" ]; then echo '{"message":"Resource not accessible by personal access token"}' >&2; exit 1; fi
@@ -194,7 +197,7 @@ echo "exit=\$?"
         final out = await check();
         expect(out, contains('PREFLIGHT PASSED'), reason: out);
         expect(out, contains('exit=0'));
-        for (final ok in ['can read pending deployments', 'no release.yml run', 'are both 0.8.2+2', 'has its summary', 'play note is', 'SonarCloud shows 0 new issues', 'no store screenshot changed']) {
+        for (final ok in ['can read pending deployments', 'no release.yml run', 'are both 0.8.2+2', 'has its summary', 'play note is', 'SonarCloud shows 0 new issues', 'no store listing changed']) {
           expect(out, contains('ok:   '), reason: out);
           expect(out, contains(ok), reason: out);
         }
@@ -302,7 +305,7 @@ echo "exit=\$?"
       test('a changed store screenshot is a note, not a failure: both listings are part of the release', () async {
         await commitRelease(pictures: true);
         final out = await check();
-        expect(out, contains('note: the store screenshots changed since v0.8.1'), reason: out);
+        expect(out, contains('note: the store listings changed since v0.8.1'), reason: out);
         expect(out, contains('PREFLIGHT PASSED'));
       });
 
@@ -464,6 +467,27 @@ echo "exit=\$?"
         expect(out, contains('exit=1'));
       });
 
+      // ID-1083: the job never started, so only the annotation says why.
+      const noRunner = 'X The job was not acquired by Runner of type hosted even after multiple attempts\n';
+
+      test('a job no runner took is re-run up to four times, and the checks then pass', () async {
+        setState('status_700', 'completed|failure\ncompleted|failure\ncompleted|failure\ncompleted|failure\ncompleted|success\n');
+        setState('annotations_700', noRunner);
+        setState('attempt_700', '1\n2\n3\n4\n');
+        final out = await watch();
+        expect(count('reruns'), 4, reason: out);
+        expect(out, contains('every check passed'));
+      });
+
+      test('on its fifth attempt it stops', () async {
+        setState('status_700', 'completed|failure\n');
+        setState('annotations_700', noRunner);
+        setState('attempt_700', '5\n');
+        final out = await watch();
+        expect(count('reruns'), 0, reason: out);
+        expect(out, contains("STOP: run 700 ended 'failure'"));
+      });
+
       test('a run that passed while another check of the pull request has not does not end it as passed', () async {
         setState('status_700', 'completed|success\n');
         setState('pr_checks_bad', '1\n');
@@ -532,11 +556,22 @@ echo "exit=\$?"
       test('with no new picture the listings are left alone, and "yes" forces them and "no" suppresses them', () async {
         await mergeRelease();
         var out = await drive();
-        expect(out, contains('no store screenshot changed since v0.8.1'), reason: out);
+        expect(out, contains('no store listing changed since v0.8.1'), reason: out);
         expect(calls(), isNot(contains('listing.yml')));
         File(state('calls')).deleteSync();
         File(state('n_promote.yml')).deleteSync();
         out = await drive('2 yes');
+        expect(calls(), contains('workflow run app_store_listing.yml'));
+        expect(calls(), contains('workflow run play_listing.yml'));
+      });
+
+      // ID-1064: the Spanish listing text changed with no new picture, and no release would have published it.
+      test('changed listing text alone publishes both listings', () async {
+        Directory('${root.path}/work/play-store/es').createSync(recursive: true);
+        File('${root.path}/work/play-store/es/description.md').writeAsStringSync('texto\n');
+        await mergeRelease();
+        final out = await drive();
+        expect(out, contains('the store listings changed since v0.8.1'), reason: out);
         expect(calls(), contains('workflow run app_store_listing.yml'));
         expect(calls(), contains('workflow run play_listing.yml'));
       });
@@ -555,6 +590,16 @@ echo "exit=\$?"
         final out = await drive();
         expect(count('reruns'), 1, reason: out);
         expect(out, contains('worth one re-run'));
+        expect(out, contains('RELEASE DONE'));
+      });
+
+      test('a release run with a job no runner took is re-run and the release goes on (ID-1083)', () async {
+        await mergeRelease();
+        setState('status_900', 'completed|failure\ncompleted|failure\ncompleted|success\n');
+        setState('annotations_900', 'X The job was not acquired by Runner of type hosted even after multiple attempts\n');
+        setState('attempt_900', '1\n2\n');
+        final out = await drive();
+        expect(count('reruns'), 2, reason: out);
         expect(out, contains('RELEASE DONE'));
       });
 

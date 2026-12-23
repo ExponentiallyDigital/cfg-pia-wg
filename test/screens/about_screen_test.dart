@@ -140,6 +140,9 @@ void main() {
     final body = Uri.parse(bugReportUrl(null, licence: 'homegrown')).queryParameters['body']!;
     expect(body, contains('License status: homegrown'));
     expect(currentL10n.localeName, 'es', reason: 'the app is left in its own language');
+    expect(routerFirmwareStatus(type: 'stock', version: '3.0.0.4'), 'de fábrica 3.0.0.4');
+    final report = Uri.parse(bugReportUrl(null, firmwareType: 'stock')).queryParameters['body']!;
+    expect(report, contains('Router firmware: stock'));
     expect((currentL10n.aboutLicensed, currentL10n.aboutUnknownValue), ('con licencia', 'desconocido'));
   });
 

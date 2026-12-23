@@ -53,8 +53,16 @@ Andrew's decision, so the declaration can't delay shipping; it replaces the deci
 - **France is unticked** in App Store Connect's availability, by country or region, before the first submission.
 - **The year-end self-classification report:** Apple's page says an app using exempt encryption "might alternatively be required to submit" one to the US government. It is a yearly report, not something App Store Connect waits for, so it doesn't hold up shipping. Whether it applies is in Andrew's list below.
 
+## Revised, 2026-12-23: sold in France, with no declaration filed
+
+Andrew's decision (ID-462), replacing the one above on France. He assumes the app is exempt under decree 2007-663, Annex 1, category 11: cryptology specially designed and limited to administering or configuring a system, encrypting only the data needed for that. The app configures a router and does not encrypt the user's internet traffic. This reading was not put to ANSSI and is not legal advice, and Apple's table still asks for a French declaration for an app sold there.
+
+- France was ticked in App Store Connect's availability on 2026-12-23, which then read 175 available.
+- `ITSAppUsesNonExemptEncryption` stays NO.
+- If Apple or ANSSI asks, the draft declaration is in [plan_french-declaration.md](../.claude/plans/plan_french-declaration.md).
+
 ## What Andrew decides
 
-1. Whether the App Store sells the app in France, which decides whether the French encryption declaration is needed. **Decided:** not in the first release (ID-462).
+1. Whether the App Store sells the app in France, which decides whether the French encryption declaration is needed. **Decided:** not in the first release, and sold there from 2026-12-23 (ID-462, above).
 2. Which answer App Store Connect's questions give, and whether the year-end self-classification report applies: answered in App Store Connect, or asked of Apple through its export contact form.
 3. Then `ITSAppUsesNonExemptEncryption` is set to match, and the first upload (ID-431) should ask no encryption question.

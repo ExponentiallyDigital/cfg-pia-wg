@@ -43,6 +43,7 @@ import 's50_template.dart';
 import 'router_script_integrity.dart';
 import 'watchdog_email_html.dart';
 import 'watchdog_email_layout.dart';
+import 'watchdog_email_spanish.dart';
 import 'script_fingerprint.dart' show kFingerprintPlaceholder, scriptFingerprint;
 import 'pia_ca.dart' show kPiaCaPem, kPiaCaSha256;
 import 'server_list_signature.dart' show kPiaServerListKeyPem;
@@ -149,6 +150,10 @@ class WatchdogConfig {
   final String piaUsername, piaPassword; // stored in GLOBAL nvram, reused from main-screen login
   final bool emailAlertsEnabled;
   final String emailFrom, emailTo, emailSubject;
+
+  /// The language of this watchdog's emails, 'en' or 'es' (ID-1051). Empty only for a watchdog not yet set up, where the
+  /// form starts on the phone's language; everything else reads empty as English.
+  final String emailLanguage;
   final String smtpServer; // host:port
   final String smtpUsername, smtpPassword;
 
@@ -176,6 +181,7 @@ class WatchdogConfig {
     this.emailFrom = '',
     this.emailTo = '',
     this.emailSubject = '',
+    this.emailLanguage = '',
     this.smtpServer = '',
     this.smtpUsername = '',
     this.smtpPassword = '',
@@ -278,6 +284,7 @@ class WatchdogConfig {
         'wgc${slotIndex}_wd_email_from': emailFrom.trim(),
         'wgc${slotIndex}_wd_email_to': emailTo.trim(),
         'wgc${slotIndex}_wd_email_subject': emailSubject.trim(),
+        'wgc${slotIndex}_wd_email_lang': emailLanguage == 'es' ? 'es' : 'en',
         'wgc${slotIndex}_wd_smtp_server': smtpServer.trim(),
         'wgc${slotIndex}_wd_smtp_user': smtpUsername.trim(),
         'wgc${slotIndex}_wd_smtp_pass': smtpPassword,
@@ -287,6 +294,11 @@ class WatchdogConfig {
         'wgc${slotIndex}_wd_doh_ip': normaliseAddressList(dohIp),
         'wgc${slotIndex}_wd_store_bought': storeBought ? '1' : '0',
       };
+
+  static String _savedEmailLanguage(String saved, {required bool deployed}) {
+    if (saved.isEmpty && !deployed) return '';
+    return saved == 'es' ? 'es' : 'en';
+  }
 
   // Rebuilds a config from a map of nvram values (per-slot wgcN_wd_* + global PIA keys).
   static WatchdogConfig fromNvram(int slot, Map<String, String> nv) {
@@ -303,6 +315,8 @@ class WatchdogConfig {
       emailFrom: g('email_from'),
       emailTo: g('email_to'),
       emailSubject: g('email_subject'),
+      // A watchdog set up before this was saved sends English; a slot with no watchdog has no language yet.
+      emailLanguage: _savedEmailLanguage(g('email_lang'), deployed: interval != null),
       smtpServer: g('smtp_server'),
       smtpUsername: g('smtp_user'),
       smtpPassword: g('smtp_pass'),
@@ -324,6 +338,7 @@ class WatchdogConfig {
     String? emailFrom,
     String? emailTo,
     String? emailSubject,
+    String? emailLanguage,
     String? smtpServer,
     String? smtpUsername,
     String? smtpPassword,
@@ -343,6 +358,7 @@ class WatchdogConfig {
         emailFrom: emailFrom ?? this.emailFrom,
         emailTo: emailTo ?? this.emailTo,
         emailSubject: emailSubject ?? this.emailSubject,
+        emailLanguage: emailLanguage ?? this.emailLanguage,
         smtpServer: smtpServer ?? this.smtpServer,
         smtpUsername: smtpUsername ?? this.smtpUsername,
         smtpPassword: smtpPassword ?? this.smtpPassword,
@@ -397,6 +413,7 @@ const List<String> kWatchdogSlotNvramFields = [
   'wd_doh_url',
   'wd_email_enabled',
   'wd_email_from',
+  'wd_email_lang',
   'wd_email_subject',
   'wd_email_to',
   'wd_primary_ip',
@@ -607,9 +624,34 @@ String kEmailFactsCommand(int slot) => "printf '|%s\\n' "
 /// `<your subject>: STATUS - wgcN:region`. The subject field stays the user's, so anyone who
 /// changed it from the `cfg-pia-wg alert` default keeps their own prefix and their mail rules.
 String buildMailSubject(WatchdogConfig c, {required String status, String desc = ''}) {
-  final prefix = c.emailSubject.trim().isEmpty ? 'cfg-pia-wg alert' : c.emailSubject.trim();
+  final spanish = c.emailLanguage == 'es';
+  final word = spanish ? kSpanishSubjectWords[status] ?? status : status;
   final slot = desc.isEmpty ? 'wgc${c.slotIndex}' : 'wgc${c.slotIndex}:$desc';
-  return '$prefix: $status - $slot';
+  return '${_subjectPrefix(c.emailSubject.trim(), spanish: spanish)}: $word - $slot';
+}
+
+/// The default words are translated while they are still the default; the user's own are never changed.
+String _subjectPrefix(String own, {required bool spanish}) {
+  if (own.isNotEmpty && own != kEnglishDefaultSubject) return own;
+  return spanish ? kSpanishDefaultSubject : kEnglishDefaultSubject;
+}
+
+/// [text] as a mail header carries it (RFC 2047): as it is when it is plain ASCII, and otherwise in encoded words of
+/// at most 45 bytes each, never splitting a letter (ID-1074).
+String encodedHeaderWords(String text) {
+  if (text.runes.every((r) => r >= 0x20 && r < 0x7f)) return text;
+  final words = <String>[];
+  var chunk = <int>[];
+  for (final rune in text.runes) {
+    final letter = utf8.encode(String.fromCharCode(rune));
+    if (chunk.length + letter.length > 45) {
+      words.add(base64.encode(chunk));
+      chunk = <int>[];
+    }
+    chunk.addAll(letter);
+  }
+  words.add(base64.encode(chunk));
+  return words.map((w) => '=?UTF-8?B?$w?=').join(' ');
 }
 
 /// The RFC-822 headers BusyBox sendmail needs inline. mailsend-go builds its own from flags.
@@ -618,7 +660,7 @@ String buildMailHeaders(WatchdogConfig c, {required String subject, DateTime? no
   final (host, _) = c.smtpHostPort;
   return 'From: ${c.emailFrom}\n'
       'To: ${c.emailTo}\n'
-      'Subject: $subject\n'
+      'Subject: ${encodedHeaderWords(subject)}\n'
       'Date: ${_rfc2822Date(t)}\n'
       'Message-ID: <${t.millisecondsSinceEpoch ~/ 1000}.${c.slotIndex}@$host>\n'
       'MIME-Version: 1.0\n'
@@ -672,7 +714,9 @@ const String _kMailHdrStock = r'''  : > "$TMPMAIL"
 const String _kMailHdrMerlin = r'''  {
     echo "From: $EMAIL_FROM"
     echo "To: $EMAIL_TO"
-    echo "Subject: $EMAIL_SUBJECT: $STATUS - $IFACE:$DESC"
+    HSUBJ="$EMAIL_SUBJECT:"
+    case "$HSUBJ" in *[!\ -~]*) HSUBJ="=?UTF-8?B?$(printf '%s' "$HSUBJ" | openssl base64 -A)?=" ;; esac
+    echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"
     echo "Date: $(date -R 2>/dev/null || date)"
     echo "Message-ID: <$(date +%s).$SLOT@$(uname -n)>"
     echo "MIME-Version: 1.0"
@@ -1057,7 +1101,7 @@ const DohResolver kDefaultDohResolver =
 // the two mail blocks are resolved from [firmware] (the detected one by default).
 String buildWatchdogScript(WatchdogConfig c, {RouterFirmware? firmware}) {
   final fw = firmware ?? routerFirmware;
-  return _watchdogScriptText(c, fw).replaceAll(kFingerprintPlaceholder, '[${watchdogFingerprint(fw)}]');
+  return _watchdogScriptText(c, fw).replaceAll(kFingerprintPlaceholder, '[${watchdogFingerprint(fw, language: c.emailLanguage)}]');
 }
 
 /// The settings the fingerprint is taken with: the code is what it identifies, so every binary of a build takes it the same
@@ -1067,10 +1111,16 @@ const WatchdogConfig _kFingerprintConfig = WatchdogConfig(slotIndex: 1, primaryI
 /// The fingerprint of this binary's watchdog script on [firmware], at the end of its header (ID-839): a script of the same
 /// build with another one is replaced at the first connection, as an older build's is. Not cached: the text carries the
 /// app's version label, which is read at start-up, after a cache could have been filled.
-String watchdogFingerprint(RouterFirmware firmware) =>
-    scriptFingerprint(_watchdogScriptText(_kFingerprintConfig, firmware));
+String watchdogFingerprint(RouterFirmware firmware, {String language = 'en'}) =>
+    scriptFingerprint(_watchdogScriptText(_kFingerprintConfig.copyWith(emailLanguage: language), firmware));
 
+/// The script in the slot's email language: the English one, with only the email's words swapped for Spanish (ID-1051).
 String _watchdogScriptText(WatchdogConfig c, RouterFirmware fw) {
+  final english = _englishWatchdogScript(c, fw);
+  return c.emailLanguage == 'es' ? spanishWatchdogScript(english) : english;
+}
+
+String _englishWatchdogScript(WatchdogConfig c, RouterFirmware fw) {
   final stock = fw == RouterFirmware.stock;
   final doh = dohEndpoint(c.dohUrl, c.dohIp);
   return _kWatchdogScriptTemplate
@@ -2397,6 +2447,7 @@ class RouterWatchdog {
       'email_from',
       'email_to',
       'email_subject',
+      'email_lang',
       'smtp_server',
       'smtp_user',
       'smtp_pass',
@@ -2470,7 +2521,12 @@ class RouterWatchdog {
       });
 
   /// The test email as the router will send it: the same layout as an alert, ASCII only.
-  String _testEmailBody(WatchdogConfig config, RouterEmailFacts facts, String region) => emailAscii(buildEmailHtml(AlertEmail(
+  String _testEmailBody(WatchdogConfig config, RouterEmailFacts facts, String region) {
+    final english = _englishTestEmail(config, facts, region);
+    return config.emailLanguage == 'es' ? spanishEmailPage(english) : english;
+  }
+
+  String _englishTestEmail(WatchdogConfig config, RouterEmailFacts facts, String region) => emailAscii(buildEmailHtml(AlertEmail(
         status: EmailStatus.test,
         slot: config.slotIndex,
         slotLabel: emailSlotLabel(config.slotIndex, region),

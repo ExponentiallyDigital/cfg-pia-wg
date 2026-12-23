@@ -145,6 +145,19 @@ Android (Flutter) app that provisions Private Internet Access WireGuard configur
   - **A translation is "reviewed" only when its back-translation has been read row by row against the English**, not just where the translator had a doubt: the README said ten rows had no address where the English says they had one (rung 2, CHANGE-PROCESS.md section 8 step 6).
   - **After a first "not acquired by Runner", run the iPhone tests on the MacBook** (`ssh macbook`, in a folder of their own) rather than re-running the job: five attempts on pull request #114 and four on `try/spanish` were waited out while it sat ready (rung 2).
 
+- **Lessons of 2026-12-23, the second review (ID-1066).** Each rung 2 is a step the reply or plan must carry.
+  - **Before a new language is translated, Andrew confirms each key term,** with its literal English beside it: "fail-closed" and "stock" were both rendered in words that read wrongly, and were passed over in the back-translations (rung 2).
+  - **A layout option is offered with its widths at 320, 360 and 412 points,** not as an idea he has to test: buttons sized to their words were proposed without checking they fitted (rung 2).
+  - **A file the app newly saves on the phone is named in SECURITY.md,** and README sections 2 and 10 are read for what they claim (`test/unit/saved_files_named_test.dart`, rung 3).
+  - **A single English word on a screen fails** `test/unit/no_english_in_code_test.dart` (rung 3; "running" was found by Andrew). It reads the screen and widget files only.
+
+- **Lessons of 2026-12-23, the third review (ID-1089).**
+  - **A change that touches the iPhone app is run on the MacBook before it is committed** (rung 2; CHANGE-PROCESS.md section 8 step 6): the iPhone tests, and for a screen or a widget the Simulator. On 2026-12-23 this found a fault without a GitHub build.
+  - **An app Andrew is to use on a Simulator is built signed,** with `flutter build ios --simulator --debug`, never CI's `--no-codesign`, and its entitlements are read before he is asked to touch it (`strings` on the binary, or the `__entitlements` section). The unsigned one couldn't use the password store, and the widget key popup spun for ever (rung 2). Xcode 27 shows the Simulator in Device Hub.
+  - **How a screen behaves today is told from a test that lists what is on it, or from Andrew's report, never from reading its code.** The widget key popup was said to show CLOSE and HELP under its spinner, and he saw neither (rung 2; line 26 above, relearnt).
+  - **A stand-in for any outside tool answers as the real one was seen to, and the test says which run or reading that was.** The release scripts' fake `gh` put "not acquired by Runner" in a job's log, where GitHub never writes it, so the re-run had never fired (rung 2; "Test fakes model MEASURED behaviour" above, widened from routers).
+  - **Every shell script in `scripts/` parses:** `test/unit/shell_scripts_parse_test.dart`, after an edit left `if[` in two release scripts (rung 3).
+
 ### 1.1 Learning loop
 
 - **Lessons live in files; nothing else carries between sessions.** Claude starts each session knowing only what CLAUDE.md, this file, the docs and Claude's own memory say. A lesson not written down is relearnt at Andrew's expense. Adopted 2026-11-13, after a §1 rule (a single observation is provisional) was read at the start of a session and broken the same day: capture was working, use wasn't.
@@ -484,6 +497,8 @@ A row whose value is empty is **dropped**, never printed as a dangling label - `
 
 Subject: `<wgcN_wd_email_subject>: <SUCCESS|FAILED|TEST email> - wgcN:<region>`. The user's own subject stays the prefix (default `cfg-pia-wg alert`), so anyone who changed it keeps their mail rules; the slot and region are appended so a client threads by VPN.
 
+**Email language (ID-1051).** `wgcN_wd_email_lang` is `en` or `es`; empty on a slot with a watchdog reads as English. The form's **Email language** drop-down (`wd_email_language`, shown with email alerts on) starts a new watchdog on the phone's language, not the SETTINGS pick. The script holds one language: a Spanish one is the English text with the email's words swapped by `spanishWatchdogScript` (`lib/watchdog_email_spanish.dart`), so the English script and its fingerprint are unchanged, and `checkRouterScripts` compares each slot with its own language's fingerprint. An email wording change in the script or layout needs its Spanish pair changed too; `test/unit/watchdog_email_spanish_test.dart` fails on a missing pair and on English left in a Spanish email. The router log stays English; `ev_es` translates a failure's words in the email's copy only. The subject's status word is translated and kept ASCII, and the default prefix only while it is still the default. The test email is made by the app (`spanishEmailPage`).
+
 **The deploy waits for the interface.** `enableVpnSlot` issues its service call through `notify_rc`, which queues and returns at once - so the interface is not up when it returns. The deploy used to exec the script about a second later, find "Interface wgcN is down or absent" and perform a full reconfigure, costing a PIA token and an `addKey` on **every** deploy. `RouterWatchdog._awaitInterfaceUp` now polls first (`verifyPollInterval` x `verifyMaxAttempts`, injectable), and a slot that never comes up still deploys - the script rebuilds the tunnel, which is what it is for.
 
 **Run mode.** `deployWatchdog` runs the script as `<path> deploy`; cron passes nothing. The script reads `RUNMODE="${1:-cron}"` **at the top**, because `send_alert()` shadows `$1` with its own argument. A deploy run reports itself as a deployment rather than a re-configuration, and emails **even when it finds the tunnel already healthy** - that email is the user's proof that alerting works. On that path no addKey ran, so the endpoint comes from `wgcN_ep_addr`/`_ep_port` and there is no server name or latency to report.
@@ -543,7 +558,7 @@ What each one means to the firmware is in [ARCHITECTURE.md, Field reference](../
 - **`desc` is `pia-` + the PIA region id** (`pia-aus_melbourne`). The prefix is what marks a VPN as this app's among any others on the router, and the watchdog re-reads the region from it on every reconfigure - so a slot renamed by hand can no longer be rebuilt.
 - **Three are Merlin-only** (`kMerlinOnlySlotKeys`): `enforce`, `fw`, `rip`. Writing them on stock creates keys nothing reads, and DELETE does not clean them up.
 
-**Per-slot watchdog (`WatchdogConfig.toNvram`) — `wgcN_wd_` prefix:** `check_interval`, `primary_ip`, `secondary_ip`, `email_enabled`, `email_from`, `email_to`, `email_subject`, `smtp_server`, `smtp_user`, `smtp_pass`.
+**Per-slot watchdog (`WatchdogConfig.toNvram`) — `wgcN_wd_` prefix:** `check_interval`, `primary_ip`, `secondary_ip`, `email_enabled`, `email_from`, `email_to`, `email_subject`, `email_lang` (ID-1051), `smtp_server`, `smtp_user`, `smtp_pass`.
 
 `wd_primary_ip` / `wd_secondary_ip` are **shared**: written by `RouterSlotService.writeWatchdogPingTargets` during manage-ENABLE, read by both the ENABLE check and the router script, and unset by both `deleteSlot` and `stopWatchdog`.
 

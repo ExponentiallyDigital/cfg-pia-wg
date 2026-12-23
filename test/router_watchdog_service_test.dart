@@ -7,7 +7,7 @@ import 'package:cfg_pia_wg/merlin_guard.dart' show kAllGuardRules;
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/s50_template.dart';
 
-import 'watchdog_harness.dart' show findShell;
+import 'watchdog_harness.dart' show findShell, mailLines;
 import 'posix_shell.dart';
 import 'watchdog_test_utils.dart';
 
@@ -1411,6 +1411,68 @@ void main() {
     expect(c.ran('/usr/sbin/sendmail'), isTrue);
     expect(c.ran('rm -f /tmp/mail.txt'), isTrue);
     expect(c.ran('logger -t cfg-pia-wg'), isTrue);
+  });
+
+  // ID-1051: the test email is in the language chosen on the form, and nothing English is left for a reader.
+  test('testEmail in Spanish: the subject and every line of the message, with the user\'s own subject kept', () async {
+    final c = RecordingSSHClient(
+        responder: (cmd) => cmd.contains('nvram get productid')
+            ? 'my-router.asuscomm.com\nrouter\n192.168.1.20\nMODEL\n1.0_2\n2026-12-23 10:00:00\nup 1 day\n2026-12-01\n3\n1\npia-nz\n5'
+            : '');
+    await _wd(c).testEmail(cfg(slot: 1, email: true).copyWith(emailLanguage: 'es'), desc: 'pia-nz');
+    expect(c.ran('Alert: Correo de PRUEBA - wgc1:pia-nz'), isTrue);
+    final write = c.commands.where((cmd) => cmd.startsWith("cat > '/tmp/mail.txt'") || cmd.startsWith("cat >> '/tmp/mail.txt'")).join('\n');
+    final read = mailLines(write).join('\n');
+    expect(write, contains('lang="es"'));
+    expect(write, isNot(contains('~')));
+    expect(read, contains('CORREO DE PRUEBA'));
+    expect(read, contains('Este es un correo de prueba de cfg-pia-wg.'));
+    expect(read, contains('Suceso: correo de prueba enviado a mano'));
+    expect(read, contains('Intervalo: 5 minutos'));
+    expect(read, contains('Modelo: MODEL, firmware 1.0_2'));
+    for (final english in ['This is a test', 'Event', 'Interval:', 'Name:', 'Uptime', 'WHAT HAPPENED', 'Thank you', 'sent by']) {
+      expect(read, isNot(contains(english)), reason: english);
+    }
+  });
+
+  // README says to TEST EMAIL before the first SAVE & DEPLOY, when the router holds no interval and no region.
+  test('testEmail in Spanish before the first deploy', () async {
+    final c = RecordingSSHClient();
+    await _wd(c).testEmail(cfg(slot: 1, email: true).copyWith(emailLanguage: 'es'));
+    final read = mailLines(c.commands.where((cmd) => cmd.startsWith('cat >') && cmd.contains('/tmp/mail.txt')).join('\n')).join('\n');
+    expect(read, contains('Intervalo: sin elegir, falta guardar e instalar el vigilante'));
+    expect(read, contains('Vigilante: región sin elegir, falta instalar la configuración'));
+    for (final english in ['not set', 'not yet', 'deployment', 'Interval:', 'Watchdog:']) {
+      expect(read, isNot(contains(english)), reason: english);
+    }
+  });
+
+  test('a saved language the app does not know reads as English', () {
+    expect(WatchdogConfig.fromNvram(2, const {'wgc2_wd_email_lang': 'fr', 'wgc2_wd_check_interval': '5'}).emailLanguage, 'en');
+  });
+
+  test('the default subject is translated, a watchdog\'s language is saved and read back, and unsaved reads by whether one exists', () {
+    final spanish = cfg(slot: 2, email: true).copyWith(emailSubject: 'cfg-pia-wg alert', emailLanguage: 'es');
+    expect(buildMailSubject(spanish, status: 'FAILED', desc: 'pia-nz'), 'Alerta de cfg-pia-wg: FALLO - wgc2:pia-nz');
+    expect(buildMailSubject(spanish.copyWith(emailLanguage: 'en'), status: 'FAILED'), 'cfg-pia-wg alert: FAILED - wgc2');
+    expect(spanish.toNvram()['wgc2_wd_email_lang'], 'es');
+    expect(cfg(slot: 2).toNvram()['wgc2_wd_email_lang'], 'en');
+    expect(WatchdogConfig.fromNvram(2, spanish.toNvram()).emailLanguage, 'es');
+    expect(WatchdogConfig.fromNvram(2, const {'wgc2_wd_check_interval': '5'}).emailLanguage, 'en', reason: 'set up before this');
+    expect(WatchdogConfig.fromNvram(2, const {}).emailLanguage, '', reason: 'no watchdog yet');
+    expect(kWatchdogSlotNvramFields, contains('wd_email_lang'), reason: 'DELETE and UNINSTALL remove it');
+  });
+
+  // The update an app makes by itself reads the slot's settings and writes the script from them: a language not read back
+  // would turn a Spanish watchdog to English.
+  test('loadConfig reads the email language back', () async {
+    final c = RecordingSSHClient(
+        responder: (cmd) => switch (cmd) {
+              'nvram get wgc1_wd_email_lang' => 'es',
+              'nvram get wgc1_wd_check_interval' => '5',
+              _ => '',
+            });
+    expect((await _wd(c).loadConfig(1)).emailLanguage, 'es');
   });
 
   // ID-049: the region on the form, which the router does not carry until the first deploy - the subject used

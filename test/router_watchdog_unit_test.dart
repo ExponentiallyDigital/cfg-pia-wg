@@ -789,7 +789,7 @@ void main() {
     test('Merlin sends via BusyBox sendmail with RFC-822 headers inline', () {
       final s = buildWatchdogScript(_valid(email: true), firmware: RouterFirmware.merlin);
       expect(s, contains('/usr/sbin/sendmail'));
-      expect(s, contains(r'echo "Subject: $EMAIL_SUBJECT: $STATUS - $IFACE:$DESC"'));
+      expect(s, contains(r'echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"'));
       expect(s, contains('exec openssl s_client -quiet -tls1_3'));
       expect(s, isNot(contains('mailsend-go')));
     });

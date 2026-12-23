@@ -26,7 +26,7 @@ import 'dart:io';
 const String kFullDescriptionPath = 'play-store/description.md';
 const String kShortDescriptionPath = 'play-store/description_short.md';
 
-/// The default listing language, which alone has screenshots of its own.
+/// The default listing language, which the workflow patches rather than replaces, keeping its title.
 const String kListingLanguage = 'en-AU';
 
 /// Every language the workflow updates, with the folder its two descriptions are in (ID-1048).

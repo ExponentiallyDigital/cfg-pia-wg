@@ -9,7 +9,8 @@
 # job then spent another 20 minutes in clean-up steps on a stalled runner, while the polling counted pending checks and waited:
 #   - a step has failed while its job is still running: the run is cancelled and its failed jobs re-run, once. A pull request's checks
 #     publish nothing, so cancelling is safe here; a release run is never cancelled (BUILDING.md 2.1.10 step 5);
-#   - the run ends in failure on a download error, an HTTP 429, a job no runner took or an unresolved host: its failed jobs are re-run, once;
+#   - the run ends in failure on a download error, an HTTP 429 or an unresolved host: its failed jobs are re-run, once;
+#   - no runner took a job, and there is no log: its failed jobs are re-run, up to four times (ID-1083);
 #   - anything else, or a second failure after the one re-run: the script stops, naming the jobs and printing the last 40 lines of the log;
 #   - the run passed: it waits for every other check of the pull request (SonarCloud, CodeQL) to pass too, and says so.
 set -u
@@ -18,7 +19,7 @@ set -u
 PR="${1:-}"
 INTERVAL="${WATCH_INTERVAL:-20}"
 STALL_MIN="${STALL_MINUTES:-75}"
-CAUSES='HTTP 429|Too Many Requests|not acquired by Runner|Could not resolve host'
+CAUSES='HTTP 429|Too Many Requests|Could not resolve host'
 
 stop() { say "STOP: $*"; exit 1; }
 [ -n "$PR" ] || { echo "usage: sh scripts/watch-pr.sh PR_NUMBER" >&2; exit 2; }
@@ -74,6 +75,7 @@ while :; do
       ;;
     completed\|*)
       log=$(login_gh run view "$rid" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+      if [ -z "$log" ] && no_runner "$rid" && rerun_for_runner "$rid"; then sleep "$INTERVAL"; continue; fi
       if [ "$rerun_done" -eq 0 ] && printf '%s\n' "$log" | grep -Eqi "$CAUSES"; then
         say "run $rid failed on a cause worth one re-run: re-running its failed jobs once"
         login_gh run rerun "$rid" --repo "$REPO" --failed || stop "the re-run of run $rid could not be started"

@@ -422,7 +422,7 @@ void main() {
     test('the Merlin script builds the same subject the app does', () {
       useMerlin();
       expect(buildWatchdogScript(_cfg(), firmware: RouterFirmware.merlin),
-          contains(r'echo "Subject: $EMAIL_SUBJECT: $STATUS - $IFACE:$DESC"'));
+          contains(r'echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"'));
     });
   });
 }

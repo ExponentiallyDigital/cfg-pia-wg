@@ -683,6 +683,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           removeFromRouter: _removeWidgetKeysFromRouter,
           startRefresh: widget.testScheduleRefresh ?? scheduleWidgetRefresh,
           isBatteryOptimised: widget.testBatteryOptimised ?? batteryOptimised,
+          logFailure: (message) => _c.logEntry(message, isError: true),
         ),
       );
 
@@ -1096,8 +1097,12 @@ class _WidgetKeyDialog extends StatefulWidget {
       required this.installOnRouter,
       required this.removeFromRouter,
       required this.startRefresh,
-      required this.isBatteryOptimised});
+      required this.isBatteryOptimised,
+      required this.logFailure});
   final WidgetKeyStore store;
+
+  /// Writes a failure of this phone's password store to the app log (ID-1087).
+  final void Function(String message) logFailure;
 
   /// Whether GENERATE may go on: true with the unlock, or once bought on the screen it opens (ID-990). REMOVE is free.
   final Future<bool> Function(BuildContext context) mayGenerate;
@@ -1157,15 +1162,33 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     if (mounted && optimised != _batteryOptimised) setState(() => _batteryOptimised = optimised);
   }
 
+  /// Why this phone's password store would not be read, or null. With it, whether a key exists is not known, and a new
+  /// one could not be saved, so GENERATE is off; REMOVE works on the router and stays (ID-1087).
+  String? _unreadable;
+
   Future<void> _load() async {
-    final exists = await widget.store.exists();
-    final label = exists ? await widget.store.readLabel() : null;
+    var exists = false;
+    String? label, unreadable;
+    try {
+      exists = await widget.store.exists();
+      label = exists ? await widget.store.readLabel() : null;
+    } on Object catch (e) {
+      unreadable = _failure(e);
+    }
     if (!mounted) return;
     setState(() {
       _exists = exists;
       _label = label;
+      _unreadable = unreadable;
       _loading = false;
     });
+  }
+
+  /// [error] as the popup says it, written to the app log as it goes.
+  String _failure(Object error) {
+    final said = currentL10n.setWidgetKeyError(plainError(error));
+    widget.logFailure(said);
+    return said;
   }
 
   Future<void> _generate() async {
@@ -1175,19 +1198,29 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     // The read script as its only command (ID-467), labelled with this device's name (ID-991).
     final comment = widgetKeyComment(deviceName: _deviceName);
     final line = widgetKeyLine(pair.publicKeyBytes, comment: comment);
-    final error = await widget.installOnRouter(line);
-    if (error == null) {
-      await widget.store.save(pair.seed);
-      await widget.store.saveLabel(_labelIn(comment));
-      await widget.startRefresh();
+    var made = false;
+    String? note;
+    try {
+      final error = await widget.installOnRouter(line);
+      if (error == null) {
+        await widget.store.save(pair.seed);
+        await widget.store.saveLabel(_labelIn(comment));
+        await widget.startRefresh();
+        made = true;
+      } else {
+        note = currentL10n.setNotInstalled(error);
+      }
+    } on Object catch (e) {
+      // The password store refused, before the router was written or after it (ID-1087).
+      note = _failure(e);
     }
     if (!mounted) return;
     setState(() {
-      _exists = error == null;
-      _label = error == null ? _labelIn(comment) : null;
+      _exists = made;
+      _label = made ? _labelIn(comment) : null;
       _working = false;
       // Success is what the top line now says, so there is no second message (Andrew, 2026-12-21).
-      _note = error == null ? null : currentL10n.setNotInstalled(error);
+      _note = note;
     });
   }
 
@@ -1230,7 +1263,13 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     if (!sure || !mounted) return;
     setState(() => _working = true);
     final error = await widget.removeFromRouter();
-    if (error == null) await widget.store.remove();
+    if (error == null) {
+      try {
+        await widget.store.remove();
+      } on Object catch (e) {
+        widget.logFailure(currentL10n.setWidgetKeyNotCleared(plainError(e)));
+      }
+    }
     if (!mounted) return;
     setState(() {
       _exists = error == null ? false : _exists;
@@ -1238,6 +1277,14 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
       _note = error == null ? currentL10n.setKeysRemoved : currentL10n.setNotRemoved(error);
     });
   }
+
+  /// ID-533: the state stands out, with a line under it; ID-538: in its SETTINGS row's colour, not the teal or white
+  /// around it. A password store that could not be read says why, in the warning colour (ID-1087).
+  Widget _statusLine() => Text(
+        _unreadable ?? _status,
+        key: const Key('widget_key_status'),
+        style: TextStyle(color: _unreadable == null ? kSettingsRowColours['settings_widget_key'] : kWarn, fontSize: 13),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1262,14 +1309,8 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    // ID-533: the state stands out, with a line under it; ID-538: in its SETTINGS row's colour, not
-                    // the teal or white around it.
-                    Text(
-                      _status,
-                      key: const Key('widget_key_status'),
-                      style: TextStyle(color: kSettingsRowColours['settings_widget_key'], fontSize: 13),
-                    ),
-                    if (!_exists && _deviceName.isNotEmpty)
+                    _statusLine(),
+                    if (!_exists && _unreadable == null && _deviceName.isNotEmpty)
                       Text.rich(
                         TextSpan(children: buttonNameSpans(currentL10n.setGenerateNames(_labelIn(widgetKeyComment(deviceName: _deviceName))))),
                         key: const Key('widget_key_label'),
@@ -1329,7 +1370,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                 AppButton(
                   keyValue: 'widget_key_generate',
                   label: currentL10n.setGenerate,
-                  onPressed: _working ? null : _generate,
+                  onPressed: _working || _unreadable != null ? null : _generate,
                 ),
               ],
             ]),

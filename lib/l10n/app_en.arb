@@ -606,6 +606,8 @@
   "@emailTo": {"description": "Email field label."},
   "emailSubject": "Subject",
   "@emailSubject": {"description": "Email field label."},
+  "emailLanguage": "Email language",
+  "@emailLanguage": {"description": "Drop-down label: the language the router writes this watchdog's emails in."},
   "emailSmtpServer": "SMTP server (host:port)",
   "@emailSmtpServer": {"description": "Email field label."},
   "emailSmtpUser": "SMTP username",
@@ -2702,7 +2704,7 @@
   "@languageRow": {"description": "SETTINGS: the language choice. Outside English the English word stays beside it, so the way back can be found."},
   "languagePhone": "Phone's language ({name})",
   "@languagePhone": {"description": "SETTINGS: the language choice. {name} is that language in its own words.", "placeholders": {"name": {"type": "String"}}},
-  "languageNote": "{choice}. Router log and router emails are always in English.",
+  "languageNote": "{choice}. The router log is always in English. The email language is set in WATCHDOG.",
   "@languageNote": {"description": "SETTINGS: the language choice. {choice} names the current choice.", "placeholders": {"choice": {"type": "String"}}},
   "languageTitle": "Language",
   "@languageTitle": {"description": "SETTINGS: the language choice. Box title."},
@@ -2823,5 +2825,9 @@
   "aboutHomegrown": "homegrown",
   "@aboutHomegrown": {"description": "ABOUT, License status: built without a store key."},
   "aboutUnknownValue": "unknown",
-  "@aboutUnknownValue": {"description": "ABOUT: a build detail that was not stamped in."}
+  "@aboutUnknownValue": {"description": "ABOUT: a build detail that was not stamped in."},
+  "devTagOffline": "offline",
+  "@devTagOffline": {"description": "DEVICES: the tag after the name of a device that is not online."},
+  "aboutStockFirmware": "stock",
+  "@aboutStockFirmware": {"description": "ABOUT, Router firmware: ASUS's own firmware."}
 }

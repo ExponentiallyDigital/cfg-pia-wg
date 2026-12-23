@@ -61,6 +61,27 @@ SHOTS = [
 ]
 
 
+# The same captions in Spanish, in SHOTS' order, for the Spanish listings (ID-1080).
+CAPTIONS_ES = [
+    'Cada dispositivo, su propia VPN',
+    'Toca un dispositivo. Elige una VPN. Listo.',
+    'Corte de seguridad para el\nfirmware de fábrica de ASUS:\nsin túnel, no hay internet',
+    'Los túneles caídos se rehacen, y un correo te avisa',
+    'Todas las opciones DNS del router,\ndesde tu teléfono',
+    'Mira exactamente por dónde va tu DNS',
+    'Cada revisión queda registrada: míralo funcionar',
+    'Configuraciones WireGuard para cualquier dispositivo',
+]
+
+ES_OUT = os.path.join(ROOT, 'play-store', 'es', 'screenshots')
+
+# Each language: where its screenshots are written, where its phone and tablet screens come from, and its captions.
+LANGUAGES = [
+    (OUT, os.path.join(ROOT, 'images'), os.path.join(OUT, 'tablet-source'), [caption for _, _, caption in SHOTS]),
+    (ES_OUT, os.path.join(ES_OUT, 'phone-source'), os.path.join(ES_OUT, 'tablet-source'), CAPTIONS_ES),
+]
+
+
 def font_path():
     for p in FONT_CANDIDATES:
         if p and os.path.exists(p):
@@ -202,14 +223,16 @@ def build(src, caption, font_file, dst, W, H):
 
 def main():
     font_file = font_path()
-    for folder, prefix, w, h, source in SETS:
-        out = os.path.join(OUT, folder)
-        os.makedirs(out, exist_ok=True)
-        for n, (phone, tablet, caption) in enumerate(SHOTS, start=1):
-            src = os.path.join(ROOT, 'images', phone) if source == 'images' else os.path.join(OUT, source, tablet)
-            dst = os.path.join(out, f'{prefix}-{n:02d}.png')
-            size = build(src, caption, font_file, dst, w, h)
-            print(f'{folder}/{prefix}-{n:02d}.png  {w}x{h}  {size / 1_000_000:.1f} MB  "{caption.replace(chr(10), " / ")}"')
+    for out_root, phones, tablets, captions in LANGUAGES:
+        for folder, prefix, w, h, source in SETS:
+            out = os.path.join(out_root, folder)
+            os.makedirs(out, exist_ok=True)
+            for n, ((phone, tablet, _), caption) in enumerate(zip(SHOTS, captions, strict=True), start=1):
+                src = os.path.join(phones, phone) if source == 'images' else os.path.join(tablets, tablet)
+                dst = os.path.join(out, f'{prefix}-{n:02d}.png')
+                size = build(src, caption, font_file, dst, w, h)
+                shown = os.path.relpath(dst, ROOT).replace(os.sep, '/')
+                print(f'{shown}  {w}x{h}  {size / 1_000_000:.1f} MB  "{caption.replace(chr(10), " / ")}"')
 
 
 if __name__ == '__main__':
