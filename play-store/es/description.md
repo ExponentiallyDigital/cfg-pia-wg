@@ -35,7 +35,7 @@ Mirar es gratis: ranuras, dispositivos, DNS, estado y registros. Las configuraci
 
 Necesitas
 
-Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso y los registros del router están en inglés.
+Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso llegan en español o en inglés, y los registros del router están en inglés.
 
 No está afiliada, respaldada ni asociada con Private Internet Access, WireGuard ni ASUS. WireGuard® es una marca registrada de Jason A. Donenfeld. PIA y ASUS son marcas de sus propietarios.
 

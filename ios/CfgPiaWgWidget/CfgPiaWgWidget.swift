@@ -63,9 +63,6 @@ extension Color {
   }
 }
 
-/// The widget gallery's names follow the phone's language: nothing the app sends reaches them (ID-1046).
-var spanishPhone: Bool { Locale.preferredLanguages.first?.hasPrefix("es") ?? false }
-
 /// One tunnel row, as Android's populateRow draws it.
 struct TunnelRow {
   let region: String
@@ -252,9 +249,9 @@ struct TunnelsWidget: Widget {
     StaticConfiguration(kind: "CfgPiaWgTunnelsWidget", provider: Provider()) { entry in
       TunnelsView(data: entry.data)
     }
-    .configurationDisplayName(spanishPhone ? "Túneles" : "Tunnels")
-    .description(
-      spanishPhone ? "El estado de cada túnel, por dónde sale y la protección" : "Each tunnel's state, where it exits, and the guard")
+    // The gallery's names follow the phone's language, which nothing the app sends can: <language>.lproj/Localizable.strings.
+    .configurationDisplayName("Tunnels")
+    .description("Each tunnel's state, where it exits, and the guard")
     .supportedFamilies([.systemMedium])
   }
 }
@@ -264,8 +261,8 @@ struct CompactWidget: Widget {
     StaticConfiguration(kind: "CfgPiaWgCompactWidget", provider: Provider()) { entry in
       CompactView(data: entry.data)
     }
-    .configurationDisplayName(spanishPhone ? "Resumen" : "Summary")
-    .description(spanishPhone ? "Un resumen en una línea de los túneles" : "A one-line summary of the tunnels")
+    .configurationDisplayName("Summary")
+    .description("A one-line summary of the tunnels")
     .supportedFamilies([.systemSmall])
   }
 }

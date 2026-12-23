@@ -86,6 +86,12 @@ void main() {
     expect(missing, isEmpty, reason: 'Give the job a timeout-minutes, so a stall is cancelled early (ID-906).');
   });
 
+  // ID-909: both kept logs of a stall ended with xcodebuild's copy of the simulator unable to connect.
+  test('the iOS simulator tests run on the simulator itself, not on a copy of it', () {
+    final yaml = File('$kWorkflows/quality_and_security.yml').readAsStringSync();
+    expect(stepContaining(yaml, kSimulatorStep).join('\n'), contains('-parallel-testing-enabled NO'));
+  });
+
   test('the iOS simulator test step has a limit of its own, and its log is kept whatever the result', () {
     final yaml = File('$kWorkflows/quality_and_security.yml').readAsStringSync();
     final step = stepContaining(yaml, kSimulatorStep).join('\n');

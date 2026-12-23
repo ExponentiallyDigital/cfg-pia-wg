@@ -157,7 +157,9 @@ void main() {
       h.piaRejects();
       await h.run();
       expect(mailPlain(h.mails.single), contains('PIA turned the login down'));
-      expect(tmpText('watchdog_first_fail_wgc1'), contains('no handshake, and both pings failed (8.8.8.8, 1.1.1.1)'));
+      // A code, which the next email says in its own language (ID-1092).
+      expect(tmpText('watchdog_first_fail_wgc1').trim().split('\n').last, 'silent');
+      expect(mailPlain(h.mails.single), contains('no handshake, and both pings failed (8.8.8.8, 1.1.1.1)'));
     });
   });
 

@@ -399,6 +399,25 @@ class ListingOnALiveApp(Quiet):
         self.assertIn('::warning::No APP_REVIEW_PHONE secret', self.printed.getvalue())
 
 
+class ScreenshotsForEachLanguage(Quiet):
+    """ID-1080: the Spanish listings carry their own screenshots, not the English ones Apple showed in their place."""
+
+    def test_each_language_is_uploaded_under_its_own_localization(self):
+        plan = {'screenshots': {'APP_IPHONE_67': ['en.png']},
+                'others': {'es-ES': {'screenshots': {'APP_IPHONE_67': ['es.png']}}}}
+        sent = []
+        real = asc.upload_screenshots
+        asc.upload_screenshots = lambda api, loc, slot, files: sent.append((loc, slot, files))
+        try:
+            asc.upload_all_screenshots(None, plan, {asc.LOCALE: 'en-loc', 'es-ES': 'es-loc'})
+        finally:
+            asc.upload_screenshots = real
+        self.assertEqual(sent, [('en-loc', 'APP_IPHONE_67', ['en.png']), ('es-loc', 'APP_IPHONE_67', ['es.png'])])
+
+    def test_publishing_returns_every_languages_localization(self):
+        self.assertEqual(sorted(asc.publish_listing(LiveAppApi(), 'app', LISTING_PLAN, '0.8.203')), [asc.LOCALE, 'es-ES'])
+
+
 class WhatsNewOnAVersionMadeElsewhere(Quiet):
     """ID-549: a version the listing run or a person made has no What's New, which Apple needs for an update."""
 
@@ -433,6 +452,25 @@ class WhatsNewOnAVersionMadeElsewhere(Quiet):
         line = asc.set_whats_new(api, 'v1', {'id': 'b534'}, '534', False)
         self.assertIn('carried over', line)
         self.assertEqual(api.sent, [('PATCH', 'appStoreVersionLocalizations', {'whatsNew': '• Fixed: something.'})])
+
+    def test_a_version_the_promotion_makes_gets_the_note_in_every_language(self):
+        """ID-1063: Apple copies the last version's languages into the new one, each with that version's note."""
+        found = '/v1/apps/app/appStoreVersions'
+        api = FakeApi({
+            found: {'data': []},
+            '/v1/appStoreVersions/v1/appStoreVersionLocalizations': {'data': [{'id': 'en'}, {'id': 'es'}, {'id': 'mx'}]},
+            '/v1/builds/b534/betaBuildLocalizations': {'data': [{'attributes': {'locale': 'en-AU', 'whatsNew': 'Notes.'}}]},
+        })
+        real = asc.editable_version
+        asc.editable_version = lambda *a: 'v1'
+        try:
+            asc.promote_production(api, 'app', BUILD, '534', '0.8.999', dry_run=False)
+        except AssertionError as e:
+            self.assertIn('unexpected GET', str(e))  # what follows the notes has no answers here
+        finally:
+            asc.editable_version = real
+        written = [s for s in api.sent if s[1] == 'appStoreVersionLocalizations']
+        self.assertEqual(written, [('PATCH', 'appStoreVersionLocalizations', {'whatsNew': 'Notes.'})] * 3)
 
     def test_one_that_already_matches_is_not_written_again(self):
         api = self.run_it('• Fixed: something.', '• Fixed: something.')

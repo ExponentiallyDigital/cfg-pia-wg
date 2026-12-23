@@ -5,9 +5,10 @@
 # acquired by Runner of type hosted even after multiple attempts". On 2026-11-18 and 2026-11-19 it took a
 # throwaway iOS job and twice the pull request's simulator build, and nothing in a workflow file causes or
 # prevents it. This looks at each finished run of the two workflows that build for iOS and, when a job
-# failed that way, re-runs the failed jobs once, so nobody has to watch for it.
+# failed that way, re-runs the failed jobs, up to four times, so nobody has to watch for it. One run on
+# 2026-12-22 got a runner only on its fifth attempt (ID-1076).
 #
-# It re-runs only on the first attempt, so a runner that never comes cannot loop, and only for that
+# It re-runs only on attempts 1 to 4, so a runner that never comes cannot loop, and only for that
 # message: a real failure is left alone. It runs no code from the run it looks at and uses no secret, only
 # the run's own token to read the jobs and re-run them.
 name: "Re-run a job that never got a runner"
@@ -24,8 +25,8 @@ permissions:
 jobs:
   rerun:
     name: Re-run jobs that were not acquired
-    # A finished run that did not succeed, on its first attempt.
-    if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1 }}
+    # A finished run that did not succeed, on one of its first four attempts: four re-runs at most.
+    if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt <= 4 }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -33,7 +34,7 @@ jobs:
       checks: read
       contents: read
     steps:
-      - name: Look for a job that was not acquired, and re-run the failed jobs once
+      - name: Look for a job that was not acquired, and re-run the failed jobs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.event.workflow_run.id }}
@@ -52,5 +53,7 @@ jobs:
             echo "No job of run $RUN_ID failed for want of a runner: nothing to re-run."
             exit 0
           fi
-          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
-          echo "Re-ran the failed jobs of run $RUN_ID, once."
+          # A release script may have asked first (ID-1083): a run that is going again needs nothing from here.
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY" \
+            || [ "$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json status --jq .status)" != "completed" ]
+          echo "Re-ran the failed jobs of run $RUN_ID."

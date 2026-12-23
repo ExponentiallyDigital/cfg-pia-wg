@@ -52,6 +52,8 @@ const _commandFiles = <String>{
   'lib/server_list_verify.dart',
   'lib/share_cache.dart',
   'lib/tunnel_status.dart',
+  'lib/watchdog_email.dart',
+  'lib/watchdog_email_words.dart',
   'lib/widget_bridge.dart',
   'lib/widget_key.dart',
   'lib/widget_key_service.dart',
@@ -105,10 +107,17 @@ const _exempt = <String, String>{
   'lib/license_text.dart': 'the licence, which stays in English',
   'lib/pia_ca.dart': 'a certificate',
   'lib/s50_template.dart': 'a script for the router',
-  'lib/watchdog_email.dart': "the router's emails, translated by ID-1051",
-  'lib/watchdog_email_html.dart': "the router's emails, translated by ID-1051",
-  'lib/watchdog_email_layout.dart': "the router's emails, translated by ID-1051",
 };
+
+/// The HTML of the emails: what a reader sees is what is left of a literal once its tags, styles and entities are out (ID-1092).
+const _markupFiles = <String>{'lib/watchdog_email_html.dart'};
+
+String withoutMarkup(String text) => text
+    .replaceAll(RegExp(r'<!?/?[a-z][^>]*(>|$)', caseSensitive: false), ' ')
+    .replaceAll(RegExp(r'^[^<>]*"\s*/?>'), ' ')
+    .replaceAll(RegExp(r'\b[a-z-]+=("[^"]*("|$))'), ' ')
+    .replaceAll(RegExp(r'&\w+;|\b\d+px\b'), ' ')
+    .replaceAll(RegExp(r'\b[a-z-]+:[^;:]*;'), ' ');
 
 /// Literals that are the same in every language, by file.
 const _allowed = <String, Set<String>>{
@@ -149,6 +158,16 @@ const _allowed = <String, Set<String>>{
     'Mullvad (blocks ads, trackers and malware)',
   },
   'lib/widgets/install_binaries_dialog.dart': {'sha256 '},
+  // A VPN's name, `wgc5:pia-nz`.
+  'lib/watchdog_email_layout.dart': {'wgc:'},
+  // The maker's name, fonts, and pieces of the shell the page becomes: its variables, its helpers and a marker's pattern.
+  'lib/watchdog_email_html.dart': {
+    'Exponentially Digital',
+    "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+    "SFMono-Regular,Consolas,Menlo,'Liberation Mono',monospace",
+    'HL_SUCCESS', 'HL_RECOVERED', 'HL_FAILED', 'HL_DEPLOYED', 'HL_DEPLOYFAIL',
+    'C_OK', 'C_WARN', 'C_ERR', 'C_MUTED', 'DOT', 'DOTP', 'TICK', 'CROSS', 'LOGERR', 'LOGOK',
+  },
 };
 
 /// The text of a literal: what is left once interpolations are taken out.
@@ -157,6 +176,12 @@ String _fixedText(StringLiteral node) {
   if (node is AdjacentStrings) return node.strings.map(_fixedText).join();
   return (node as StringInterpolation).elements.whereType<InterpolationString>().map((e) => e.value).join();
 }
+
+/// Whether [text] has a word in it that is not an identifier.
+bool _reads(String text) => _word.hasMatch(text) && !_identifier.hasMatch(text.trim()) && !_shell.hasMatch(text);
+
+/// A shell function, a call in quotes, a sed script, or a pattern.
+final _shell = RegExp(r'\(\) \{\n|^"\$|^-e |\]\)');
 
 /// Identifiers, keys, paths and font and MIME names: no capital, no space.
 final _identifier = RegExp(r'^[a-z0-9_.\-/]*$');
@@ -196,6 +221,57 @@ List<String> textsIn(String code) {
   return v.found;
 }
 
+/// One lower-case word, such as "running", which the check above takes for an identifier (ID-1066).
+final _singleWord = RegExp(r'^ ?[a-z]{3,}[.:]? ?$');
+
+/// The files that draw the screens, where such a word is likely to be shown.
+bool _draws(String path) =>
+    path.startsWith('lib/screens/') || path.startsWith('lib/widgets/') || path == 'lib/watchdog_dialog.dart' || path == 'lib/app_shell.dart';
+
+/// Single words in those files that are never shown as they are, each read in its place: the font; a slot's field names and
+/// a choice's stored value; an outcome code; an answer picked inside a message; ABOUT's licence codes, shown in the app's
+/// language; 'unknown' in the English report to the maintainer.
+const _neverShown = <String, Set<String>>{
+  'lib/app_shell.dart': {'monospace'},
+  'lib/screens/about_screen.dart': {'homegrown', 'licensed', 'unknown', 'unlicenced'},
+  'lib/screens/dns_options_screen.dart': {'firmware', 'wan'},
+  'lib/screens/main_menu_screen.dart': {'apple', 'google'},
+  'lib/screens/router_log_screen.dart': {'monospace'},
+  'lib/screens/slot_params_editor.dart': {'addr', 'aips', 'alive', 'desc', 'dns', 'monospace', 'mtu', 'ppub', 'priv'},
+  'lib/screens/standalone_config_screen.dart': {'monospace'},
+  'lib/watchdog_dialog.dart': {'down', 'monospace', 'rejected'},
+  'lib/widgets/common_fields.dart': {'monospace'},
+  'lib/widgets/device_assignment_screen.dart': {'default', 'disabled', 'monospace'},
+  'lib/widgets/install_binaries_dialog.dart': {'monospace', 'yes'},
+  'lib/widgets/region_picker_sheet.dart': {'monospace'},
+  'lib/widgets/slot_modal.dart': {'monospace'},
+};
+
+class _Words extends RecursiveAstVisitor<void> {
+  final found = <String>[];
+
+  @override
+  void visitImportDirective(ImportDirective node) {}
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    final p = node.parent;
+    // A key, a lookup, a case and a comparison are not shown.
+    if (p is IndexExpression || p is SwitchPatternCase || p is ConstantPattern || (p is MapLiteralEntry && p.key == node)) return;
+    if (p is BinaryExpression && (p.operator.lexeme == '==' || p.operator.lexeme == '!=')) return;
+    // A named argument that is a key, as `keyValue: 'save'` is.
+    if (RegExp(r'^\w*[Kk]ey\w*:').hasMatch(p?.toSource() ?? '')) return;
+    if (p?.parent?.toSource().startsWith('Key(') ?? false) return;
+    if (_singleWord.hasMatch(node.value)) found.add(node.value);
+  }
+}
+
+List<String> wordsIn(String code) {
+  final v = _Words();
+  parseString(content: code, throwIfDiagnostics: false).unit.accept(v);
+  return v.found;
+}
+
 Iterable<String> _libFiles() => Directory('lib')
     .listSync(recursive: true)
     .whereType<File>()
@@ -226,12 +302,38 @@ void main() {
     expect(sinkTextsIn(code), ['Config written.', 'Probing ...', 'No servers.']);
   });
 
+  test('in a file of markup, finds the words between the tags and leaves the tags and styles', () {
+    String seen(String text) => withoutMarkup(text).trim();
+    expect(seen('<td style="color:red;">What happened</td>'), 'What happened');
+    expect(seen('<b>Nothing for you to do.</b>&nbsp;'), 'Nothing for you to do.');
+    expect(seen('font-size:12px;font-weight:700;'), '');
+  });
+
+  test('finds a single word that would be shown, and leaves keys and comparisons', () {
+    const code = '''
+      final a = up ? 'running' : other;
+      final b = map['name'] == 'main';
+      final c = const Key('wd_save');
+    ''';
+    expect(wordsIn(code), ['running']);
+  });
+
+  test('the screens hold no single English word either', () {
+    final found = [
+      for (final path in _libFiles())
+        if (_draws(path))
+          for (final word in wordsIn(File(path).readAsStringSync()))
+            if (!(_neverShown[path]?.contains(word) ?? false)) '$path: $word',
+    ];
+    expect(found, isEmpty, reason: 'translate it, or add it to _neverShown with why it is never shown');
+  });
+
   test('converted files hold no text of their own', () {
     final found = <String>[
       for (final path in _libFiles())
         if (!_exempt.containsKey(path))
           for (final text in (_commandFiles.contains(path) ? sinkTextsIn : textsIn)(File(path).readAsStringSync()))
-            if (!(_allowed[path]?.contains(text) ?? false)) '$path: $text',
+            if (!(_allowed[path]?.contains(text) ?? false) && (!_markupFiles.contains(path) || _reads(withoutMarkup(text)))) '$path: $text',
     ];
     expect(found, isEmpty, reason: 'Put the text in lib/l10n/app_en.arb and read it through context.l10n or currentL10n.');
   });

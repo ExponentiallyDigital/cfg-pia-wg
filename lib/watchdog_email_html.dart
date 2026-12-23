@@ -25,6 +25,7 @@
 import 'dart:ui' show Color;
 
 import 'app_colors.dart';
+import 'l10n.dart';
 import 'review_service.dart' show kAppStoreListingUrl;
 import 'router_log_paging.dart' show WatchdogLogTone, kShellLogErrorPattern, kShellLogSuccessPattern, watchdogLogTone;
 import 'watchdog_email_layout.dart';
@@ -42,6 +43,7 @@ String emailAscii(String s) => s.runes.map((r) => r < 128 ? String.fromCharCode(
 const String _sans = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const String _kNoSize = 'font-size:0;line-height:0;';
 const String _kApp = 'cfg-pia-wg';
+const String _kMaker = 'Exponentially Digital';
 const String _mono = "SFMono-Regular,Consolas,Menlo,'Liberation Mono',monospace";
 const String _kTableOpen = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
 
@@ -80,14 +82,15 @@ String _slotLabelHtml(AlertEmail e) {
   return colour == null ? text : _span(colour, text, mono: true);
 }
 
-final RegExp _pathPattern = RegExp('VIEW ROUTER WATCHDOG LOG|CREATE/EDIT|WATCHDOG');
-
 /// [escaped] text with the names of the app's buttons in the colours the app gives them, WATCHDOG and CREATE/EDIT blue and
 /// VIEW ROUTER WATCHDOG LOG orange.
-String _withPaths(String escaped) => escaped.replaceAllMapped(_pathPattern, (m) {
-      final name = m.group(0)!;
-      return _span(name == 'VIEW ROUTER WATCHDOG LOG' ? kRouterLogColour : kWatchdogColour, name, bold: true);
-    });
+String _withPaths(String escaped, AppLocalizations l) {
+  final viewLog = escapeHtml(l.buttonViewWatchdogLog);
+  // The longest first: one name can be part of another.
+  final names = [viewLog, escapeHtml(l.buttonCreateEdit), escapeHtml(l.screenWatchdog)]..sort((a, b) => b.length.compareTo(a.length));
+  return escaped.replaceAllMapped(RegExp(names.map(RegExp.escape).join('|')),
+      (m) => _span(m.group(0) == viewLog ? kRouterLogColour : kWatchdogColour, m.group(0)!, bold: true));
+}
 
 final RegExp _slotInText = RegExp(r'\bwgc([1-5])(?::[\w.-]+| pia-[\w.-]+)?');
 
@@ -122,15 +125,19 @@ Color _bannerBg(EmailStatus s) => switch (s) {
       EmailStatus.failed => kTagFailedBg,
     };
 
-String _defaultHeadline(EmailStatus s) => switch (s) {
-      EmailStatus.success => kHeadlineSuccess,
-      EmailStatus.recovered => kHeadlineRecovered,
-      EmailStatus.failed => kHeadlineFailed,
-      EmailStatus.test => kHeadlineTest,
+String _defaultHeadline(EmailStatus s, AppLocalizations l) => switch (s) {
+      EmailStatus.success => '$_kGood${l.mailHeadRebuilt}',
+      EmailStatus.recovered => '$_kGood${l.mailHeadRecovered}',
+      EmailStatus.failed => '$_kBad${l.mailHeadFailed}',
+      EmailStatus.test => '$_kGood${l.mailHeadTest}',
     };
 
+/// The mark before a banner's heading.
+const String _kGood = '$_kTick  ';
+const String _kBad = '$_kCross  ';
+
 /// The page's opening: the document, the page colour and the card's own table, up to where its rows begin.
-String _docOpen(AlertEmail e) => '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+String _docOpen(AlertEmail e, AppLocalizations l) => '<!DOCTYPE html>\n<html lang="${l.localeName}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     '<meta name="color-scheme" content="dark"><title>${escapeHtml(e.slotLabel)}</title></head>\n'
     '<body${_st('margin:0;padding:0;background:${_c(kBg)};font-family:$_sans;')}>\n'
     '$_kTableOpen bgcolor="${_c(kBg)}"><tr><td align="center"${_st('padding:12px;')}>\n'
@@ -139,10 +146,13 @@ String _docOpen(AlertEmail e) => '<!DOCTYPE html>\n<html lang="en"><head><meta c
 
 String _docClose() => '  </table>\n</td></tr></table>\n</body></html>\n';
 
-String _header(AlertEmail e) => _row(
+/// The company, as a link, after the app's name.
+String _byMaker(AppLocalizations l) => ' ${_withPart(l.mailByMaker(_kMaker), _kMaker, (name) => _link(kWebsiteUrl, name))}';
+
+String _header(AlertEmail e, AppLocalizations l) => _row(
       '      ${e.preheader.isEmpty ? '' : _preheader(e.preheader)}'
       '<span${_st('font-size:16px;font-weight:600;color:${_c(kText)};')}>${_span(kHighlight, '●')}  cfg-pia-wg</span>'
-      '<span${_st('padding-left:10px;font-size:11px;color:${_c(kMuted)};')}> by ${_link(kWebsiteUrl, 'Exponentially Digital')}</span>',
+      '<span${_st('padding-left:10px;font-size:11px;color:${_c(kMuted)};')}>${_byMaker(l)}</span>',
       pad: '18px 24px 14px 24px',
       extra: 'border-bottom:1px solid ${_c(kBorder)};',
     );
@@ -152,9 +162,9 @@ String _preheader(String text) => '<div${_st('display:none;max-height:0;overflow
     'color:${_c(kBg)};opacity:0;')}>${escapeHtml(text)}${' &zwnj;&nbsp;' * 8}</div>';
 
 /// The banner up to the sentence under the slot label; a likely cause and [_bannerEnd] follow.
-String _bannerOpen(AlertEmail e) {
+String _bannerOpen(AlertEmail e, AppLocalizations l) {
   final colour = emailStatusColour(e.status);
-  final headline = e.headline.isEmpty ? _defaultHeadline(e.status) : e.headline;
+  final headline = e.headline.isEmpty ? _defaultHeadline(e.status, l) : e.headline;
   return '    <tr><td${_st('padding:0;')}>$_kTableOpen><tr>'
       '<td width="6" bgcolor="${_c(colour)}"${_st('background:${_c(colour)};font-size:0;line-height:0;')}>&nbsp;</td>'
       '<td bgcolor="${_c(_bannerBg(e.status))}"${_st('background:${_c(_bannerBg(e.status))};padding:18px 24px;')}>'
@@ -163,14 +173,14 @@ String _bannerOpen(AlertEmail e) {
       '<div${_st('font-size:14px;line-height:1.5;color:${_c(kText)};padding-top:8px;')}>${escapeHtml(e.opening)}</div>';
 }
 
-String _causeBlock(Color colour, String text) =>
+String _causeBlock(Color colour, String text, AppLocalizations l) =>
     '<div${_st('margin-top:12px;border-top:1px solid ${_c(kBorder)};padding-top:10px;font-size:13px;line-height:1.55;color:${_c(kText)};')}>'
-    '<b${_st('font-size:10px;letter-spacing:1.5px;color:${_c(colour)};')}>LIKELY CAUSE</b><br>${escapeHtml(text)}</div>';
+    '<b${_st('font-size:10px;letter-spacing:1.5px;color:${_c(colour)};')}>${escapeHtml(l.mailLikelyCause)}</b><br>${escapeHtml(text)}</div>';
 
 String _bannerEnd() => '</td></tr></table></td></tr>\n';
 
-String _banner(AlertEmail e) =>
-    '${_bannerOpen(e)}${e.likelyCause.isEmpty ? '' : _causeBlock(emailStatusColour(e.status), e.likelyCause)}${_bannerEnd()}';
+String _banner(AlertEmail e, AppLocalizations l) =>
+    '${_bannerOpen(e, l)}${e.likelyCause.isEmpty ? '' : _causeBlock(emailStatusColour(e.status), e.likelyCause, l)}${_bannerEnd()}';
 
 String _li(String text) => '<li>${escapeHtml(text)}</li>';
 
@@ -232,12 +242,12 @@ String _checkRow(String colourHex, String mark, String text) =>
     '<tr><td width="26" valign="top"${_st('padding:10px 0 0 0;color:$colourHex;font-weight:700;')}>$mark</td>'
     '<td valign="top"${_st('padding:10px 0 0 0;color:${_c(kText)};')}>${escapeHtml(text)}</td></tr>';
 
-String _checks(AlertEmail e) => _section(
-    kSectionChecks, e.checks.map((c) => _checkRow(_c(c.ok ? kHighlight : kError), c.ok ? _kTick : _kCross, c.text)));
+String _checks(AlertEmail e, AppLocalizations l) => _section(
+    l.mailChecks, e.checks.map((c) => _checkRow(_c(c.ok ? kHighlight : kError), c.ok ? _kTick : _kCross, c.text)));
 
 /// WHAT TO DO: numbered, the number in a teal disc, the app's button names in the app's colours.
-String _whatToDo(AlertEmail e) => _section(
-    kSectionWhatToDo,
+String _whatToDo(AlertEmail e, AppLocalizations l) => _section(
+    l.mailWhatToDo,
     e.whatToDo.map((step) {
       final dot = step.indexOf('. ');
       final number = dot > 0 ? step.substring(0, dot) : '';
@@ -245,7 +255,7 @@ String _whatToDo(AlertEmail e) => _section(
       return '<tr><td width="30" valign="top"${_st('padding:10px 0 0 0;')}><span${_st('display:inline-block;width:22px;height:22px;'
           'line-height:22px;text-align:center;border-radius:11px;background:${_c(kHighlight)};color:${_c(kBg)};font-weight:700;font-size:12px;')}>'
           '${escapeHtml(number)}</span></td><td valign="top"${_st('padding:10px 0 0 0;color:${_c(kText)};')}>'
-          '${_withPaths(_withSlots(escapeHtml(text)))}</td></tr>';
+          '${_withPaths(_withSlots(escapeHtml(text)), l)}</td></tr>';
     }));
 
 const String _kDotDone = '●';
@@ -258,37 +268,37 @@ String _timelineRow(String time, String text, String dotColourHex, String dot, S
     '${escapeHtml(time)}</td><td width="22" valign="top"${_st('padding:2px 0 0 0;color:$dotColourHex;')}>$dot</td>'
     '<td valign="top"${_st('padding:2px 0 0 0;color:${_c(kText)};')}>${escapeHtml(text)}</td></tr>';
 
-String _timeline(AlertEmail e) {
+String _timeline(AlertEmail e, AppLocalizations l) {
   if (e.timeline.isEmpty) return '';
   final rows = <String>[];
   for (final t in e.timeline) {
     if (rows.isNotEmpty) rows.add(_timelineRule());
     rows.add(_timelineRow(t.time, t.text, _c(t.colour), t.pending ? _kDotPending : _kDotDone, _c(t.pending ? kWarn : kMuted)));
   }
-  return _section(kSectionTimeline, rows);
+  return _section(l.mailTimeline, rows);
 }
 
 String _countTile(String figure, Color colour, String label) => '<td width="50%" valign="top" bgcolor="${_c(kField)}"'
     '${_st('background:${_c(kField)};border:1px solid ${_c(kBorder)};border-radius:8px;padding:12px 16px;')}>'
     '<div${_st('font-size:26px;font-weight:600;color:${_c(colour)};font-family:$_mono;')}>${escapeHtml(figure)}</div>'
-    '<div${_st('font-size:11px;color:${_c(kMuted)};')}>$label</div></td>';
+    '<div${_st('font-size:11px;color:${_c(kMuted)};')}>${escapeHtml(label)}</div></td>';
 
 String _missed(String text) =>
     '<div${_st('font-size:12px;line-height:1.5;color:${_c(kWarn)};padding-top:6px;')}>⚠  ${escapeHtml(text)}</div>';
 
-String _historyHtml(String ok, String failed, String since, String missedHtml) => _row('${_heading(kSectionHistory)}'
+String _historyHtml(AppLocalizations l, {required String ok, required String failed, required String since, String missedHtml = ''}) => _row('${_heading(l.mailHistory)}'
     '      $_kTableOpen${_st('padding-top:12px;')}><tr>'
-    '${_countTile(ok, kHighlight, 'successful reconfigures')}${_tileGap()}'
-    '${_countTile(failed, kError, 'failed reconfigures')}</tr></table>'
-    '<div${_st('font-size:12px;color:${_c(kMuted)};padding-top:8px;')}>Recorded by this router since ${escapeHtml(since)}.</div>$missedHtml');
+    '${_countTile(ok, kHighlight, l.mailReconfiguresOk)}${_tileGap()}'
+    '${_countTile(failed, kError, l.mailReconfiguresFailed)}</tr></table>'
+    '<div${_st('font-size:12px;color:${_c(kMuted)};padding-top:8px;')}>${escapeHtml(l.mailRecordedSince(since))}</div>$missedHtml');
 
-String _history(AlertEmail e) {
+String _history(AlertEmail e, AppLocalizations l) {
   final h = e.historyCounts;
-  return _historyHtml(h.ok, h.failed, h.since, e.missedLine.isEmpty ? '' : _missed(e.missedLine));
+  return _historyHtml(l, ok: h.ok, failed: h.failed, since: h.since, missedHtml: e.missedLine.isEmpty ? '' : _missed(e.missedLine));
 }
 
 /// The router's log, around its lines, which go in a box of their own.
-String _logBox(String lines) => _row('${_heading(kSectionRouterLog)}      $_kTableOpen${_st('margin-top:12px;')}><tr>'
+String _logBox(String lines, AppLocalizations l) => _row('${_heading(l.mailRouterLog)}      $_kTableOpen${_st('margin-top:12px;')}><tr>'
     '<td bgcolor="${_c(kConfigBg)}"${_st('background:${_c(kConfigBg)};border:1px solid ${_c(kBorder)};border-radius:6px;padding:12px 14px;'
         'font-family:$_mono;font-size:11px;line-height:1.6;color:${_c(kWatchdogText)};white-space:pre-wrap;word-break:break-word;')}>$lines</td></tr></table>');
 
@@ -299,66 +309,73 @@ String _logLine(WatchdogLogTone tone, String escaped) => switch (tone) {
       WatchdogLogTone.normal => escaped,
     };
 
-String _routerLog(AlertEmail e) {
+String _routerLog(AlertEmail e, AppLocalizations l) {
   final log = e.routerLog;
   if (log == null) return '';
-  return _logBox(log.trimRight().split('\n').map((line) => _logLine(watchdogLogTone(line), _withSlots(escapeHtml(line)))).join('\n'));
+  return _logBox(log.trimRight().split('\n').map((line) => _logLine(watchdogLogTone(line), _withSlots(escapeHtml(line)))).join('\n'), l);
 }
 
+/// [text], escaped, with [part], some of its own words, drawn by [draw].
+String _withPart(String text, String part, String Function(String escapedPart) draw) =>
+    escapeHtml(text).replaceFirst(escapeHtml(part), draw(escapeHtml(part)));
+
 /// The ask that ends the email: a divider, the request and its two buttons.
-String _ending(AlertEmail e) {
+String _ending(AlertEmail e, AppLocalizations l) {
   final divider = _row('      <div${_st('border-top:1px solid ${_c(kBorder)};font-size:0;line-height:0;')}>&nbsp;</div>', pad: '16px 24px 0 24px');
   final text = switch (e.ending) {
-    EmailEnding.review => escapeHtml(kEmailReviewText).replaceFirst(escapeHtml(kEmailReviewBold), '<b>${escapeHtml(kEmailReviewBold)}</b>'),
-    EmailEnding.donation => escapeHtml(kEmailDonationText),
+    EmailEnding.review => _withPart(l.mailReviewAsk, l.mailReviewAskBold, (part) => '<b>$part</b>'),
+    EmailEnding.donation => escapeHtml(l.mailDonateAsk),
   };
   final buttons = switch (e.ending) {
     EmailEnding.review => [
-        _button('REVIEW ON PLAY STORE', kPlayStoreUrl, _kPlayGreen),
-        _button('REVIEW ON APP STORE', kAppStoreListingUrl, _kStoreBlue),
+        _button(escapeHtml(l.mailReviewPlay), kPlayStoreUrl, _kPlayGreen),
+        _button(escapeHtml(l.mailReviewApple), kAppStoreListingUrl, _kStoreBlue),
       ],
     EmailEnding.donation => [
-        _button('DONATE WITH PAYPAL', kPayPalUrl, _kPayPalBlue),
-        _button('SUPPORT ON PATREON', kPatreonUrl, _kPatreonNavy, edge: _kPatreonEdge),
+        _button(escapeHtml(l.mailDonatePayPal), kPayPalUrl, _kPayPalBlue),
+        _button(escapeHtml(l.mailDonatePatreon), kPatreonUrl, _kPatreonNavy, edge: _kPatreonEdge),
       ],
   };
   return '$divider${_row('      $text', pad: '14px 24px 4px 24px', extra: 'font-size:13px;line-height:1.55;color:${_c(kText)};')}'
       '${_row(_buttons(buttons), pad: '8px 24px 4px 24px')}';
 }
 
-String _signOff() => _row(
-    '      ${escapeHtml(kEmailSignOff.first)}<br>${_span(kMuted, '${_span(kText, _kApp)} by ${_link(kWebsiteUrl, 'Exponentially Digital')}')}',
+String _signOff(AppLocalizations l) => _row(
+    '      ${escapeHtml(l.mailThanks)}<br>${_span(kMuted, '${_span(kText, _kApp)}${_byMaker(l)}')}',
     pad: '16px 24px 18px 24px',
     extra: 'font-size:13px;line-height:1.55;color:${_c(kText)};');
 
 /// The footer: why this arrived, how to stop it, and where to report a problem. Last, and on an alert only.
-String _footer(AlertEmail e) {
+String _footer(AlertEmail e, AppLocalizations l) {
   if (!e.howToDisable) return '';
-  final why = _withPaths(escapeHtml(emailHowToDisable(e.slotLabel)))
+  final option = '"${l.wdEmailSwitch}"';
+  final why = _withPaths(escapeHtml(l.mailFooter(e.slotLabel, l.screenWatchdog, l.buttonCreateEdit, option)), l)
       .replaceFirst(escapeHtml(e.slotLabel), _slotLabelHtml(e))
-      .replaceFirst('&quot;Enable email alerts&quot;', _span(kText, '&ldquo;Enable email alerts&rdquo;'));
-  final report = '${_link(kReportProblemUrl, kEmailReportLead)}${escapeHtml(kEmailReportRest).replaceFirst(_kApp, _span(kText, _kApp))}';
+      .replaceFirst(escapeHtml(option), _span(kText, '&ldquo;${escapeHtml(l.wdEmailSwitch)}&rdquo;'));
+  // The app's name is put in last: the link's own address holds it too.
+  final (before, after) = _around((app) => _withPart(l.mailReport(app), l.mailReportLink, (part) => _link(kReportProblemUrl, part)));
+  final report = '$before${_span(kText, _kApp)}$after';
   return _row('      <div${_st('border-top:1px solid ${_c(kBorder)};padding-top:16px;font-size:12px;line-height:1.55;color:${_c(kMuted)};')}>'
       '$why<br><br>$report</div>', pad: '4px 24px 22px 24px');
 }
 
-/// The HTML version of [e], a whole document.
-String buildEmailHtml(AlertEmail e) => [
-      _docOpen(e),
-      _header(e),
-      _banner(e),
+/// The HTML version of [e], a whole document, with the page's own words in [l]. The values in [e] are already in them.
+String buildEmailHtml(AlertEmail e, AppLocalizations l) => [
+      _docOpen(e, l),
+      _header(e, l),
+      _banner(e, l),
       _tiles(e),
-      _section(kSectionWhatHappened, e.whatHappened.where((r) => r.isNotEmpty).map(_labelRow)),
+      _section(l.mailWhatHappened, e.whatHappened.where((r) => r.isNotEmpty).map(_labelRow)),
       _noteBars(e),
-      _checks(e),
-      _whatToDo(e),
-      _timeline(e),
-      _section(kSectionRouter, e.router.where((r) => r.isNotEmpty).map(_labelRow)),
-      _history(e),
-      _routerLog(e),
-      _ending(e),
-      _signOff(),
-      _footer(e),
+      _checks(e, l),
+      _whatToDo(e, l),
+      _timeline(e, l),
+      _section(l.mailRouter, e.router.where((r) => r.isNotEmpty).map(_labelRow)),
+      _history(e, l),
+      _routerLog(e, l),
+      _ending(e, l),
+      _signOff(l),
+      _footer(e, l),
       _docClose(),
     ].join();
 
@@ -408,14 +425,14 @@ String _shellFunction(String name, String html) {
   return "$name() {\n  printf '$format'${args.isEmpty ? '' : ' ${args.join(' ')}'}\n}\n";
 }
 
-/// The shell helpers the functions use: `hx` escapes a text, `hxs` escapes it and colours its slot labels, as [_withSlots] does.
+/// The shell helpers the functions use: `hx` escapes a text and turns each accent's `~233~` into its entity, `hxs` escapes it and colours its slot labels, as [_withSlots] does.
 String emailShellHelpers() {
   final slotRules = [
     for (final n in [1, 2, 3, 4, 5])
       "-e 's@wgc$n(:[A-Za-z0-9_.-]+| pia-[A-Za-z0-9_.-]+)?@<span style=\"color:${_c(slotColour(n)!)};\">&</span>@g'",
   ].join(' ');
   return '''hx() {
-  printf '%s' "\$1" | sed -e 's/&/\\&amp;/g' -e 's/</\\&lt;/g' -e 's/>/\\&gt;/g' -e 's/"/\\&quot;/g' -e "s/'/\\&#39;/g"
+  printf '%s' "\$1" | sed -e 's/&/\\&amp;/g' -e 's/</\\&lt;/g' -e 's/>/\\&gt;/g' -e 's/"/\\&quot;/g' -e "s/'/\\&#39;/g" -e 's/~\\([0-9][0-9]*\\)~/\\&#\\1;/g'
 }
 hxs() {
   hx "\$1" | sed -E $slotRules
@@ -424,16 +441,16 @@ hxs() {
 }
 
 /// The headings and texts the script passes the functions that are not in the pieces: one per place a status can show.
-const Map<String, String> kEmailShellHeadlines = {
-  'HL_SUCCESS': kHeadlineSuccess,
-  'HL_RECOVERED': kHeadlineRecovered,
-  'HL_FAILED': kHeadlineFailed,
-  'HL_DEPLOYED': kHeadlineDeployed,
-  'HL_DEPLOYFAIL': kHeadlineDeployFailed,
-};
+Map<String, String> emailShellHeadlines(AppLocalizations l) => {
+      'HL_SUCCESS': _defaultHeadline(EmailStatus.success, l),
+      'HL_RECOVERED': _defaultHeadline(EmailStatus.recovered, l),
+      'HL_FAILED': _defaultHeadline(EmailStatus.failed, l),
+      'HL_DEPLOYED': '$_kGood${l.mailHeadDeployed}',
+      'HL_DEPLOYFAIL': '$_kBad${l.mailHeadDeployFailed}',
+    };
 
 /// The colours, marks and texts the script hands the functions, as shell variables: the headlines are already escaped and ASCII.
-String _shellConstants() {
+String _shellConstants(AppLocalizations l) {
   final values = <String, String>{
     'C_OK': emailHex(kHighlight),
     'C_WARN': emailHex(kWarn),
@@ -443,7 +460,7 @@ String _shellConstants() {
     'DOTP': emailAscii(_kDotPending),
     'TICK': emailAscii(_kTick),
     'CROSS': emailAscii(_kCross),
-    for (final e in kEmailShellHeadlines.entries) e.key: emailAscii(escapeHtml(e.value)),
+    for (final e in emailShellHeadlines(l).entries) e.key: emailAscii(escapeHtml(e.value)),
     'LOGERR': kShellLogErrorPattern,
     'LOGOK': kShellLogSuccessPattern,
   };
@@ -452,7 +469,7 @@ String _shellConstants() {
 
 /// The shell for the whole email: [emailShellHelpers] and the constants, then one function for each piece of the page, for slot
 /// [slot]. The functions print to standard output; the script appends them to the message in the order [buildEmailHtml] puts them.
-String emailShellFunctions(int slot) {
+String emailShellFunctions(int slot, AppLocalizations l) {
   String m(int n, [String kind = 't']) => _mark(n, kind);
   final probe = AlertEmail(
     status: EmailStatus.success,
@@ -475,7 +492,7 @@ String emailShellFunctions(int slot) {
       );
   final (secOpen, secClose) = _around((s) => _section(m(1), [s]));
   final (tilesOpen, tilesClose) = _around(_tilesRow);
-  final (logOpen, logClose) = _around(_logBox);
+  final (logOpen, logClose) = _around((s) => _logBox(s, l));
   final footer = AlertEmail(
     status: EmailStatus.failed,
     slot: slot,
@@ -485,11 +502,11 @@ String emailShellFunctions(int slot) {
     router: const [],
   );
   final fns = <String, String>{
-    'h_open': _docOpen(probe) + _header(probe),
-    'h_banner_success': _bannerOpen(withStatus(EmailStatus.success)),
-    'h_banner_recovered': _bannerOpen(withStatus(EmailStatus.recovered)),
-    'h_banner_failed': _bannerOpen(withStatus(EmailStatus.failed)),
-    'h_cause': _causeBlock(emailStatusColour(EmailStatus.failed), m(1)),
+    'h_open': _docOpen(probe, l) + _header(probe, l),
+    'h_banner_success': _bannerOpen(withStatus(EmailStatus.success), l),
+    'h_banner_recovered': _bannerOpen(withStatus(EmailStatus.recovered), l),
+    'h_banner_failed': _bannerOpen(withStatus(EmailStatus.failed), l),
+    'h_cause': _causeBlock(emailStatusColour(EmailStatus.failed), m(1), l),
     'h_banner_end': _bannerEnd(),
     'h_tiles_open': tilesOpen,
     'h_tiles_gap': _tileGap(),
@@ -502,35 +519,38 @@ String emailShellFunctions(int slot) {
     'h_lrow': _labelRowParts(m(1), m(2, 's')),
     'h_note': _noteBar(m(1), m(2)),
     'h_check': _checkRow(m(1, 'h'), m(2, 'h'), m(3)),
-    'h_whattodo': _whatToDo(const AlertEmail(
-      status: EmailStatus.failed,
-      slotLabel: '',
-      opening: '',
-      whatHappened: [],
-      router: [],
-      whatToDo: kEmailWhatToDo,
-    )),
+    'h_whattodo': _whatToDo(
+        AlertEmail(
+          status: EmailStatus.failed,
+          slotLabel: '',
+          opening: '',
+          whatHappened: const [],
+          router: const [],
+          whatToDo: emailWhatToDo(l),
+        ),
+        l),
     'h_tl_row': _timelineRow(m(1), m(2), m(3, 'h'), m(4, 'h'), m(5, 'h')),
     'h_tl_rule': _timelineRule(),
     'h_missed': _missed(m(1)),
-    'h_history': _historyHtml(m(1), m(2), m(3), m(4, 'h')),
+    'h_history': _historyHtml(l, ok: m(1), failed: m(2), since: m(3), missedHtml: m(4, 'h')),
     'h_log_open': logOpen,
     'h_log_error': _logLine(WatchdogLogTone.error, m(1, 's')),
     'h_log_success': _logLine(WatchdogLogTone.success, m(1, 's')),
     'h_log_normal': _logLine(WatchdogLogTone.normal, m(1, 's')),
     'h_log_close': logClose,
-    'h_ending_review': _ending(const AlertEmail(
-        status: EmailStatus.failed, slotLabel: '', opening: '', whatHappened: [], router: [])),
-    'h_ending_donation': _ending(const AlertEmail(
-        status: EmailStatus.failed,
-        slotLabel: '',
-        opening: '',
-        whatHappened: [],
-        router: [],
-        ending: EmailEnding.donation)),
-    'h_signoff': _signOff(),
-    'h_footer': _footer(footer),
+    'h_ending_review': _ending(footer, l),
+    'h_ending_donation': _ending(
+        const AlertEmail(
+            status: EmailStatus.failed,
+            slotLabel: '',
+            opening: '',
+            whatHappened: [],
+            router: [],
+            ending: EmailEnding.donation),
+        l),
+    'h_signoff': _signOff(l),
+    'h_footer': _footer(footer, l),
     'h_close': _docClose(),
   };
-  return emailShellHelpers() + _shellConstants() + fns.entries.map((e) => _shellFunction(e.key, e.value)).join();
+  return emailShellHelpers() + _shellConstants(l) + fns.entries.map((e) => _shellFunction(e.key, e.value)).join();
 }

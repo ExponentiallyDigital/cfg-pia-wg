@@ -59,13 +59,13 @@ jobs:
       # Play takes 2 to 8 screenshots of each type; a set outside that would fail mid-edit.
       - name: Check the screenshots
         run: |
-          for dir in phone tablet-7 tablet-10; do
-            n=$(ls play-store/screenshots/$dir/*.png 2>/dev/null | wc -l)
+          for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u | sed 's#$#/screenshots#' | xargs -I{} echo {}/phone {}/tablet-7 {}/tablet-10); do
+            n=$(ls $dir/*.png 2>/dev/null | wc -l)
             if [ "$n" -lt 2 ] || [ "$n" -gt 8 ]; then
-              echo "::error::play-store/screenshots/$dir has $n screenshots; Play takes 2 to 8."
+              echo "::error::$dir has $n screenshots; Play takes 2 to 8."
               exit 1
             fi
-            echo "play-store/screenshots/$dir: $n screenshots"
+            echo "$dir: $n screenshots"
           done
 
       - name: Check only - nothing sent
@@ -133,21 +133,25 @@ jobs:
           done
 
           # ID-519: the screenshots, in the same edit, so text and images go live together. Each type's set
-          # is replaced whole: every old image deleted, then play-store/screenshots/<dir>/*.png uploaded in
-          # name order, which is the order Play shows them in.
+          # is replaced whole: every old image deleted, then <folder>/screenshots/<dir>/*.png uploaded in
+          # name order, which is the order Play shows them in. Each language has its own (ID-1080), listed by
+          # tool/play_listing.dart from lib/l10n/languages.json. Read before the loop: curl would take the list as its input.
           upload="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE_NAME"
-          for pair in phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10; do
-            type="${pair%%:*}"; dir="play-store/screenshots/${pair#*:}"
-            call -X DELETE "$api/edits/$edit_id/listings/$LISTING_LANGUAGE/$type" > /dev/null
-            n=0
-            for f in "$dir"/*.png; do
-              curl -sS --fail-with-body -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png" \
-                --data-binary @"$f" "$upload/edits/$edit_id/listings/$LISTING_LANGUAGE/$type?uploadType=media" > /dev/null
-              n=$((n + 1))
+          for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do
+            language="${listing%%:*}"
+            for pair in phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10; do
+              type="${pair%%:*}"; dir="${listing#*:}/screenshots/${pair#*:}"
+              call -X DELETE "$api/edits/$edit_id/listings/$language/$type" > /dev/null
+              n=0
+              for f in "$dir"/*.png; do
+                curl -sS --fail-with-body -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png" \
+                  --data-binary @"$f" "$upload/edits/$edit_id/listings/$language/$type?uploadType=media" > /dev/null
+                n=$((n + 1))
+              done
+              echo "Uploaded $n $type for $language from $dir"
             done
-            echo "Uploaded $n $type from $dir"
           done
 
           call -X POST "$api/edits/$edit_id:commit" | jq -r '"Committed edit \(.id)"'
           edit_id=""
-          echo "::notice::Every store listing language now carries its play-store descriptions; $LISTING_LANGUAGE also carries play-store/screenshots/."
+          echo "::notice::Every store listing language now carries its own descriptions and screenshots."

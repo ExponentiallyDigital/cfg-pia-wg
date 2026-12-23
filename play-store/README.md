@@ -9,6 +9,7 @@ Everything the Google Play listing needs that is not the app itself.
 | `copy_reqs.md` | The character limits for both descriptions. | By hand |
 | `privacy.html` | The privacy policy, published at the URL the listing points to. | By hand |
 | `screenshots/phone/`, `tablet-7/`, `tablet-10/` | The eight listing screenshots for each device type, each a caption in large type over an app screenshot, 9:16. Upload them in number order: the first two or three show in search. | Built by `python scripts/redraw-pictures.py`; captions and order are in `scripts/play-screenshots.py` |
+| `es/screenshots/` | The same sets for the Spanish listings: `phone/`, `tablet-7/` and `tablet-10/`, built from the Spanish screens in its `phone-source/` and `tablet-source/`, with the captions in Spanish. | Drawn with every other picture by `python scripts/redraw-pictures.py`; the Spanish captions are in `CAPTIONS` in `scripts/play-screenshots.py`, and `app-store-screenshots.py` uses them for `app-store/es/screenshots/` |
 | `screenshots/tablet-source/` | The tablet screenshots the tablet sets are built from, with every name, address, MAC and credential already replaced by invented ones. | Drawn with every other picture by `python scripts/redraw-pictures.py` |
 | `361 (0.7.01).txt` | A release note from before the pipeline wrote them. Kept as a sample of the house voice. | Nobody - historical |
 

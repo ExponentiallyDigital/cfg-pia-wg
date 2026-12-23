@@ -689,7 +689,9 @@ String routerFirmwareStatus({String type = '', String version = ''}) {
   final detected = firmwareDetected ? firmwareLabel(routerFirmware) : '';
   final t = type.isNotEmpty ? type : detected;
   if (t.isEmpty && version.isEmpty) return currentL10n.aboutNoFirmware;
-  return [t, version].where((part) => part.isNotEmpty).join(' ');
+  // The word for ASUS's own firmware is shown in the app's language; the bug report asks for it in English.
+  final shown = t == firmwareLabel(RouterFirmware.stock) ? currentL10n.aboutStockFirmware : t;
+  return [shown, version].where((part) => part.isNotEmpty).join(' ');
 }
 
 /// "homegrown" for a copy built without a store key - it cannot sell anything, so it unlocks

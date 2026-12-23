@@ -27,6 +27,7 @@ import 'widgets/app_button.dart';
 import 'widgets/applying_panel.dart';
 
 import 'app_colors.dart';
+import 'app_language.dart' show kAppLanguages, resolveLanguage;
 import 'l10n.dart';
 import 'firmware.dart';
 import 'default_connection.dart' show defaultConnectionOf;
@@ -116,6 +117,10 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   final _smtpPassCtrl = TextEditingController();
 
   bool _emailEnabled = false;
+
+  /// The language of this watchdog's emails (ID-1051): a new one starts on the phone's, not the one picked in SETTINGS; a saved
+  /// one on what was saved.
+  String _emailLanguage = resolveLanguage('', WidgetsBinding.instance.platformDispatcher.locales).languageCode;
   bool _loading = false;
 
   /// Set with [_loading] while SAVE & DEPLOY changes the router: the overlay then says so (ID-246).
@@ -301,6 +306,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     _fromCtrl.text = c.emailFrom;
     _toCtrl.text = c.emailTo;
     if (c.emailSubject.isNotEmpty) _subjectCtrl.text = c.emailSubject;
+    if (c.emailLanguage.isNotEmpty) _emailLanguage = c.emailLanguage;
     _smtpServerCtrl.text = c.smtpServer;
     _smtpUserCtrl.text = c.smtpUsername;
     _smtpPassCtrl.text = c.smtpPassword;
@@ -394,6 +400,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         emailFrom: _fromCtrl.text,
         emailTo: _toCtrl.text,
         emailSubject: _subjectCtrl.text,
+        emailLanguage: _emailLanguage,
         smtpServer: _smtpServerCtrl.text,
         smtpUsername: _smtpUserCtrl.text,
         smtpPassword: _smtpPassCtrl.text,
@@ -907,11 +914,27 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     );
   }
 
+  /// Which language the router writes this watchdog's emails in, each named in its own language.
+  Widget _emailLanguagePicker() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: DropdownButtonFormField<String>(
+          key: const Key('wd_email_language'),
+          initialValue: _emailLanguage,
+          isExpanded: true,
+          dropdownColor: kSurface,
+          style: const TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto'),
+          decoration: InputDecoration(labelText: context.l10n.emailLanguage),
+          items: [for (final l in kAppLanguages.entries) DropdownMenuItem(value: l.key, child: Text(l.value))],
+          onChanged: (value) => setState(() => _emailLanguage = value ?? _emailLanguage),
+        ),
+      );
+
   /// The email section, shown while alerts are on.
   List<Widget> _emailFields() => [
         _field(_fromCtrl, currentL10n.emailFrom, const Key('wd_from')),
         _field(_toCtrl, currentL10n.emailTo, const Key('wd_to')),
         _field(_subjectCtrl, currentL10n.emailSubject, const Key('wd_subject')),
+        _emailLanguagePicker(),
         _field(_smtpServerCtrl, currentL10n.emailSmtpServer, const Key('wd_smtp_server')),
         AutofillGroup(
           onDisposeAction: AutofillContextAction.cancel,

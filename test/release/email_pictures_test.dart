@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,7 +68,7 @@ Map<String, AlertEmail> exampleEmails() => {
         slot: 1,
         slotLabel: _slot,
         opening: 'Connectivity was lost and the tunnel could NOT be rebuilt.',
-        likelyCause: kEmailCausePiaDown,
+        likelyCause: englishL10n.mailCauseDown,
         tiles: [
           EmailTile(
               label: 'Tunnel has been down for',
@@ -83,7 +84,7 @@ Map<String, AlertEmail> exampleEmails() => {
           'Attempt: 1 since the last success',
           'Next attempt: approximately 13:50, in 8 minutes',
         ],
-        whatToDo: kEmailWhatToDo,
+        whatToDo: emailWhatToDo(englishL10n),
         timeline: const [
           EmailTimelineEntry(time: '13:40:02', text: _lastSeen, colour: kHighlight),
           EmailTimelineEntry(time: '13:41:35', text: 'First check failed: $_down', colour: kWarn),
@@ -125,7 +126,7 @@ Map<String, AlertEmail> exampleEmails() => {
         status: EmailStatus.success,
         slot: 1,
         slotLabel: _slot,
-        headline: kHeadlineDeployed,
+        headline: '✓  ${englishL10n.mailHeadDeployed}',
         opening: 'Watchdog deployed and the tunnel is up.',
         tiles: const [
           EmailTile(label: 'Connected to', figure: '$_ip:1337', figureColour: kHighlight, bullets: ['handshake 69s ago']),
@@ -150,7 +151,7 @@ Map<String, AlertEmail> exampleEmails() => {
 void main() {
   test('each example email names this build and no other', () {
     for (final e in exampleEmails().entries) {
-      final builds = RegExp(r'v\d+\.\d+\.\d+ build \d+').allMatches(buildEmailHtml(e.value)).map((m) => m[0]).toSet();
+      final builds = RegExp(r'v\d+\.\d+\.\d+ build \d+').allMatches(buildEmailHtml(e.value, englishL10n)).map((m) => m[0]).toSet();
       expect(builds, {pictureLabel}, reason: e.key);
     }
   });
@@ -158,7 +159,7 @@ void main() {
   test('the emails are written for Chrome to draw', () {
     final dir = Directory('build/email_pictures')..createSync(recursive: true);
     for (final e in exampleEmails().entries) {
-      File('${dir.path}/${e.key}.html').writeAsStringSync(buildEmailHtml(e.value));
+      File('${dir.path}/${e.key}.html').writeAsStringSync(buildEmailHtml(e.value, englishL10n));
       recordPicture('images/alert-email-${e.key}.png');
     }
   }, skip: !_wanted);

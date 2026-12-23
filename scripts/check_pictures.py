@@ -26,7 +26,8 @@ SHOWS_BUILD_BEFORE = {'images/07.02-about-update-watchdog.png'}
 CITY_REGION = {'london': 'pia-uk', 'auckland': 'pia-nz', 'melbourne': 'pia-aus_melbourne', 'perth': 'pia-aus_perth',
                'singapore': 'pia-sg', 'milano': 'pia-italy', 'mumbai': 'pia-in'}
 
-PATCH = re.compile(r'v?[o0]\s*\.\s*8\s*\.\s*(\d{3})', re.I)
+# A dot is at times read as a hyphen (`vo-8.256`, ID-977); only the numbers are compared.
+PATCH = re.compile(r'v?[o0]\s*[.\-]\s*8\s*[.\-]\s*(\d{3})', re.I)
 BUILD = re.compile(r'build\s*(\d{3})', re.I)
 SERVER = re.compile(r'\b(' + '|'.join(CITY_REGION) + r')\d{3}\b', re.I)
 

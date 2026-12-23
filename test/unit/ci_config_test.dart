@@ -285,7 +285,10 @@ void main() {
   test('the Play listing workflow replaces all three screenshot sets inside the one edit', () {
     final yaml = File('.github/workflows/play_listing.yml').readAsStringSync().replaceAll('\r\n', '\n');
     expect(yaml, contains('phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10'));
-    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"'''), delete = yaml.indexOf(r'call -X DELETE "$api/edits/$edit_id/listings/$LISTING_LANGUAGE/$type"');
+    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"'''), delete = yaml.indexOf(r'call -X DELETE "$api/edits/$edit_id/listings/$language/$type"');
+    // ID-1080: every listing language sends the screenshots in its own folder, from the list the text goes by (ID-1092).
+    expect(yaml, contains(r'''for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do'''));
+    expect(yaml, contains(r'''for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u'''));
     final upload = yaml.indexOf(r'?uploadType=media'), commit = yaml.indexOf(r'"$api/edits/$edit_id:commit"');
     expect([open, delete, upload, commit].every((i) => i > 0), isTrue);
     expect(open < delete && delete < upload && upload < commit, isTrue, reason: 'opened, emptied, filled, then committed');

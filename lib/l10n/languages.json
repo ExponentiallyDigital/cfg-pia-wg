@@ -1,0 +1,4 @@
+{
+  "en": {"storeFolder": "", "googlePlay": ["en-AU"], "appStore": ["en-AU"]},
+  "es": {"storeFolder": "es", "googlePlay": ["es-419", "es-ES"], "appStore": ["es-MX", "es-ES"]}
+}

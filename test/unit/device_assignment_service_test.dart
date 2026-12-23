@@ -137,6 +137,30 @@ void main() {
       expect(c.commands.any((cmd) => cmd.contains('nvram set')), isFalse, reason: 'nothing written');
     });
 
+    for (final firmware in ['stock', 'Merlin']) {
+      test('a failed APPLY leaves one line in the router log, $firmware (ID-1058)', () async {
+        final healthy = _client();
+        final s = await _state(healthy);
+        final state = firmware == 'stock'
+            ? s
+            : AssignmentState(
+                devices: s.devices,
+                policies: s.policies,
+                profiles: s.profiles,
+                defaultIndex: s.defaultIndex,
+                rawPolicyList: s.rawPolicyList,
+                rawClientlist: s.rawClientlist,
+                merlin: true,
+              );
+        final c = RecordingSSHClient(responder: healthy.responder, throwOn: ['nvram']);
+        await expectLater(
+          _svc(c).apply(base: state, request: ApplyRequest(changes: {'192.168.1.20': 5}, reservationsToCreate: {'AA:BB:CC:DD:EE:FF': '192.168.1.20'})),
+          throwsA(anything),
+        );
+        expect(c.commands.where((x) => x.startsWith('logger ') && x.contains('Could not apply the changes')), hasLength(1));
+      });
+    }
+
     test('REFUSES when the profile list changed under it', () async {
       final c = RecordingSSHClient(responder: (cmd) {
         if (cmd.contains('cfg_device_list')) return _blob();

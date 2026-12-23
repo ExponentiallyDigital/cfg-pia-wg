@@ -317,6 +317,8 @@ void main() {
       expect(faults(), hasLength(2));
       expect(faults()[0], startsWith('wgc1: fault merlin-guard.sh is damaged ('));
       expect(faults()[1], startsWith('wgc5: fault merlin-guard.sh is damaged ('));
+      // The kind and the size, for the slot to say in its own language (ID-1093).
+      expect(faults(), everyElement(matches(RegExp(r' merlin-guard \d+$'))));
     });
 
     test('whole, it reports nothing and leaves no error file', () async {

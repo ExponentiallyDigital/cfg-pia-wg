@@ -17,6 +17,7 @@ for listing graphics: no rankings, no prices or offers, no calls to action.
 Needs Pillow and a bold sans font: Noto Sans Bold, from Windows or a Noto install. Set
 PLAY_SHOT_FONT to use another.
 """
+import json
 import os
 import sys
 import time
@@ -58,6 +59,37 @@ SHOTS = [
     ('06.05-router-dns-routing.png', '06.png', 'See exactly where your DNS goes'),
     ('05.02-router-log-guard.png', '07.png', 'Every check logged: see it working'),
     ('01.0-standalone-config.png', '08.png', 'WireGuard configs for any device'),
+]
+
+
+# The same captions in each other language of lib/l10n/languages.json, in SHOTS' order, for its listings (ID-1080).
+CAPTIONS = {'es': [
+    'Cada dispositivo, su propia VPN',
+    'Toca un dispositivo. Elige una VPN. Listo.',
+    'Corte de seguridad para el\nfirmware de fábrica de ASUS:\nsin túnel, no hay internet',
+    'Los túneles caídos se rehacen, y un correo te avisa',
+    'Todas las opciones DNS del router,\ndesde tu teléfono',
+    'Mira exactamente por dónde va tu DNS',
+    'Cada revisión queda registrada: míralo funcionar',
+    'Configuraciones WireGuard para cualquier dispositivo',
+]}
+
+
+def other_folders():
+    """The folder under play-store/ and app-store/ of each language but English."""
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        return [l['storeFolder'] for l in json.load(f).values() if l['storeFolder']]
+
+
+def store_folder(store, language):
+    return os.path.join(ROOT, store, language, 'screenshots')
+
+
+# Each language: its folder, where its phone and tablet screens come from, and its captions.
+LANGUAGES = [
+    ('', os.path.join(ROOT, 'images'), os.path.join(OUT, 'tablet-source'), [caption for _, _, caption in SHOTS]),
+    *((folder, *(os.path.join(store_folder('play-store', folder), source) for source in ('phone-source', 'tablet-source')),
+       CAPTIONS[folder]) for folder in other_folders()),
 ]
 
 
@@ -202,14 +234,17 @@ def build(src, caption, font_file, dst, W, H):
 
 def main():
     font_file = font_path()
-    for folder, prefix, w, h, source in SETS:
-        out = os.path.join(OUT, folder)
-        os.makedirs(out, exist_ok=True)
-        for n, (phone, tablet, caption) in enumerate(SHOTS, start=1):
-            src = os.path.join(ROOT, 'images', phone) if source == 'images' else os.path.join(OUT, source, tablet)
-            dst = os.path.join(out, f'{prefix}-{n:02d}.png')
-            size = build(src, caption, font_file, dst, w, h)
-            print(f'{folder}/{prefix}-{n:02d}.png  {w}x{h}  {size / 1_000_000:.1f} MB  "{caption.replace(chr(10), " / ")}"')
+    for language, phones, tablets, captions in LANGUAGES:
+        out_root = store_folder('play-store', language)
+        for folder, prefix, w, h, source in SETS:
+            out = os.path.join(out_root, folder)
+            os.makedirs(out, exist_ok=True)
+            for n, ((phone, tablet, _), caption) in enumerate(zip(SHOTS, captions, strict=True), start=1):
+                src = os.path.join(phones, phone) if source == 'images' else os.path.join(tablets, tablet)
+                dst = os.path.join(out, f'{prefix}-{n:02d}.png')
+                size = build(src, caption, font_file, dst, w, h)
+                shown = os.path.relpath(dst, ROOT).replace(os.sep, '/')
+                print(f'{shown}  {w}x{h}  {size / 1_000_000:.1f} MB  "{caption.replace(chr(10), " / ")}"')
 
 
 if __name__ == '__main__':

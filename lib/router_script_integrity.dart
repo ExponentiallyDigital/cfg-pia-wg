@@ -27,6 +27,7 @@
 // Plan: .claude/plans/plan_script-integrity.md
 
 import 'dart:async';
+import 'app_language.dart' show knownLanguage;
 import 'l10n.dart';
 import 'plain_error.dart';
 import 'dart:math';
@@ -473,11 +474,7 @@ Future<RouterScriptCheck> checkRouterScripts(
   final guardBlocked = await _blockedByDamage(w, health.guard);
 
   // By the build in each header, and within this app's build by the fingerprint of its code (ID-839).
-  final watchdogCode = watchdogFingerprint(firmware);
-  final slots = <int>{
-    for (final s in health.watchdogs)
-      if (s.needsUpdateFrom(watchdogCode)) s.slot!,
-  };
+  final slots = await _staleWatchdogSlots(w, firmware, health.watchdogs);
   final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdateFrom(kGuardFingerprint) ?? false);
   final broken = [for (final s in health.damaged) s.problem!.replaceFirst('ERROR: ', '')];
   if (!canUpdate) return RouterScriptCheck(unfixed: [...broken, ?hook]);
@@ -487,6 +484,41 @@ Future<RouterScriptCheck> checkRouterScripts(
   if (guardBlocked != null && check.updated.contains(_kGuardFile)) await _logDamageReplaced(w, onLog, guardBlocked);
   await _putModesRight(w, onLog);
   return RouterScriptCheck(updated: check.updated, unfixed: [...check.unfixed, ?hook]);
+}
+
+/// The slots whose watchdog script is to be replaced. Each script is in its slot's email language, so is compared with that
+/// language's code (ID-1051).
+Future<Set<int>> _staleWatchdogSlots(RouterWatchdog w, RouterFirmware firmware, List<DeployedScript> watchdogs) async {
+  if (watchdogs.isEmpty) return <int>{};
+  final languages = await _emailLanguages(w);
+  // Each fingerprint is worked out from a whole script, so once for each language in use.
+  final expected = <String, String>{};
+  String expectedFor(int? slot) {
+    final language = knownLanguage(languages[slot] ?? '');
+    return expected[language] ??= watchdogFingerprint(firmware, language: language);
+  }
+
+  return {
+    for (final s in watchdogs)
+      if (s.needsUpdateFrom(expectedFor(s.slot))) s.slot!,
+  };
+}
+
+/// Prints `@@LANG <slot> <language>` for each watchdog with an email language saved.
+const String kEmailLanguagesCommand =
+    r'for s in 1 2 3 4 5; do L="$(nvram get wgc${s}_wd_email_lang)"; [ -n "$L" ] && echo "@@LANG $s $L"; done; true';
+
+/// The language of each slot's watchdog emails, by slot. Never throws: one that can't be read counts as English, and its script
+/// is then replaced by the same language's, from its own settings.
+Future<Map<int, String>> _emailLanguages(RouterWatchdog w) async {
+  try {
+    final out = await w.read(kEmailLanguagesCommand);
+    return {
+      for (final m in RegExp(r'^@@LANG ([1-5]) (\S+)\s*$', multiLine: true).allMatches(out)) int.parse(m.group(1)!): m.group(2)!,
+    };
+  } catch (_) {
+    return const {};
+  }
 }
 
 /// Says in both logs that a damaged guard.sh was replaced, and that devices had been [blocked] by it if any had (ID-930).

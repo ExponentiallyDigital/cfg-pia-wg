@@ -1801,7 +1801,7 @@ class _DeviceRow extends StatelessWidget {
   /// The exceptions on the first line: the tags after the name.
   List<String> get _tags => [
         if (!device.reserved && device.assignable) 'DHCP',
-        if (!device.online) 'offline',
+        if (!device.online) currentL10n.devTagOffline,
         if (device.hasRandomisedMac) currentL10n.devRandomMac,
         if (deleted) currentL10n.devDeletedOnApply,
       ];

@@ -22,3 +22,4 @@ Everything the App Store listing needs that is not the app itself, drafted befor
 - **The encryption answer** (ID-430).
   - **Decided, 2026-10-20:** on sale in France, so the French encryption declaration, and `ITSAppUsesNonExemptEncryption` YES (`export_compliance.md`).
   - **Revised the same day:** France left out of the first release so the declaration can't delay it, and the key NO. France is ID-462.
+  - **Revised, 2026-12-23:** sold in France, on the assumption that the app is exempt from the declaration; none was filed, and the key stays NO.

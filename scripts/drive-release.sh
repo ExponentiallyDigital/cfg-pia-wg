@@ -4,7 +4,7 @@
 #   sh scripts/drive-release.sh BUILD [auto|yes|no]
 #
 # Run after the dev-to-main pull request is merged. BUILD is the build number in pubspec.yaml on origin/main. The second argument says
-# whether the store listings are published: `auto` (the default) does it when a store screenshot differs from the previous tag.
+# whether the store listings are published: `auto` (the default) does it when a store screenshot or listing text differs from the previous tag.
 # WATCH_INTERVAL is the seconds between looks (20), STALL_MINUTES how long any one run may take before the script stops (75).
 #
 # What it does, in order, each step printed:
@@ -12,7 +12,7 @@
 #   2. watches the release run job by job, and re-runs its failed jobs once if the log shows a download error, an HTTP 429, a job no
 #      runner took or a host that would not resolve; any other failure, or a second one, stops the script with the log's last lines.
 #      A release run is never cancelled (BUILDING.md 2.1.10 step 5);
-#   3. when the pictures changed, publishes the App Store listing and then the Play listing, each watched to its result;
+#   3. when the pictures or the listing text changed, publishes the App Store listing and then the Play listing, each watched to its result;
 #   4. promotes internal to alpha, alpha to beta and beta to production on both stores, each run's title checked against the build
 #      and track asked for, production approved once with the gh login, every run watched to its result;
 #   5. reads back, from the production run's own log, that Play promoted the build and that the App Store sent it to App Review.
@@ -25,7 +25,7 @@ LISTINGS="${2:-auto}"
 INTERVAL="${WATCH_INTERVAL:-20}"
 STALL_MIN="${STALL_MINUTES:-75}"
 # What a re-run of failed jobs is worth: the causes that are the network's or the runner's, not the code's.
-RERUN_CAUSES='HTTP 429|Too Many Requests|not acquired by Runner|Could not resolve host'
+RERUN_CAUSES='HTTP 429|Too Many Requests|Could not resolve host'
 PROMOTE_CAUSES="$RERUN_CAUSES|HTTP 401|401 Client Error|status code 401"
 
 stop() { say "STOP: $*"; exit 1; }
@@ -80,8 +80,10 @@ settle() {
     watch_run "$s_id" "$s_label"
     if [ "$WATCH_CONCLUSION" = "success" ]; then say "$s_label: passed"; return 0; fi
     s_log=$(login_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+    # A run with no log at all and a job no runner took is re-run up to four times (ID-1083).
+    if [ -z "$s_log" ] && no_runner "$s_id" && rerun_for_runner "$s_id"; then sleep "$INTERVAL"; continue; fi
     if [ "$s_rerun" -eq 0 ] && printf '%s\n' "$s_log" | grep -Eqi "$s_causes"; then
-      say "$s_label failed on a cause worth one re-run (a download error, a 429, a job no runner took, an unresolved host, or Apple's 401): re-running its failed jobs once"
+      say "$s_label failed on a cause worth one re-run (a download error, a 429, an unresolved host, or Apple's 401): re-running its failed jobs once"
       login_gh run rerun "$s_id" --repo "$REPO" --failed || stop "the re-run of $s_label could not be started"
       s_rerun=1
       sleep "$INTERVAL"
@@ -179,14 +181,14 @@ settle "$rid" "the release run" "$RERUN_CAUSES"
 do_listings=no
 case "$LISTINGS" in
   yes) do_listings=yes ;;
-  auto) if [ -n "$prev" ] && pictures_changed "$prev" origin/main; then do_listings=yes; fi ;;
+  auto) if [ -n "$prev" ] && listings_changed "$prev" origin/main; then do_listings=yes; fi ;;
 esac
 if [ "$do_listings" = "yes" ]; then
-  say "the store screenshots changed since ${prev:-the first release}: publishing both listings, the App Store first (BUILDING.md 2.1.10 step 6)"
+  say "the store listings changed since ${prev:-the first release}: publishing both listings, the App Store first (BUILDING.md 2.1.10 step 6)"
   run_listing app_store_listing.yml "the App Store listing"
   run_listing play_listing.yml "the Play listing"
 else
-  say "no store screenshot changed since ${prev:-the first release}: the listings are left as they are"
+  say "no store listing changed since ${prev:-the first release}: the listings are left as they are"
 fi
 
 # ---- 4. the promotions ----

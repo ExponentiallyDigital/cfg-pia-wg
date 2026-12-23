@@ -4,11 +4,206 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 Do not alter the structure of this file, it is used by GitHub Actions workflows: the release workflow reads the heading below and every release block header under it.
 
-- [1. Implemented - chronological change history](#1-implemented---chronological-change-history)
+- [CHANGELOG.md](#changelogmd)
+  - [1. Implemented - chronological change history](#1-implemented---chronological-change-history)
 
 ---
 
 ## 1. Implemented - chronological change history
+
+2026-12-23 v0.8.257 build 627 - Spanish app and router emails, every word from the language files
+
+```play
+• Spanish: the app, its widgets, HELP and the quick start are now in Spanish. It follows your phone's language.
+• New: SETTINGS > LANGUAGE picks English or Spanish, and each watchdog's alert emails can be either. The router's log stays in English.
+• HELP now opens in your browser.
+• Clearer English on the purchase screen, and more room in the buttons at the foot of the log screens.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1092 ARC: every word of a router email comes from the language files the screens use, so a new language needs no new code.
+  - Known: ID-1051 swapped phrases in the finished English script, and SonarCloud failed pull request 117 on that list, 270 duplicated lines. The plan's section 4.1 lists what in the script depends on the English.
+  - DoD: the emails and router log match build 626's in both languages, apart from wording Andrew approved, and the swap list is gone. A test language gives a complete email with no code added, and SonarCloud passes the pull request.
+  - Plan: [plan_email-words.md](.claude/plans/plan_email-words.md)
+  - Partly done 2026-12-24: it matches build 626 on the simulated router, the test language passes, and the six emails from the real router arrived as expected. Remainder: ID-1096.
+
+- ID-1093 BUG: three pieces of text stayed in English in Spanish: ABOUT's watchdog history, "today" under HISTORY in an email, and the email about a damaged guard script.
+  - Known: found on 2026-12-24 while doing ID-1092; the guard's sentence was never in ID-1051's list, and the history line is made in a file the no-English check left out.
+  - DoD: each reads in the chosen language, and the no-English check covers the email files.
+  - Closed 2026-12-24: all three come from the language files, and no_english_in_code_test.dart reads the email files. watchdog_email_languages_test.dart runs the script in a made-up language and fails on an English word.
+
+- ID-1094 BUG: a Spanish watchdog script cut short by a failed update would have been logged but not emailed.
+  - Known: ID-484 put the damage email in the script's first 7,940 bytes, the size of the 2026-10-29 cut, and its test read English only. Build 626's Spanish script needed about 17,000 bytes to reach it.
+  - DoD: every language's script on both firmwares reaches the email within 7,940 bytes, and a script cut there sends it.
+  - Closed 2026-12-24: the longest, Spanish on Merlin, reaches it in 7,229 bytes, and a stock script cut at 7,940 sent its email in both languages on the simulated router. The size test was seen to fail with the fix taken out.
+
+2026-12-23 v0.8.256 build 626 - router emails in Spanish, Spanish store pictures and fixes
+
+```play
+• Spanish: the app, its widgets, HELP and the quick start are now in Spanish. It follows your phone's language.
+• New: SETTINGS > LANGUAGE picks English or Spanish, and each watchdog's alert emails can be either. The router's log stays in English.
+• HELP now opens in your browser.
+• Clearer English on the purchase screen, and more room in the buttons at the foot of the log screens.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1066 BLD: the second review's lessons are held by two tests and two written rules.
+  - Known: the session review of 2026-12-23 after build 625, which Andrew approved with "go".
+  - DoD: each test is seen to fail on what it guards against.
+  - Closed 2026-12-23: saved_files_named_test.dart failed until SECURITY.md named the files, and the word check failed on the old DEVICES tag.
+
+- ID-1067 BUG: the "offline" tag on a device in DEVICES stayed in English in Spanish.
+  - Known: found on 2026-12-23 by the single-word check of ID-1066; build 625 is merged and not released.
+  - DoD: the tag reads in the app's language, and the check fails if the word comes back.
+  - Closed 2026-12-23: no_english_in_code_test.dart failed on the old line and passes with the tag translated.
+
+- ID-1068 DOC: the quick start heads the contents list of both READMEs, where HELP on the main menu lands.
+  - Known: Andrew's choice of 2026-12-23, over a SETTINGS entry; "Don't ask again" stays permanent.
+  - DoD: HELP on the main menu shows the link first.
+  - Closed 2026-12-23: the line is first under the contents anchor in both, and markdown_links_test.dart passes.
+
+- ID-1069 BUG: ABOUT's router firmware row said "stock" in English in Spanish, and the privacy text left out the widget's refresh log.
+  - Known: found on 2026-12-23 by the review of build 626; build 625 went to `main` with both.
+  - DoD: the row reads in the app's language with the bug report in English, and every saved file is covered.
+  - Closed 2026-12-23: about_screen_test.dart checks both languages, and saved_files_named_test.dart finds the file with no extension. play-store/privacy.html names the saved language, and Andrew has put it on the website.
+
+- ID-1039 REL: BUILDING.md 2.1.10 records how long Apple and Google took to review build 623.
+  - Known: ID-987 and ID-1011 keep earlier releases' times there.
+  - DoD: both stores' times for 623 are in the list.
+  - Closed 2026-12-23: from Andrew's store notices, Google Play 24 minutes and the App Store 10 hours 32 minutes.
+
+- ID-1051 ADD: router emails, subject line included, in the language chosen for each VPN in the WATCHDOG form, in Spanish first. After ID-446.
+  - Known: the choice is saved on the router so every phone expects the same script, and it defaults to the device's language on iOS and Android (Andrew, 2026-12-23; the plan's section 4.3).
+  - DoD: two phones in different languages leave the script alone, a watchdog with no saved language still sends English, and the change is in the app log and the router log. An email with accented letters in its subject and body is read correctly from stock and from Merlin.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Partly done 2026-12-23: the form has Email language, the script and test email are written in it, and watchdog_email_spanish_test.dart runs the Spanish one against a fake stock router. Andrew read the emails from stock (ID-1070); Merlin's script was not run. Remainder: ID-1077.
+
+- ID-1063 BLD: continues ID-1048: check-only runs of both listing workflows, and the release note in every App Store language.
+  - Known: the workflows refused try/spanish (run 51164253008); they need the code on dev or main.
+  - DoD: a check-only run of each passes, and a release leaves no App Store language with an older note.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Partly done 2026-12-23: both check-only runs passed on dev (51224094568 and 51224100159), and test_app_store_connect.py holds that a version the promotion makes gets the note in every language. Remainder: ID-1071.
+
+- ID-1064 ADD: continues ID-446: the Spanish listings are published, and the unlock gets its Spanish name and description, at the release.
+  - Known: Andrew's decision of 2026-12-23; the description is kept within 45 characters.
+  - DoD: both stores show the Spanish listing and the unlock's Spanish name.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Partly done 2026-12-23: a release now publishes both listings when their text changed, not only a picture, and release_scripts_test.dart holds it. Remainder: ID-1072.
+
+- ID-1065 TST: continues ID-1046: the iOS widget and its background refresh are seen in Spanish on an iPhone or iPad.
+  - Known: the app builds for the iOS simulator and its four tests pass; nobody has looked at it in Spanish.
+  - DoD: the widget reads in Spanish on a device, after a background refresh too.
+  - Partly done 2026-12-23: the run sheet is written, in .claude/testing/. Remainder: ID-1073.
+
+- ID-1060 DOC: README 5.4.3 says the app never removes an address reservation, and 5.4.2 says it offers to; the Spanish copy says the same.
+  - Known: DEVICES' popup does remove ticked reservations (ID-811).
+  - Closed 2026-12-23: 5.4.3 now says the app removes the fixed address only if its box is left ticked, in both languages.
+
+- ID-1075 BUG: scripts/clear-cfg-pia-wg.sh leaves wd_doh_ip, wd_doh_url and wd_store_bought on the router.
+  - Known: read while adding wd_email_lang to it for ID-1051; clearall.sh lacks wd_store_bought.
+  - Closed 2026-12-23: both scripts name every key the app's UNINSTALL removes, and clear_scripts_test.dart holds it.
+
+- ID-1076 BLD: continues ID-630: a job that never got a runner is re-run up to four times, not once.
+  - Known: a run of 2026-12-22 got a runner on its fifth attempt; GitHub runs this workflow from main's copy, so it acts after a merge.
+  - Closed 2026-12-23: the watcher acts on attempts 1 to 4, and release_gate_test.dart holds it.
+
+- ID-909 BLD: continues ID-902: the `xcode-27` iOS test step stops hanging once it tests on the simulator itself and not on a copy of it.
+  - Known: both kept logs of a hang (2026-12-20 and 2026-12-22) end with the copy unable to connect after 120 seconds; one passing run logged the same error and finished late.
+  - DoD: parallel testing is off, the log names no copy, and the step passes three runs in a row on `xcode-27`.
+  - Partly done 2026-12-23: parallel testing is off, and workflow_timeouts_test.dart holds it; no run has used it. Remainder: ID-1078.
+
+- ID-1058 BUG: an APPLY in DEVICES that fails part way, such as on a failed `nvram commit`, writes nothing to the router's log.
+  - Known: CONTEXT.md section 1 wants every change logged, success and failure; `apply` had no catch of its own, and the screen's went to the app log only.
+  - DoD: a failed APPLY leaves one line in the router's log, on stock and Merlin.
+  - Closed 2026-12-23: device_assignment_service_test.dart sees one line from a failing APPLY on each; a real router has not been made to fail.
+
+- ID-1074 BUG: an email subject with accented letters that the user typed goes into the Merlin email's header as it is, without the encoding headers need.
+  - Known: read in buildMailHeaders and the Merlin script while doing ID-1051; the translated words are plain ASCII, and the fault predates them.
+  - DoD: a subject with accents arrives readable from Merlin and from stock.
+  - Partly done 2026-12-23: the Merlin script and the app's test email encode it, and email_subject_encoding_test.dart reads it back; Merlin is ID-1077's to see. Remainder: ID-1079.
+
+- ID-977 TST: `python scripts/redraw-pictures.py` no longer ends "FAILED" on a set that is right, because its text reader misreads a digit.
+  - Known: on 2026-12-23 the failed email read "build 628" at its own size and "build 620" twice at twice the size.
+  - DoD: a redraw of a correct set ends without FAILED, and a picture that names a wrong build is still caught, seen failing.
+  - Closed 2026-12-23: the reader enlarges each picture and takes a hyphen for a dot; it failed the build 620 set and passes all 151 pictures at 626.
+
+- ID-1070 TST: continues ID-1051: a test email and an alert in Spanish are read as they arrive from stock.
+  - Known: Merlin's half is ID-1077.
+  - DoD: subject and body read correctly, accents included, from stock.
+  - Closed 2026-12-23: Andrew read the test, deploy and plain-text fault emails as they arrived from stock, and all read correctly.
+
+- ID-1080 ADD: the Spanish store listings get their own screenshots, with Spanish screens and captions.
+  - Known: both listings showed the English pictures, as ID-1048 left them.
+  - DoD: the eight shots are drawn in Spanish for every store size, and a release uploads them to each Spanish listing.
+  - Partly done 2026-12-23: they are drawn and both listing workflows send them, with tests; only a release shows them in the stores. Remainder: ID-1072.
+
+- ID-1081 TST: every README and store picture is redrawn, for the new Email language and LANGUAGE rows.
+  - Known: Andrew's request of 2026-12-23; the whole set is drawn by scripts/redraw-pictures.py.
+  - DoD: the set is drawn at this build and passes check_pictures.py.
+  - Closed 2026-12-23: redrawn at 626, and check_pictures.py passes all 151; the purchase screen's review picture is redrawn too, and Andrew checked the store screenshots, which are correct.
+
+- ID-1083 BLD: continues ID-1076: `drive-release.sh` and `watch-pr.sh` still stop after one re-run of a job that never got a runner.
+  - Known: their search for "not acquired" read the job log, which such a job doesn't have, so they never re-ran one.
+  - DoD: both re-run it up to four times, and don't stop when the watcher got there first.
+  - Closed 2026-12-23: they read the run's annotations, and release_scripts_test.dart holds four re-runs and the stop on the fifth attempt.
+
+- ID-1079 TST: continues ID-1074: an accented subject is read as it arrives from stock.
+  - Known: mailsend-go builds stock's headers itself, and how it writes an accented one had not been seen.
+  - DoD: the test email's and an alert's subjects read correctly.
+  - Closed 2026-12-23: Andrew received the test and deploy emails with an accented subject, both correct.
+
+- ID-1082 OPS: GitHub's code scanning shows an error for mobsfscan, "last scanned this code Aug 18, 2026".
+  - Known: GitHub keeps one record of results for each workflow that sends them, and `release.yml`'s had not been updated since 18 August.
+  - Closed 2026-12-23: the `release.yml` record is deleted and mobsfscan shows no warning; `quality_and_security.yml` still runs the scan, last on 2026-12-23.
+
+- ID-1073 TST: continues ID-1065: the run sheet is run on an iPhone or iPad with a TestFlight build that has Spanish.
+  - Known: all but the background refresh can be seen in the Simulator, which doesn't support background work.
+  - DoD: every step of .claude/testing/2026-12-23_ID-1065-iphone-widget-spanish.md has its result.
+  - Partly done 2026-12-23: the run sheet is split into a Simulator part and a TestFlight part; neither is run. Remainder: ID-1084.
+
+- ID-1085 OPS: GitHub's code scanning shows the same out-of-date warning for osv-scanner as it did for mobsfscan.
+  - Known: read 2026-12-23: its `release.yml` record was last updated on 18 August, and its `quality_and_security.yml` record the day before.
+  - Closed 2026-12-23: the `release.yml` record is deleted and all four scanners show no warning; `quality_and_security.yml` still runs the scan.
+
+- ID-1084 TST: continues ID-1073: the Spanish widget run sheet is run, part A in the Simulator and part B with TestFlight.
+  - Known: part B needs a build with Spanish; the one on TestFlight on 2026-12-23 is 623, which is English only.
+  - DoD: every step of .claude/testing/2026-12-23_ID-1065-iphone-widget-spanish.md has its result.
+  - Partly done 2026-12-23: part A passed in the Simulator, both widgets and their names in Spanish, checked by Andrew. Remainder: ID-1088.
+
+- ID-1087 BUG: CLAVE DEL WIDGET (HOME SCREEN WIDGET KEY) spins for ever when the phone's password store refuses it, and says nothing.
+  - Known: seen on 2026-12-23 in an unsigned Simulator build, where `WidgetKeyStore.exists` threw and the popup's load had no catch.
+  - DoD: the popup says why, keeps REMOVE, and GENERATE and REMOVE always end; the app log has a line.
+  - Closed 2026-12-23: settings_screen_test.dart refuses the read, the save and the delete in turn; not seen on a phone.
+
+- ID-1089 BLD: the third review's lessons are held by a test and four written rules.
+  - Known: the session review of 2026-12-23 after the MacBook run, which Andrew approved with "go for all of them".
+  - DoD: the test fails on a script that does not parse, and the rules are in CONTEXT.md section 1.
+  - Closed 2026-12-23: shell_scripts_parse_test.dart finds a planted `if[` and passes every script in scripts/.
+
+- ID-1086 SEC: GitHub's code scanning lists five open Scorecard alerts: Code-Review and Branch-Protection (high), Fuzzing and SAST (medium), CI-Tests (low).
+  - Known: read 2026-12-23: they grade how the repository is run and name no file of the app; SAST counts 28 of 30 commits and CI-Tests 11 of 12 merged pull requests.
+  - Closed 2026-12-23: Andrew accepted the alerts, as the project has only one approver.
+
+- ID-1090 BUG: the app log's line on background refreshes is in English in a Spanish app.
+  - Known: seen on an iPhone on 2026-12-23; the line was written before the chosen language was loaded.
+  - DoD: what the app logs as it starts is in the language it shows.
+  - Closed 2026-12-23: startup_log_language_test.dart failed with the English line and passes in both languages.
+
+- ID-1091 BUG: the coverage CI prints fell from 97% to 85% when Spanish arrived, because it counted the generated translation code.
+  - Known: seen by Andrew on run 51307066635; SonarCloud and the README badge already leave `lib/l10n/generated` out.
+  - DoD: CI's summary and HTML report leave the generated code out.
+  - Closed 2026-12-23: coverage-html.sh drops those records, and coverage_report_test.dart holds it.
+
+- ID-1088 TST: continues ID-1084: part B of the Spanish widget run sheet, the background refresh, is run on an iPhone or iPad.
+  - Known: the widget's key is read only while the phone is unlocked, so a locked phone can't refresh it.
+  - DoD: every step of part B in .claude/testing/2026-12-23_ID-1065-iphone-widget-spanish.md has its result.
+  - Closed 2026-12-23: Andrew saw the widget refresh with the screen on, on an iPhone 11, and accepted it without further testing.
+
+- ID-462 REL: sell the iOS app in France.
+  - Known: Apple asks for the French encryption declaration there; a French decree exempts cryptology used only to configure a system, which the app is assumed to be.
+  - DoD: App Store Connect lists France.
+  - Plan: [plan_french-declaration.md](.claude/plans/plan_french-declaration.md)
+  - Closed 2026-12-23: Andrew's decision to assume the exemption and file nothing; he ticked France, and App Store Connect read 175 available.
 
 2026-12-23 v0.8.255 build 625 - the app, its help and its store listings in Spanish
 

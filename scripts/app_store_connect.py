@@ -20,6 +20,7 @@ Needs PyJWT with cryptography, and requests, at the versions the workflows pin.
 import argparse
 import base64
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -30,8 +31,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_STORE = os.path.join(ROOT, 'app-store')
 BUNDLE_ID = 'com.exponentiallydigital.cfgpiawg'
 LOCALE = 'en-AU'
-# The listing's other languages, with the folder under app-store/ each takes its text from (ID-1048).
-OTHER_LOCALES = {'es-MX': 'es', 'es-ES': 'es'}
 # The fields a language has of its own in its listing.md, with Apple's limits.
 OWN_FIELDS = {'Subtitle': 30, 'Promotional text': 170, 'Keywords': 100}
 BASE = 'https://api.appstoreconnect.apple.com'
@@ -115,24 +114,39 @@ def gather():
         'fields': fields,
         'description': read('description.md').strip(),
         'notes': review_notes(read('review_notes.md')),
-        'screenshots': {},
     }
-    plan['others'] = {locale: other_language(folder) for locale, folder in OTHER_LOCALES.items()}
+    plan['others'] = {locale: other_language(folder) for locale, folder in other_locales().items()}
     if '[VIDEO LINK]' in plan['notes']:
         die('app-store/review_notes.md still has the [VIDEO LINK] placeholder')
-    for folder, slot in SCREENSHOT_SETS:
-        d = os.path.join(APP_STORE, 'screenshots', folder)
-        files = sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith('.png')) if os.path.isdir(d) else []
-        if not files:
-            die(f'no screenshots in app-store/screenshots/{folder}: run scripts/app-store-screenshots.py')
-        plan['screenshots'][slot] = files
+    plan['screenshots'] = screenshot_sets('')
     if not os.path.isfile(IAP_SCREENSHOT):
         die('no app-store/screenshots/iap-review.png: run test/release/paywall_screenshot_test.dart (its header says how)')
     return plan
 
 
+def other_locales():
+    """The listing's other languages, with the folder under app-store/ each takes its text from (ID-1048). Read only when a
+    listing is made: a promotion checks out this script alone (promote.yml), without the list (ID-1092)."""
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        languages = json.load(f).values()
+    return {locale: l['storeFolder'] for l in languages if l['storeFolder'] for locale in l['appStore']}
+
+
+def screenshot_sets(folder):
+    """The screenshots under app-store/<folder>/screenshots/, by the display slot each set fills."""
+    sets = {}
+    for device, slot in SCREENSHOT_SETS:
+        shown = '/'.join(p for p in ('app-store', folder, 'screenshots', device) if p)
+        d = os.path.join(APP_STORE, folder, 'screenshots', device)
+        files = sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith('.png')) if os.path.isdir(d) else []
+        if not files:
+            die(f'no screenshots in {shown}: run scripts/app-store-screenshots.py')
+        sets[slot] = files
+    return sets
+
+
 def other_language(folder):
-    """app-store/<folder>'s own fields and description."""
+    """app-store/<folder>'s own fields, description and screenshots."""
     fields = listing_fields(read(os.path.join(folder, 'listing.md')))
     for name, limit in OWN_FIELDS.items():
         if name not in fields:
@@ -142,7 +156,7 @@ def other_language(folder):
     description = read(os.path.join(folder, 'description.md')).strip()
     if not description or len(description) > 4000:
         die(f'app-store/{folder}/description.md is {len(description)} characters; Apple takes 1 to 4,000')
-    return {'fields': fields, 'description': description}
+    return {'fields': fields, 'description': description, 'screenshots': screenshot_sets(folder)}
 
 
 def show(plan):
@@ -287,16 +301,22 @@ def cmd_listing(args):
     api = Api()
     app = app_id(api)
     version_string, _ = pubspec_version()
-    vloc = publish_listing(api, app, plan, version_string)
-    for slot, files in plan['screenshots'].items():
-        upload_screenshots(api, vloc, slot, files)
+    upload_all_screenshots(api, plan, publish_listing(api, app, plan, version_string))
     upload_iap_screenshot(api, app)
     print('::notice::The listing is in App Store Connect. Left by hand: App Privacy, and the demo video.')
 
 
+def upload_all_screenshots(api, plan, localizations):
+    """Each language's screenshots under its own localization of the version (ID-1080)."""
+    for locale, version_loc in localizations.items():
+        sets = plan['screenshots'] if locale == LOCALE else plan['others'][locale]['screenshots']
+        for slot, files in sets.items():
+            upload_screenshots(api, version_loc, slot, files)
+
+
 def publish_listing(api, app, plan, version_string):
     """Everything but the files: app info, age rating, the version's text and the review notes. Returns
-    the version's en-AU localization, which the screenshots go under."""
+    the version's localization of each language, which that language's screenshots go under."""
     f = plan['fields']
     # First, because a new version is what unlocks the app info once the app is on sale: until there is
     # one, Apple refuses any change to the name, subtitle or privacy policy URL (ID-549).
@@ -337,7 +357,8 @@ def publish_listing(api, app, plan, version_string):
     })
     print('  description, keywords, promotional text and URLs set')
 
-    # Each other language: its own words, the shared name and URLs, and no screenshots, so Apple shows the default's (ID-1048).
+    # Each other language: its own words and screenshots, and the shared name and URLs (ID-1048, ID-1080).
+    localizations = {LOCALE: vloc}
     for locale, other in plan['others'].items():
         own = other['fields']
         info_loc = localization(api, f'/v1/appInfos/{info}/appInfoLocalizations', 'appInfoLocalizations', 'appInfo', info,
@@ -350,6 +371,7 @@ def publish_listing(api, app, plan, version_string):
             'description': other['description'], 'keywords': own['Keywords'], 'promotionalText': own['Promotional text'],
             'supportUrl': f['Support URL'], 'marketingUrl': f['Marketing URL'],
         })
+        localizations[locale] = other_vloc
         print(f'  {locale}: name, subtitle, description, keywords, promotional text and URLs set')
 
     review = {'notes': plan['notes'], 'demoAccountRequired': False}
@@ -368,7 +390,7 @@ def publish_listing(api, app, plan, version_string):
         # Apple won't make the review details without a phone, in the form +61 4xx xxx xxx (2026-10-20).
         print('::warning::No APP_REVIEW_PHONE secret, so the review notes and contact were not set. Add it, '
               'with the country code (+61 ...), and run this again.')
-    return vloc
+    return localizations
 
 
 IAP_PRODUCT = 'lifetime_unlock'

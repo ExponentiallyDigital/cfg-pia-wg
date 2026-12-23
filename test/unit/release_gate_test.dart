@@ -272,7 +272,7 @@ void main() {
     });
   });
 
-  group('ID-630: the watcher re-runs a job that never got a runner, once', () {
+  group('ID-630, ID-1076: the watcher re-runs a job that never got a runner, up to four times', () {
     test('it watches the two workflows that build for iOS, under the names they have', () {
       expect(release, contains('name: "Build and release"'));
       expect(checks, contains('name: "Quality & security"'));
@@ -280,9 +280,9 @@ void main() {
       expect(watcher, contains('types: [completed]'));
     });
 
-    test('it acts only on a run that did not succeed, on its first attempt, so it cannot loop', () {
+    test('it acts only on a run that did not succeed, on attempts 1 to 4, so it cannot loop', () {
       expect(watcher, contains("github.event.workflow_run.conclusion != 'success'"));
-      expect(watcher, contains('github.event.workflow_run.run_attempt == 1'));
+      expect(watcher, contains('github.event.workflow_run.run_attempt <= 4'));
     });
 
     test('it re-runs only the failed jobs, and only when one says it was not acquired by a runner', () {
@@ -300,7 +300,7 @@ void main() {
     });
 
     test('control: without the attempt check, or re-running everything, the check fails', () {
-      expect(watcher.replaceFirst('github.event.workflow_run.run_attempt == 1', 'true'), isNot(contains('run_attempt == 1')));
+      expect(watcher.replaceFirst('github.event.workflow_run.run_attempt <= 4', 'true'), isNot(contains('run_attempt <= 4')));
       expect(watcher.replaceFirst('--failed', ''), isNot(contains('--failed')));
     });
   });

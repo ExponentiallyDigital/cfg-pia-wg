@@ -44,7 +44,9 @@ if ! command -v genhtml > /dev/null 2>&1; then
 fi
 
 fixed=coverage/lcov.fixed.info
-sed '/^SF:/ s#\\#/#g' "$input" > "$fixed"
+#   - The generated translation code is left out, as sonar-project.properties leaves it out: nobody writes it and half
+#     of it never runs, so with it the totals fell from 97% to 85% the day a second language arrived (ID-1091).
+sed '/^SF:/ s#\\#/#g' "$input" | awk '/^SF:/ { skip = /lib\/l10n\/generated\// } !skip' > "$fixed"
 if ! out=$(genhtml --branch-coverage --ignore-errors inconsistent,corrupt "$fixed" -o coverage/html 2>&1); then
   printf '%s\n' "$out" >&2
   exit 1

@@ -348,11 +348,12 @@ if [ "$(tail -n 1 "$0" 2>/dev/null)" != "# end of guard.sh" ]; then
     ip rule show | grep -q "^91:.*from $IP blackhole" || ip rule add from "$IP" blackhole priority 91
     case "$(ip rule show | grep -E "^9[01]:.*from $IP ")" in *lookup*) ;; *blackhole*) B=$((B + 1)) ;; esac
   done
-  GMSG="guard.sh is damaged ($(wc -c < "$0" 2>/dev/null | tr -d ' ') bytes, and its last line is missing), so the fail-closed guard is not running. $B pinned device(s) blocked. Open the app to replace it, or update it in ABOUT."
+  GB="$(wc -c < "$0" 2>/dev/null | tr -d ' ')"
+  GMSG="guard.sh is damaged ($GB bytes, and its last line is missing), so the fail-closed guard is not running. $B pinned device(s) blocked. Open the app to replace it, or update it in ABOUT."
   logger -t cfg-pia-wg "ERROR: $GMSG"
   for S in $(__GUARDEDSLOTS__); do
     W="${GUARD_APPDIR:-/jffs/cfg-pia-wg}/watchdog_wgc$S.sh"
-    [ -x "$W" ] && "$W" fault "$GMSG" </dev/null >/dev/null 2>&1
+    [ -x "$W" ] && "$W" fault "$GMSG" guard "$GB" "$B" </dev/null >/dev/null 2>&1
   done
   exit 1
 fi

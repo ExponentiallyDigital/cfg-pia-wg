@@ -61,9 +61,9 @@ for slot in 1 2 3 4 5; do
     for field in addr aips alive desc dns enable enforce ep_addr ep_addr_r ep_port \
                  fw mtu nat ppub priv psk rip \
                  wd_check_interval wd_doh_ip wd_doh_url \
-                 wd_email_enabled wd_email_from wd_email_subject \
+                 wd_email_enabled wd_email_from wd_email_lang wd_email_subject \
                  wd_email_to wd_primary_ip wd_secondary_ip \
-                 wd_smtp_pass wd_smtp_server wd_smtp_user; do
+                 wd_smtp_pass wd_smtp_server wd_smtp_user wd_store_bought; do
         nvram unset "wgc${slot}_${field}"
     done
 done

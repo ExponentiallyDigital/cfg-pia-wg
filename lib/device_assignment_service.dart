@@ -741,7 +741,32 @@ class DeviceAssignmentService {
   /// its lease renews.
   Future<void> apply({required AssignmentState base, required ApplyRequest request}) async {
     if (request.isEmpty) return;
-    if (base.merlin) return _applyMerlin(base, request);
+    _failureLogged = false;
+    try {
+      base.merlin ? await _applyMerlin(base, request) : await _applyStock(base, request);
+    } on GuardIncompleteException {
+      rethrow; // it has said so in both logs already (ID-931)
+    } on Object catch (e) {
+      if (!_failureLogged) await _logApplyFailed(e);
+      rethrow;
+    }
+  }
+
+  /// Whether the step that failed has written its own line to the router's log.
+  bool _failureLogged = false;
+
+  /// A failed APPLY leaves a line in the router's log (ID-1058); the screen writes the app log's. Best effort: with the
+  /// connection gone there is nothing more to do, and the caller still gets the failure.
+  Future<void> _logApplyFailed(Object error) async {
+    final why = Msg.both(() => plainError(error));
+    try {
+      await _read(buildLoggerCommand(Msg((l) => l.devApplyFailed(why.text(l))).english));
+    } catch (_) {
+      // the first failure is the one to report
+    }
+  }
+
+  Future<void> _applyStock(AssignmentState base, ApplyRequest request) async {
     final guard = FailClosedGuard(read: _read, run: _run, onLog: onLog);
     await _checkUnchanged(base, request);
     await _createReservations(request.reservationsToCreate);
@@ -862,6 +887,7 @@ class DeviceAssignmentService {
       final line = e is DeviceDeleteException ? e.msg : Msg((l) => l.deleteRecordsFailed('$e'));
       onLog?.call(line.shown, isError: true);
       await _read(buildLoggerCommand(line.english));
+      _failureLogged = true;
       rethrow;
     }
   }

@@ -19,7 +19,9 @@ import 'package:cfg_pia_wg/screens/settings_screen.dart';
 import 'package:cfg_pia_wg/server_list_signature.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widget_key.dart';
+import 'package:cfg_pia_wg/widget_key_service.dart' show widgetKeyLine;
 import 'package:cfg_pia_wg/widgets/ssh_creds_dialog.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 
@@ -1591,6 +1593,50 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // ID-1087: a password store that refused left the popup spinning for ever, or GENERATE never finishing.
+    OutlinedButton button(WidgetTester tester, String key) => tester.widget<OutlinedButton>(find.byKey(Key(key)));
+
+    testWidgets('a store that cannot be read says why, keeps REMOVE and turns GENERATE off', (tester) async {
+      store = _RefusingStore(reading: true);
+      await openDialog(tester);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      final status = tester.widget<Text>(find.byKey(const Key('widget_key_status')));
+      expect(status.data, startsWith('Widget key: '));
+      expect(status.data, contains('entitlement'));
+      expect(status.style?.color, kWarn);
+      expect(button(tester, 'widget_key_generate').onPressed, isNull);
+      expect(button(tester, 'widget_key_remove').onPressed, isNotNull);
+      expect(find.byKey(const Key('widget_key_close')), findsOneWidget);
+    });
+
+    testWidgets('a key that cannot be saved ends GENERATE with the reason, and the buttons work again', (tester) async {
+      store = _RefusingStore(saving: true);
+      await openDialog(tester, ssh: FakeKeysRouter('').client);
+      await tester.tap(find.byKey(const Key('widget_key_generate')));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, 'Not set up.');
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_note'))).data, contains('entitlement'));
+      expect(button(tester, 'widget_key_generate').onPressed, isNotNull);
+      expect(button(tester, 'widget_key_remove').onPressed, isNotNull);
+      expect(scheduled, 0);
+    });
+
+    testWidgets('a copy that cannot be deleted still ends REMOVE, and the app log says so', (tester) async {
+      store = _RefusingStore(removing: true);
+      final c = connected();
+      final key = widgetKeyLine(generateWidgetKeyPair().publicKeyBytes, comment: widgetKeyComment(deviceName: 'iPhone'));
+      await openDialog(tester, controller: c, ssh: FakeKeysRouter(key).client);
+      await tester.tap(find.byKey(const Key('widget_key_remove')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('widget_key_remove_confirm')));
+      await tester.pumpAndSettle();
+
+      expect(button(tester, 'widget_key_remove').onPressed, isNotNull);
+      expect(c.log.map((e) => e.message).join('\n'), contains("this phone's copy could not be cleared"));
+    });
+
     // ID-407: all three, always - REMOVE has to be there for a phone whose own key was lost with its
     // storage, which is just when leftovers on the router stop GENERATE working.
     testWidgets('with no key yet, the dialog says so and offers CLOSE, REMOVE and GENERATE', (tester) async {
@@ -2008,4 +2054,21 @@ void main() {
       expect(find.textContaining("This phone's copy could not be deleted."), findsOneWidget);
     });
   });
+}
+
+/// This phone's password store refusing, as an unsigned build's did on 2026-12-23 (ID-1087).
+class _RefusingStore extends WidgetKeyStore {
+  _RefusingStore({this.reading = false, this.saving = false, this.removing = false});
+  final bool reading, saving, removing;
+
+  Never _refuse() => throw PlatformException(code: '-34018', message: 'A required entitlement is not present.');
+
+  @override
+  Future<bool> exists() async => reading ? _refuse() : await super.exists();
+
+  @override
+  Future<void> save(Uint8List seed) async => saving ? _refuse() : await super.save(seed);
+
+  @override
+  Future<void> remove() async => removing ? _refuse() : await super.remove();
 }

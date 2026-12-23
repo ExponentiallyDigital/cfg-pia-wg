@@ -26,11 +26,20 @@ import 'dart:io';
 const String kFullDescriptionPath = 'play-store/description.md';
 const String kShortDescriptionPath = 'play-store/description_short.md';
 
-/// The default listing language, which alone has screenshots of its own.
+/// The default listing language, which the workflow patches rather than replaces, keeping its title.
 const String kListingLanguage = 'en-AU';
 
-/// Every language the workflow updates, with the folder its two descriptions are in (ID-1048).
-const Map<String, String> kListings = {kListingLanguage: 'play-store', 'es-419': 'play-store/es', 'es-ES': 'play-store/es'};
+/// The app's languages, each with its folder of store text and the codes each store has it under (ID-1092).
+const String kLanguagesPath = 'lib/l10n/languages.json';
+
+/// Every listing the workflow updates, by Google Play's code, with the folder its two descriptions are in (ID-1048).
+Map<String, String> readListings() {
+  final languages = (jsonDecode(File(kLanguagesPath).readAsStringSync()) as Map).values.cast<Map>();
+  return {
+    for (final l in languages)
+      for (final code in l['googlePlay'] as List) '$code': ['play-store', if (l['storeFolder'] != '') l['storeFolder']].join('/'),
+  };
+}
 
 /// The app's name in the store, which Google Play needs when a language is new to it.
 const String kListingTitle = 'cfg-pia-wg';
@@ -105,9 +114,10 @@ void main(List<String> args) {
     return listingText(file.readAsStringSync());
   }
 
+  final listings = readListings();
   final bodies = <String, String>{};
   final errors = <String>{};
-  for (final MapEntry(key: language, value: folder) in kListings.entries) {
+  for (final MapEntry(key: language, value: folder) in listings.entries) {
     final full = read('$folder/description.md');
     final short = read('$folder/description_short.md');
     stdout.writeln('$language: $folder/description.md ${_n(characterCount(full))} of at most ${_n(kFullDescriptionMax)} characters, '
@@ -123,5 +133,7 @@ void main(List<String> args) {
   }
   Directory(out).createSync(recursive: true);
   bodies.forEach((language, body) => File('$out/$language.json').writeAsStringSync(body));
-  stdout.writeln('Listing text for ${kListings.keys.join(', ')} is within the limits.');
+  // For the workflow's steps that send the screenshots: a listing's code and its folder, one a line.
+  File('$out/folders.txt').writeAsStringSync([for (final e in listings.entries) '${e.key} ${e.value}\n'].join());
+  stdout.writeln('Listing text for ${listings.keys.join(', ')} is within the limits.');
 }
