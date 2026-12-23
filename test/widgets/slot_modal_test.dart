@@ -1102,13 +1102,17 @@ void main() {
       expect(copy, lessThan(refresh));
       expect(refresh, lessThan(clear));
       expect(clear, lessThan(close));
-      // Bordered and equal width, the same row the router log carries - they were bare TextButtons
-      // and read as three unrelated links rather than as a set of controls.
+      // Bordered, the same row the router log carries - they were bare TextButtons and read as three
+      // unrelated links rather than as a set of controls. Each has the same margin round its word (ID-1062).
+      final margins = <double>[];
       for (final key in ['watchdog_log_copy', 'watchdog_log_refresh', 'watchdog_log_clear', 'watchdog_log_close']) {
-        expect(tester.widget<OutlinedButton>(find.byKey(Key(key))).style?.side, isNotNull, reason: key);
+        final button = find.byKey(Key(key));
+        expect(tester.widget<OutlinedButton>(button).style?.side, isNotNull, reason: key);
+        margins.add(tester.getSize(button).width - tester.getSize(find.descendant(of: button, matching: find.byType(Text))).width);
       }
-      expect(tester.getSize(find.byKey(const Key('watchdog_log_copy'))).width,
-          tester.getSize(find.byKey(const Key('watchdog_log_close'))).width);
+      for (final m in margins) {
+        expect(m, closeTo(margins.first, 1), reason: '$margins');
+      }
       // A page, not a card. Selecting the whole log put Android's own Copy/Share toolbar over the
       // action row of the dialog, and a tap meant for Copy landed on CLEAR.
       expect(find.byType(AlertDialog), findsNothing);
@@ -2180,7 +2184,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('paywall_buy')), findsOneWidget);
       // The watchdog pitch has to do the selling: a locked WATCHDOG screen shows nothing to look at.
-      expect(find.textContaining('emails you to say it did'), findsOneWidget);
+      expect(find.textContaining('the watchdog gets a new key, rebuilds the connection and emails you'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('paywall_close')));
       await tester.tap(find.byKey(const Key('paywall_close')));
       await tester.pumpAndSettle();

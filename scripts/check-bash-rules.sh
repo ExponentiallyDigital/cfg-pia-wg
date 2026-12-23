@@ -59,6 +59,24 @@ fresh_since() {
 tests_fresh() { fresh_since .claude/full-test-passed; }
 analyze_fresh() { fresh_since .claude/analyze-passed; }
 
+# The first tracked file whose change a push would leave behind, so that CI would build a tree that was never
+# tested (ID-1059). The files that wait for the next commit don't count: the work item files, and a pubspec.yaml
+# whose only change is its version line (CHANGE-PROCESS.md section 8, step 4).
+left_behind() {
+  git status --porcelain --untracked-files=no 2> /dev/null | cut -c4- | sed 's/^.* -> //' | tr -d '"' |
+    while IFS= read -r f; do
+      case "$f" in
+        .claude/* | CHANGELOG.md | BACKLOG.md | '') continue ;;
+        pubspec.yaml)
+          git diff HEAD -- pubspec.yaml | grep -E '^[+-][^+-]' | grep -qvE '^[+-]version:' || continue
+          ;;
+        *) ;;
+      esac
+      echo "$f"
+      break
+    done
+}
+
 case "$mode" in
   pre)
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2> /dev/null)
@@ -93,6 +111,18 @@ case "$mode" in
           deny "ID-863: never run the formatter on a file git already has, or on a folder: it relays far more than the lines you changed (build 610 gained about 1,200 lines of layout-only diff). Lay out what you wrote by hand to 130 columns; a new file may be formatted. '$tok' is tracked or a folder."
         fi
       done
+    fi
+
+    # sed rewriting code in place. On 2026-12-23 three edits made by scripts broke what they changed (ID-1059). A
+    # bulk change is a script that counts each anchor before it replaces it; one edit is the Edit tool's.
+    # A separator inside a quoted sed script, as in '3s/a/b/; 7s/c/d/', ends no command, so it is masked first.
+    masked=$(printf '%s' "$cmd" | awk '{ out = ""; for (i = 1; i <= length($0); i++) { c = substr($0, i, 1)
+      if (q == "") { if (c == "\047" || c == "\"") q = c }
+      else if (c == q) q = ""
+      else if (c == ";" || c == "&" || c == "|") c = "_"
+      out = out c } print out }')
+    if printf '%s' "$masked" | grep -Eq '(^|[;&|[:space:]])sed[[:space:]]+([^;&|]*[[:space:]])?(-[A-Za-z]*i|--in-place)[^;&|]*[[:space:]"'"'"'/](lib|test)/'; then
+      deny "CONTEXT.md section 1: never sed -i a file under lib/ or test/. Use the Edit tool, or for a bulk change a script file that asserts each anchor's count before it replaces it. (Andrew, 2026-12-23, ID-1059)"
     fi
 
     # A command for the router: ssh with /bin/sh as the remote shell, the way this project reaches it, or the R helper.
@@ -151,6 +181,12 @@ case "$mode" in
       ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
       tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
+      # A command that commits everything first leaves nothing behind.
+      if ! { printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+commit' &&
+        printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+add[[:space:]]+(-A|--all)|git[[:space:]]+commit[[:space:]]+(-[A-Za-z]*a|--all)'; }; then
+        left=$(left_behind)
+        [ -z "$left" ] || deny "ID-1059: commit before pushing: '$left' is modified and not committed, so CI would build a tree that was never tested, as it did on 2026-12-23."
+      fi
     fi
 
     # A trial build: release.yml's signed builds, publishing nothing.

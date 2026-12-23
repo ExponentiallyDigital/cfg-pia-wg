@@ -70,8 +70,8 @@ void main() {
     expect(find.text('Open the quick start guide?'), findsOneWidget);
     expect(
       find.text(
-        'It walks you through setting up your router and VPN in about ten minutes. It opens in your browser, '
-        'so you can follow along while you use the app.',
+        'It shows you how to set up your router and VPN. It takes about ten minutes. It opens in your browser, '
+        'so you can follow it while you use the app.',
       ),
       findsOneWidget,
     );

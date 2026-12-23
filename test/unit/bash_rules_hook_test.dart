@@ -265,6 +265,59 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-1059: on 2026-12-23 the tests passed on a tree with a fix that was never committed, and CI built the tree without it.
+  group('a push that leaves a tested change behind', () {
+    void change(String path, String text) => File('${repo.path}/$path').writeAsStringSync(text, mode: FileMode.append);
+
+    test('is denied while a tracked file is modified, and names it', () {
+      change('lib/a.dart', '// fixed\n');
+      _recordTestsPassed(repo);
+      expect(_pre(repo, 'git push origin dev'), allOf(contains(kDeny), contains('lib/a.dart'), contains('commit before pushing')));
+      expect(_pre(repo, 'git commit -m "throwaway: x" && git push origin dev'), contains(kDeny), reason: 'nothing was added');
+      expect(_pre(repo, 'git add -A && git commit -m "throwaway: x" && git push origin dev'), isEmpty);
+    }, skip: skip);
+
+    test('is allowed with only the work item files and the version waiting for the next commit', () {
+      File('${repo.path}/pubspec.yaml').writeAsStringSync('name: a\nversion: 1.0.0+1\n');
+      for (final args in [
+        ['add', '-A'],
+        ['commit', '-q', '-m', 'second'],
+      ]) {
+        expect(Process.runSync('git', args, workingDirectory: repo.path).exitCode, 0);
+      }
+      File('${repo.path}/pubspec.yaml').writeAsStringSync('name: a\nversion: 1.0.0+2\n');
+      change('CHANGELOG.md', '\n');
+      _recordTestsPassed(repo);
+      expect(_pre(repo, 'git push origin dev'), isEmpty);
+      change('pubspec.yaml', 'dependencies:\n');
+      _recordTestsPassed(repo);
+      expect(_pre(repo, 'git push origin dev'), allOf(contains(kDeny), contains('pubspec.yaml')));
+    }, skip: skip);
+  });
+
+  // ID-1059: scripted edits broke three things on 2026-12-23.
+  group('sed rewriting code in place', () {
+    test('is denied under lib/ and test/', () {
+      for (final cmd in [
+        "sed -i 's/a/b/' lib/a.dart",
+        'sed -i "s/a/b/" test/unit/x_test.dart',
+        "cd x && sed --in-place 's/a/b/' ./lib/a.dart",
+        "sed -e 's/a/b/' -i lib/a.dart",
+        // The command that broke firmware_notice.dart, and one with a separator in a double-quoted script.
+        r"sed -i '77s/\burl)/target)/; 77s/url: url\b/url: target/' lib/widgets/firmware_notice.dart",
+        'sed -i "s/a|b/c&d/" "lib/a.dart"',
+      ]) {
+        expect(_pre(repo, cmd), allOf(contains(kDeny), contains('sed -i')), reason: cmd);
+      }
+    }, skip: skip);
+
+    test('reading with sed, and editing elsewhere, are allowed', () {
+      for (final cmd in ["sed -n 1,20p lib/a.dart", "sed -i 's/a/b/' README.md", "sed 's/a/b/' lib/a.dart > /tmp/x"]) {
+        expect(_pre(repo, cmd), isEmpty, reason: cmd);
+      }
+    }, skip: skip);
+  });
+
   // Build 602's pull request failed on one info in a test that `dart analyze` on the changed files did not show (ID-797).
   group("the whole project's analyze before a commit, a push and a trial build", () {
     test('with the tests recorded and no analyze, all three are denied, and the denial names the command', () {
@@ -280,7 +333,7 @@ void main() {
       _recordTestsOnly(repo);
       expect(_pre(repo, 'git push origin dev'), allOf(contains(kDeny), contains('flutter analyze --fatal-infos')));
       _recordAnalyzePassed(repo);
-      expect(_pre(repo, 'git push origin dev'), isEmpty);
+      expect(_pre(repo, 'git add -A && git commit -m "throwaway: x" && git push origin dev'), isEmpty);
     }, skip: skip);
 
     test('an analyze of some files, without --fatal-infos, or that shows an issue does not count', () {

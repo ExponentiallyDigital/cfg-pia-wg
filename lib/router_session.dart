@@ -27,11 +27,12 @@
 // substitute for one.
 
 import 'dart:async';
+import 'l10n.dart';
+import 'router_host_keys.dart';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 
-import 'router_host_keys.dart';
 
 /// Errors that mean the connection is gone rather than the command being wrong.
 ///
@@ -56,10 +57,11 @@ bool isConnectionLost(Object error) {
 /// refused reconfigure - is never overwritten by a generic one.
 String? routerConnectMessage(Object error, String address) {
   // Already written for the screen, and it must not be mistaken for an unreachable router (ID-308).
-  if (error is RouterHostKeyChanged || error is RouterHostKeyTooSmall) return error.toString();
-  final where = address.trim().isEmpty ? 'the router' : 'the router at ${address.trim()}';
+  if (error is RouterHostKeyChanged) return error.msg.shown;
+  if (error is RouterHostKeyTooSmall) return error.msg.shown;
+  final where = address.trim().isEmpty ? currentL10n.theRouter : currentL10n.theRouterAt(address.trim());
   if (error is SSHAuthFailError || error is SSHAuthAbortError) {
-    return 'The router refused that username or password. Check the login you use for $where.';
+    return currentL10n.loginRefused(where);
   }
   final s = error.toString().toLowerCase();
   const unreachable = [
@@ -73,8 +75,7 @@ String? routerConnectMessage(Object error, String address) {
     'failed host lookup',
   ];
   if (error is TimeoutException || unreachable.any(s.contains)) {
-    return 'Could not connect to $where. Check that this device is on the same network as the router '
-        'and that the address is correct.';
+    return currentL10n.routerUnreachable(where);
   }
   return null;
 }
@@ -152,14 +153,13 @@ class RouterSession implements SSHClient {
       final c = await connect();
       _connectCount++;
       _client = c;
-      if (reopening) onLog?.call('Router SSH connection re-established.');
+      if (reopening) onLog?.call(currentL10n.sessionBack);
       final hook = onConnected;
       if (hook != null) {
         try {
           await hook(c).timeout(connectedHookLimit);
         } on TimeoutException {
-          onLog?.call('The check of the scripts on the router took longer than ${connectedHookLimit.inSeconds}s; '
-              'carrying on without it.', isWarning: true);
+          onLog?.call(currentL10n.sessionScriptCheckSlow(connectedHookLimit.inSeconds), isWarning: true);
         } catch (_) {
           // The hook reports its own failures; an action must not fail because of it.
         }
@@ -202,7 +202,7 @@ class RouterSession implements SSHClient {
       _drop();
       var why = error.toString().split('\n').first.trim();
       if (why.length > 120) why = '${why.substring(0, 120)}...';
-      onLog?.call('Router SSH connection dropped ($why); reconnecting.', isWarning: true);
+      onLog?.call(currentL10n.sessionDropped(why), isWarning: true);
     }
     return client();
   }

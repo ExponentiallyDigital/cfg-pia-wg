@@ -24,6 +24,7 @@
 // tunnel's address is PIA's own; no other company learns anything (plan_network-menu.md).
 
 import 'dart:convert';
+import 'l10n.dart';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -100,8 +101,8 @@ Future<NetworkFacts> lookUpThisPhone({IpLookupService service = kIpLookupService
   final http.Client c = client ?? http.Client();
   try {
     final res = await c.get(Uri.https(service.host, service.path)).timeout(kPhoneLookupTimeout);
-    if (res.statusCode != 200) throw Exception('${service.name} answered HTTP ${res.statusCode}');
-    return service.parse(res.body) ?? (throw Exception('${service.name} sent something that is not an address'));
+    if (res.statusCode != 200) throw Exception(currentL10n.lookupHttp(service.name, res.statusCode));
+    return service.parse(res.body) ?? (throw Exception(currentL10n.lookupNotAddress(service.name)));
   } finally {
     if (client == null) c.close();
   }
@@ -138,10 +139,10 @@ Future<String?> tunnelLookupAddress({
 }
 
 /// Why no address: this device's DNS didn't answer for [host].
-String noDnsAnswer(String host) => "this device couldn't look up $host, as DNS didn't answer";
+String noDnsAnswer(String host) => currentL10n.lookupNoDns(host);
 
 /// Why no address: [host]'s addresses are all ones a tunnel doesn't carry (stock's tunnels carry `0.0.0.0/1`).
-String noCarriedAddress(String host) => "$host's addresses are all ones a tunnel doesn't carry";
+String noCarriedAddress(String host) => currentL10n.lookupNoCarried(host);
 
 /// How one tunnel's lookup ended.
 enum TunnelLookupOutcome {

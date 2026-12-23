@@ -32,6 +32,8 @@
 // recoverable: a key naming a process that no longer exists is a ghost, and clearing it by hand
 // restores normal service. See .claude/testing/2026-09-10_rc-service-stuck-runsheet.md.
 
+import 'l10n.dart';
+
 /// Reads the marker, its pid, and whether that pid still exists, in one round trip.
 ///
 /// `kill -0` tests for a process without signalling it. An empty pid makes it fail, which reads as
@@ -92,25 +94,21 @@ RcServiceState parseRcService(String raw) {
 /// Distinct from an ordinary command failure because the remedy is completely different: nothing
 /// the app or the user can send will be acted on, so the message has to say that plainly rather
 /// than leaving them to retry into a queue that discards.
-class RouterServiceWedgedException implements Exception {
-  const RouterServiceWedgedException(this.state);
+class RouterServiceWedgedException extends MsgException {
+  RouterServiceWedgedException(this.state) : super(Msg((l) => l.wedged(state.service)));
   final RcServiceState state;
 
   @override
-  String toString() => 'The router has stopped accepting service commands. It is still waiting on '
-      '"${state.service}", which has not finished, so everything sent to it is being discarded '
-      'after a 15 second wait - including a reboot request. Power cycle the router to recover it. '
-      'Nothing on the router has been changed by this app in the meantime.';
+  String toString() => msg.english;
 }
 
 /// The router dropped a service call without running it (ID-334).
-class RouterServiceSkippedException implements Exception {
-  const RouterServiceSkippedException(this.service);
+class RouterServiceSkippedException extends MsgException {
+  RouterServiceSkippedException(this.service) : super(Msg((l) => l.skipped(service)));
   final String service;
 
   @override
-  String toString() => 'The router was busy and dropped "$service" without running it, so what it should have '
-      'done has not been done. Wait a minute and try again.';
+  String toString() => msg.english;
 }
 
 /// Guards a router service call against the queue described at the top of this file.
@@ -184,8 +182,7 @@ class RouterServiceQueue {
 
   Future<RcServiceState> _clear(RcServiceState s) async {
     onLog?.call(
-        'The router was stuck on an earlier command and would have ignored this one. Cleared it and '
-        'carried on - nothing for you to do (full details in router log).',
+        currentL10n.queueCleared,
         isWarning: true);
     await logRouter?.call('INFO: cleared stale rc_service marker "${s.service}" (pid ${s.pid ?? '?'})');
     await run(kClearRcServiceCommand);

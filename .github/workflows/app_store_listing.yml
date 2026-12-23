@@ -3,7 +3,7 @@
 # Trigger manually via the Actions tab after editing anything in app-store/
 # ==========================================================================
 name: "Update App Store listing"
-run-name: "App Store listing - en-AU - ${{ inputs.check_only && 'check only' || 'publish' }}"
+run-name: "App Store listing - ${{ inputs.check_only && 'check only' || 'publish' }}"
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   listing:
-    name: Update the en-AU App Store listing
+    name: Update the App Store listings
     runs-on: ubuntu-latest
     environment: store-upload
     timeout-minutes: 20

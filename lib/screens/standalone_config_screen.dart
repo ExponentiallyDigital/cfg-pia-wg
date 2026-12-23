@@ -40,6 +40,7 @@ import '../widgets/error_presenter.dart';
 import '../widgets/region_picker_sheet.dart';
 import '../plain_error.dart';
 import '../help_anchors.dart';
+import '../l10n.dart';
 
 class StandaloneConfigScreen extends StatefulWidget {
   final PiaService? service;
@@ -127,12 +128,12 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
 
   Future<void> _loadRegions() async {
     setState(() => _loadingRegions = true);
-    _controller.logEntry('Loading regions...');
+    _controller.logEntry(currentL10n.standaloneLoadingRegions);
     try {
       final regions = await _service.fetchRegions(onProgress: _controller.onLog);
       if (!mounted) return;
       final total = regions.fold<int>(0, (s, r) => s + r.wgServers.length);
-      _controller.logEntry('Loaded ${regions.length} regions ($total servers).');
+      _controller.logEntry(currentL10n.standaloneLoadedRegions(regions.length, total));
       // Today's list failed PIA's signature check and the last one that passed is in use (ID-325).
       // The spinner stops first: it must never animate under a dialog.
       final fallback = _service.fallbackListDate;
@@ -156,7 +157,7 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _loadingRegions = false); // stop the spinner before the (awaited) error modal
-        await AppErrors.system(context, _controller, 'Failed to load regions: ${plainError(e)}');
+        await AppErrors.system(context, _controller, currentL10n.standaloneLoadRegionsFailed(plainError(e)));
       }
     } finally {
       if (mounted) setState(() => _loadingRegions = false);
@@ -171,17 +172,17 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
         dns = _dnsCtrl.text.trim();
 
     final errors = <String>[];
-    if (region.isEmpty) errors.add('Region is required.');
-    if (username.isEmpty) errors.add('PIA username is required.');
-    if (password.isEmpty) errors.add('PIA password is required.');
+    if (region.isEmpty) errors.add(currentL10n.standaloneRegionRequired);
+    if (username.isEmpty) errors.add(currentL10n.standaloneUsernameRequired);
+    if (password.isEmpty) errors.add(currentL10n.standalonePasswordRequired);
     // Checked on GENERATE rather than per keystroke, and never corrected silently: a half-typed
     // address like "149.137" reaches the config and the tunnel resolves nothing. The range is not
     // checked - an unusual resolver is the user's business - only that it is four numbers.
     final malformed = _dnsEntries.where((e) => !isValidIpv4(e)).toList();
     for (final bad in malformed) {
-      errors.add('"$bad" is not a valid DNS address. Use one or two, like 9.9.9.9, 149.112.112.112.');
+      errors.add(currentL10n.standaloneBadDns(bad));
     }
-    if (_dnsEntries.length > 2) errors.add('Enter at most two DNS addresses.');
+    if (_dnsEntries.length > 2) errors.add(currentL10n.standaloneTooManyDns);
     if (errors.isNotEmpty) {
       await AppErrors.inputs(context, _controller, errors);
       return;
@@ -193,14 +194,14 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _loading = true);
     _controller.setGeneratedConfig(null, region);
-    _controller.logEntry('Starting...');
+    _controller.logEntry(currentL10n.standaloneStarting);
     try {
       final picked = _pickedRegion?.id == region ? _pickedRegion : null;
       final config = await _service.generateConfig(
           region: region, selected: picked, username: username, password: password, dns: dns, onProgress: _controller.onLog);
       if (!mounted) return;
       _controller.setGeneratedConfig(config, region);
-      _controller.logEntry('Config generated successfully.', isSuccess: true);
+      _controller.logEntry(currentL10n.standaloneGenerated, isSuccess: true);
       // PIA accepted these credentials, so this is the one moment worth offering to save them.
       // The AutofillGroups cancel on dispose, so nothing is offered on any other path.
       TextInput.finishAutofillContext();
@@ -214,7 +215,7 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
   Future<void> _copy(String config) async {
     await _controller.copyToClipboard(config);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Config copied'), backgroundColor: kHighlight));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.standaloneConfigCopied), backgroundColor: kHighlight));
     }
   }
 
@@ -230,9 +231,9 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
     try {
       await tempFile.writeAsString(config, flush: true);
       await SharePlus.instance.share(
-          ShareParams(files: [XFile(tempFile.path, mimeType: 'text/plain')], subject: filename, text: 'PIA Config: $region'));
+          ShareParams(files: [XFile(tempFile.path, mimeType: 'text/plain')], subject: filename, text: currentL10n.standaloneShareText(region)));
     } catch (e) {
-      if (mounted) await AppErrors.system(context, _controller, 'Could not share file: $e');
+      if (mounted) await AppErrors.system(context, _controller, currentL10n.standaloneShareFailed(plainError(e)));
     } finally {
       if (await tempFile.exists()) await tempFile.delete();
     }
@@ -273,7 +274,7 @@ class _StandaloneConfigScreenState extends State<StandaloneConfigScreen> {
             width: double.infinity,
             child: AppButton(
               keyValue: 'generate_config',
-              label: 'GENERATE CONFIG',
+              label: context.l10n.standaloneGenerate,
               busy: _loading,
               onPressed: (_loading || !_canGenerate) ? null : _generate,
             ),
@@ -318,7 +319,7 @@ class _GeneratedConfigSection extends StatelessWidget {
       children: [
         const SizedBox(height: 24),
         // Named after the region, matching the pia-<region>.conf that SHARE / SAVE writes.
-        Text(region.isEmpty ? 'GENERATED CONFIG' : 'GENERATED CONFIG: pia-$region',
+        Text(region.isEmpty ? context.l10n.standaloneGeneratedHeading : context.l10n.standaloneGeneratedHeadingFor('pia-$region'),
             key: const Key('generated_config_label'),
             style: const TextStyle(color: kHighlight, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
         const SizedBox(height: 8),
@@ -341,7 +342,7 @@ class _GeneratedConfigSection extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onCopy,
                     icon: const Icon(Icons.copy, size: 16),
-                    label: const Text('COPY'),
+                    label: Text(context.l10n.buttonCopy),
                     style: OutlinedButton.styleFrom(
                         foregroundColor: kHighlight,
                         side: const BorderSide(color: kHighlight),
@@ -349,7 +350,7 @@ class _GeneratedConfigSection extends StatelessWidget {
                   ),
                   if (clipboardSeconds > 0) ...[
                     const SizedBox(height: 6),
-                    Text('Clearing clipboard in $clipboardSeconds seconds',
+                    Text(context.l10n.standaloneClearingClipboard(clipboardSeconds),
                         style: const TextStyle(color: kError, fontSize: 10, fontFamily: 'monospace'),
                         textAlign: TextAlign.center),
                   ],
@@ -361,7 +362,7 @@ class _GeneratedConfigSection extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onShare,
                 icon: const Icon(Icons.share, size: 16),
-                label: const Text('SHARE / SAVE'),
+                label: Text(context.l10n.buttonShareSave),
                 style: OutlinedButton.styleFrom(
                     foregroundColor: kHighlight,
                     side: const BorderSide(color: kHighlight),

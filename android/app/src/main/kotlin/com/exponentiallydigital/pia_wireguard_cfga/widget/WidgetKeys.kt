@@ -27,6 +27,8 @@ object WidgetKeys {
     const val LAST_CHECKED_TEXT = "last_checked_text"
     const val CAN_REFRESH = "can_refresh" // bool: a key is installed, so the button can act
 
+    const val REFRESH_LABEL = "refresh_label" // what a screen reader says for the refresh button
+
     const val COMPACT_BADGE_TEXT = "compact_badge_text"
     const val COMPACT_DETAIL_TEXT = "compact_detail_text"
 }

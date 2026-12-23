@@ -44,17 +44,18 @@ import '../widgets/log_buttons.dart';
 import '../widgets/ssh_creds_dialog.dart';
 import '../widgets/slot_text.dart';
 import '../widgets/help_button.dart';
+import '../l10n.dart';
 
 /// What the tunnels' part of the screen says when there's no router to ask.
-const String kNetworkLoginPrompt = 'login to router for tunnel details';
+String get kNetworkLoginPrompt => currentL10n.netLoginPrompt;
 
 /// A tunnel the router had no route through when it was asked (TunnelLookupOutcome.noRoute). Nothing was sent, rather
 /// than risk an answer by the WAN showing the home address as the tunnel's. Until ID-844 it added "It may be
 /// restarting", a guess; the row's State line says what the router read instead.
-const String kNetworkNoRoute = 'Not checked: the router has no route through this tunnel right now; try REFRESH.';
+String get kNetworkNoRoute => currentL10n.netNoRoute;
 
 /// What a tunnel's speed line says when the test found no route, or no figure.
-const String kSpeedNoRoute = 'Not tested: the router has no route through this tunnel right now.';
+String get kSpeedNoRoute => currentL10n.netSpeedNoRoute;
 
 /// What "This device" says when its own lookup failed (ID-844): in words, and with the router's default connection
 /// when it is up and not answering, since every device not pinned elsewhere then has no internet. On 2026-12-12 this
@@ -62,13 +63,11 @@ const String kSpeedNoRoute = 'Not tested: the router has no route through this t
 String phoneLookupProblem(Object error, {IpLookupService service = kIpLookupService, DefaultTunnel? defaultTunnel}) {
   final String said;
   if (isTimeout(error)) {
-    said = "${service.name} didn't answer within ${kPhoneLookupTimeout.inSeconds} seconds, so this device's public address "
-        "isn't known. This device may have no internet connection right now.";
+    said = currentL10n.netPhoneTimeout(service.name, kPhoneLookupTimeout.inSeconds);
   } else if (isLookupFailure(error)) {
-    said = "This device couldn't look up ${service.host}, as DNS didn't answer, so its public address isn't known. "
-        'This device may have no internet connection right now.';
+    said = currentL10n.netPhoneNoDns(service.host);
   } else {
-    said = 'No answer from ${service.name}: ${plainError(error)}';
+    said = currentL10n.netNoAnswerFrom(service.name, plainError(error));
   }
   final problem = isNetworkFailure(error) ? defaultTunnel?.problem : null;
   return problem == null ? said : '$said $problem.';
@@ -77,22 +76,19 @@ String phoneLookupProblem(Object error, {IpLookupService service = kIpLookupServ
 /// The app log's line when the tunnels' addresses weren't checked (ID-844): why, and the default connection when it is
 /// up and not answering.
 String tunnelsNotCheckedLog(String why, DefaultTunnel? defaultTunnel) =>
-    "NETWORK: the tunnels' public addresses weren't checked: $why."
+    '${currentL10n.netNotChecked(why)}'
     '${defaultTunnel?.problem == null ? '' : ' ${defaultTunnel!.problem}.'}';
-const String kSpeedFailed = 'The test gave no figure through this tunnel.';
-const String kSpeedFailedWan = 'The test gave no figure over the internet connection.';
+String get kSpeedFailed => currentL10n.netSpeedFailed;
+String get kSpeedFailedWan => currentL10n.netSpeedFailedWan;
 
 /// The confirmation TEST SPEED asks first (ID-604): who is asked, what they see and how much it uses.
 String speedConfirmation(String tunnel, SpeedService s) =>
-    'This runs ${s.name}\'s speed test through $tunnel, down and then up, and takes up to 60 seconds. It uses ${speedTestDataUse()}. '
-    '${s.name} sees only this tunnel\'s PIA address, never your home address. It measures the router, not your Wi-Fi.';
+    currentL10n.netSpeedConfirm(s.name, tunnel, speedTestDataUse());
 
 /// The confirmation for the same test over the internet connection (ID-736). Cloudflare sees the connection's own
 /// address here, and a metered connection, a phone's tether for one, pays for the data.
 String speedConfirmationWan(SpeedService s) =>
-    'This runs ${s.name}\'s speed test over your internet connection, down and then up, and takes up to 60 seconds. '
-    'It uses ${speedTestDataUse(carrier: 'connection')}, which counts against any data limit, such as a phone\'s. '
-    '${s.name} sees your home address. It measures the router\'s connection, not your Wi-Fi.';
+    currentL10n.netSpeedConfirmWan(s.name, speedTestDataUse(connection: true));
 
 class NetworkScreen extends StatefulWidget {
   const NetworkScreen({
@@ -193,8 +189,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       _busy = true;
       _looked = true;
     });
-    controller.logEntry('NETWORK: asking ${_service.name} for the public address of this device'
-        '${controller.canReuseRouterSession ? ' and of each tunnel that is up' : ''}.');
+    controller.logEntry(controller.canReuseRouterSession ? currentL10n.netAskingAll(_service.name) : currentL10n.netAsking(_service.name));
     if (!controller.canReuseRouterSession) _router = null;
     final phone = _lookUpPhone();
     final tunnels = controller.canReuseRouterSession ? _lookUpTunnels(controller) : Future<void>.value();
@@ -228,7 +223,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
           controller.routerSession(() => widget.testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass));
       // Read afresh: NETWORK can be the first router screen of a session, and the cached default is Merlin.
       final firmware = classifyFirmwareTag(await _run(client, 'nvram get 3rd-party'));
-      if (firmware == null) throw Exception('this router firmware is not supported.');
+      if (firmware == null) throw Exception(currentL10n.unsupportedFirmwareScripts);
       setRouterFirmware(firmware);
       _firmware = firmware;
       _router = await _readRouterFacts(client, controller);
@@ -247,7 +242,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         setState(() => _setTunnels([for (final s in up) _TunnelRow(s, slots.slots[s]?.desc ?? '', results[s]!, statuses[s]!)]));
       }
     } catch (e) {
-      controller.logEntry('NETWORK: the tunnels could not be looked up: ${plainError(e)}', isWarning: true);
+      controller.logEntry(currentL10n.netTunnelsFailed(plainError(e)), isWarning: true);
       if (mounted) setState(() => _setTunnels(null, plainError(e)));
     }
   }
@@ -273,7 +268,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     try {
       return parseRouterFacts(await _run(client, kRouterFactsCommand));
     } catch (e) {
-      controller.logEntry("NETWORK: the router's own details could not be read: ${plainError(e)}", isWarning: true);
+      controller.logEntry(currentL10n.netDetailsFailed(plainError(e)), isWarning: true);
       return null;
     }
   }
@@ -284,7 +279,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     try {
       return parseTunnelStatuses(await _run(client, tunnelStatusCommand(up)), up);
     } catch (e) {
-      controller.logEntry("NETWORK: the tunnels' status could not be read: ${plainError(e)}", isWarning: true);
+      controller.logEntry(currentL10n.netStatusFailed(plainError(e)), isWarning: true);
       return parseTunnelStatuses('', up);
     }
   }
@@ -293,24 +288,24 @@ class _NetworkScreenState extends State<NetworkScreen> {
   /// for slot 0, and keeps its figures.
   Future<void> _testSpeed(int slot) async {
     final controller = SessionScope.of(context);
-    final label = slot == 0 ? 'the internet connection' : 'wgc$slot';
+    final label = slot == 0 ? currentL10n.netTheConnection : 'wgc$slot';
     if (!await _confirmSpeed(label, wan: slot == 0) || !mounted) return;
     setState(() {
       _speedBusy = slot;
       _speedProgress.remove(slot);
     });
-    controller.logEntry('NETWORK: testing the speed of $label against ${kSpeedService.name}.');
+    controller.logEntry(currentL10n.netTesting(label, kSpeedService.name));
     try {
       final result = await _runSpeed(controller, slot);
       controller.logEntry(switch (result.outcome) {
-        SpeedOutcome.done => 'NETWORK: $label ${_speedAndTimingText(result)}.',
-        SpeedOutcome.noRoute => 'NETWORK: $label was not tested, the router has no route through it.',
-        SpeedOutcome.failed => 'NETWORK: the speed test of $label gave no figure.',
-        SpeedOutcome.refused => 'NETWORK: the speed test of $label was refused by ${kSpeedService.name}: ${speedRefusedText(result)}.',
+        SpeedOutcome.done => currentL10n.netResult(label, _speedAndTimingText(result)),
+        SpeedOutcome.noRoute => currentL10n.netNotTested(label),
+        SpeedOutcome.failed => currentL10n.netNoFigure(label),
+        SpeedOutcome.refused => currentL10n.netRefused(label, kSpeedService.name, speedRefusedText(result)),
       }, isWarning: result.outcome != SpeedOutcome.done);
       _keepSpeed(slot, result);
     } catch (e) {
-      controller.logEntry('NETWORK: the speed test of $label could not be run: ${plainError(e)}', isWarning: true);
+      controller.logEntry(currentL10n.netRunFailed(label, plainError(e)), isWarning: true);
       _keepSpeed(slot, const SpeedResult(SpeedOutcome.failed));
     } finally {
       if (mounted) setState(() => _speedBusy = null);
@@ -323,14 +318,14 @@ class _NetworkScreenState extends State<NetworkScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: Text(wan ? 'Test the speed of your internet connection?' : 'Test the speed of $label?',
+        title: Text(wan ? currentL10n.netConfirmTitleWan : currentL10n.netConfirmTitle(label),
             style: const TextStyle(color: kHighlight, fontSize: 14)),
         content: Text(wan ? speedConfirmationWan(kSpeedService) : speedConfirmation(label, kSpeedService),
             style: const TextStyle(color: kText, fontSize: 12)),
         actions: dialogActions(kHelpNetwork, [
           AppButton(
-              keyValue: 'network_speed_cancel', label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
-          AppButton(keyValue: 'network_speed_confirm', label: 'TEST', onPressed: () => Navigator.pop(ctx, true)),
+              keyValue: 'network_speed_cancel', label: currentL10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+          AppButton(keyValue: 'network_speed_confirm', label: currentL10n.buttonTest, onPressed: () => Navigator.pop(ctx, true)),
         ]),
       ),
     );
@@ -345,7 +340,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     final client =
         controller.routerSession(() => widget.testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass));
     final address = await (widget.speedAddressLookup ?? () => tunnelLookupAddress(host: service.host, fallback: service.fallbackAddress))();
-    if (address == null) throw Exception("couldn't find an address for ${service.name} that a tunnel carries.");
+    if (address == null) throw Exception(currentL10n.netNoCarriedAddress(service.name));
     final command = slot == 0 ? wanSpeedCommand(address) : tunnelSpeedCommand(slot, address, stock: _firmware == RouterFirmware.stock);
     // The script keeps what it has printed in a file on the router; read that every 2 seconds for the stage it is in.
     final poll = Timer.periodic(const Duration(seconds: 2), (_) => _pollSpeedProgress(client, slot));
@@ -379,7 +374,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       '${r.latencyMs == null ? '' : ', latency ${formatMs(r.latencyMs!)}'}'
       '${r.jitterMs == null ? '' : ', jitter ${formatMs(r.jitterMs!)}'}';
 
-  static String _speedText(SpeedResult r) => '${formatMbit(r.downMbit!)} down, ${formatMbit(r.upMbit!)} up';
+  static String _speedText(SpeedResult r) => currentL10n.netUpDown(formatMbit(r.downMbit!), formatMbit(r.upMbit!));
 
   static String _clockText(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
@@ -436,10 +431,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: LogButtonRow(children: [
               logHelpButton(kHelpNetwork, keyValue: 'network_help'),
-              LogButton(keyValue: 'network_refresh', label: 'REFRESH', busy: _busy, onPressed: _busy ? null : _lookUp),
+              LogButton(keyValue: 'network_refresh', label: currentL10n.buttonRefresh, busy: _busy, onPressed: _busy ? null : _lookUp),
               LogButton(
                 keyValue: 'network_home',
-                label: 'HOME',
+                label: currentL10n.buttonHome,
                 onPressed: () => navigateToDestination(context, controller, AppDestination.menu),
               ),
             ]),
@@ -453,14 +448,14 @@ class _NetworkScreenState extends State<NetworkScreen> {
   /// LAN address.
   Widget _routerCard(RouterFacts r) => _card(
         key: const Key('network_router'),
-        title: 'Router',
+        title: currentL10n.netRouter,
         extra: [
-          _line('WAN IP', r.wanText),
-          if (r.ddns.isNotEmpty) _line('DDNS', r.ddns),
-          _line('Hostname', r.hostname),
-          if (r.domain.isNotEmpty) _line('Domain name', r.domain),
-          _line('LAN IP', r.lanIp),
-          if (r.reconfigText.isNotEmpty) _line('Reconfigures', r.reconfigText),
+          _line(currentL10n.netWanIp, r.wanText),
+          if (r.ddns.isNotEmpty) _line(currentL10n.netDdns, r.ddns),
+          _line(currentL10n.netHostname, r.hostname),
+          if (r.domain.isNotEmpty) _line(currentL10n.netDomain, r.domain),
+          _line(currentL10n.netLanIp, r.lanIp),
+          if (r.reconfigText.isNotEmpty) _line(currentL10n.netReconfigures, r.reconfigText),
           if (_speed[0] != null) ..._speedLines(_speed[0]!, _speedAt[0], wan: true),
           _wanSpeedButton(),
         ],
@@ -470,7 +465,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         // "This device" first (ID-744), then the router, then each tunnel.
         _card(
           key: const Key('network_phone'),
-          title: 'This device',
+          title: currentL10n.netThisDevice,
           facts: _phone,
           problem: _phoneError == null ? null : phoneLookupProblem(_phoneError!, service: _service, defaultTunnel: _defaultTunnel),
         ),
@@ -484,11 +479,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
             ),
           ),
         if (_tunnelError != null)
-          _card(key: const Key('network_tunnels_error'), title: 'Tunnels', problem: 'Could not look them up: $_tunnelError'),
+          _card(key: const Key('network_tunnels_error'), title: currentL10n.netTunnels, problem: currentL10n.netLookFailed(_tunnelError!)),
         if (_tunnels != null && _tunnels!.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Text('No tunnel is up.', key: Key('network_no_tunnels'), style: TextStyle(color: kMuted, fontSize: 13)),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(currentL10n.netNoTunnelUp, key: const Key('network_no_tunnels'), style: const TextStyle(color: kMuted, fontSize: 13)),
           ),
         for (final t in _tunnels ?? const <_TunnelRow>[])
           _card(
@@ -499,8 +494,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
             problem: switch (t.result.outcome) {
               TunnelLookupOutcome.found => null,
               TunnelLookupOutcome.noRoute => kNetworkNoRoute,
-              TunnelLookupOutcome.failed => 'No answer through this tunnel.',
-              TunnelLookupOutcome.notChecked => 'Public address: not checked, as ${t.result.why}.',
+              TunnelLookupOutcome.failed => currentL10n.netNoAnswerTunnel,
+              TunnelLookupOutcome.notChecked => currentL10n.netAddressNotChecked(t.result.why),
             },
             extra: _statusLines(t),
           ),
@@ -512,7 +507,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
             onTap: _openSource,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text('Address data from ${_service.name}.', style: const TextStyle(color: kHighlight, fontSize: 13)),
+              child: Text(currentL10n.netAddressData(_service.name), style: const TextStyle(color: kHighlight, fontSize: 13)),
             ),
           ),
         ),
@@ -523,7 +518,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
             onTap: _openSpeedSource,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text('Speed test data from ${kSpeedService.name}.', style: const TextStyle(color: kHighlight, fontSize: 13)),
+              child: Text(currentL10n.netSpeedData(kSpeedService.name), style: const TextStyle(color: kHighlight, fontSize: 13)),
             ),
           ),
       ];
@@ -532,7 +527,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         padding: const EdgeInsets.only(top: 4),
         child: Text.rich(TextSpan(children: [
           TextSpan(text: '$label: ', style: const TextStyle(color: kMuted)),
-          TextSpan(text: value.isEmpty ? 'not given' : value, style: const TextStyle(color: kText)),
+          TextSpan(text: value.isEmpty ? currentL10n.netNotGiven : value, style: const TextStyle(color: kText)),
         ])),
       );
 
@@ -550,25 +545,25 @@ class _NetworkScreenState extends State<NetworkScreen> {
   /// kAnsweringWithinSeconds says so first, as the router read it (ID-844).
   static List<Widget> _wgLines(TunnelStatus s) => [
         if (!s.isEmpty && (s.handshakeAgeSeconds == null || s.handshakeAgeSeconds! > kAnsweringWithinSeconds))
-          _line('State', 'up, not answering'),
-        if (s.handshakeAgeSeconds != null) _line('Handshake', formatAge(s.handshakeAgeSeconds!)),
-        if (s.endpoint.isNotEmpty) _line('Server', s.endpoint),
+          _line(currentL10n.netState, currentL10n.netUpNotAnswering),
+        if (s.handshakeAgeSeconds != null) _line(currentL10n.netHandshake, formatAge(s.handshakeAgeSeconds!)),
+        if (s.endpoint.isNotEmpty) _line(currentL10n.netServer, s.endpoint),
         if (s.bytesIn != null && s.bytesOut != null)
-          _line('Transferred', '${formatBytes(s.bytesIn!)} in, ${formatBytes(s.bytesOut!)} out'),
-        if (s.restarts != null) _line('Watchdog restarts', '${s.restarts} since 12am'),
+          _line(currentL10n.netTransferred, currentL10n.netInOut(formatBytes(s.bytesIn!), formatBytes(s.bytesOut!))),
+        if (s.restarts != null) _line(currentL10n.netRestarts, currentL10n.netRestartsSince(s.restarts!)),
       ];
 
   /// A speed test's lines: its figures, then (ID-703) the latency and jitter when the timing gave them, or
   /// the reason there is no figure.
   List<Widget> _speedLines(SpeedResult speed, DateTime? at, {bool wan = false}) => switch (speed.outcome) {
         SpeedOutcome.done => [
-            _line('Speed', '${_speedText(speed)} (${_clockText(at!)})'),
-            if (speed.latencyMs != null) _line('Latency', formatMs(speed.latencyMs!)),
-            if (speed.jitterMs != null) _line('Jitter', formatMs(speed.jitterMs!)),
+            _line(currentL10n.netSpeed, '${_speedText(speed)} (${_clockText(at!)})'),
+            if (speed.latencyMs != null) _line(currentL10n.netLatency, formatMs(speed.latencyMs!)),
+            if (speed.jitterMs != null) _line(currentL10n.netJitter, formatMs(speed.jitterMs!)),
             if (speed.pingMs != null)
-              _line('Tunnel ping', '${formatMs(speed.pingMs!)}, jitter ${formatMs(speed.pingJitterMs ?? 0)}'),
+              _line(currentL10n.netTunnelPing, currentL10n.netPingJitter(formatMs(speed.pingMs!), formatMs(speed.pingJitterMs ?? 0))),
             if ((speed.stalledProbes ?? 0) > 0)
-              _line('Stalled probes', '${speed.stalledProbes} of $kSpeedLatencyProbes took over 3x the median'),
+              _line(currentL10n.netStalled, currentL10n.netStalledOf(speed.stalledProbes!, kSpeedLatencyProbes)),
           ],
         SpeedOutcome.noRoute => [_warning(kSpeedNoRoute)],
         SpeedOutcome.failed => [_warning(wan ? kSpeedFailedWan : kSpeedFailed)],
@@ -584,7 +579,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AppButton(
             keyValue: keyValue,
-            label: 'TEST SPEED',
+            label: currentL10n.buttonTestSpeed,
             busy: _speedBusy == slot,
             onPressed: _speedBusy == null ? () => _testSpeed(slot) : null,
           ),
@@ -622,11 +617,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
           SlotText(title, style: const TextStyle(color: kHighlight, fontWeight: FontWeight.bold)),
           if (problem != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(problem, style: const TextStyle(color: kWarn))),
           if (facts != null) ...[
-            line('Address', facts.ip),
-            line('Place', facts.place),
-            line('Provider', facts.provider),
+            line(currentL10n.netAddress, facts.ip),
+            line(currentL10n.netPlace, facts.place),
+            line(currentL10n.netProvider, facts.provider),
             // PIA's own name beside the database's estimate; they can disagree, and neither is chosen.
-            if (region.isNotEmpty) line('PIA region', region),
+            if (region.isNotEmpty) line(currentL10n.netRegion, region),
           ],
           ...extra,
         ],

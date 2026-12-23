@@ -31,6 +31,7 @@ import 'package:flutter/services.dart';
 import 'app_button.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../device_assignment.dart' show joinNames;
 import '../firmware.dart';
 import '../input_checks.dart';
@@ -56,9 +57,7 @@ import 'help_button.dart';
 /// Shown in the DIALOG when an ENABLE fails, and deliberately not written to the app log: an
 /// explanation that helps at the moment of failure is noise in a log read later, and the log
 /// already carries the error itself. Nearly every failed enable is this.
-const String kStaleConfigHint =
-    "PIA configurations expire on PIA's own rotation interval, so one that was created and then left "
-    'unused can go stale.';
+String get kStaleConfigHint => currentL10n.staleConfigHint;
 
 /// True for the enable failures that mean "this configuration is no longer registered with PIA",
 /// which is the one failure the app can fix from here by building the slot again (ID-094).
@@ -75,27 +74,22 @@ enum SlotModalMode { manage, watchdog }
 /// What DISABLE's confirmation says about the devices pinned to the slot: [names] when they could be
 /// read, null when they could not, and nothing at all when there are none.
 String? pinnedDeviceWarning(List<String>? names) {
-  const until = 'will have no internet until you ENABLE this VPN again or move';
-  if (names == null) return 'Any device pinned to this VPN $until it to another VPN in DEVICES.';
+  if (names == null) return currentL10n.pinnedUnknown;
   if (names.isEmpty) return null;
-  final one = names.length == 1;
-  return '${joinNames(names)} ${one ? 'is' : 'are'} pinned to this VPN, and $until ${one ? 'it' : 'them'} '
-      'to another VPN in DEVICES.';
+  return currentL10n.pinnedNames(names.length, joinNames(names));
 }
 
 /// What DELETE's confirmation says about the devices pinned to the slot, which it moves to the
 /// Internet: [names] when they could be read, null when they could not, nothing when there are none.
 /// They were listed only in APP LOG, after the fact (ID-289).
 /// The part of [movedDeviceWarning] drawn in red, so it stands out from the amber around it (R4).
-const String kMovedPhrase = 'will be moved to the Internet, with no VPN';
+String get kMovedPhrase => currentL10n.movedPhrase;
 
 String? movedDeviceWarning(List<String>? names) {
-  const moved = kMovedPhrase;
-  if (names == null) return 'Any device pinned to this VPN $moved. You can pick another VPN for it in DEVICES.';
+  if (names == null) return currentL10n.movedUnknown(kMovedPhrase);
   if (names.isEmpty) return null;
-  final one = names.length == 1;
-  return '${joinNames(names)} ${one ? 'is' : 'are'} pinned to this VPN, and $moved. You can pick another VPN '
-      'for ${one ? 'it' : 'them'} in DEVICES.';
+  final moved = names.length == 1 ? kMovedPhrase : currentL10n.movedPhraseMany;
+  return currentL10n.movedNames(names.length, joinNames(names), moved);
 }
 
 /// What DISABLE's and DELETE's confirmations say when the slot lists a DNS address the router also uses for its own
@@ -107,15 +101,9 @@ String? routerDnsWarning({required String slotDns, required Set<String> routerDn
   if (isStockFirmware) return null;
   final shared = dnsSharedWithRouter(slotDns, routerDns).toList()..sort();
   if (shared.isEmpty) return null;
-  final one = shared.length == 1;
-  final lead = "${joinNames(shared)} ${one ? 'is' : 'are'} also the router's own DNS server${one ? '' : 's'}.";
-  if (deleting) {
-    return "$lead Once this VPN is gone nothing carries those lookups, so the router sends them over your internet "
-        'connection, from your home address.';
-  }
-  return "$lead While this VPN is down, the router refuses its lookups to ${one ? 'it' : 'them'} instead of sending "
-      "them over your internet connection, so the router and any device that relies on its resolver can't look up "
-      'names until you ENABLE it again.';
+  return deleting
+      ? currentL10n.routerDnsDeleting(shared.length, joinNames(shared))
+      : currentL10n.routerDnsDisabling(shared.length, joinNames(shared));
 }
 
 /// The warnings that are there, one after another, or null when there are none.
@@ -289,7 +277,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     String title, {
     String? message,
     String? warning,
-    String confirmLabel = 'CONFIRM',
+    String? confirmLabel,
     bool destructive = false,
   }) async {
     final result = await showDialog<bool>(
@@ -299,9 +287,9 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
         title: SlotText(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: _confirmBody(message, warning),
         actions: dialogActions(_helpAnchor, [
-          AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+          AppButton(label: context.l10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(
-            label: confirmLabel,
+            label: confirmLabel ?? context.l10n.buttonConfirm,
             role: destructive ? ButtonRole.destructive : ButtonRole.action,
             onPressed: () => Navigator.pop(ctx, true),
           ),
@@ -326,15 +314,17 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     );
   }
 
+  String _movedIn(String warning) => warning.contains(currentL10n.movedPhraseMany) ? currentL10n.movedPhraseMany : kMovedPhrase;
+
   /// Amber, with DELETE's "moved to the Internet" in red: the one effect that can't be undone.
   Widget _confirmWarning(String warning) => Text.rich(
     TextSpan(
       children: [
-        for (final (i, part) in warning.split(kMovedPhrase).indexed) ...[
+        for (final (i, part) in warning.split(_movedIn(warning)).indexed) ...[
           if (i > 0)
-            const TextSpan(
-              text: kMovedPhrase,
-              style: TextStyle(color: kError),
+            TextSpan(
+              text: _movedIn(warning),
+              style: const TextStyle(color: kError),
             ),
           TextSpan(text: part),
         ],
@@ -350,7 +340,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
       backgroundColor: kSurface,
       title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
       content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
-      actions: dialogActions(_helpAnchor, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
+      actions: dialogActions(_helpAnchor, [AppButton(label: context.l10n.buttonOk, onPressed: () => Navigator.pop(ctx))]),
     ),
   );
 
@@ -380,12 +370,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     }
     final othersUp = _slots.activeSlots.where((i) => i != slot).length;
     if (maxActive == null || othersUp < maxActive) return true;
-    await _info(
-      'VPN limit reached',
-      'Stock ASUS firmware allows at most $maxActive WireGuard VPNs to run at the same time, and '
-          '$othersUp ${othersUp == 1 ? 'is' : 'are'} already active. '
-          'Disable another slot, then enable wgc$slot.',
-    );
+    await _info(currentL10n.vpnLimitTitle, currentL10n.vpnLimitBody(othersUp, maxActive, slot));
     return false;
   }
 
@@ -463,7 +448,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
   }
 
   Widget _slotRow(int slotNum, SlotInfo info) {
-    final desc = info.isEmpty ? '<empty slot>' : info.desc;
+    final desc = info.isEmpty ? currentL10n.emptySlot : info.desc;
     final badges = _slotBadges(slotNum, info);
     return InkWell(
       key: Key('slot_row_$slotNum'),
@@ -523,21 +508,21 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
       // calling it ACTIVE was the old lie (ID-123).
       if (isActive)
         SlotBadge(
-          label: isAnswering ? '● ACTIVE' : '● UP, NO ANSWER',
+          label: isAnswering ? currentL10n.badgeActive : currentL10n.badgeNoAnswer,
           text: isAnswering ? kHighlight : kWarn,
           border: isAnswering ? kHighlight : kWarn,
           bg: isAnswering ? const Color(0xFF0F3D2E) : const Color(0xFF2A1F0E),
         ),
-      if (info.killSwitch) const SlotBadge(label: '⚑ KILL SWITCH', text: kWarn, border: kWarn, bg: Color(0xFF2A1F0E)),
+      if (info.killSwitch) SlotBadge(label: currentL10n.badgeKillSwitch, text: kWarn, border: kWarn, bg: const Color(0xFF2A1F0E)),
       if (info.watchdogActive)
-        const SlotBadge(label: '◆ WATCHDOG ACTIVE', text: kHighlight, border: kHighlight, bg: Color(0xFF0F2E3D)),
+        SlotBadge(label: currentL10n.badgeWatchdogActive, text: kHighlight, border: kHighlight, bg: const Color(0xFF0F2E3D)),
       // Shown next to WATCHDOG ACTIVE when the watchdog will send email alerts.
       if (info.watchdogActive && info.emailAlerting)
-        const SlotBadge(label: '✉ EMAIL ALERTING', text: kHighlight, border: kHighlight, bg: Color(0xFF0F2E3D)),
+        SlotBadge(label: currentL10n.badgeEmail, text: kHighlight, border: kHighlight, bg: const Color(0xFF0F2E3D)),
       // Configured but unscheduled: DISABLE keeps the settings, so ENABLE can put the schedule straight
       // back. Muted, not teal - nothing is running.
       if (info.watchdogConfigured && !info.watchdogActive && !info.isEmpty)
-        const SlotBadge(label: '⏸ WATCHDOG PAUSED', text: kMuted, border: kMuted, bg: Color(0xFF1F242D)),
+        SlotBadge(label: currentL10n.badgeWatchdogPaused, text: kMuted, border: kMuted, bg: const Color(0xFF1F242D)),
     ];
   }
 
@@ -553,7 +538,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     };
   }
 
-  Widget _btn(String key, String label, VoidCallback? onTap) => Padding(
+  Widget _btn(String key, String verb, String label, VoidCallback? onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: SizedBox(
       width: double.infinity,
@@ -563,7 +548,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
         keyValue: key,
         label: label,
         role: key == 'slot_delete' ? ButtonRole.destructive : ButtonRole.action,
-        colour: slotActionColour(label),
+        colour: slotActionColour(verb),
         onPressed: _processing ? null : onTap,
       ),
     ),
@@ -572,7 +557,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
 
 class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
   @override
-  String get _heading => 'MANAGE CONFIGURATION';
+  String get _heading => currentL10n.headingManageConfig;
   @override
   AppDestination get _destination => AppDestination.manageRouter;
 
@@ -598,7 +583,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
         onSelected: (id) => chosen = regions.firstWhere((r) => r.id == id),
       );
     } catch (e) {
-      if (mounted) await AppErrors.system(context, _c, 'Failed to load regions: ${plainError(e)}');
+      if (mounted) await AppErrors.system(context, _c, currentL10n.loadRegionsFailedSlot(plainError(e)));
     }
     return chosen;
   }
@@ -621,13 +606,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // Only on success. This used to fire whatever happened, so a failed generate was followed by
     // "wgc5 has been created" over the top of the error saying it had not been.
     if (created && mounted) {
-      await _info(
-        'Slot created',
-        stopped
-            ? 'wgc$slot has been created. Its old tunnel was stopped, so the slot is disabled. Remember to ENABLE it via '
-                  'the ENABLE button.'
-            : 'wgc$slot has been created. Remember to ENABLE it via the ENABLE button.',
-      );
+      await _info(currentL10n.slotCreatedTitle, stopped ? currentL10n.slotCreatedStopped(slot) : currentL10n.slotCreated(slot));
     }
   }
 
@@ -638,17 +617,12 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     final running = info.enabled || _slots.activeSlots.contains(slot);
     // The profile survives an overwrite, so its index 6 does too, and so does every pin naming it.
     // Those devices follow the new region without being asked.
-    final whenPinned = running ? ' once the slot is enabled. Until then it uses the default connection.' : '.';
-    final stoppedFirst = running
-        ? '\n\nIts tunnel is running, so it will be stopped first. The new configuration stays disabled until you ENABLE it.'
-        : '';
-    final pins = isStockFirmware
-        ? '\n\nAny device assigned to this slot stays assigned, and will use the new region$whenPinned'
-        : '';
-    return _confirm(
-      'Overwrite ${slotLabel(slot, info.desc)}?',
-      message: 'Creating a new configuration will overwrite this slot.$stoppedFirst$pins',
-    );
+    final message = [
+      currentL10n.overwriteBody,
+      if (running) currentL10n.overwriteStopped,
+      if (isStockFirmware) running ? currentL10n.overwritePinsLater : currentL10n.overwritePinsNow,
+    ].join('\n\n');
+    return _confirm(currentL10n.overwriteTitle(slotLabel(slot, info.desc)), message: message);
   }
 
   /// The PIA login, then the config, or null when the user backed out.
@@ -661,7 +635,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     String? config;
     final creds = await _piaCredsDialog(
       submit: (user, pass, dns) async {
-        _c.logEntry('Generating configuration for ${region.id}...');
+        _c.logEntry(currentL10n.generatingFor(region.id));
         try {
           config = await _spec.piaService.generateConfig(
             region: region.id,
@@ -713,7 +687,7 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     final error = await _enable(slot, (primary, secondary), writeTargets: !haveTargets, resumeWatchdog: resumeWatchdog);
     await _refresh();
     if (mounted) setState(() => _processing = false);
-    if (error != null && mounted) await _reportEnableFailure(plainError(error));
+    if (error != null && mounted) await _reportEnableFailure(error);
   }
 
   /// Writes the targets when they were just chosen, enables the slot with its connectivity check, and
@@ -757,9 +731,11 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
   /// A tunnel that came up and was never answered, or one that never came up at all, is almost
   /// always a PIA registration that has gone stale - and rebuilding it is the fix. Offer it here
   /// rather than describing it and leaving the user to work out which button that is (ID-094).
-  Future<void> _reportEnableFailure(String message) async {
-    if (looksLikeStaleConfig(message)) {
-      final rebuild = await AppErrors.systemWithAction(context, _c, message, actionLabel: 'RECREATE', detail: kStaleConfigHint);
+  Future<void> _reportEnableFailure(Object error) async {
+    final message = plainError(error);
+    // Matched on the error's own text, which stays English.
+    if (looksLikeStaleConfig('$error')) {
+      final rebuild = await AppErrors.systemWithAction(context, _c, message, actionLabel: currentL10n.buttonRecreate, detail: kStaleConfigHint);
       if (rebuild && mounted) await _create();
       return;
     }
@@ -776,17 +752,13 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // slot: a device pinned here keeps no internet at all while it is off (ID-213).
     final pinned = await _pinnedNames(slot);
     final ok = await _confirm(
-      'Disable VPN ${slotLabel(slot, info?.desc ?? '')}?',
-      message: wdActive
-          ? 'Takes the tunnel down and PAUSES its watchdog - a watchdog left running would rebuild the '
-                'tunnel you just stopped. The script and both sets of settings stay on the router, so ENABLE '
-                'brings the tunnel and the watchdog back together.'
-          : 'Takes the tunnel down. The settings stay on the router, so ENABLE brings it back.',
+      currentL10n.disableVpnTitle(slotLabel(slot, info?.desc ?? '')),
+      message: wdActive ? currentL10n.disableVpnWatchdog : currentL10n.disableVpnPlain,
       warning: joinWarnings([
         pinnedDeviceWarning(pinned),
         routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: false),
       ]),
-      confirmLabel: 'DISABLE',
+      confirmLabel: currentL10n.buttonDisable,
     );
     if (!ok) return;
     var wentDown = true;
@@ -805,11 +777,8 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
       await AppErrors.system(
         context,
         _c,
-        'wgc$slot was disabled, but its tunnel is still up on the router.',
-        detail:
-            "The router accepted the change - its own web interface will show the profile "
-            'disconnected - but the interface has not gone. Reboot the router if it stays this way; '
-            'the app log has every command that was run.',
+        currentL10n.stillUp(slot),
+        detail: currentL10n.stillUpDetail,
       );
     }
   }
@@ -857,9 +826,9 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
   Future<bool> _confirmSaveRestart(int slot) async {
     if (!_slots.activeSlots.contains(slot)) return true;
     return _confirm(
-      'Save and restart ${slotLabel(slot, _slots.slots[slot]?.desc ?? '')}?',
-      message: 'Saving restarts wgc$slot. Anything using it drops for a few seconds.',
-      confirmLabel: 'SAVE',
+      currentL10n.saveRestartTitle(slotLabel(slot, _slots.slots[slot]?.desc ?? '')),
+      message: currentL10n.saveRestartBody(slot),
+      confirmLabel: currentL10n.buttonSave,
     );
   }
 
@@ -881,16 +850,13 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     final hasWatchdog = wdActive || (info?.watchdogConfigured ?? false);
     final pinned = await _pinnedNames(slot);
     final ok = await _confirm(
-      'Delete VPN ${slotLabel(slot, info?.desc ?? '')}?',
-      message: hasWatchdog
-          ? 'Removes the VPN and its watchdog: the schedule, the script on the router and the watchdog '
-                'settings. Nothing is left to ENABLE afterwards.'
-          : 'Removes the VPN configuration from the router.',
+      currentL10n.deleteVpnTitle(slotLabel(slot, info?.desc ?? '')),
+      message: hasWatchdog ? currentL10n.deleteVpnWatchdog : currentL10n.deleteVpnPlain,
       warning: joinWarnings([
         movedDeviceWarning(pinned),
         routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
       ]),
-      confirmLabel: 'DELETE',
+      confirmLabel: currentL10n.buttonDelete,
       destructive: true,
     );
     if (!ok) return;
@@ -948,21 +914,21 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // and gating on the flag alone would strand a user with a running tunnel and a greyed DISABLE.
     final stoppable = enabled || (info != null && _slots.activeSlots.contains(info.index));
     return [
-      _btn('slot_create', 'CREATE', _gated(Pitch.create, info == null ? null : _create)),
+      _btn('slot_create', 'CREATE', currentL10n.buttonCreate, _gated(Pitch.create, info == null ? null : _create)),
       // ENABLE is greyed when the slot is already active (only one interface active at a time).
-      _btn('slot_enable', 'ENABLE', _gated(Pitch.enable, (hasDesc && !enabled) ? _enableManage : null)),
-      _btn('slot_edit', 'EDIT', _gated(Pitch.edit, hasDesc ? _editManage : null)),
+      _btn('slot_enable', 'ENABLE', currentL10n.buttonEnable, _gated(Pitch.enable, (hasDesc && !enabled) ? _enableManage : null)),
+      _btn('slot_edit', 'EDIT', currentL10n.buttonEdit, _gated(Pitch.edit, hasDesc ? _editManage : null)),
       // DISABLE and DELETE are free even without the entitlement. Greyed once the slot is down -
       // nothing left to stop.
-      _btn('slot_disable', 'DISABLE', (hasDesc && stoppable) ? _disableManage : null),
-      _btn('slot_delete', 'DELETE', hasDesc ? _deleteManage : null),
+      _btn('slot_disable', 'DISABLE', currentL10n.buttonDisable, (hasDesc && stoppable) ? _disableManage : null),
+      _btn('slot_delete', 'DELETE', currentL10n.buttonDelete, hasDesc ? _deleteManage : null),
     ];
   }
 }
 
 class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
   @override
-  String get _heading => 'WATCHDOG CONFIGURATION';
+  String get _heading => currentL10n.headingWatchdogConfig;
   @override
   AppDestination get _destination => AppDestination.watchdog;
 
@@ -1013,11 +979,9 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
   Future<void> _disableWatchdog() async {
     final slot = _selected;
     final ok = await _confirm(
-      'Disable watchdog wgc$slot?',
-      message:
-          'Removes its scheduled checks. The settings stay on the router and the VPN keeps running, '
-          'just unsupervised - ENABLE puts the schedule back.',
-      confirmLabel: 'DISABLE',
+      currentL10n.disableWatchdogTitle(slot),
+      message: currentL10n.disableWatchdogBody,
+      confirmLabel: currentL10n.buttonDisable,
     );
     if (!ok) return;
     await _runSlot((svc) => _wdSvc(svc.client).disableWatchdog(slot));
@@ -1034,12 +998,12 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     // "and VPN": DELETE here tears down the underlying slot too, which the old wording buried.
     final pinned = await _pinnedNames(slot);
     final ok = await _confirm(
-      'Delete watchdog and VPN ${slotLabel(slot, _selectedInfo?.desc ?? '')}?',
+      currentL10n.deleteWatchdogTitle(slotLabel(slot, _selectedInfo?.desc ?? '')),
       warning: joinWarnings([
         movedDeviceWarning(pinned),
         routerDnsWarning(slotDns: _selectedInfo?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
       ]),
-      confirmLabel: 'DELETE',
+      confirmLabel: currentL10n.buttonDelete,
       destructive: true,
     );
     if (!ok) return;
@@ -1072,7 +1036,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     }
     if (error != null && mounted) await AppErrors.system(context, _c, plainError(error));
     if (log == null || !mounted) return;
-    final logText = log.isEmpty ? '(watchdog log is empty)' : log;
+    final logText = log.isEmpty ? currentL10n.watchdogLogEmpty : log;
     // A PAGE, not a dialog. Reported 2026-09-10: selecting the whole log put Android's own
     // "Copy / Share" toolbar directly over the action row at the bottom of the card, and a tap
     // meant for Copy landed on CLEAR. A full screen gives the text room to be selected without
@@ -1091,7 +1055,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
           // The log is read once on entry; REFRESH reads it again without leaving the screen (ID-211).
           onRefresh: () async {
             final fresh = await _wdSvc(await _spec.connect()).getWatchdogLog(slot);
-            return fresh.isEmpty ? '(watchdog log is empty)' : fresh;
+            return fresh.isEmpty ? currentL10n.watchdogLogEmpty : fresh;
           },
           controller: _c,
         ),
@@ -1112,7 +1076,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     if (error != null && mounted) {
       await AppErrors.system(context, _c, plainError(error));
     } else {
-      _c.logEntry('Watchdog log cleared for wgc$slot.', isSuccess: true);
+      _c.logEntry(currentL10n.watchdogLogCleared(slot), isSuccess: true);
     }
   }
 
@@ -1128,18 +1092,19 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     final wdActive = info?.watchdogActive ?? false;
     final wdConfigured = info?.watchdogConfigured ?? false;
     return [
-      _btn('slot_edit', 'CREATE/EDIT', _gated(Pitch.watchdog, info != null ? _editWatchdog : null)),
+      _btn('slot_edit', 'CREATE/EDIT', currentL10n.buttonCreateEdit, _gated(Pitch.watchdog, info != null ? _editWatchdog : null)),
       _btn(
         'slot_wd_enable',
         'ENABLE',
+        currentL10n.buttonEnable,
         _gated(Pitch.watchdogEnable, (hasDesc && wdConfigured && !wdActive) ? _enableWatchdog : null),
       ),
       // Stopping and removing stay free: never trap a script on someone's router behind a purchase.
-      _btn('slot_wd_disable', 'DISABLE', (hasDesc && wdActive) ? _disableWatchdog : null),
-      _btn('slot_delete', 'DELETE', hasDesc ? _deleteWatchdog : null),
+      _btn('slot_wd_disable', 'DISABLE', currentL10n.buttonDisable, (hasDesc && wdActive) ? _disableWatchdog : null),
+      _btn('slot_delete', 'DELETE', currentL10n.buttonDelete, hasDesc ? _deleteWatchdog : null),
       // Configured is enough: /tmp/watchdog_wgcN.log outlives the schedule, and the log of the
       // run that prompted a DISABLE is exactly what you want to read afterwards.
-      _btn('slot_view_log', 'VIEW ROUTER WATCHDOG LOG', (hasDesc && (wdActive || wdConfigured)) ? _viewWatchdogLog : null),
+      _btn('slot_view_log', 'VIEW ROUTER WATCHDOG LOG', currentL10n.buttonViewWatchdogLog, (hasDesc && (wdActive || wdConfigured)) ? _viewWatchdogLog : null),
     ];
   }
 }
@@ -1191,11 +1156,11 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
     final password = _passCtrl.text.trim();
     final dns = _dnsCtrl.text.trim();
     if (username.isEmpty || password.isEmpty) {
-      setState(() => _error = 'PIA username and password are required.');
+      setState(() => _error = currentL10n.piaBothRequired);
       return;
     }
     // Blank takes the default servers; anything typed has to be one or two addresses (ID-237).
-    if (checkIpv4List(dns, field: 'DNS servers', required: false) case final e?) {
+    if (checkIpv4List(dns, field: currentL10n.fieldDnsServers, required: false) case final e?) {
       setState(() => _error = e);
       return;
     }
@@ -1230,7 +1195,7 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
     // the card. Same structure as SlotParamsEditor, which lays out correctly there.
     return _FormDialog(
       helpAnchor: kHelpManage,
-      title: 'PIA credentials',
+      title: currentL10n.piaCredsTitle,
       fields: [
         AutofillGroup(
           onDisposeAction: AutofillContextAction.cancel,
@@ -1255,7 +1220,7 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
           const SizedBox(height: 14),
           const LinearProgressIndicator(key: Key('pia_creds_busy'), color: kHighlight, backgroundColor: kBorder),
           const SizedBox(height: 6),
-          const Text('Checking with PIA and generating the configuration...', style: TextStyle(color: kMuted, fontSize: 12)),
+          Text(context.l10n.piaChecking, style: const TextStyle(color: kMuted, fontSize: 12)),
         ],
         if (_error != null) ...[
           const SizedBox(height: 14),
@@ -1266,7 +1231,7 @@ class _PiaCredsDialogState extends State<_PiaCredsDialog> {
           ),
         ],
       ],
-      confirmLabel: 'CONTINUE',
+      confirmLabel: context.l10n.buttonContinue,
       onConfirm: _busy ? null : _onContinue,
       cancelEnabled: !_busy,
     );
@@ -1299,8 +1264,8 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
     // The watchdog reads these same two values, and one it cannot ping made it decide the WAN was
     // down and never repair anything (ID-237).
     final errors = [
-      ?checkIpv4(_primaryCtrl.text, field: 'Primary ping IP'),
-      ?checkIpv4(_secondaryCtrl.text, field: 'Secondary ping IP'),
+      ?checkIpv4(_primaryCtrl.text, field: currentL10n.primaryPing),
+      ?checkIpv4(_secondaryCtrl.text, field: currentL10n.secondaryPing),
     ];
     if (errors.isNotEmpty) {
       setState(() => _error = errors.join('\n'));
@@ -1313,14 +1278,14 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
   Widget build(BuildContext context) {
     return _FormDialog(
       helpAnchor: kHelpManage, // MANAGE's ENABLE is what asks for these (ID-993)
-      title: 'Connectivity check targets',
+      title: context.l10n.pingTargetsTitle,
       fields: [
         TextField(
           enableIMEPersonalizedLearning: false,
           key: const Key('enable_primary_ip'),
           controller: _primaryCtrl,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),
-          decoration: const InputDecoration(labelText: 'Primary ping IP'),
+          decoration: InputDecoration(labelText: context.l10n.primaryPing),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -1328,7 +1293,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
           key: const Key('enable_secondary_ip'),
           controller: _secondaryCtrl,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),
-          decoration: const InputDecoration(labelText: 'Secondary ping IP'),
+          decoration: InputDecoration(labelText: context.l10n.secondaryPing),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
@@ -1339,7 +1304,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
           ),
         ],
       ],
-      confirmLabel: 'ENABLE',
+      confirmLabel: context.l10n.buttonEnable,
       onConfirm: _onEnable,
     );
   }
@@ -1379,7 +1344,7 @@ class _FormDialog extends StatelessWidget {
         const SizedBox(height: 16),
         dialogButtons(helpAnchor, [
           AppButton(
-            label: 'CANCEL',
+            label: context.l10n.buttonCancel,
             role: ButtonRole.dismiss,
             onPressed: cancelEnabled ? () => Navigator.pop(context, null) : null,
           ),
@@ -1474,8 +1439,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
         await AppErrors.system(
           context,
           widget.controller,
-          'Could not read the watchdog log: '
-          '${plainError(e)}',
+          currentL10n.readWatchdogLogFailed(plainError(e)),
         );
       }
     } finally {
@@ -1495,17 +1459,13 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
-            title: SlotText('Clear the watchdog log for $label?', style: const TextStyle(color: kText, fontSize: 15)),
-            content: Text(
-              "Empties /tmp/watchdog_wgc$slot.log on the router and deletes yesterday's rotated copy. The "
-              'watchdog keeps writing to it from its next run.',
-              style: const TextStyle(color: kMuted, fontSize: 13),
-            ),
+            title: SlotText(context.l10n.clearWatchdogLogTitle(label), style: const TextStyle(color: kText, fontSize: 15)),
+            content: Text(context.l10n.clearWatchdogLogBody(slot), style: const TextStyle(color: kMuted, fontSize: 13)),
             actions: dialogActions(kHelpWatchdog, [
-              AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+              AppButton(label: context.l10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
               AppButton(
                 keyValue: 'watchdog_log_clear_confirm',
-                label: 'CLEAR',
+                label: context.l10n.buttonClear,
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
@@ -1533,7 +1493,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ScreenHeading('WATCHDOG LOG · $label', colour: kWatchdogColour),
+                  ScreenHeading(context.l10n.watchdogLogHeading(label), colour: kWatchdogColour),
                   const SizedBox(height: 8),
                   Expanded(
                     child: SingleChildScrollView(
@@ -1569,20 +1529,20 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: LogButtonRow(
               children: [
-                LogButton(keyValue: 'watchdog_log_copy', label: 'COPY', onPressed: () => widget.onCopy(text)),
+                LogButton(keyValue: 'watchdog_log_copy', label: context.l10n.buttonCopy, onPressed: () => widget.onCopy(text)),
                 LogButton(
                   keyValue: 'watchdog_log_refresh',
-                  label: 'REFRESH',
+                  label: context.l10n.buttonRefresh,
                   busy: _refreshing,
                   onPressed: _refreshing ? null : _refresh,
                 ),
                 LogButton(
                   keyValue: 'watchdog_log_clear',
-                  label: 'CLEAR',
+                  label: context.l10n.buttonClear,
                   destructive: true,
                   onPressed: () => _confirmClear(context),
                 ),
-                LogButton(keyValue: 'watchdog_log_close', label: 'CLOSE', onPressed: () => Navigator.pop(context)),
+                LogButton(keyValue: 'watchdog_log_close', label: context.l10n.buttonClose, onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),

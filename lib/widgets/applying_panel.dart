@@ -15,6 +15,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import 'slot_text.dart';
 
 /// A spinner beside "Applying - do not leave this screen.", centred on the screen.
@@ -25,16 +26,16 @@ import 'slot_text.dart';
 class ApplyingPanel extends StatelessWidget {
   const ApplyingPanel({super.key});
 
-  static const String message = 'Applying - do not leave this screen.';
+  static String get message => currentL10n.applyingDoNotLeave;
 
   @override
-  Widget build(BuildContext context) => const AlertDialog(
-        key: Key('applying_panel'),
+  Widget build(BuildContext context) => AlertDialog(
+        key: const Key('applying_panel'),
         backgroundColor: kSurface,
         content: Row(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight)),
-          SizedBox(width: 16),
-          Flexible(child: SlotText(message, style: TextStyle(color: kText, fontSize: 14))),
+          const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight)),
+          const SizedBox(width: 16),
+          Flexible(child: SlotText(message, style: const TextStyle(color: kText, fontSize: 14))),
         ]),
       );
 }

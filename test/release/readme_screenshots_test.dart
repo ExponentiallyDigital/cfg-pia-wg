@@ -39,6 +39,7 @@ import 'package:cfg_pia_wg/screens/network_screen.dart';
 import 'package:cfg_pia_wg/screens/router_log_screen.dart';
 import 'package:cfg_pia_wg/screens/settings_screen.dart';
 import 'package:cfg_pia_wg/screens/standalone_config_screen.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_button.dart';
 import 'package:cfg_pia_wg/widgets/device_assignment_screen.dart';
@@ -54,6 +55,10 @@ import '../watchdog_test_utils.dart';
 import 'picture_build.dart';
 
 const _wanted = bool.fromEnvironment('README_SHOT');
+
+/// Builds the same screens in Spanish and draws nothing, so that text too long for its place fails (ID-444):
+/// `flutter test --dart-define=README_SHOT=true --dart-define=SPANISH_FIT=true test/release/readme_screenshots_test.dart`
+const _spanishFit = bool.fromEnvironment('SPANISH_FIT');
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
@@ -63,6 +68,10 @@ var _realShot = 'images/02.0-router-slot-management.png';
 
 /// Draws what is on screen to [path], and records the build it was drawn at: test/unit/picture_builds_test.dart fails when they differ.
 Future<void> _draw(String path) async {
+  if (_spanishFit) {
+    expect(currentL10n.localeName, 'es', reason: '$path was not built in Spanish');
+    return;
+  }
   await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));
   if (!autoUpdateGoldenFiles) return;
   recordPicture(path);
@@ -183,7 +192,10 @@ class _ShotPia extends PiaService {
 /// Every screenshot is of stock firmware unless its test says otherwise, as 04.8 does (ID-762). Set before each test, not
 /// left to the tests before it: the firmware is global and its default is Merlin, so a shot run alone came out as Merlin.
 /// Outside main, where `setUp` is flutter_test's and not main's own helper of that name.
-void _stockBeforeEachShot() => setUp(useStock);
+void _stockBeforeEachShot() => setUp(() {
+      useStock();
+      if (_spanishFit) TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [const Locale('es')];
+    });
 
 void main() {
   _stockBeforeEachShot();
@@ -803,7 +815,7 @@ void main() {
     await flowShot(tester, pingShot, SlotModalMode.manage, stopped2(), () async {
       await tapKey(tester, 'slot_row_2');
       await tapKey(tester, 'slot_enable');
-      cropAround(tester, pingShot, find.text('Connectivity check targets'));
+      cropAround(tester, pingShot, find.text(currentL10n.pingTargetsTitle));
     });
   }, skip: !_wanted || !fontsThere);
 

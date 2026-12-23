@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_button.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../session_controller.dart';
 import 'slot_text.dart';
 import '../help_anchors.dart';
@@ -65,8 +66,8 @@ class AppErrors {
       errors.isEmpty ? Future<void>.value() : _present(context, controller, errors);
 
   static String _dialogTitle({required bool warning, required int count}) {
-    if (warning) return 'Warning';
-    return count > 1 ? 'Please correct the following' : 'Error';
+    if (warning) return currentL10n.titleWarning;
+    return count > 1 ? currentL10n.titlePleaseCorrect : currentL10n.titleError;
   }
 
   static Future<bool?> _present(BuildContext context, SessionController controller, List<String> messages,
@@ -144,7 +145,7 @@ class _ErrorDialog extends StatelessWidget {
       actions: dialogActions(kHelpNotes, [
         AppButton(
           keyValue: 'error_ok',
-          label: actionLabel == null ? 'OK' : 'NOT NOW',
+          label: actionLabel == null ? context.l10n.buttonOk : context.l10n.buttonNotNow,
           role: actionLabel == null ? ButtonRole.action : ButtonRole.dismiss,
           onPressed: () => Navigator.of(context).pop(false),
         ),

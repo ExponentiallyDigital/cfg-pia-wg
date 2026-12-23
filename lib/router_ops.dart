@@ -27,6 +27,7 @@
 // "Stop/Disable"); test/unit/firmware_paths_test.dart fails if either firmware's are lost.
 
 import 'firmware.dart';
+import 'l10n.dart';
 import 'router_slot_service.dart';
 import 'router_watchdog.dart';
 
@@ -244,9 +245,9 @@ class MerlinOps extends RouterOps {
     const path = kServicesStartPath;
     final lines = int.tryParse(
         (await wd.read("grep -cE 'watchdog_(log_rotate_)?wgc[1-9] ' '$path' 2>/dev/null || true")).trim().split('\n').first);
-    if (lines == null || lines <= 0) return 'No watchdog lines in $path to remove';
+    if (lines == null || lines <= 0) return currentL10n.unNoLines(path);
     await wd.read("grep -vE 'watchdog_(log_rotate_)?wgc[1-9] ' '$path' > '$path.tmp'; mv '$path.tmp' '$path' && chmod 700 '$path'");
-    return 'Removed the watchdog lines from $path';
+    return currentL10n.unLinesRemoved(path);
   }
 
   /// Merlin has `services-start` and needs nothing more.

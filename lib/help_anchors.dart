@@ -18,12 +18,18 @@
 // not move when a section is renumbered or renamed. test/unit/help_anchors_test.dart reads README.md and fails when an anchor
 // here has no id there, and when a screen or a dialog has no HELP button.
 
+import 'l10n.dart';
 import 'session_controller.dart';
 
-const String kReadmeUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md';
+const String _repoDocs = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main';
+
+/// '.es' when the app is in Spanish, whose README and quick start keep the English ones' anchors (ID-1055).
+String get _docLanguage => currentL10n.localeName == 'es' ? '.es' : '';
+
+String get kReadmeUrl => '$_repoDocs/README$_docLanguage.md';
 
 /// The short guide the first-start pop-up offers (ID-866).
-const String kQuickStartUrl = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/QUICKSTART.md';
+String get kQuickStartUrl => '$_repoDocs/QUICKSTART$_docLanguage.md';
 
 // The README's table of contents, which the main menu's HELP opens, then the preparation the app needs from the router.
 const String kHelpContents = 'contents';

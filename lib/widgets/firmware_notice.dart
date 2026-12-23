@@ -25,6 +25,7 @@ import 'app_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../firmware.dart';
 import '../session_controller.dart';
 import '../help_anchors.dart';
@@ -41,8 +42,8 @@ Future<bool> showMissingBinariesNotice(BuildContext context, SessionController c
     await showFirmwareNotice(
       context,
       controller,
-      message: 'Unable to locate:\n\n${missing.join('\n')}\n\nSee ',
-      linkText: 'Prerequisites in README.md',
+      message: currentL10n.binariesMissing(missing.join('\n')),
+      linkText: currentL10n.prerequisitesLink,
       offerInstall: true,
     ) ==
     FirmwareNoticeChoice.install;
@@ -51,7 +52,7 @@ Future<bool> showMissingBinariesNotice(BuildContext context, SessionController c
 Future<void> showUnsupportedFirmwareNotice(BuildContext context, SessionController controller) => showFirmwareNotice(
       context,
       controller,
-      message: 'Your firmware type is not supported, see ',
+      message: currentL10n.firmwareUnsupported,
       linkText: 'README.md',
     );
 
@@ -64,15 +65,16 @@ Future<FirmwareNoticeChoice> showFirmwareNotice(
   SessionController controller, {
   required String message,
   required String linkText,
-  String url = kReadmePrereqUrl,
+  String? url,
   bool offerInstall = false,
 }) async {
-  controller.logEntry('$message$linkText ($url)', isError: true);
+  final target = url ?? kReadmePrereqUrl;
+  controller.logEntry('$message$linkText ($target)', isError: true);
   controller.enterModal();
   final choice = await showDialog<FirmwareNoticeChoice>(
     context: context,
     useRootNavigator: true,
-    builder: (ctx) => _FirmwareNoticeDialog(message: message, linkText: linkText, url: url, offerInstall: offerInstall),
+    builder: (ctx) => _FirmwareNoticeDialog(message: message, linkText: linkText, url: target, offerInstall: offerInstall),
   );
   controller.exitModal();
   return choice ?? FirmwareNoticeChoice.dismissed;
@@ -118,11 +120,11 @@ class _FirmwareNoticeDialogState extends State<_FirmwareNoticeDialog> {
       key: const Key('firmware_notice'),
       backgroundColor: kSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: kWarn, size: 20),
-          SizedBox(width: 8),
-          Expanded(child: Text('Warning', style: TextStyle(color: kWarn, fontSize: 14, fontWeight: FontWeight.w700))),
+          const Icon(Icons.warning_amber_rounded, color: kWarn, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(currentL10n.titleWarning, style: const TextStyle(color: kWarn, fontSize: 14, fontWeight: FontWeight.w700))),
         ],
       ),
       content: Text.rich(
@@ -146,13 +148,13 @@ class _FirmwareNoticeDialogState extends State<_FirmwareNoticeDialog> {
       actions: dialogActions(kHelpPrerequisites, [
         AppButton(
           keyValue: 'firmware_notice_ok',
-          label: 'OK',
+          label: context.l10n.buttonOk,
           onPressed: () => Navigator.of(context).pop(FirmwareNoticeChoice.dismissed),
         ),
         if (widget.offerInstall)
           AppButton(
             keyValue: 'firmware_notice_install',
-            label: 'INSTALL',
+            label: context.l10n.buttonInstall,
             onPressed: () => Navigator.of(context).pop(FirmwareNoticeChoice.install),
           ),
       ]),

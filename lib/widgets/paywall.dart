@@ -25,6 +25,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../entitlement.dart';
 import '../session_controller.dart';
 import 'app_scaffold.dart';
@@ -55,12 +56,12 @@ abstract class Paywall {
   /// Opens the paywall for [pitch] - one sentence about the action the user just tried to take.
   /// Returns true when they came back entitled.
   static Future<bool> show(BuildContext context, SessionController c, {required String pitch}) async {
-    c.logEntry('Paywall shown for ${Pitch.nameOf(pitch)}.');
+    c.logEntry(currentL10n.paywallShownLog(Pitch.nameOf(pitch)));
     final unlocked = await Navigator.of(context).push<bool>(
           MaterialPageRoute(builder: (_) => _PaywallScreen(pitch: pitch, controller: c)),
         ) ??
         false;
-    if (!unlocked) c.logEntry('Paywall closed. Still locked.');
+    if (!unlocked) c.logEntry(currentL10n.paywallClosedLog);
     return unlocked;
   }
 }
@@ -68,20 +69,19 @@ abstract class Paywall {
 /// What a restore says, wherever it was started. The paywall and the settings screen ask the same
 /// question, so they give the same answers - and share them, so the two cannot drift apart.
 abstract class RestoreMessages {
-  static const restored = 'Purchase restored. Everything is unlocked.';
+  static String get restored => currentL10n.restoreRestored;
 
   /// The answer when the app was ALREADY unlocked. It used to say "Purchase restored" here too,
   /// which reported a change that never happened and left the user wondering what had just been
   /// done to their account (ID-091).
-  static String get alreadyUnlocked => 'This app is already unlocked on this ${Entitlement.accountName}. Nothing changed.';
-  static String get noneFound => 'No purchase found on this ${Entitlement.accountName}.';
+  static String get alreadyUnlocked => currentL10n.restoreAlready(Entitlement.accountName);
+  static String get noneFound => currentL10n.restoreNone(Entitlement.accountName);
 
   /// On screen. The store's own words are rarely English and never actionable, so they go to the
   /// app log instead - [failed] is that line.
-  static String get failedPlain => 'Could not check your purchase with ${Entitlement.storeName}. Check this device is online '
-      'and try again; the app log has what the store reported.';
+  static String get failedPlain => currentL10n.restoreFailedPlain(Entitlement.storeName);
   static String failed(Object e) =>
-      e is StoreUnreachableException ? e.toString() : 'Could not reach the store: ${Entitlement.describeStoreError(e)}';
+      e is StoreUnreachableException ? e.toString() : currentL10n.storeUnreachableLog(Entitlement.describeStoreError(e));
 }
 
 /// The sentence at the top of the paywall, one per gated action.
@@ -90,46 +90,34 @@ abstract class RestoreMessages {
 /// about the button just pressed. The watchdog one carries the most weight: a locked user opening
 /// WATCHDOG sees a screen with nothing on it, so unlike the other two it cannot demonstrate itself.
 abstract class Pitch {
-  static const create = 'Creating a VPN writes a fresh PIA configuration straight into a router slot, '
-      'picking the fastest server in your region. No desktop, no laptop, no unfathomable scripts.';
-  static const enable = 'Enabling brings a tunnel up and then checks that traffic is really flowing '
-      'through it, rather than assuming.';
-  static const edit = "Editing writes a slot's settings back to your router.";
-  static const watchdog = 'A watchdog is the whole point of this app. It lives on your router and checks '
-      'this tunnel at your chosen check interval; when PIA rotates the key and the tunnel dies, it fetches a '
-      'new one, rebuilds the connection and emails you to say it did. You find out from the email, not from '
-      'a week of wondering why the VPN was off, or worse, not knowing you were unprotected.';
-  static const watchdogEnable = "Enabling puts the watchdog's schedule back on the router.";
-  static const assign = 'Assigning sends this device out through a VPN while everything else on your '
-      'network carries on as it was. One tap per device, no slot numbers to work out. Renaming a device, '
-      'or disabling its internet altogether, is written to your router by the same APPLY.';
-  static const redeploy = "Redeploying writes this app version's watchdog script to your router, so the fixes "
-      'in your update reach the watchdog too. Tunnels, schedules and settings are left exactly as they are.';
-  static const maxVpns = 'Raising the limit lets more VPNs run on your router at the same time, beyond the '
-      'ASUS default of two.';
-  static const dnsOptions = "Saving writes your DNS settings to your router: the resolver, the encryption and the "
-      'protections you chose. The app keeps a backup first and tests a lookup afterwards, so a setting that breaks '
-      'lookups is undone for you.';
-  static const widgetKey = "Generating a key puts it on your router, so the home screen widget can show your VPNs' status without "
-      'you opening the app. The key can read that status and do nothing else.';
-  static const secureStartup = 'Saving writes Secure startup to your router, which decides whether devices on a VPN can ping outside '
-      'their tunnel while the router starts, showing your real internet address.';
+  static String get create => currentL10n.pitchCreate;
+  static String get enable => currentL10n.pitchEnable;
+  static String get edit => currentL10n.pitchEdit;
+  static String get watchdog => currentL10n.pitchWatchdog;
+  static String get watchdogEnable => currentL10n.pitchWatchdogEnable;
+  static String get assign => currentL10n.pitchAssign;
+  static String get redeploy => currentL10n.pitchRedeploy;
+  static String get maxVpns => currentL10n.pitchMaxVpns;
+  static String get dnsOptions => currentL10n.pitchDnsOptions;
+  static String get widgetKey => currentL10n.pitchWidgetKey;
+  static String get secureStartup => currentL10n.pitchSecureStartup;
 
   /// The control a pitch belongs to, for the app log.
-  static String nameOf(String pitch) => switch (pitch) {
-        Pitch.create => 'CREATE',
-        Pitch.enable => 'ENABLE',
-        Pitch.edit => 'EDIT',
-        Pitch.watchdog => 'watchdog CREATE/EDIT',
-        Pitch.watchdogEnable => 'watchdog ENABLE',
-        Pitch.assign => 'DEVICES APPLY',
-        Pitch.redeploy => 'watchdog REDEPLOY',
-        Pitch.maxVpns => 'settings MAX ACTIVE VPNS',
-        Pitch.dnsOptions => 'DNS SETTINGS',
-        Pitch.widgetKey => 'settings HOME SCREEN WIDGET KEY GENERATE',
-        Pitch.secureStartup => 'settings SECURE STARTUP',
-        _ => 'a paid feature',
-      };
+  static String nameOf(String pitch) =>
+      {
+        create: currentL10n.buttonCreate,
+        enable: currentL10n.buttonEnable,
+        edit: currentL10n.buttonEdit,
+        watchdog: currentL10n.pitchNameWatchdogEdit,
+        watchdogEnable: currentL10n.pitchNameWatchdogEnable,
+        assign: currentL10n.pitchNameDevicesApply,
+        redeploy: currentL10n.pitchNameRedeploy,
+        maxVpns: currentL10n.pitchNameMaxVpns,
+        dnsOptions: currentL10n.pitchNameDns,
+        widgetKey: currentL10n.pitchNameWidgetKey,
+        secureStartup: currentL10n.pitchNameSecureStartup,
+      }[pitch] ??
+      currentL10n.pitchNameOther;
 }
 
 class _PaywallScreen extends StatefulWidget {
@@ -150,22 +138,22 @@ class _PaywallScreenState extends State<_PaywallScreen> {
   // flash a message at the foot of the screen and vanish, leaving nothing to read back afterwards and
   // nothing to paste into a bug report.
   Future<void> _purchase(PaywallOffer offer) async {
-    _c.logEntry('Purchase started.');
+    _c.logEntry(currentL10n.purchaseStarted);
     setState(() => _busy = true);
     try {
       final unlocked = await offer.purchase();
       if (!mounted) return;
       if (unlocked) {
-        _finish('Purchase complete. Router features unlocked.');
+        _finish(currentL10n.purchaseComplete);
         return;
       }
-      _c.logEntry('Purchase cancelled.');
+      _c.logEntry(currentL10n.purchaseCancelled);
     } catch (e) {
       if (!mounted) return;
       // A slow card is not a failure: the unlock arrives when the store confirms the payment.
       final pending = Entitlement.isPaymentPending(e);
       final detail = Entitlement.describeStoreError(e);
-      final message = pending ? detail : 'Purchase failed: $detail';
+      final message = pending ? detail : currentL10n.purchaseFailed(detail);
       _c.logEntry(message, isError: !pending, isWarning: pending);
       _snack(message);
     }
@@ -173,7 +161,7 @@ class _PaywallScreenState extends State<_PaywallScreen> {
   }
 
   Future<void> _restore(PaywallOffer offer) async {
-    _c.logEntry('Restore started.');
+    _c.logEntry(currentL10n.restoreStarted);
     setState(() => _busy = true);
     try {
       final unlocked = await offer.restore();
@@ -216,10 +204,10 @@ class _PaywallScreenState extends State<_PaywallScreen> {
         // The three claims a technical buyer scans for, and no more. The rest is below the fold on
         // purpose: whoever is still reading at that point wants detail, and whoever is not has
         // already decided.
-        for (final line in const [
-          'One lifetime payment. No subscription, ever.',
-          'Works offline once bought, and keeps working.',
-          'Nothing is tracked. No ads, no advertising id.',
+        for (final line in [
+          context.l10n.paywallLineOnce,
+          context.l10n.paywallLineOffline,
+          context.l10n.paywallLineNoTracking,
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -238,13 +226,13 @@ class _PaywallScreenState extends State<_PaywallScreen> {
             key: const Key('paywall_buy'),
             onPressed: offer == null ? null : () => _purchase(offer),
             // The store's own string, so the currency is always the buyer's.
-            child: Text(offer == null ? 'Not available right now' : 'UNLOCK FOR LIFE - ${offer.price}'),
+            child: Text(offer == null ? context.l10n.paywallUnavailable : context.l10n.paywallUnlock(offer.price)),
           ),
           const SizedBox(height: 8),
           TextButton(
             key: const Key('paywall_restore'),
             onPressed: offer == null ? null : () => _restore(offer),
-            child: const Text('Already purchased? Restore', style: TextStyle(color: kHighlight, fontSize: 13)),
+            child: Text(context.l10n.paywallRestore, style: const TextStyle(color: kHighlight, fontSize: 13)),
           ),
           // HELP and NOT NOW on one row, each half the width, HELP at the left (ID-808). NOT NOW stays a link, the paywall's own
           // style (CONTEXT 4.1).
@@ -256,7 +244,7 @@ class _PaywallScreenState extends State<_PaywallScreen> {
               child: TextButton(
                 key: const Key('paywall_close'),
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('NOT NOW', style: TextStyle(color: kMuted)),
+                child: Text(context.l10n.buttonNotNow, style: const TextStyle(color: kMuted)),
               ),
             ),
           ]),
@@ -265,17 +253,9 @@ class _PaywallScreenState extends State<_PaywallScreen> {
         const SizedBox(height: 28),
         const Divider(color: kBorder),
         const SizedBox(height: 12),
-        const Text('What stays free', style: TextStyle(color: kHighlight, fontSize: 12, letterSpacing: 1.5)),
+        Text(context.l10n.paywallFreeTitle, style: const TextStyle(color: kHighlight, fontSize: 12, letterSpacing: 1.5)),
         const SizedBox(height: 8),
-        const Text(
-          'Generating standalone PIA WireGuard configurations is free for everyone, forever.\n\n'
-          'You can always look at your router - slots, devices, status and logs - and you can always '
-          'remove things, including completely removing any watchdogs, their helper apps, and all app '
-          'configurations deployed to your router; configured VPNs are fully retained.\n\n'
-          'The source is on GitHub and the build instructions are good enough to follow. What you are '
-          'paying for is not having to.',
-          style: TextStyle(color: kMuted, fontSize: 12, height: 1.5),
-        ),
+        Text(context.l10n.paywallFreeBody, style: const TextStyle(color: kMuted, fontSize: 12, height: 1.5)),
       ]),
     );
   }

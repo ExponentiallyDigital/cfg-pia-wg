@@ -23,6 +23,7 @@
 // fields that reach the router.
 
 import 'router_watchdog.dart' show isValidIpv4;
+import 'l10n.dart';
 
 /// The addresses in a list, which people write with commas, spaces or both.
 List<String> addressesIn(String raw) => [
@@ -33,18 +34,18 @@ List<String> addressesIn(String raw) => [
 /// One to [max] IPv4 addresses. Null when [raw] is fine.
 String? checkIpv4List(String raw, {required String field, int max = 2, bool required = true}) {
   final list = addressesIn(raw);
-  if (list.isEmpty) return required ? '$field is required.' : null;
+  if (list.isEmpty) return required ? currentL10n.checkRequired(field) : null;
   final bad = list.where((a) => !isValidIpv4(a)).toList();
-  if (bad.isNotEmpty) return '$field: "${bad.first}" is not an IPv4 address, like 9.9.9.9.';
-  if (list.length > max) return '$field takes at most $max addresses.';
+  if (bad.isNotEmpty) return currentL10n.checkNotIpv4(field, bad.first, '9.9.9.9');
+  if (list.length > max) return currentL10n.checkTooMany(field, max);
   return null;
 }
 
 /// A single IPv4 address.
 String? checkIpv4(String raw, {required String field}) {
   final v = raw.trim();
-  if (v.isEmpty) return '$field is required.';
-  if (!isValidIpv4(v)) return '$field: "$v" is not an IPv4 address, like 8.8.8.8.';
+  if (v.isEmpty) return currentL10n.checkRequired(field);
+  if (!isValidIpv4(v)) return currentL10n.checkNotIpv4(field, v, '8.8.8.8');
   return null;
 }
 
@@ -69,15 +70,14 @@ String? checkDohUrl(String raw) {
   final uri = Uri.tryParse(v);
   if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
     return isValidIpv4(v) || addressesIn(v).every(isValidIpv4)
-        ? 'DoH URL: "$v" is an address. The URL goes here, like https://dns.quad9.net/dns-query, and '
-            'the address in "DoH server address".'
-        : 'DoH URL must start with https:// and name a server, like https://dns.quad9.net/dns-query.';
+        ? currentL10n.checkDohIsAddress(v)
+        : currentL10n.checkDohHttps;
   }
-  if (isValidIpv4(uri.host)) return 'DoH URL must name the server by its hostname, not its address.';
+  if (isValidIpv4(uri.host)) return currentL10n.checkDohHostname;
   // The URL is written into the watchdog script inside double quotes, so a `$`, backtick, quote or
   // backslash in its path would run as shell on every check. No DoH URL needs any of them.
   if (!_dohUrlShape.hasMatch(v) || !isHostname(uri.host)) {
-    return 'DoH URL: only letters, digits and . - _ ~ / % + = ? & : are allowed, like https://dns.quad9.net/dns-query.';
+    return currentL10n.checkDohChars;
   }
   return null;
 }
@@ -87,12 +87,12 @@ List<String> checkDohPair(String url, String ip) {
   final u = url.trim(), a = ip.trim();
   if (u.isEmpty && a.isEmpty) return const [];
   if (u.isEmpty || a.isEmpty) {
-    return ['The watchdog\'s encrypted DNS needs both the DoH URL and the DoH server address, or neither.'];
+    return [currentL10n.checkDohBoth];
   }
   return [
     ?checkDohUrl(u),
-    if (a.contains('://')) 'DoH server address: that is a URL. The address goes here, like 9.9.9.9, and the URL in "DoH URL".'
-    else ?checkIpv4List(a, field: 'DoH server address'),
+    if (a.contains('://')) currentL10n.checkDohIsUrl
+    else ?checkIpv4List(a, field: currentL10n.dohIp),
   ];
 }
 
@@ -104,17 +104,17 @@ String normaliseAddressList(String raw) => addressesIn(raw).join(',');
 String? checkHostPort(String raw, {required String field}) {
   final v = raw.trim();
   final i = v.lastIndexOf(':');
-  if (i <= 0) return '$field must be host:port, like smtp.gmail.com:465.';
+  if (i <= 0) return currentL10n.checkHostPort(field);
   final host = v.substring(0, i), port = int.tryParse(v.substring(i + 1));
-  if (!isHostname(host) && !isValidIpv4(host)) return '$field: "$host" is not a server name or address.';
-  if (port == null || port < 1 || port > 65535) return '$field: the port must be a number from 1 to 65535.';
+  if (!isHostname(host) && !isValidIpv4(host)) return currentL10n.checkHostName(field, host);
+  if (port == null || port < 1 || port > 65535) return currentL10n.checkPort(field);
   return null;
 }
 
 /// A whole number in a range.
 String? checkIntRange(String raw, {required String field, required int min, required int max}) {
   final n = int.tryParse(raw.trim());
-  if (n == null || n < min || n > max) return '$field must be a whole number from $min to $max.';
+  if (n == null || n < min || n > max) return currentL10n.checkWholeNumber(field, min, max);
   return null;
 }
 
@@ -123,8 +123,8 @@ String? checkIntRange(String raw, {required String field, required int min, requ
 /// allowed: a profile made in the router's web interface can have them.
 String? checkSlotDescription(String raw) {
   final v = raw.trim();
-  if (v.isEmpty) return 'The description is required.';
-  if (RegExp(r'[<>"]').hasMatch(v) || hasControlCharacter(v)) return 'The description cannot contain < > or ".';
+  if (v.isEmpty) return currentL10n.checkDescRequired;
+  if (RegExp(r'[<>"]').hasMatch(v) || hasControlCharacter(v)) return currentL10n.checkDescChars;
   return null;
 }
 
@@ -132,7 +132,7 @@ String? checkSlotDescription(String raw) {
 String? checkWireGuardKey(String raw, {required String field}) =>
     RegExp(r'^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$').hasMatch(raw.trim())
         ? null
-        : '$field must be a WireGuard key: 44 characters ending in =.';
+        : currentL10n.checkWgKey(field);
 
 /// One IPv4 address with a prefix length, like 10.0.0.2/32.
 bool isIpv4Cidr(String raw) {
@@ -145,9 +145,9 @@ bool isIpv4Cidr(String raw) {
 /// A comma-separated list of CIDRs, like 0.0.0.0/0.
 String? checkCidrList(String raw, {required String field}) {
   final list = addressesIn(raw);
-  if (list.isEmpty) return '$field is required.';
+  if (list.isEmpty) return currentL10n.checkRequired(field);
   final bad = list.where((c) => !isIpv4Cidr(c)).toList();
-  return bad.isEmpty ? null : '$field: "${bad.first}" is not an address with a prefix, like 10.0.0.2/32.';
+  return bad.isEmpty ? null : currentL10n.checkNotPrefix(field, bad.first);
 }
 
 /// Everything wrong with a slot's parameters from MANAGE -> EDIT, in the order the form shows them.
@@ -156,18 +156,18 @@ List<String> slotParamErrors(Map<String, String> p) => [..._slotPeerErrors(p), .
 /// The slot's name, its address and the server it connects to: the top of the EDIT form.
 List<String> _slotPeerErrors(Map<String, String> p) => [
       if (p.containsKey('desc')) ?checkSlotDescription(p['desc']!),
-      if (p.containsKey('addr') && !isIpv4Cidr(p['addr']!)) 'Address must be like 10.0.0.2/32.',
+      if (p.containsKey('addr') && !isIpv4Cidr(p['addr']!)) currentL10n.checkAddressLike,
       if (p.containsKey('ep_addr') && !isValidIpv4(p['ep_addr']!) && !isHostname(p['ep_addr']!))
-        'Endpoint must be a server address or name.',
-      if (p.containsKey('ep_port')) ?checkIntRange(p['ep_port']!, field: 'Endpoint port', min: 1, max: 65535),
-      if (p.containsKey('ppub')) ?checkWireGuardKey(p['ppub']!, field: 'Server public key'),
+        currentL10n.checkEndpoint,
+      if (p.containsKey('ep_port')) ?checkIntRange(p['ep_port']!, field: currentL10n.editEndpointPort, min: 1, max: 65535),
+      if (p.containsKey('ppub')) ?checkWireGuardKey(p['ppub']!, field: currentL10n.editServerKey),
     ];
 
 /// The keys and tunnel settings: the rest of the EDIT form.
 List<String> _slotTunnelErrors(Map<String, String> p) => [
-      if (p.containsKey('priv')) ?checkWireGuardKey(p['priv']!, field: 'Private key'),
-      if (p.containsKey('dns')) ?checkIpv4List(p['dns']!, field: 'DNS servers'),
-      if (p.containsKey('mtu')) ?checkIntRange(p['mtu']!, field: 'MTU', min: 1280, max: 1500),
-      if (p.containsKey('alive')) ?checkIntRange(p['alive']!, field: 'Keepalive', min: 0, max: 65535),
-      if (p.containsKey('aips')) ?checkCidrList(p['aips']!, field: 'Allowed IPs'),
+      if (p.containsKey('priv')) ?checkWireGuardKey(p['priv']!, field: currentL10n.fieldPrivateKey),
+      if (p.containsKey('dns')) ?checkIpv4List(p['dns']!, field: currentL10n.fieldDnsServers),
+      if (p.containsKey('mtu')) ?checkIntRange(p['mtu']!, field: currentL10n.editMtu, min: 1280, max: 1500),
+      if (p.containsKey('alive')) ?checkIntRange(p['alive']!, field: currentL10n.fieldKeepalive, min: 0, max: 65535),
+      if (p.containsKey('aips')) ?checkCidrList(p['aips']!, field: currentL10n.editAllowedIps),
     ];

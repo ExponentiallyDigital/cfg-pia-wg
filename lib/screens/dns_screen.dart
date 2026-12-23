@@ -17,6 +17,7 @@
 // windows that used to be on SETTINGS, DNS STATUS and DNS PATHS. Reading is free; the options
 // screen's writes are paywalled. Each button has a line under it saying what it does, as SETTINGS does.
 
+import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,23 +79,22 @@ class _DnsScreenState extends State<DnsScreen> {
         const SizedBox(height: 8),
         _row(
           'dns_options',
-          'DNS SETTINGS',
-          'Sets the resolver, the encryption, the protection and what carries the router\'s lookups. '
-              'Saving is paid; looking is free.',
+          currentL10n.dnsSettingsName,
+          currentL10n.dnsSettingsNote,
           Icons.tune,
           () => _open((client, onLoaded) => DnsOptionsScreen(client: client, onLoaded: onLoaded)),
         ),
         _row(
           'dns_resolver_status',
-          'DNS STATUS',
-          'Checks the router is answering name lookups, and shows the files and settings behind them. Changes nothing.',
+          currentL10n.dnsStatusName,
+          currentL10n.dnsStatusNote,
           Icons.troubleshoot_outlined,
           () => _open((client, onLoaded) => DnsReportScreen.resolver(client: client, onLoaded: onLoaded)),
         ),
         _row(
           'dns_routing',
-          'DNS PATHS',
-          "Shows where each device's, the router's and the watchdogs' lookups go: through a tunnel, or to the Internet. Changes nothing.",
+          currentL10n.dnsPathsName,
+          currentL10n.dnsPathsNote,
           Icons.alt_route_outlined,
           () => _open((client, onLoaded) => DnsReportScreen.routing(client: client, onLoaded: onLoaded)),
         ),

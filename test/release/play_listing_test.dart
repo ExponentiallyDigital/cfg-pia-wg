@@ -71,10 +71,18 @@ void main() {
     });
   });
 
-  // The files as they stand, ready to upload (2026-09-15: 3,408 and 78 characters).
+  // The files as they stand, ready to upload, in every language (ID-1048).
   test('the real listing files pass', () {
-    final full = listingText(File(kFullDescriptionPath).readAsStringSync());
-    final short = listingText(File(kShortDescriptionPath).readAsStringSync());
-    expect(checkListing(full: full, short: short), isEmpty);
+    expect(kListings.keys, containsAll(['en-AU', 'es-419', 'es-ES']));
+    for (final folder in kListings.values) {
+      final full = listingText(File('$folder/description.md').readAsStringSync());
+      final short = listingText(File('$folder/description_short.md').readAsStringSync());
+      expect(checkListing(full: full, short: short, folder: folder), isEmpty);
+    }
+  });
+
+  test('another language is sent with the app\'s name, which Play needs to add it', () {
+    final body = jsonDecode(listingRequestBody(full: 'f', short: 's', language: 'es-ES')) as Map;
+    expect(body, {'language': 'es-ES', 'title': kListingTitle, 'fullDescription': 'f', 'shortDescription': 's'});
   });
 }

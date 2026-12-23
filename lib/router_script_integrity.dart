@@ -27,6 +27,8 @@
 // Plan: .claude/plans/plan_script-integrity.md
 
 import 'dart:async';
+import 'l10n.dart';
+import 'plain_error.dart';
 import 'dart:math';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -80,6 +82,9 @@ String lastLineOf(String body) {
 /// [e] as a sentence can carry it: without Dart's own "Exception: " in front.
 String plainReason(Object e) => e.toString().replaceFirst(RegExp(r'^Exception: '), '');
 
+/// [plainReason] for a sentence said in both languages.
+Msg _reasonFor(Object e) => Msg((l) => e is MsgException ? e.msg.text(l) : plainReason(e));
+
 /// How long [writeRouterFile] waits, and where its temporary name comes from.
 class WriteOptions {
   const WriteOptions({
@@ -111,6 +116,14 @@ class WriteOptions {
 /// still be reached, and otherwise by the next write to [path].
 ///
 /// [run] throws on a non-zero exit; [read] never throws. [options] bounds the waits.
+/// [what], a file's name in the app's language, in [l]'s.
+String _whatIn(AppLocalizations l, String what) {
+  for (final name in <String Function(AppLocalizations)>[(x) => x.whatBootStub, (x) => x.whatBootScript, (x) => x.whatWatchdogScript]) {
+    if (name(currentL10n) == what) return name(l);
+  }
+  return what;
+}
+
 Future<int> writeRouterFile({
   required String path,
   required String body,
@@ -124,15 +137,15 @@ Future<int> writeRouterFile({
   final tmp = tempWritePath(path, options.random);
   final expected = writtenByteCount(body);
   final last = lastLineOf(body).trim();
-  final kept = 'The router kept the $what it had, so nothing changed there';
-  Future<Never> fail(String why) async {
+  final kept = Msg((l) => l.writeKept(_whatIn(l, what)));
+  Future<Never> fail(String Function(AppLocalizations l) why) async {
     // Tidying up is worth trying, not worth losing the reason for, or waiting on: when the connection
     // has gone this fails too, or hangs on a socket nobody answers, and the next write to this path
     // removes the pieces instead.
     try {
       await read("rm -f '$tmp'").timeout(options.tidyTimeout);
     } catch (_) {}
-    throw Exception('Writing $path failed: $why. $kept.');
+    throw MsgException(Msg((l) => l.writeFailed(path, why(l), kept.text(l))));
   }
 
   try {
@@ -140,38 +153,33 @@ Future<int> writeRouterFile({
       await run(cmd).timeout(chunkTimeout);
     }
   } on TimeoutException {
-    await fail('a piece took longer than ${chunkTimeout.inSeconds}s to send. Check the connection to the router and '
-        'that its filesystem (JFFS) is writable');
+    await fail((l) => l.writeTooSlow(chunkTimeout.inSeconds));
   } catch (e) {
-    await fail('the connection failed part-way through (${plainReason(e)})');
+    final error = _reasonFor(e);
+    await fail((l) => l.writeDropped(error.text(l)));
   }
   final size = int.tryParse((await read("wc -c < '$tmp' 2>/dev/null | tr -d ' '")).trim()) ?? 0;
   if (size != expected) {
     // Short and long are different faults (ID-136).
-    await fail(size < expected
-        ? 'the router has $size of the $expected bytes sent, so the file was cut short. The connection most likely '
-            'dropped part-way through; try again, and if it happens again check that the router has space left on /jffs'
-        : 'the router has $size bytes where $expected were sent, so part of the file arrived twice. That happens when '
-            'the connection drops and a piece is sent again; try again');
+    await fail((l) => size < expected ? l.writeShort(size, expected) : l.writeLong(size, expected));
   }
   if ((await read("tail -n 1 '$tmp' 2>/dev/null")).trim() != last) {
-    await fail('the file arrived with a different last line from the one sent, so it is not the file the app wrote');
+    await fail((l) => l.writeLastLine);
   }
   try {
     await run("chmod $mode '$tmp' && mv -f '$tmp' '$path'");
   } catch (e) {
-    await fail('it could not be put in place (${plainReason(e)})');
+    final error = _reasonFor(e);
+    await fail((l) => l.writeNotPlaced(error.text(l)));
   }
   final placed = int.tryParse((await read("wc -c < '$path' 2>/dev/null | tr -d ' '")).trim()) ?? 0;
   if (placed != expected) {
-    throw Exception('Writing $path failed: after it was put in place the router reports $placed bytes where '
-        '$expected were sent. Try again.');
+    throw MsgException(Msg((l) => l.writeWrongSize(path, placed, expected)));
   }
   if (path.startsWith('$kRouterAppDir/')) {
     final shown = (await read("ls -ld '$path' 2>/dev/null")).trim().split(' ').first;
     if (shown != modeText(mode)) {
-      throw Exception("Writing $path failed: its permissions read back as '$shown' where '${modeText(mode)}' was asked for, "
-          'so other programs on the router could change it. Try again.');
+      throw MsgException(Msg((l) => l.writeWrongMode(path, shown, modeText(mode))));
     }
   }
   // Pieces a failed write left behind, here or from another phone, go now that this one is in place.
@@ -275,11 +283,12 @@ class DeployedScript {
   }
 
   /// The red line for both logs, or null when nothing is wrong with it.
-  String? get problem {
-    if (missing) return "ERROR: wgc$slot's watchdog is scheduled, but its script $fileName is missing from the router, so it is not running.";
+  String? get problem => problemIn(currentL10n);
+
+  String? problemIn(AppLocalizations l) {
+    if (missing) return l.scriptMissing(slot!, fileName);
     if (!damaged) return null;
-    final runs = slot == null ? 'the fail-closed guard is not running' : 'that watchdog is not running';
-    return 'ERROR: $fileName on the router is damaged ($size bytes, and its last line is missing), so $runs.';
+    return slot == null ? l.scriptDamagedGuard(fileName, size) : l.scriptDamagedWatchdog(fileName, size);
   }
 }
 
@@ -406,10 +415,10 @@ Future<void> logGuardReplaced(
   required Future<String> Function(String cmd) run,
   void Function(String message, {bool isError, bool isSuccess, bool isWarning})? onLog,
 }) async {
-  final message = '$file updated to ${appVersionLabel.isEmpty ? 'this app version' : appVersionLabel}';
-  onLog?.call('$message.', isSuccess: true);
+  final message = Msg((l) => l.fileUpdatedTo(file, appVersionLabel.isEmpty ? l.thisAppVersion : appVersionLabel));
+  onLog?.call('${message.shown}.', isSuccess: true);
   try {
-    await run(buildLoggerCommand(message));
+    await run(buildLoggerCommand(message.english));
   } catch (_) {
     // The app log has it.
   }
@@ -450,12 +459,12 @@ Future<RouterScriptCheck> checkRouterScripts(
     if (firmware == null) return const RouterScriptCheck();
     health = parseScriptHealth(await w.read(kScriptHealthCommand));
   } catch (e) {
-    onLog?.call('Could not check the scripts on the router: $e', isWarning: true);
+    onLog?.call(currentL10n.scriptsCheckFailed(plainError(e)), isWarning: true);
     return const RouterScriptCheck();
   }
   for (final s in health.damaged) {
     onLog?.call(s.problem!, isError: true);
-    await w.logRouterQuietly(s.problem!);
+    await w.logRouterQuietly(s.problemIn(englishL10n)!);
   }
   _logFaults(health.faults, onLog: onLog, seenFaults: seenFaults, now: clock());
 
@@ -482,10 +491,9 @@ Future<RouterScriptCheck> checkRouterScripts(
 
 /// Says in both logs that a damaged guard.sh was replaced, and that devices had been [blocked] by it if any had (ID-930).
 Future<void> _logDamageReplaced(RouterWatchdog w, ScriptLog? onLog, int blocked) async {
-  final said = "The guard's script on the router was damaged and has been replaced."
-      '${blocked == 0 ? '' : ' Pinned devices were blocked until now.'}';
-  onLog?.call(said, isSuccess: true);
-  await w.logRouterQuietly(said);
+  final said = Msg((l) => blocked == 0 ? l.guardReplacedDamaged : l.guardReplacedBlocked);
+  onLog?.call(said.shown, isSuccess: true);
+  await w.logRouterQuietly(said.english);
 }
 
 /// How many devices the guard's drop rule, 91, holds with no rule to send them into a tunnel: what a damaged guard.sh
@@ -514,17 +522,15 @@ Future<String?> _downloadMasterOff(RouterWatchdog w, ScriptLog? onLog) async {
   try {
     out = await w.read(kDownloadMasterCommand);
   } catch (e) {
-    onLog?.call('Could not read whether Download Master is switched on: ${plainReason(e)}', isWarning: true);
+    onLog?.call(currentL10n.dmCheckFailed(plainError(e)), isWarning: true);
     return null;
   }
   final value = RegExp(r'^@@DM ?(.*)$', multiLine: true).firstMatch(out)?.group(1)?.trim();
   if (value == null || value == 'yes') return null;
-  final said = "${value == 'no' ? 'Download Master is switched off on the router' : "Download Master's setting on the router reads "
-          "'$value' where 'yes' was expected"}, so the guard and the watchdogs won't come back after a restart. "
-      'Switch it on in USB Application.';
-  onLog?.call(said, isWarning: true);
-  await w.logRouterQuietly('WARNING: $said');
-  return said;
+  final said = Msg((l) => value == 'no' ? l.dmOff : l.dmOdd(value));
+  onLog?.call(said.shown, isWarning: true);
+  await w.logRouterQuietly('WARNING: ${said.english}');
+  return said.shown;
 }
 
 /// Closes the app's folder and files on the router to every process but root, where they are still open (ID-925): a file
@@ -535,16 +541,14 @@ Future<void> _putModesRight(RouterWatchdog w, ScriptLog? onLog) async {
   try {
     modes = parseFileModes(await w.read(kFileModesCommand));
   } catch (e) {
-    onLog?.call("Could not check the permissions of the app's files on the router: ${plainReason(e)}", isWarning: true);
+    onLog?.call(currentL10n.modeCheckFailed(plainError(e)), isWarning: true);
     return;
   }
   if (modes == null || modes.fixed == 0) return;
   final (:fixed, :wrong) = modes;
-  final said = wrong == 0
-      ? "Permissions put right on $fixed of the app's files on the router."
-      : "Permissions could not be put right on $wrong of the app's files on the router, so other programs on it could change them.";
-  onLog?.call(said, isSuccess: wrong == 0, isWarning: wrong > 0);
-  await w.logRouterQuietly(said);
+  final said = Msg((l) => wrong == 0 ? l.modesFixed(fixed) : l.modesNotFixed(wrong));
+  onLog?.call(said.shown, isSuccess: wrong == 0, isWarning: wrong > 0);
+  await w.logRouterQuietly(said.english);
 }
 
 /// With no watchdog script to update, the Merlin guard on its own: the file name when it was replaced (ID-668). A
@@ -572,7 +576,7 @@ Future<RouterScriptCheck> _updateScripts(RouterWatchdog w,
     // redeployScripts has said what failed, in both logs.
     return RouterScriptCheck(unfixed: [
       ...broken,
-      "The app could not bring the router's scripts up to date: ${plainReason(e)}",
+      currentL10n.scriptsNotCurrent(plainError(e)),
     ]);
   }
 }
@@ -584,7 +588,7 @@ void _logFaults(List<ScriptFault> faults, {ScriptLog? onLog, Set<String>? seenFa
     final key = '${f.slot}@${f.at.millisecondsSinceEpoch}';
     if (now.difference(f.at) > const Duration(days: 1) || !(seenFaults?.add(key) ?? true)) continue;
     final at = '${f.at.year}-${_two(f.at.month)}-${_two(f.at.day)} ${_two(f.at.hour)}:${_two(f.at.minute)}';
-    onLog?.call("ERROR: wgc${f.slot}'s watchdog reported at $at: ${f.message}", isError: true);
+    onLog?.call(currentL10n.faultReported(f.slot, at, f.message), isError: true);
   }
 }
 

@@ -25,6 +25,7 @@
 // pure and tested there. Each device touches only its own line, found by its key (ID-398). This file only reads the router's current value and writes the result.
 
 import 'dart:typed_data';
+import 'l10n.dart';
 
 import 'package:dartssh2/dartssh2.dart';
 
@@ -35,11 +36,11 @@ import 'widget_key.dart';
 import 'widget_status_service.dart' show kWidgetKeyCommand, kWidgetReadScript, kWidgetReadScriptPath;
 
 /// A failure this service found by reading the router back, already in plain English (ID-407).
-class WidgetKeyRouterException implements Exception {
-  const WidgetKeyRouterException(this.message);
-  final String message;
+class WidgetKeyRouterException extends MsgException {
+  const WidgetKeyRouterException(super.msg);
+  String get message => msg.shown;
   @override
-  String toString() => message;
+  String toString() => msg.english;
 }
 
 class WidgetKeyRouterService {
@@ -56,15 +57,13 @@ class WidgetKeyRouterService {
   /// done and how many keys, never a key. The router's line is best effort, as everywhere else
   /// (RouterSlotService._logRouter): a router that can't take it doesn't undo the change. [toApp]
   /// false is for a failure the caller already put in the app log.
-  Future<void> _log(String detail, {bool isError = false, bool isSuccess = false, bool toApp = true}) async {
-    final message = 'Widget key: $detail';
-    if (toApp) onLog?.call(message, isError: isError, isSuccess: isSuccess, isWarning: false);
+  Future<void> _log(Msg detail, {bool isError = false, bool isSuccess = false, bool toApp = true}) async {
+    final message = Msg((l) => l.widgetKeyLine(detail.text(l)));
+    if (toApp) onLog?.call(message.shown, isError: isError, isSuccess: isSuccess, isWarning: false);
     try {
-      await runRouterCommand(client, buildLoggerCommand(message), allowFailure: true);
+      await runRouterCommand(client, buildLoggerCommand(message.english), allowFailure: true);
     } catch (_) {}
   }
-
-  static String _keys(int n) => '$n widget key${n == 1 ? '' : 's'}';
 
   /// Installs [publicKeyLine] (from `widgetKeyRestriction` and `openSshPublicKeyLine`, with
   /// [widgetKeyComment] as its comment), replacing an earlier copy of the same key, and this
@@ -81,13 +80,13 @@ class WidgetKeyRouterService {
       final blob = sshKeyBlob(publicKeyLine)!;
       final (nv, live) = await _readBack();
       if (!nv.contains(blob) || !live.contains(blob)) {
-        throw const WidgetKeyRouterException("The router didn't keep the new key, so nothing was saved on this phone. "
-            'Try again; if it fails again, use REMOVE first.');
+        throw WidgetKeyRouterException(Msg((l) => l.widgetNotKept));
       }
-      final done = replacing == null ? 'installed on the router' : "replaced this phone's previous key on the router";
-      await _log('$done; ${_keys(widgetKeyLineCount(nv))} there now', isSuccess: true);
+      final count = widgetKeyLineCount(nv);
+      await _log(Msg((l) => replacing == null ? l.widgetInstalled(l.widgetKeys(count)) : l.widgetReplaced(l.widgetKeys(count))),
+          isSuccess: true);
     } on WidgetKeyRouterException catch (e) {
-      await _log('install failed - ${e.message}', isError: true);
+      await _log(Msg((l) => l.widgetInstallFailed(e.msg.text(l))), isError: true);
       rethrow;
     }
   }
@@ -103,11 +102,11 @@ class WidgetKeyRouterService {
     if (count > 0) await _write(next);
     final (nv, live) = await _readBack();
     if (widgetKeyLineCount(nv) > 0 || widgetKeyLineCount(live) > 0) {
-      const failure = WidgetKeyRouterException("The router still holds a widget key after REMOVE, so this phone's key was kept. Try again.");
-      await _log('removal failed - ${failure.message}', isError: true);
+      final failure = WidgetKeyRouterException(Msg((l) => l.widgetStillThere));
+      await _log(Msg((l) => l.widgetRemovalFailed(failure.msg.text(l))), isError: true);
       throw failure;
     }
-    await _log(count == 0 ? 'none on the router to remove' : 'removed ${_keys(count)} from the router', isSuccess: count > 0);
+    await _log(Msg((l) => count == 0 ? l.widgetNoneToRemove : l.widgetRemoved(l.widgetKeys(count))), isSuccess: count > 0);
     return count;
   }
 
@@ -120,7 +119,7 @@ class WidgetKeyRouterService {
     }
     await _run('chmod $kRouterScriptMode $kWidgetReadScriptPath');
     if (!await _scriptCurrent()) {
-      throw const WidgetKeyRouterException("The router didn't keep the widget's read script, so nothing was saved on this phone. Try again.");
+      throw WidgetKeyRouterException(Msg((l) => l.widgetScriptNotKept));
     }
   }
 
@@ -131,7 +130,7 @@ class WidgetKeyRouterService {
   /// a widget key uses it. Other phones' lines are left as they are: each moves when its own phone
   /// next connects. Returns what changed, for the app log; empty when nothing needed doing.
   Future<List<String>> keepCurrent({Uint8List? ownKey}) async {
-    final changed = <String>[];
+    final changed = <Msg>[];
     try {
       final current = await _read(_kReadAuthKeys);
       var next = current;
@@ -142,19 +141,21 @@ class WidgetKeyRouterService {
       }
       if (next.contains(kWidgetReadScriptPath) && !await _scriptCurrent()) {
         await writeScript();
-        changed.add("the home screen widget's read script");
+        changed.add(Msg((l) => l.widgetChangedScript));
       }
       if (next != current) {
         await _write(next);
-        changed.add("this phone's home screen widget key, now its short form");
+        changed.add(Msg((l) => l.widgetChangedKey));
       }
     } catch (e) {
       // The caller puts this in the app log; the router's log gets it here (ID-616).
-      await _log('check failed - $e', toApp: false);
+      await _log(Msg((l) => l.widgetCheckFailed('$e')), toApp: false);
       rethrow;
     }
-    if (changed.isNotEmpty) await _log('updated on the router - ${changed.join(' and ')}', isSuccess: true);
-    return changed;
+    if (changed.isNotEmpty) {
+      await _log(Msg((l) => l.widgetUpdatedOnRouter(changed.map((c) => c.text(l)).reduce(l.listAnd))), isSuccess: true);
+    }
+    return [for (final c in changed) c.shown];
   }
 
   /// `sshd_authkeys` and the live file, as the router has them now.

@@ -1,6 +1,6 @@
 name: cfg_pia_wg
 description: cfg-pia-wg
-version: 0.8.254+624
+version: 0.8.255+625
 environment:
   sdk: ">=3.14.0 <4.0.0"
   flutter: 3.50.3
@@ -8,6 +8,10 @@ dependencies:
   dartssh2: ^4.0.0
   flutter:
     sdk: flutter
+  # The languages of the app's text (ID-442).
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
   flutter_secure_storage: ^11.0.0
   home_widget: ^0.11.0
   http: ^1.2.0
@@ -43,6 +47,7 @@ dependency_overrides:
   cli_util: ^0.6.0
 flutter:
   uses-material-design: true
+  generate: true
   assets:
     - assets/icon/
 flutter_launcher_icons:

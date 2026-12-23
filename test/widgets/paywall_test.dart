@@ -30,7 +30,8 @@ void main() {
 
   // A Scaffold ABOVE the navigator, as AppChrome provides in the app, so a snackbar raised on the paywall
   // page is on screen rather than behind it.
-  Future<void> open(WidgetTester tester, PaywallOffer? o, {String pitch = Pitch.create}) async {
+  Future<void> open(WidgetTester tester, PaywallOffer? o, {String? pitch}) async {
+    pitch ??= Pitch.create;
     Paywall.offer = o;
     await tester.pumpWidget(SessionScope(
       controller: c,
@@ -38,7 +39,7 @@ void main() {
         builder: (context, child) => Scaffold(body: child),
         home: Builder(
           builder: (ctx) => Center(
-            child: ElevatedButton(onPressed: () => Paywall.show(ctx, c, pitch: pitch), child: const Text('open')),
+            child: ElevatedButton(onPressed: () => Paywall.show(ctx, c, pitch: pitch!), child: const Text('open')),
           ),
         ),
       ),
@@ -67,9 +68,9 @@ void main() {
       await open(tester, offer());
       expect(find.text(r'UNLOCK FOR LIFE - $9.99'), findsOneWidget);
       expect(find.text('One lifetime payment. No subscription, ever.'), findsOneWidget);
-      expect(find.textContaining('No desktop, no laptop, no unfathomable scripts.'), findsOneWidget);
+      expect(find.textContaining('You do not need a computer or any scripts.'), findsOneWidget);
       expect(find.textContaining('with or without a router'), findsNothing);
-      expect(find.textContaining('configured VPNs are fully retained'), findsOneWidget);
+      expect(find.textContaining('Your configured VPNs are kept'), findsOneWidget);
     });
 
     test('the manage pitches speak of a tunnel and a slot', () {
@@ -80,7 +81,7 @@ void main() {
     test('the watchdog pitch names the chosen interval and the worse case', () {
       expect(Pitch.watchdog, contains('at your chosen check interval'));
       expect(Pitch.watchdog, isNot(contains('every few minutes')));
-      expect(Pitch.watchdog, endsWith('or worse, not knowing you were unprotected.'));
+      expect(Pitch.watchdog, endsWith('the VPN was off and you were not protected.'));
     });
   });
 

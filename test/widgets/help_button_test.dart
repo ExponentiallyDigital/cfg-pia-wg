@@ -2,6 +2,7 @@
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/app_shell.dart';
 import 'package:cfg_pia_wg/help_anchors.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/app_button.dart';
 import 'package:cfg_pia_wg/widgets/help_button.dart';
@@ -29,6 +30,36 @@ void main() {
     expect(helpUrl('59-settings'), '$kReadmeUrl#59-settings');
     expect(helpUrl(''), kReadmeUrl);
     expect(kReadmeUrl, 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md');
+    currentL10n = lookupAppLocalizations(const Locale('es'));
+    addTearDown(() => currentL10n = englishL10n);
+    expect(helpUrl('59-settings'), 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.es.md#59-settings');
+    expect(kQuickStartUrl, 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/QUICKSTART.es.md');
+  });
+
+  // ID-1061 (Andrew, 2026-12-23): the phone's own browser, not a view inside the app, from a HELP button and from the menu.
+  testWidgets('HELP asks for the external browser, on a button and on the main menu', (tester) async {
+    final asked = <Map<Object?, Object?>>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') asked.add(call.arguments as Map<Object?, Object?>);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(_host(const HelpButton(anchor: kHelpDns)));
+    await tester.tap(find.byKey(const Key('dialog_help')));
+    await tester.pump();
+    final controller = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {});
+    await tester.pumpWidget(PiaWgApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('menu_help')));
+    await tester.tap(find.byKey(const Key('menu_help')));
+    await tester.pumpAndSettle();
+    expect(asked, hasLength(2));
+    for (final call in asked) {
+      expect((call['useWebView'], call['useSafariVC']), (false, false), reason: '$call');
+    }
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
   });
 
   testWidgets('the button is HELP in the HELP colour, bordered, and opens its anchor', (tester) async {

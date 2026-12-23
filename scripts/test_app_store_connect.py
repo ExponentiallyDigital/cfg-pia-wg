@@ -377,6 +377,7 @@ LISTING_PLAN = {
                'Keywords': 'k', 'Promotional text': 'p', 'Support URL': 'https://example.com/s',
                'Marketing URL': 'https://example.com/m'},
     'description': 'd', 'notes': 'n', 'screenshots': {},
+    'others': {'es-ES': {'fields': {'Subtitle': 's-es', 'Promotional text': 'p-es', 'Keywords': 'k-es'}, 'description': 'd-es'}},
 }
 
 
@@ -388,6 +389,11 @@ class ListingOnALiveApp(Quiet):
         asc.publish_listing(api, 'app', LISTING_PLAN, '0.8.203')
         self.assertIn(('PATCH', 'appInfoLocalizations', {'name': 'cfg-pia-wg', 'subtitle': 'sub',
                                                          'privacyPolicyUrl': 'https://example.com/p'}), api.sent)
+        self.assertIn(('PATCH', 'appInfoLocalizations', {'name': 'cfg-pia-wg', 'subtitle': 's-es',
+                                                         'privacyPolicyUrl': 'https://example.com/p'}), api.sent)
+        self.assertIn(('PATCH', 'appStoreVersionLocalizations', {
+            'description': 'd-es', 'keywords': 'k-es', 'promotionalText': 'p-es',
+            'supportUrl': 'https://example.com/s', 'marketingUrl': 'https://example.com/m'}), api.sent)
         kinds = [s[1] for s in api.sent]
         self.assertLess(kinds.index('appStoreVersions'), kinds.index('appInfoLocalizations'))
         self.assertIn('::warning::No APP_REVIEW_PHONE secret', self.printed.getvalue())
@@ -416,6 +422,17 @@ class WhatsNewOnAVersionMadeElsewhere(Quiet):
         api = self.run_it("• 0.8.225's note.", '• Fixed: something.')
         self.assertEqual(api.sent[0], ('PATCH', 'appStoreVersionLocalizations', {'whatsNew': '• Fixed: something.'}))
         self.assertEqual(api.sent[-1], ('PATCH', 'reviewSubmissions', {'submitted': True}))
+
+    def test_every_language_gets_this_builds_note(self):
+        api = FakeApi({
+            '/v1/appStoreVersions/v1/appStoreVersionLocalizations': {'data': [
+                {'id': 'en', 'attributes': {'locale': 'en-AU', 'whatsNew': '• Fixed: something.'}},
+                {'id': 'es', 'attributes': {'locale': 'es-ES', 'whatsNew': 'Old.'}}]},
+            '/v1/builds/b534/betaBuildLocalizations': {'data': [{'attributes': {'locale': 'en-AU', 'whatsNew': '• Fixed: something.'}}]},
+        })
+        line = asc.set_whats_new(api, 'v1', {'id': 'b534'}, '534', False)
+        self.assertIn('carried over', line)
+        self.assertEqual(api.sent, [('PATCH', 'appStoreVersionLocalizations', {'whatsNew': '• Fixed: something.'})])
 
     def test_one_that_already_matches_is_not_written_again(self):
         api = self.run_it('• Fixed: something.', '• Fixed: something.')

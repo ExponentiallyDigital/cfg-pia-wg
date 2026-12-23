@@ -9,6 +9,8 @@
 // each unit's kind in order (`wan usb`). Measured the same day with the first WAN down and a phone on USB taking
 // over: `wan1_primary` was 1, `wan0_ipaddr` read 0.0.0.0 and the address in use was `wan1_ipaddr`.
 
+import 'l10n.dart';
+
 /// What the router calls itself and where it is.
 class RouterFacts {
   const RouterFacts({
@@ -50,15 +52,16 @@ class RouterFacts {
       'usb' => ', USB',
       _ => ', $wanKind',
     };
-    final label = 'secondary WAN$kind';
+    final label = currentL10n.factsSecondaryWan(kind);
     return wanIp.isEmpty ? '($label)' : '$wanIp ($label)';
   }
 
   /// What the Router card says about the reconfigures, or empty when either count was not read as a number.
   String get reconfigText {
     if (int.tryParse(reconfigOk) == null || int.tryParse(reconfigFail) == null) return '';
-    final since = reconfigSince.isEmpty ? '' : ' since $reconfigSince';
-    return '$reconfigOk successful, $reconfigFail unsuccessful$since';
+    return reconfigSince.isEmpty
+        ? currentL10n.factsReconfigs(reconfigOk, reconfigFail)
+        : currentL10n.factsReconfigsSince(reconfigOk, reconfigFail, reconfigSince);
   }
 }
 

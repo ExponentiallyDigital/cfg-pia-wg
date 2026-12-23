@@ -9,6 +9,20 @@ import 'package:cfg_pia_wg/widget_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // iOS's own prompts have no other way to Spanish: a description added to Info.plist is added here too (ID-1046).
+  test('every usage description iOS shows has Spanish, and the Xcode project ships it', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final asked = [for (final m in RegExp(r'<key>(NS\w+UsageDescription)</key>').allMatches(plist)) m.group(1)!];
+    final spanish = File('ios/Runner/es.lproj/InfoPlist.strings').readAsStringSync();
+    expect(asked, isNotEmpty);
+    for (final key in asked) {
+      expect(spanish, contains('"$key" = "'));
+    }
+    final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    expect(project, contains('path = es.lproj/InfoPlist.strings'));
+    expect(project, contains('InfoPlist.strings in Resources */,'));
+  });
+
   final swift = File('ios/CfgPiaWgWidget/CfgPiaWgWidget.swift').readAsStringSync();
   final kotlin =
       File('android/app/src/main/kotlin/com/exponentiallydigital/pia_wireguard_cfga/widget/WidgetKeys.kt').readAsStringSync();
@@ -20,7 +34,7 @@ void main() {
     final swiftKeys = all(RegExp(r'^\s+static let \w+ = "(\w+)"', multiLine: true), swift);
     final kotlinKeys = all(RegExp(r'const val \w+ = "(\w+)"'), kotlin);
     final written = buildWidgetData(WidgetStatus(tunnels: const [], checkedAt: DateTime(2026, 10, 21)), now: DateTime(2026, 10, 21)).keys.toSet();
-    expect(swiftKeys, hasLength(18)); // with each row's slot, for its colour (ID-516)
+    expect(swiftKeys, hasLength(19)); // with each row's slot, for its colour (ID-516), and the refresh button's label (ID-1046)
     expect(swiftKeys, kotlinKeys);
     expect(swiftKeys, written);
   });

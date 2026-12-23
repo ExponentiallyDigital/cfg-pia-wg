@@ -30,6 +30,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_STORE = os.path.join(ROOT, 'app-store')
 BUNDLE_ID = 'com.exponentiallydigital.cfgpiawg'
 LOCALE = 'en-AU'
+# The listing's other languages, with the folder under app-store/ each takes its text from (ID-1048).
+OTHER_LOCALES = {'es-MX': 'es', 'es-ES': 'es'}
+# The fields a language has of its own in its listing.md, with Apple's limits.
+OWN_FIELDS = {'Subtitle': 30, 'Promotional text': 170, 'Keywords': 100}
 BASE = 'https://api.appstoreconnect.apple.com'
 
 # App Store Connect's own ids for the categories listing.md names.
@@ -113,6 +117,7 @@ def gather():
         'notes': review_notes(read('review_notes.md')),
         'screenshots': {},
     }
+    plan['others'] = {locale: other_language(folder) for locale, folder in OTHER_LOCALES.items()}
     if '[VIDEO LINK]' in plan['notes']:
         die('app-store/review_notes.md still has the [VIDEO LINK] placeholder')
     for folder, slot in SCREENSHOT_SETS:
@@ -126,6 +131,20 @@ def gather():
     return plan
 
 
+def other_language(folder):
+    """app-store/<folder>'s own fields and description."""
+    fields = listing_fields(read(os.path.join(folder, 'listing.md')))
+    for name, limit in OWN_FIELDS.items():
+        if name not in fields:
+            die(f'app-store/{folder}/listing.md is missing {name}')
+        if len(fields[name]) > limit:
+            die(f'app-store/{folder}/listing.md: {name} is {len(fields[name])} characters; Apple takes {limit}')
+    description = read(os.path.join(folder, 'description.md')).strip()
+    if not description or len(description) > 4000:
+        die(f'app-store/{folder}/description.md is {len(description)} characters; Apple takes 1 to 4,000')
+    return {'fields': fields, 'description': description}
+
+
 def show(plan):
     f = plan['fields']
     for n in ('Name', 'Subtitle', 'Promotional text', 'Keywords', 'Primary category', 'Secondary category',
@@ -135,6 +154,8 @@ def show(plan):
     print(f'  Review notes: {len(plan["notes"])} characters')
     for slot, files in plan['screenshots'].items():
         print(f'  {slot}: {len(files)} screenshots')
+    for locale, other in plan['others'].items():
+        print(f'  {locale}: description {len(other["description"])} characters, subtitle "{other["fields"]["Subtitle"]}"')
     print(f'  {IAP_PRODUCT}: review screenshot {os.path.basename(IAP_SCREENSHOT)}')
 
 
@@ -216,12 +237,12 @@ def editable_version(api, app, version_string):
                     {'app': rel('apps', app)})['id']
 
 
-def localization(api, path, kind, parent_kind, parent_id, create):
-    """The en-AU localization under [path], made with [create]'s attributes when there isn't one."""
+def localization(api, path, kind, parent_kind, parent_id, create, locale=LOCALE):
+    """The [locale] localization under [path], made with [create]'s attributes when there isn't one."""
     for loc in api.get(path)['data']:
-        if loc['attributes'].get('locale') == LOCALE:
+        if loc['attributes'].get('locale') == locale:
             return loc['id']
-    return api.post(kind, {'locale': LOCALE, **create}, {parent_kind: rel(parent_kind + 's', parent_id)})['id']
+    return api.post(kind, {'locale': locale, **create}, {parent_kind: rel(parent_kind + 's', parent_id)})['id']
 
 
 def pubspec_version():
@@ -315,6 +336,21 @@ def publish_listing(api, app, plan, version_string):
         'supportUrl': f['Support URL'], 'marketingUrl': f['Marketing URL'],
     })
     print('  description, keywords, promotional text and URLs set')
+
+    # Each other language: its own words, the shared name and URLs, and no screenshots, so Apple shows the default's (ID-1048).
+    for locale, other in plan['others'].items():
+        own = other['fields']
+        info_loc = localization(api, f'/v1/appInfos/{info}/appInfoLocalizations', 'appInfoLocalizations', 'appInfo', info,
+                                {'name': f['Name']}, locale)
+        api.patch('appInfoLocalizations', info_loc, {'name': f['Name'], 'subtitle': own['Subtitle'],
+                                                     'privacyPolicyUrl': f['Privacy policy URL']})
+        other_vloc = localization(api, f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations',
+                                  'appStoreVersionLocalizations', 'appStoreVersion', version, {}, locale)
+        api.patch('appStoreVersionLocalizations', other_vloc, {
+            'description': other['description'], 'keywords': own['Keywords'], 'promotionalText': own['Promotional text'],
+            'supportUrl': f['Support URL'], 'marketingUrl': f['Marketing URL'],
+        })
+        print(f'  {locale}: name, subtitle, description, keywords, promotional text and URLs set')
 
     review = {'notes': plan['notes'], 'demoAccountRequired': False}
     for key, env in (('contactFirstName', 'APP_REVIEW_FIRST_NAME'), ('contactLastName', 'APP_REVIEW_LAST_NAME'),
@@ -566,18 +602,20 @@ def set_whats_new(api, version, build, number, dry_run):
     can't be told from one written for this version. Returns the line for the log, or None when it already
     matched."""
     path = f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations'
-    locs = [l for l in api.get(path)['data'] if l['attributes'].get('locale') == LOCALE]
-    current = (locs[0]['attributes'].get('whatsNew') or '').strip() if locs else ''
+    locs = api.get(path)['data']
     notes = build_notes(api, build['id'])
     if not notes:
         die(f"build {number} has no TestFlight notes to set the App Store version's \"What's New\" from")
-    if current == notes:
+    stale = [l for l in locs if (l['attributes'].get('whatsNew') or '').strip() != notes]
+    if locs and not stale:
         return None
-    replaced = ' in place of the one it had, carried over from an earlier version' if current else ''
+    carried = any((l['attributes'].get('whatsNew') or '').strip() for l in stale)
+    replaced = ' in place of the one it had, carried over from an earlier version' if carried else ''
     if dry_run:
         return f"\"What's New\" differs: would set it from build {number}'s TestFlight notes{replaced}."
-    vloc = locs[0]['id'] if locs else localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})
-    api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
+    ids = [l['id'] for l in stale] or [localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})]
+    for vloc in ids:
+        api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
     return f"\"What's New\" set from build {number}'s TestFlight notes{replaced}."
 
 
@@ -597,9 +635,12 @@ def promote_production(api, app, build, number, build_version, dry_run):
                     'Dry run: nothing was changed.']
         version = editable_version(api, app, build_version)
         api.patch('appStoreVersions', version, {'versionString': build_version})
-        vloc = localization(api, f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations',
-                            'appStoreVersionLocalizations', 'appStoreVersion', version, {})
-        api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
+        # Apple copies the last version's languages into the new one, and each one's note with it.
+        path = f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations'
+        ids = [l['id'] for l in api.get(path)['data']] or [
+            localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})]
+        for vloc in ids:
+            api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
         lines.append(f'App Store version {build_version} made, with "What\'s New" from the TestFlight notes.')
     else:
         version = found[0]['id']

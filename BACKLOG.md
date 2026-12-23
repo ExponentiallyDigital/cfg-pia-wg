@@ -18,45 +18,19 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 #### Commit 1: the app in Spanish
 
-- ID-1040 CHG: the app's text is in plain English: short sentences, no idioms, one word for one thing.
-  - Known: nothing recorded; the plan's section 2 says what changes and what doesn't.
-  - DoD: Andrew has approved the before and after list, and each changed safety line still matches the function it describes.
+- ID-1063 BLD: continues ID-1048: check-only runs of both listing workflows, and the release note in every App Store language.
+  - Known: the workflows refused try/spanish (run 51164253008); they need the code on dev or main.
+  - DoD: a check-only run of each passes, and a release leaves no App Store language with an older note.
   - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
-- ID-442 ARC: all the app's text moves into the English language file, one screen at a time, starting with STANDALONE, and nothing visibly changes. After ID-1040.
-  - Known: the plan's section 3 has the design and the code that breaks if missed, and the router log, router emails and bug reports stay in English. Screen names and the app log are translated (Andrew, 2026-12-23).
-  - DoD: no text shown on screen is left in the code, a test fails if any is added, and the router log's lines are unchanged. The full suite passes after each screen.
+- ID-1064 ADD: continues ID-446: the Spanish listings are published, and the unlock gets its Spanish name and description, at the release.
+  - Known: Andrew's decision of 2026-12-23; the description is kept within 45 characters.
+  - DoD: both stores show the Spanish listing and the unlock's Spanish name.
   - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
-- ID-1046 ARC: the home screen widgets, the native text and the phone's own setting for an app's language are ready for a second language. After ID-442.
-  - Known: the background refresh runs without the app's state, so it reads a saved language (the plan's sections 3.3 and 3.4).
-  - DoD: with a test language, the widgets change on Android and iOS, and the background refresh uses the saved language.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-1047 ADD: SETTINGS offers a LANGUAGE option, as its last row, in teal with a world icon. After ID-1046.
-  - Known: Andrew's decision of 2026-12-23, with the mock-up in the plan's section 4.2.
-  - DoD: a pick changes the app at once, survives a restart and wins over the phone's language, and "Phone's language" follows the phone.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-444 ADD: the app in Spanish: one neutral Spanish for Spain and Latin America, with a "Report a translation problem" link in ABOUT. After ID-1047.
-  - Known: Andrew's decisions of 2026-12-23: it can ship before a Spanish speaker has read it, but not with any text left in English.
-  - DoD: every screen fits in Spanish with nothing missing, Opus has reviewed it, and Andrew has read every safety warning translated back into English.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-1055 DOC: README and QUICKSTART in Spanish, so HELP opens in the user's language. After ID-444.
-  - Known: Andrew's decision of 2026-12-23; HELP opens README.md by anchor, and the design is in the plan's section 3.9.
-  - DoD: a test fails if a translated copy lacks an anchor or a section, HELP opens the Spanish copy from every screen, and every safety passage's back-translation is confirmed.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-1048 BLD: the listing tools and workflows publish several languages to both stores. After ID-1055.
-  - Known: they handle `en-AU` alone, and Apple copies the last version's release note into each new one.
-  - DoD: a check-only run passes for every language, and every App Store language carries the current release note.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-446 ADD: both store listings in Spanish, with the unlock's name and description, translated by Claude from a shorter English text (I'm open to help from users!). After ID-1048, and published with the same release as ID-444.
-  - Known: the English Play description is at the 4,000 character limit, and Google's automatic translation is to stay off. ID-1033, the listings' search wording, touches the same English text.
-  - DoD: both stores show the Spanish listing, within their limits, from English text Andrew approved.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+- ID-1065 TST: continues ID-1046: the iOS widget and its background refresh are seen in Spanish on an iPhone or iPad.
+  - Known: the app builds for the iOS simulator and its four tests pass; nobody has looked at it in Spanish.
+  - DoD: the widget reads in Spanish on a device, after a background refresh too.
 
 #### Commit 2: router emails in Spanish
 
@@ -85,11 +59,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: ID-1023 moved their write permissions into jobs, and none has run with a write since the change.
   - DoD: each has a green run from `main` since build 623, one that writes where it can be provoked.
   - Now: waits for their schedules.
-
-- ID-1056 SEC: continues ID-1038: the Scorecard badge on `main` shows the score.
-  - Known: Scorecard publishes from `main` only, so the badge has nothing to read until this build is merged and its run finishes.
-  - DoD: the README on GitHub shows the badge with a score, and it matches the run's.
-  - Now: waits for the next merge to `main`.
 
 - ID-1039 REL: BUILDING.md 2.1.10 records how long Apple and Google took to review build 623.
   - Known: ID-987 and ID-1011 keep earlier releases' times there.
@@ -150,10 +119,15 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ### 3.1. Unconfirmed BUGs
 
+- ID-1058 BUG: an APPLY in DEVICES that fails part way, such as on a failed `nvram commit`, writes nothing to the router's log.
+  - Known: CONTEXT.md section 1 wants every change logged, success and failure; `apply` has no catch of its own, and the screen's goes to the app log only.
+  - DoD: a failed APPLY leaves one line in the router's log, on stock and Merlin.
+  - Now: seen in a test with a fake router on 2026-12-23, not on a real one.
+
 - ID-909 BLD: continues ID-902: watching for the `xcode-27` iOS simulator step to stall again, and reading its kept log if it does.
   - Known: ID-902 gave the step a 20-minute limit and a log kept whatever the result, and ID-906's test fails without them; the first stall's cause is not known.
   - DoD: the step passes on `xcode-27` run after run, or one stall's kept log names a cause and the cause is fixed.
-  - Now: seen again on PR #110's run (50641943964, 2026-12-21): the kept log ends with the simulator clone "unable to connect to com.apple.instruments.deviceservice.lockdown - timed out after 120 seconds" at 15:23:40 UTC, then nothing until the 20-minute limit, and the runner then hung in "Complete job" past the job's 45 minutes. The re-run passed; the fix, such as turning parallel testing off so no clone is made, is not tried.
+  - Now: seen again on try/spanish (run 51164239685, 2026-12-22 UTC), the same clone message and then a hung "Complete job". Turning parallel testing off, so no clone is made, is not tried.
 
 ### 3.2. FTR - future implementation
 
@@ -218,3 +192,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ## 4. New work items
 
 Andrew adds new items here as he finds them, unsequenced, unprioritised, and often without an `ID-NNN`. They are triaged by the steps in [CHANGE-PROCESS.md section 5](CHANGE-PROCESS.md#5-triage).
+
+- ID-1060 DOC: README 5.4.3 says the app never removes an address reservation, and 5.4.2 says it offers to; the Spanish copy says the same.
+  - Known: DEVICES' popup does remove ticked reservations (ID-811).

@@ -34,13 +34,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'plain_error.dart';
+import 'l10n.dart';
 
 /// Whether the paid features are available to this user.
 /// Thrown before a purchase or restore when Google Play cannot be reached at all (ID-288).
 class StoreUnreachableException implements Exception {
   const StoreUnreachableException();
   @override
-  String toString() => "${Entitlement.storeNameStart} can't be reached; this device looks to be offline. Check it's online and try again.";
+  String toString() => currentL10n.storeUnreachable(Entitlement.storeNameStart);
 }
 
 abstract class Entitlement {
@@ -78,13 +79,13 @@ abstract class Entitlement {
 
   /// The store as a sentence names it. App Review refuses an app that names another platform
   /// (guideline 2.3.10), so an iPhone never reads "Google Play".
-  static String get storeName => _appStore ? 'the App Store' : 'Google Play';
+  static String get storeName => _appStore ? currentL10n.storeNameApple : 'Google Play';
 
   /// [storeName] at the start of a sentence.
-  static String get storeNameStart => _appStore ? 'The App Store' : 'Google Play';
+  static String get storeNameStart => _appStore ? currentL10n.storeNameAppleStart : 'Google Play';
 
   /// The account a purchase belongs to.
-  static String get accountName => _appStore ? 'Apple Account' : 'Google account';
+  static String get accountName => _appStore ? currentL10n.storeAccountApple : currentL10n.storeAccountGoogle;
 
   /// The entitlement identifier configured in the RevenueCat dashboard. This string has to match
   /// exactly, and a mismatch fails in the worst way available: purchases succeed and unlock nothing.
@@ -138,7 +139,7 @@ abstract class Entitlement {
       // both alarming and inexplicable. Restore stays on a button the user presses.
       if (!_held) _apply((await Purchases.syncPurchasesForResult()).customerInfo);
     } catch (e) {
-      onLog('Store unavailable: ${_plain(e)}');
+      onLog(currentL10n.storeUnavailable(_plain(e)));
     }
   }
 
@@ -154,7 +155,7 @@ abstract class Entitlement {
   ///
   /// A cancellation is a normal outcome, not an error, so it returns false rather than throwing.
   static Future<bool> purchase() async {
-    const nothing = 'nothing to buy - the store did not return an offering.';
+    final nothing = currentL10n.storeNothing;
     // A build with no store has nothing to sell, and no reason to look for Google Play.
     if (!purchasingAvailable) throw Exception(nothing);
     await _ensureStoreReachable();
@@ -240,13 +241,13 @@ abstract class Entitlement {
       return e.message ?? e.code;
     }
     final detail = switch (code) {
-      PurchasesErrorCode.paymentPendingError => 'Payment is pending. The unlock arrives once $storeName confirms it.',
-      PurchasesErrorCode.networkError => 'Could not reach the store. Check the connection and try again.',
-      PurchasesErrorCode.productAlreadyPurchasedError => 'This $accountName already owns the unlock. Use Restore.',
-      PurchasesErrorCode.purchaseNotAllowedError => 'Purchases are not allowed on this device or account.',
-      PurchasesErrorCode.productNotAvailableForPurchaseError => 'The unlock is not available to buy right now.',
-      PurchasesErrorCode.storeProblemError => '$storeNameStart could not complete the payment.',
-      _ => e.message ?? 'The store reported an error.',
+      PurchasesErrorCode.paymentPendingError => currentL10n.storePending(storeName),
+      PurchasesErrorCode.networkError => currentL10n.storeNetwork,
+      PurchasesErrorCode.productAlreadyPurchasedError => currentL10n.storeAlreadyOwned(accountName),
+      PurchasesErrorCode.purchaseNotAllowedError => currentL10n.storeNotAllowed,
+      PurchasesErrorCode.productNotAvailableForPurchaseError => currentL10n.storeNotForSale,
+      PurchasesErrorCode.storeProblemError => currentL10n.storeProblem(storeNameStart),
+      _ => e.message ?? currentL10n.storeGeneric,
     };
     return '$detail (${code.name})';
   }
@@ -264,18 +265,17 @@ abstract class Entitlement {
       final offerings = await Purchases.getOfferings();
       final current = offerings.current;
       if (current == null) {
-        _log('No current offering. In RevenueCat, mark an offering as Current (${offerings.all.length} exist).');
+        _log(currentL10n.storeNoCurrent(offerings.all.length));
         return null;
       }
       final packages = current.availablePackages;
       if (packages.isEmpty) {
-        _log('Offering "${current.identifier}" has no packages Play would return. A product activated in the last '
-            'few hours may not have propagated yet.');
+        _log(currentL10n.storeNoPackages(current.identifier));
         return null;
       }
       return packages.first;
     } catch (e) {
-      _log('Could not read the store offerings: ${_plain(e)}');
+      _log(currentL10n.storeOfferingsFailed(_plain(e)));
       return null;
     }
   }

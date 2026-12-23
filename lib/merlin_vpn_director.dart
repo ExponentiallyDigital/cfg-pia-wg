@@ -23,6 +23,7 @@
 
 import 'device_assignment.dart' show DevicePolicy;
 import 'router_slot_service.dart' show VpncRecord, buildVpncRecord;
+import 'l10n.dart';
 
 /// Where Merlin keeps VPN Director's rules. The web page and `service restart_vpnrouting0` both read
 /// it; the second applies it (measured 2026-11-14).
@@ -283,13 +284,13 @@ List<String> merlinRuleProblems(List<VpnDirectorRule> rules, String subnet, Stri
   final problems = <String>[];
   for (final r in rules.where((r) => r.isDeviceRule && r.enabled)) {
     final slot = r.wgSlot;
-    if (!has('from ${r.local} lookup ${slot == null ? 'main' : 'wgc$slot'}')) problems.add('${r.local} has no VPN Director rule');
+    if (!has('from ${r.local} lookup ${slot == null ? 'main' : 'wgc$slot'}')) problems.add(currentL10n.mvdNoRule(r.local));
     if (slot != null && !lines.contains('${merlinGuardPriority(slot)}: from ${r.local} prohibit')) {
-      problems.add('${r.local} is not held to its tunnel');
+      problems.add(currentL10n.mvdNotHeld(r.local));
     }
   }
   final def = defaultRuleFor(rules, subnet)?.wgSlot;
-  if (def != null && !has('from $subnet lookup wgc$def')) problems.add('the default connection has no rule');
+  if (def != null && !has('from $subnet lookup wgc$def')) problems.add(currentL10n.mvdNoDefault);
   return problems;
 }
 

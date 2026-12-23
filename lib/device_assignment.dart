@@ -26,6 +26,7 @@
 //      pointing anywhere else are carried through untouched rather than reinterpreted.
 
 import 'dart:convert';
+import 'l10n.dart';
 
 /// One record of `vpnc_dev_policy_list`: `enabled>IP>?>vpnc_idx>`.
 ///
@@ -291,14 +292,14 @@ Map<int, TunnelHealth> parseTunnelHealth({
 /// "Box", "Box and Laptop", "Box, Laptop and Phone".
 String joinNames(List<String> names) {
   if (names.length <= 1) return names.join();
-  return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+  return currentL10n.joinLast(names.sublist(0, names.length - 1).join(', '), names.last);
 }
 
 /// "1 minute", "16 minutes", "2 hours": how long a tunnel's server has been silent.
 String describeSilence(int seconds) {
   final minutes = seconds ~/ 60;
-  if (minutes < 120) return '$minutes minute${minutes == 1 ? '' : 's'}';
-  return '${minutes ~/ 60} hours';
+  if (minutes < 120) return currentL10n.silenceMinutes(minutes);
+  return currentL10n.silenceHours(minutes ~/ 60);
 }
 
 /// What APPLY's confirmation says about [tunnel] before moving [who] onto it, or null when it looks
@@ -310,16 +311,14 @@ String describeSilence(int seconds) {
 String? tunnelWarning(TunnelHealth health,
     {required String tunnel, required String who, String? fallback, bool blocked = false}) {
   if (!health.up) {
-    if (blocked) return '$tunnel is not running. Until it is enabled, $who will have no internet.';
-    return fallback == null
-        ? '$tunnel is not running. Until it is, $who are not on that VPN.'
-        : '$tunnel is not running. Until it is enabled, $who will use $fallback.';
+    if (blocked) return currentL10n.warnDownBlocked(tunnel, who);
+    return fallback == null ? currentL10n.warnDownNotOn(tunnel, who) : currentL10n.warnDownFallback(tunnel, who, fallback);
   }
   if (!health.stale) return null;
   final age = health.handshakeAgeSeconds;
-  final silence = age == null ? 'has not answered since it started' : 'has not answered for ${describeSilence(age)}';
+  final silence = age == null ? currentL10n.silentSinceStart : currentL10n.silentFor(describeSilence(age));
   final subject = who.isEmpty ? who : who[0].toUpperCase() + who.substring(1);
-  return '$tunnel is up, but its server $silence. $subject may have no internet.';
+  return currentL10n.warnStale(tunnel, silence, subject);
 }
 
 /// [actualExitIndex]'s answer for a device that has no way out at all.
@@ -443,7 +442,7 @@ class LanDevice {
 String? addressMismatchNote(LanDevice d, {required bool pinned}) {
   final reservedIp = d.reservedIp;
   if (!pinned || reservedIp == null || d.ip == null || reservedIp == d.ip) return null;
-  return 'Pinned at ${d.ip}, but its reservation is $reservedIp: the pin stops applying once it takes that address.';
+  return currentL10n.pinReservationDiffers('${d.ip}', reservedIp);
 }
 
 /// The assigned rules whose address no device has (ID-644). A pin sits on an address, not a device, so
@@ -795,8 +794,8 @@ const int kMaxDeviceNameLength = 32;
 /// user's name, and the device shows its detected one again.
 String? checkDeviceName(String name) {
   final n = name.trim();
-  if (n.contains('<') || n.contains('>')) return 'A name cannot contain < or >.';
-  if (n.length > kMaxDeviceNameLength) return 'A name can be at most $kMaxDeviceNameLength characters.';
+  if (n.contains('<') || n.contains('>')) return currentL10n.nameNoAngle;
+  if (n.length > kMaxDeviceNameLength) return currentL10n.nameTooLong(kMaxDeviceNameLength);
   return null;
 }
 

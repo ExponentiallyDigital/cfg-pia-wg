@@ -8,6 +8,8 @@
 import 'package:cfg_pia_wg/device_assignment.dart' show kSavePolicyListTmpCommand;
 import 'package:cfg_pia_wg/device_assignment_service.dart';
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
+import 'package:cfg_pia_wg/l10n.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_test_utils.dart';
@@ -635,6 +637,55 @@ void main() {
   });
 
   // ID-261: a device's name, and its internet disabled through the router's own Time Scheduling.
+  // The router's log and its settings stay in English whatever the app's language is (ID-442).
+  group('the router gets the same in Spanish', () {
+    tearDown(() => currentL10n = englishL10n);
+
+    ApplyRequest request() {
+      final es = currentL10n.localeName == 'es';
+      String shown(String english) => es ? 'ES $english' : english;
+      return ApplyRequest(
+        changes: {'192.168.1.20': 5},
+        reservationsToCreate: {},
+        newDefaultIndex: 5,
+        defaultFrom: shown('Internet'),
+        defaultTo: 'wgc5:pia-aus_perth',
+        changeDescriptions: [shown('Box: default -> wgc5:pia-aus_perth')],
+        renames: {'11:22:33:44:55:66': 'Study'},
+        renameDescriptions: [shown('Box renamed to Study')],
+        blocks: {'22:33:44:55:66:77': true},
+        blockNames: {'22:33:44:55:66:77': 'Laptop'},
+        blockDescriptions: [shown('Laptop: Internet access disabled')],
+        inEnglish: {
+          for (final line in ['Internet', 'Box: default -> wgc5:pia-aus_perth', 'Box renamed to Study', 'Laptop: Internet access disabled'])
+            shown(line): line,
+        },
+      );
+    }
+
+    Future<List<String>> sent(String code, RecordingSSHClient c) async {
+      currentL10n = lookupAppLocalizations(Locale(code));
+      try {
+        await _svc(c).apply(base: await _state(c), request: request());
+      } catch (_) {
+        // A change that fails part way is a case too.
+      } finally {
+        currentL10n = englishL10n;
+      }
+      return [for (final cmd in c.commands) cmd.replaceAll(RegExp(r'\.(new|tmp)\.[0-9a-f]{8}'), '.tmp')];
+    }
+
+    for (final (name, fail) in [('every kind of change', ''), ('a guard that cannot be written', 'guard.sh.new.'), ('a failed write', 'nvram commit')]) {
+      test(name, () async {
+        RecordingSSHClient router() => fail.isEmpty ? _client() : (_client()..failWith[fail] = 'No space left on device');
+        final english = await sent('en', router());
+        final spanish = await sent('es', router());
+        expect(english, isNotEmpty);
+        expect(spanish, english);
+      });
+    }
+  });
+
   group('names and Time Scheduling', () {
     const custom = '<Box>11:22:33:44:55:66>0>20>>>>';
     String parental({String all = '0', String macs = '', String names = '', String modes = '', String days = ''}) =>

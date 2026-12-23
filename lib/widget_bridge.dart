@@ -28,6 +28,7 @@
 import 'package:home_widget/home_widget.dart';
 
 import 'widget_status.dart';
+import 'l10n.dart';
 
 /// Must match `TunnelsWidgetProvider` and `CompactWidgetProvider`'s actual Kotlin package in
 /// android/.../widget/ - `home_widget`'s plain `androidName` resolves against the application id
@@ -49,8 +50,8 @@ Future<void> _redrawWidgets() async {
   await HomeWidget.updateWidget(qualifiedAndroidName: kCompactWidgetQualifiedName, iOSName: kCompactWidgetIosKind);
 }
 
-String _pluralTunnels(int n) => n == 1 ? '1 tunnel' : '$n tunnels';
-String _pluralPinned(int n) => n == 1 ? '1 pinned' : '$n pinned';
+String _pluralTunnels(int n) => currentL10n.wTunnels(n);
+String _pluralPinned(int n) => currentL10n.wPinned(n);
 
 /// `wgcN · up/down · N pinned`, the row's second line, and `· watchdog broken` when its watchdog
 /// can't run (ID-488). An answering tunnel names what is pinned to it instead of counting it
@@ -61,12 +62,12 @@ String _tunnelDetail(WidgetTunnelInfo t) {
   final pinned = t.pinnedDeviceNames.length;
   final what = t.answering && pinned > 0 ? t.pinnedDeviceNames.join(', ') : _pluralPinned(pinned);
   final state = switch ((t.answering, t.up)) {
-    (true, _) => 'up',
-    (_, true) => 'not answering',
-    _ => 'down',
+    (true, _) => currentL10n.wUp,
+    (_, true) => currentL10n.wNotAnswering,
+    _ => currentL10n.wDown,
   };
   // The default connection says so (ID-844): every device not pinned elsewhere uses it, which "0 pinned" hid.
-  return 'wgc${t.slot} · $state${t.isDefault ? ' · default connection' : ''} · $what${t.watchdogBroken ? ' · watchdog broken' : ''}';
+  return ['wgc${t.slot}', state, if (t.isDefault) currentL10n.wDefaultTag, what, if (t.watchdogBroken) currentL10n.wWatchdogBroken].join(' · ');
 }
 
 /// "DESKTOP kept offline by the guard", or "DESKTOP, TABLET kept offline by the guard" - empty
@@ -76,25 +77,23 @@ String _tunnelDetail(WidgetTunnelInfo t) {
 String _guardLine(WidgetTunnelInfo t) {
   if (t.answering || t.pinnedDeviceNames.isEmpty) return '';
   final who = t.pinnedDeviceNames.join(', ');
-  return t.up ? '$who offline until wgc${t.slot} answers' : '$who kept offline by the guard';
+  return t.up ? currentL10n.wOfflineUntil(who, t.slot) : currentL10n.wKeptOffline(who);
 }
 
 /// The compact widget's line for a tunnel that isn't answering (ID-844). On 2026-12-12 wgc5, the default connection,
 /// was up and not answering, and this would have read "wgc5 down · guard holding 0 devices offline" while every
 /// unpinned device had no internet. Switched off, its rule goes with it and they use the internet connection instead.
 String _downCompact(WidgetTunnelInfo down, int held) {
-  final at = 'wgc${down.slot} down';
-  if (down.isDefault && down.up) return '$at · the default connection: devices not pinned elsewhere are offline';
+  final at = currentL10n.wSlotDown(down.slot);
+  if (down.isDefault && down.up) return currentL10n.wDefaultOffline(at);
   if (down.isDefault) {
-    final heldText = held == 0 ? '' : ' · ${_devices(held)} held offline';
-    return '$at · the default connection: devices not pinned elsewhere use the internet without the VPN$heldText';
+    final heldText = held == 0 ? '' : ' · ${currentL10n.wHeld(held)}';
+    return '${currentL10n.wDefaultNoVpn(at)}$heldText';
   }
   // A count only when there is someone to count.
   if (held == 0) return at;
-  return '$at · guard holding ${_devices(held)} offline';
+  return currentL10n.wGuardHolding(at, held);
 }
-
-String _devices(int n) => n == 1 ? '1 device' : '$n devices';
 
 /// Two digits, for a clock time.
 String _two(int v) => v < 10 ? '0$v' : '$v';
@@ -113,36 +112,36 @@ String _two(int v) => v < 10 ? '0$v' : '$v';
 String _lastCheckedText(DateTime checkedAt, DateTime now) {
   final at = '${_two(checkedAt.hour)}:${_two(checkedAt.minute)}';
   final age = now.difference(checkedAt);
-  if (age.inHours >= 24) return 'Not reached for ${age.inDays} d · tap to check';
-  if (age.inHours >= 1) return 'Not reached since $at · tap to check';
-  return 'Router checked $at';
+  if (age.inHours >= 24) return currentL10n.wNotReachedDays(age.inDays);
+  if (age.inHours >= 1) return currentL10n.wNotReachedSince(at);
+  return currentL10n.wChecked(at);
 }
 
 String _compactBadgeText(WidgetStatus status) {
   switch (status.badge) {
     case WidgetBadge.protected:
-      return 'Protected';
+      return currentL10n.wProtected;
     case WidgetBadge.tunnelDown:
       final down = status.tunnels.where((t) => !t.answering).length;
-      return down == 1 ? '1 tunnel down' : '$down tunnels down';
+      return currentL10n.wTunnelsDown(down);
     case WidgetBadge.notChecked:
-      return 'Not checked';
+      return currentL10n.wNotChecked;
   }
 }
 
 /// "its VPN was deleted", or "their" for more than one.
-String _vpnWasDeleted(int n) => '${n == 1 ? 'its' : 'their'} VPN was deleted';
+String _vpnWasDeleted(int n) => currentL10n.wVpnDeleted(n);
 
 /// The line under the tunnel rows for devices pinned to a VPN that no longer exists (ID-606):
 /// "TABLET offline: its VPN was deleted". Empty when there are none.
 String _deletedVpnLine(List<String> names) =>
-    names.isEmpty ? '' : '${names.join(', ')} offline: ${_vpnWasDeleted(names.length)}';
+    names.isEmpty ? '' : currentL10n.wOffline(names.join(', '), _vpnWasDeleted(names.length));
 
 /// The same for the compact widget's one line, which has room for one name or a count.
 String _deletedVpnCompact(List<String> names) {
   if (names.isEmpty) return '';
-  final who = names.length == 1 ? names.first : '${names.length} devices';
-  return '$who offline · ${_vpnWasDeleted(names.length)}';
+  final who = names.length == 1 ? names.first : currentL10n.wDeviceCount(names.length);
+  return currentL10n.wOfflineShort(who, _vpnWasDeleted(names.length));
 }
 
 String _compactDetailText(WidgetStatus status) {
@@ -154,16 +153,16 @@ String _compactDetailText(WidgetStatus status) {
     case WidgetBadge.protected:
       // Up now, but nothing will rebuild it when it fails (ID-488): worth the compact line.
       final broken = status.tunnels.where((t) => t.watchdogBroken).toList();
-      if (broken.isNotEmpty) return 'wgc${broken.first.slot} watchdog broken · open the app';
+      if (broken.isNotEmpty) return currentL10n.wBrokenOpen(broken.first.slot);
       final pinned = status.tunnels.fold<int>(0, (sum, t) => sum + t.pinnedDeviceNames.length);
-      return '${_pluralTunnels(status.tunnels.length)} up · ${_pluralPinned(pinned)}';
+      return currentL10n.wUpPinned(_pluralTunnels(status.tunnels.length), _pluralPinned(pinned));
     case WidgetBadge.tunnelDown:
       // The default connection first when it is one of those down: it takes every unpinned device with it (ID-844).
       final notAnswering = status.tunnels.where((t) => !t.answering);
       final down = notAnswering.where((t) => t.isDefault).firstOrNull ?? notAnswering.first;
       return _downCompact(down, status.guardedOfflineDeviceNames.length);
     case WidgetBadge.notChecked:
-      return 'No tunnel configured yet';
+      return currentL10n.wNoTunnel;
   }
 }
 
@@ -192,11 +191,11 @@ String lastAttemptText(DateTime attemptedAt, [WidgetAttemptFailure why = WidgetA
   final at = '${_two(attemptedAt.hour)}:${_two(attemptedAt.minute)}';
   switch (why) {
     case WidgetAttemptFailure.unreachable:
-      return 'Could not reach the router at $at';
+      return currentL10n.wUnreachable(at);
     case WidgetAttemptFailure.needsApp:
-      return 'Could not refresh at $at: open the app';
+      return currentL10n.wNeedsApp(at);
     case WidgetAttemptFailure.error:
-      return 'Refresh failed at $at';
+      return currentL10n.wRefreshFailed(at);
   }
 }
 
@@ -233,18 +232,18 @@ Map<String, Object> buildWidgetData(WidgetStatus status, {required DateTime now,
   String stateOf(WidgetTunnelInfo t) => t.answering ? 'answering' : 'down';
 
   final more = status.tunnels.length - 2;
-  final moreTunnels = more == 1 ? 'tunnel' : 'tunnels';
   final data = <String, Object>{
     'badge': badgeName(),
     'down_count': status.tunnels.where((t) => !t.answering).length,
     'tunnel_count': status.tunnels.length,
     // The one free line under the rows: the tunnels not shown, then any device whose VPN is gone.
     'overflow_text': [
-      if (more > 0) '+$more more $moreTunnels',
+      if (more > 0) currentL10n.wMore(more),
       if (status.deletedVpnDeviceNames.isNotEmpty) _deletedVpnLine(status.deletedVpnDeviceNames),
     ].join(' · '),
     'last_checked_text': _lastCheckedText(status.checkedAt, now),
     'can_refresh': canRefresh,
+    'refresh_label': currentL10n.widgetRefreshLabel,
     'compact_badge_text': _compactBadgeText(status),
     'compact_detail_text': _compactDetailText(status),
   };

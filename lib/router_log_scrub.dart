@@ -21,6 +21,7 @@
 // LAN addresses and PIA's server names stay. They are what makes a log useful, and they point at nobody.
 
 import 'device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator, parseDeviceSources;
+import 'l10n.dart';
 
 /// The names that identify this network: its devices', and the router's own on the internet (dynamic DNS).
 typedef NetworkNames = ({Set<String> devices, Set<String> hosts});
@@ -119,9 +120,9 @@ final RegExp _sshKey = RegExp(r'(?<=(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-[A-Za-
 /// What COPY says it did. [namesRead] is false when the router couldn't be asked for its devices' names.
 String copiedLogMessage(int count, {required bool namesRead}) {
   final done = count == 0
-      ? 'Copied. It held no passwords, SSH keys, MAC addresses, public addresses or device names to take out.'
-      : 'Copied. Passwords, SSH keys, MAC addresses, public addresses and device names were taken out ($count).';
-  return namesRead ? done : "$done The router couldn't be asked for its device names, so look for those before you share it.";
+      ? currentL10n.copiedClean
+      : currentL10n.copiedScrubbed(count);
+  return namesRead ? done : currentL10n.copiedNamesUnread(done);
 }
 
 class _Scrub {

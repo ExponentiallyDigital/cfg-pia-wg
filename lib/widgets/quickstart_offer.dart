@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../help_anchors.dart';
 import '../quickstart_prefs.dart';
 import '../session_controller.dart';
@@ -36,7 +37,7 @@ Future<void> offerQuickStart(BuildContext context, SessionController controller,
   );
   controller.exitModal();
   if (dontAsk.value && !await prefs.turnOff()) {
-    controller.logEntry("Could not store \"Don't ask again\", so the quick start will be offered again.", isError: true);
+    controller.logEntry(currentL10n.quickstartStoreFailed, isError: true);
   }
   dontAsk.dispose();
   if (open ?? false) await _openQuickStart(controller);
@@ -46,7 +47,7 @@ Future<void> offerQuickStart(BuildContext context, SessionController controller,
 Future<void> _openQuickStart(SessionController controller) async {
   final url = Uri.parse(kQuickStartUrl);
   if (await canLaunchUrl(url) && await launchUrl(url, mode: LaunchMode.externalApplication)) return;
-  controller.logEntry('Could not open the quick start guide: $kQuickStartUrl', isError: true);
+  controller.logEntry(currentL10n.quickstartOpenFailed(kQuickStartUrl), isError: true);
 }
 
 class _QuickStartDialog extends StatelessWidget {
@@ -59,17 +60,13 @@ class _QuickStartDialog extends StatelessWidget {
     key: const Key('quickstart_offer'),
     backgroundColor: kSurface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    title: const Text('Open the quick start guide?', style: TextStyle(color: kText, fontSize: 15)),
+    title: Text(context.l10n.quickstartTitle, style: const TextStyle(color: kText, fontSize: 15)),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'It walks you through setting up your router and VPN in about ten minutes. It opens in your browser, '
-            'so you can follow along while you use the app.',
-            style: TextStyle(color: kMuted, fontSize: 13),
-          ),
+          Text(context.l10n.quickstartBody, style: const TextStyle(color: kMuted, fontSize: 13)),
           const SizedBox(height: 8),
           ValueListenableBuilder<bool>(
             valueListenable: dontAsk,
@@ -83,8 +80,8 @@ class _QuickStartDialog extends StatelessWidget {
                   side: const BorderSide(color: kMuted),
                   onChanged: (v) => dontAsk.value = v ?? false,
                 ),
-                const Expanded(
-                  child: Text("Don't ask again", style: TextStyle(color: kText, fontSize: 13)),
+                Expanded(
+                  child: Text(context.l10n.quickstartDontAsk, style: const TextStyle(color: kText, fontSize: 13)),
                 ),
               ],
             ),
@@ -95,11 +92,11 @@ class _QuickStartDialog extends StatelessWidget {
     actions: dialogActions(kHelpContents, [
       AppButton(
         keyValue: 'quickstart_cancel',
-        label: 'CANCEL',
+        label: context.l10n.buttonCancel,
         role: ButtonRole.dismiss,
         onPressed: () => Navigator.pop(context, false),
       ),
-      AppButton(keyValue: 'quickstart_ok', label: 'OK', onPressed: () => Navigator.pop(context, true)),
+      AppButton(keyValue: 'quickstart_ok', label: context.l10n.buttonOk, onPressed: () => Navigator.pop(context, true)),
     ]),
   );
 }

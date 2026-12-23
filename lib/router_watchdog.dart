@@ -17,6 +17,7 @@
 export 'watchdog_email_html.dart';
 export 'watchdog_email_layout.dart';
 import 'input_checks.dart';
+import 'l10n.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
@@ -197,19 +198,19 @@ class WatchdogConfig {
     final errors = <String>[];
     // Above 59, `*/N` in the cron line no longer means every N minutes (ID-237).
     if (cronIntervalMinutes < 1 || cronIntervalMinutes > 59) {
-      errors.add('Check interval must be a whole number of minutes from 1 to 59.');
+      errors.add(currentL10n.vInterval);
     }
-    for (final (name, value) in [('Primary', primaryIp), ('Secondary', secondaryIp)]) {
+    for (final (name, value) in [(currentL10n.vPrimary, primaryIp), (currentL10n.vSecondary, secondaryIp)]) {
       if (value.trim().isEmpty) {
-        errors.add('$name ping IP is required.');
+        errors.add(currentL10n.vPingRequired(name));
       } else if (!isValidIpv4(value)) {
-        errors.add('$name ping IP is not a valid IPv4 address.');
+        errors.add(currentL10n.vPingInvalid(name));
       }
     }
     // The slot's DNS, when the form has one: a mistyped address makes the watchdog rebuild a healthy
     // tunnel on every check, because nothing ever answers it (ID-237).
     if (slotDns.trim().isNotEmpty) {
-      if (checkIpv4List(slotDns, field: 'DNS servers') case final e?) errors.add(e);
+      if (checkIpv4List(slotDns, field: currentL10n.fieldDnsServers) case final e?) errors.add(e);
     }
     // Both or neither, each the right shape: swapped, the script built no encrypted lookup and said
     // nothing (ID-221, 2026-09-27).
@@ -219,43 +220,51 @@ class WatchdogConfig {
 
   /// The PIA login, and no line break in any field that ends up in an email header or the log (ID-237).
   List<String> _loginErrors() => [
-        if (piaUsername.trim().isEmpty) 'PIA username is required.',
-        if (piaPassword.isEmpty) 'PIA password is required.',
-        for (final (name, value) in [
-          ('PIA username', piaUsername),
-          ('PIA password', piaPassword),
-          ('Email subject', emailSubject),
-          ('SMTP username', smtpUsername),
-          ('SMTP password', smtpPassword),
-        ])
-          if (hasControlCharacter(value)) '$name cannot contain a line break or other control character.',
+        if (piaUsername.trim().isEmpty) currentL10n.standaloneUsernameRequired,
+        if (piaPassword.isEmpty) currentL10n.standalonePasswordRequired,
+        ..._controlErrors([(currentL10n.fieldPiaUsername, piaUsername), (currentL10n.fieldPiaPassword, piaPassword)]),
+        ..._emailControlErrors(),
       ];
+
+  List<String> _emailControlErrors() => _controlErrors([
+        (currentL10n.vEmailSubjectName, emailSubject),
+        (currentL10n.emailSmtpUser, smtpUsername),
+        (currentL10n.emailSmtpPass, smtpPassword),
+      ]);
+
+  static List<String> _controlErrors(List<(String, String)> fields) => [
+        for (final (name, value) in fields)
+          if (hasControlCharacter(value)) currentL10n.vControlChar(name),
+      ];
+
+  /// The problems TEST EMAIL has to clear: those of the email fields alone.
+  List<String> emailProblems() => [..._emailControlErrors(), ..._emailErrors()];
 
   /// What email alerts need, when they are on.
   List<String> _emailErrors() {
     final errors = <String>[];
-    for (final (name, value) in [('From', emailFrom), ('To', emailTo)]) {
+    for (final (name, value) in [(currentL10n.emailFrom, emailFrom), (currentL10n.emailTo, emailTo)]) {
       if (value.trim().isEmpty) {
-        errors.add('Email "$name" is required when email alerts are enabled.');
+        errors.add(currentL10n.vEmailRequired(name));
       } else if (!isValidEmail(value)) {
-        errors.add('Email "$name" is not a valid address.');
+        errors.add(currentL10n.vEmailInvalid(name));
       }
     }
     if (emailSubject.trim().isEmpty) {
-      errors.add('Email subject is required when email alerts are enabled.');
+      errors.add(currentL10n.vSubjectRequired);
     }
     if (smtpServer.trim().isEmpty) {
-      errors.add('SMTP server (host:port) is required when email alerts are enabled.');
-    } else if (checkHostPort(smtpServer, field: 'SMTP server') case final e?) {
+      errors.add(currentL10n.vSmtpServerRequired);
+    } else if (checkHostPort(smtpServer, field: currentL10n.vSmtpServerName) case final e?) {
       // The port has to be real: the test email fell back to 465, the script used the text as typed,
       // so a test could pass while every real alert failed (ID-237).
       errors.add(e);
     }
     if (smtpUsername.trim().isEmpty) {
-      errors.add('SMTP username is required when email alerts are enabled.');
+      errors.add(currentL10n.vSmtpUserRequired);
     }
     if (smtpPassword.isEmpty) {
-      errors.add('SMTP password is required when email alerts are enabled.');
+      errors.add(currentL10n.vSmtpPassRequired);
     }
     return errors;
   }
@@ -438,7 +447,7 @@ String? summariseScriptVersions(String grepOutput) {
   final versions = bySlot.values.toSet();
   if (versions.length == 1 && versions.first != null) return versions.first;
   final slots = bySlot.keys.toList()..sort();
-  return [for (final s in slots) 'wgc$s: ${bySlot[s] ?? 'version not recorded'}'].join(', ');
+  return [for (final s in slots) 'wgc$s: ${bySlot[s] ?? currentL10n.versionNotRecorded}'].join(', ');
 }
 
 /// Router log lines the app could not write because the router couldn't be reached, oldest first
@@ -972,12 +981,11 @@ String? dohCheckProblem(String desc, String code) {
   final c = code.trim();
   if (c == '200') return null;
   final why = switch (c) {
-    '505' => "it answers only over HTTP/2, which the router's curl doesn't have",
-    '' || '000' => 'it did not answer the router',
-    _ => 'it answered HTTP $c',
+    '505' => currentL10n.dohNoHttp2,
+    '' || '000' => currentL10n.dohNoAnswer,
+    _ => currentL10n.dohHttp(c),
   };
-  return "The router can't use $desc for the watchdog's encrypted DNS: $why. With it set, every lookup the "
-      "watchdog makes would fall back to the router's own DNS. Choose another server. Nothing on the router was changed.";
+  return currentL10n.dohCannotUse(desc, why);
 }
 
 /// What the script logs once per run, so a reader can see which way lookups went.
@@ -1123,26 +1131,27 @@ String? deployEmailFailure(String runLog) {
   final notSent = lines.lastWhere((l) => l.contains('Email not sent: '), orElse: () => '');
   if (notSent.isNotEmpty) return notSent.substring(notSent.indexOf('Email not sent: ') + 16).trim();
   if (lines.any((l) => l.contains('Email enabled but SMTP server is not configured'))) {
-    return 'no SMTP server is set on the WATCHDOG form';
+    return currentL10n.emailNoServer;
   }
   final line = lines.lastWhere((l) => l.contains('Email FAILED'), orElse: () => '');
   if (line.isEmpty) return null;
   final m = RegExp(r'stderr=\[(.*)\]').firstMatch(line);
   var reason = (m?.group(1) ?? '').split('|').map((p) => p.trim()).firstWhere((p) => p.isNotEmpty, orElse: () => '');
   reason = reason.replaceFirst(RegExp(r'^ERROR:\s*'), '').replaceFirst(RegExp(r'\s*For more information.*$'), '');
-  return reason.isEmpty || reason == 'none' ? 'the mail server gave no reason' : reason;
+  return reason.isEmpty || reason == 'none' ? currentL10n.emailNoReason : reason;
 }
 
 /// Why a deploy run built and checked nothing, from the log lines it wrote, or null if it did its
 /// work (ID-327). Both of these runs exit 0 - "no internet on the WAN" and "backing off" - so until
 /// build 481 the app reported "Watchdog deployed" after either, with no tunnel checked, nothing
 /// rebuilt and no email sent.
-String? deployDidNothing(String runLog) {
+String? deployDidNothing(String runLog, [AppLocalizations? l]) {
+  final words = l ?? currentL10n;
   if (runLog.contains('no Internet on WAN interface, exiting.')) {
-    return 'its first run found no internet on the WAN, so it checked nothing, built nothing and sent no email';
+    return words.didNothingWan;
   }
   if (runLog.contains('Backing off after ')) {
-    return 'its first run was backing off after earlier failures, so it checked nothing and sent no email';
+    return words.didNothingBackoff;
   }
   return null;
 }
@@ -1150,7 +1159,8 @@ String? deployDidNothing(String runLog) {
 /// Whether a line of the UNINSTALL report says nothing was done: nothing there to remove, or left
 /// alone because it is not the app's (ID-287). The report shows these apart, and a run where every
 /// line is one of them does not ask for a restart.
-bool uninstallStepDidNothing(String line) => line.startsWith('No ') || line.startsWith('Left ');
+bool uninstallStepDidNothing(String line) =>
+    line.startsWith(currentL10n.uninstallNonePrefix) || line.startsWith(currentL10n.uninstallLeftPrefix);
 
 class RouterWatchdog {
   /// Why the last [deployWatchdog]'s run built and checked nothing, or null if it did its work - for
@@ -1247,12 +1257,12 @@ class RouterWatchdog {
     final size = await writeRouterFile(path: path, body: body, what: what, mode: kRouterScriptMode, run: _run, read: _read);
     // "updated" rather than "written to": the boot script is rewritten on a PAUSE as well as a
     // deploy, and "written to" read as though a pause had redeployed something.
-    onLog?.call('$what updated: $path ($size bytes).', isSuccess: true);
+    onLog?.call(currentL10n.fileWritten(what, path, '$size'), isSuccess: true);
   }
 
   Future<void> _writeScript(int slot, String body) async {
     await _run(kMakeRouterAppDir);
-    await _writeFile(watchdogScriptPath(slot), body, what: 'Watchdog script');
+    await _writeFile(watchdogScriptPath(slot), body, what: currentL10n.whatWatchdogScript);
   }
 
   /// Replaces every deployed watchdog script with this build's, and changes nothing else.
@@ -1272,16 +1282,16 @@ class RouterWatchdog {
       _guard('update of the watchdog scripts', () async {
         final firmware = classifyFirmwareTag(await _read('nvram get 3rd-party'));
         if (firmware == null) {
-          throw Exception('this router firmware is not supported, so its watchdog scripts were left alone.');
+          throw MsgException(Msg((l) => l.unsupportedFirmwareScripts));
         }
         final deployed = await _slotsToRedeploy(only);
-        final version = appVersionLabel.isEmpty ? 'this app version' : appVersionLabel;
-        final how = automatic ? ' automatically' : '';
         for (final slot in deployed) {
           await _writeScript(slot, buildWatchdogScript(await loadConfig(slot), firmware: firmware));
           // One sentence for both logs. The app log said only the path and its size, the router log the
           // version, so the two did not read as the same event (ID-190).
-          await _logUpdated('Watchdog script updated$how to $version for ${await _label(slot)}');
+          final label = await _label(slot);
+          await _logUpdated(Msg((l) => l.wdScriptUpdated(
+              automatic ? 'yes' : 'no', appVersionLabel.isEmpty ? l.thisAppVersion : appVersionLabel, label)));
         }
         await _refreshGuardAfterRedeploy(firmware, deployed: deployed, refreshGuard: refreshGuard);
         return deployed;
@@ -1319,7 +1329,8 @@ class RouterWatchdog {
     }
     // A copy already this build's is not replaced, so nothing else says it was looked at (ID-700).
     if (wasCurrent) {
-      await _logUpdated("$file checked: already ${appVersionLabel.isEmpty ? "this app version's" : "$appVersionLabel's"}");
+      await _logUpdated(
+          Msg((l) => l.guardChecked(file, appVersionLabel.isEmpty ? l.versionThisApps : l.versionOf(appVersionLabel))));
     }
   }
 
@@ -1333,9 +1344,9 @@ class RouterWatchdog {
     return RegExp(r'\d+').allMatches(await _read('$probes; true')).map((m) => int.parse(m.group(0)!)).toList();
   }
 
-  Future<void> _logUpdated(String updated) async {
-    onLog?.call('$updated.', isSuccess: true);
-    await _logRouter(updated);
+  Future<void> _logUpdated(Msg updated) async {
+    onLog?.call('${updated.shown}.', isSuccess: true);
+    await _logRouter(updated.english);
   }
 
   /// [_logRouter] for a line that must not stop what follows: one the router can't take now is
@@ -1376,17 +1387,14 @@ class RouterWatchdog {
     await _guardService.install();
     final rebuilt = buildS50Script(extractS50CruLines(existing));
     if (rebuilt.trim() == existing.trim()) return;
-    await _writeFile(kS50Path, rebuilt, what: 'Boot persistence script');
+    await _writeFile(kS50Path, rebuilt, what: currentL10n.whatBootScript);
   }
 
   Future<String> _runHeredoc(String cmd, String path) async {
     try {
       return await _run(cmd).timeout(const Duration(seconds: 30));
     } on TimeoutException {
-      throw Exception(
-        'Timed out after 30s writing to "$path" via SSH heredoc. '
-        'Check SSH connectivity and that the router filesystem (JFFS and/or /tmp) is writable.',
-      );
+      throw MsgException(Msg((l) => l.writeTimeout(path)));
     }
   }
 
@@ -1403,6 +1411,22 @@ class RouterWatchdog {
   // Best-effort native syslog entry on the router.
   Future<void> _logRouter(String msg) async => _run(buildLoggerCommand(msg));
 
+  /// [action], which the router log names in English, as the app log names it.
+  static String _actionName(String action) =>
+      {
+        'update of the watchdog scripts': currentL10n.actUpdateScripts,
+        'update of the Merlin guard': currentL10n.actUpdateGuard,
+        'deploy': currentL10n.actDeploy,
+        'enable VPN slot': currentL10n.actEnableSlot,
+        'disable VPN slot': currentL10n.actDisableSlot,
+        'uninstall from router': currentL10n.actUninstall,
+        'disable watchdog': currentL10n.actDisableWatchdog,
+        'enable watchdog': currentL10n.actEnableWatchdog,
+        'disable': currentL10n.actDisable,
+        'test email': currentL10n.actTestEmail,
+      }[action] ??
+      action;
+
   // Wraps a mutating action so failures are surfaced to the app log AND the router syslog.
   Future<T> _guard<T>(String action, Future<T> Function() body) async {
     try {
@@ -1410,7 +1434,7 @@ class RouterWatchdog {
     } catch (e) {
       // Dart's own "Exception: " prefix is noise in a sentence written for the user (2026-10-01).
       final said = e.toString().replaceFirst(RegExp(r'^Exception: '), '');
-      onLog?.call('Watchdog $action failed: $said', isError: true);
+      onLog?.call(currentL10n.watchdogActionFailed(_actionName(action), plainError(e)), isError: true);
       // The session reconnects once on its own. If the router still can't be reached, the line is
       // kept and written at the next connection, with the time it happened (ID-483): on 2026-10-29
       // a failed update was dropped here, and the router's log never said anything about it.
@@ -1428,7 +1452,7 @@ class RouterWatchdog {
   Future<bool> deleteCachedPiaCert() async {
     final out = await _run("[ -f '$kPiaCaCertPath' ] && rm -f '$kPiaCaCertPath' && echo DELETED || echo ABSENT");
     final deleted = out.contains('DELETED');
-    onLog?.call(deleted ? 'Deleted cached PIA certificate ($kPiaCaCertPath).' : 'No cached PIA certificate to delete.',
+    onLog?.call(deleted ? currentL10n.certDeleted(kPiaCaCertPath) : currentL10n.certNone,
         isSuccess: deleted);
     // The router's own log records it too, like every other change the app makes there (ID-046).
     if (deleted) await _logRouter("Cached PIA certificate deleted from the app; the watchdog's next rebuild writes its own copy again");
@@ -1443,9 +1467,9 @@ class RouterWatchdog {
   Future<bool> deleteCachedServerList() async {
     final out = await _run("if [ -f '$kPiaServerListPath' ]; then rm -f '$kPiaServerListPath' '$kPiaServerListDatePath'; "
         "[ -f '$kPiaServerListPath' ] && echo STILL || echo DELETED; else rm -f '$kPiaServerListDatePath'; echo ABSENT; fi");
-    if (out.contains('STILL')) throw Exception('$kPiaServerListPath is still on the router after the delete.');
+    if (out.contains('STILL')) throw MsgException(Msg((l) => l.listStillThere(kPiaServerListPath)));
     final deleted = out.contains('DELETED');
-    onLog?.call(deleted ? 'Deleted the cached PIA server list ($kPiaServerListPath).' : 'No cached PIA server list on the router.',
+    onLog?.call(deleted ? currentL10n.listDeleted(kPiaServerListPath) : currentL10n.listNone,
         isSuccess: deleted);
     if (deleted) {
       await _logRouter('Cached PIA server list deleted from the app; the next list that passes its signature check is kept');
@@ -1615,7 +1639,7 @@ class RouterWatchdog {
     await _run(buildCronRotateLine(config.slotIndex));
     progress.scheduled = true;
     await _ensureServicesStart(config.slotIndex, config.cronIntervalMinutes);
-    onLog?.call('Watchdog settings saved for ${await _label(config.slotIndex)}.', isSuccess: true);
+    onLog?.call(currentL10n.settingsSaved(await _label(config.slotIndex)), isSuccess: true);
     await _run(kSeedCountersCommand);
     await _logRouter('Running ${watchdogScriptPath(config.slotIndex)} deploy');
     // Where the log stands, so what this run writes can be read back on its own.
@@ -1630,13 +1654,14 @@ class RouterWatchdog {
     final runLog = await _read('tail -n +${linesBefore + 1} $logFile 2>/dev/null');
     progress.emailProblem = deployEmailFailure(runLog) ?? '';
     progress.didNothing = deployDidNothing(runLog);
+    progress.didNothingEnglish = deployDidNothing(runLog, englishL10n);
   }
 
   /// Restarts [slot] so the DNS servers just written reach its devices (ID-609), the way EDIT's SAVE
   /// restarts a slot and with its checks: the interface back, on the same peer, with a handshake.
   Future<void> _restartForNewDns(int slot) async {
     final label = await _label(slot);
-    onLog?.call('$label has new DNS servers; restarting it so its devices use them.');
+    onLog?.call(currentL10n.newDnsRestarting(label));
     await _logRouter('$label DNS servers changed; restarting it so its devices use them');
     await RouterSlotService(client, onLog: onLog, verifyPollInterval: verifyPollInterval, verifyMaxAttempts: verifyMaxAttempts)
         .restartSlot(slot);
@@ -1663,48 +1688,51 @@ class RouterWatchdog {
     if (!progress.scheduled) await _restoreWatchdogSettings(settingsBefore);
     if (emptied) await _restoreWatchdogSettings(loginBefore);
     final undone = await _restoreSlot(slot, before);
-    var cause = plainError(e).trim();
+    var cause = e is MsgException ? e.msg : Msg.both(() => plainError(e).trim());
     // When it was the watchdog's first run that failed, its own log says why in plain words:
     // "router command failed (exit 1): /jffs/cfg-pia-wg/watchdog_wgc3.sh deploy" said nothing
     // the user could act on (2026-10-01).
-    if (cause.contains('${watchdogScriptPath(config.slotIndex)} deploy')) {
+    if (cause.english.contains('${watchdogScriptPath(config.slotIndex)} deploy')) {
       final err = (await _read("grep 'ERROR: ' /tmp/watchdog_wgc$slot.log 2>/dev/null | tail -1 | cut -c21-"))
           .trim()
           .replaceFirst(RegExp(r'^ERROR: '), '');
       // Its first sentence only: the rest ("the watchdog will try again") is the run's view,
       // and whether it does try again is decided below.
-      if (err.isNotEmpty) cause = "The watchdog's first run failed: ${err.split('. ').first.replaceFirst(RegExp(r'\.$'), '')}.";
+      if (err.isNotEmpty) {
+        final why = err.split('. ').first.replaceFirst(RegExp(r'\.$'), '');
+        cause = Msg((l) => l.firstRunFailed(why));
+      }
     }
     // Names the cause AND what was done about it: a failure that silently leaves a router in
     // an unknown state is the thing this whole item is about.
-    final watchdog = switch ((progress.scheduled, hadWatchdog, emptied)) {
-      (true, _, _) => 'Its watchdog stays scheduled and will try again in ${config.cronIntervalMinutes} minutes.',
-      (_, true, _) => "Its watchdog's previous settings were put back.",
-      (_, _, true) => 'No watchdog was set up. SAVE & DEPLOY again when the cause is fixed.',
-      _ => 'No watchdog was set up.',
-    };
-    return Exception('$cause $undone $watchdog');
+    final scheduled = progress.scheduled, minutes = config.cronIntervalMinutes;
+    final watchdog = Msg((l) => switch ((scheduled, hadWatchdog, emptied)) {
+          (true, _, _) => l.staysScheduled(minutes),
+          (_, true, _) => l.settingsPutBack,
+          (_, _, true) => l.noWatchdogSetUpRetry,
+          _ => l.noWatchdogSetUp,
+        });
+    return MsgException(Msg((l) => '${cause.text(l)} ${undone.text(l)} ${watchdog.text(l)}'));
   }
 
   /// What a SAVE & DEPLOY that finished says: scheduled but not proved, deployed, or deployed with its
   /// alert email failing, which is returned for the form to show.
   Future<String?> _reportDeploy(WatchdogConfig config, _DeployProgress progress) async {
-    onLog?.call('Ran ${watchdogScriptPath(config.slotIndex)}', isSuccess: true);
+    onLog?.call(currentL10n.ran(watchdogScriptPath(config.slotIndex)), isSuccess: true);
     lastDeployDidNothing = progress.didNothing;
     if (progress.didNothing != null) {
       // Scheduled, but not proved: say so rather than "deployed" (ID-327).
-      await _logRouter('Watchdog scheduled for ${await _label(config.slotIndex)}, but ${progress.didNothing}');
+      await _logRouter('Watchdog scheduled for ${await _label(config.slotIndex)}, but ${progress.didNothingEnglish}');
       onLog?.call(
-          'The watchdog for ${await _label(config.slotIndex)} is scheduled, but ${progress.didNothing}. '
-          'It runs again in ${config.cronIntervalMinutes} minutes; check ROUTER LOG then.',
+          currentL10n.scheduledButNothing(await _label(config.slotIndex), progress.didNothing!, config.cronIntervalMinutes),
           isWarning: true);
       return null;
     }
     await _logRouter(
         'Watchdog deployed for ${await _label(config.slotIndex)} (check interval is ${config.cronIntervalMinutes}m)');
-    onLog?.call('Watchdog deployed for ${await _label(config.slotIndex)}.', isSuccess: true);
+    onLog?.call(currentL10n.deployed(await _label(config.slotIndex)), isSuccess: true);
     if (progress.emailProblem.isEmpty) return null;
-    onLog?.call("The deploy's alert email could not be sent: ${progress.emailProblem}", isError: true);
+    onLog?.call(currentL10n.deployEmailNotSent(progress.emailProblem), isError: true);
     return progress.emailProblem;
   }
 
@@ -1720,7 +1748,7 @@ class RouterWatchdog {
           '/tmp/watchdog_last_ping_success_wgc$slot');
       await _logRouter('Deploy failed; the watchdog for wgc$slot removed, as the slot was empty');
     } catch (_) {
-      onLog?.call("Could not remove wgc$slot's watchdog: check WATCHDOG, and `cru l` on the router.", isError: true);
+      onLog?.call(currentL10n.couldNotRemoveWatchdog(slot), isError: true);
     }
   }
 
@@ -1733,7 +1761,7 @@ class RouterWatchdog {
             allowFailure: true);
       }
     } catch (_) {
-      onLog?.call('Could not put the watchdog settings back; the slot may show as PAUSED.', isError: true);
+      onLog?.call(currentL10n.settingsNotPutBack, isError: true);
     }
   }
 
@@ -1758,23 +1786,23 @@ class RouterWatchdog {
   ///
   /// Best effort by design: the caller is already reporting a failure, and a restore that itself
   /// fails must say so rather than replace the original cause.
-  Future<String> _restoreSlot(int slot, ({Map<String, String>? keys, String? vpnc}) before) async {
+  Future<Msg> _restoreSlot(int slot, ({Map<String, String>? keys, String? vpnc}) before) async {
     // Named as it was, since that is what it is being put back to (ID-224).
     final previous = before.keys?['wgc${slot}_desc'] ?? '';
     final label = previous.isEmpty ? await _label(slot) : slotLabel(slot, previous);
     if (previous.isNotEmpty) _labelCache[slot] = label;
     try {
       if (before.keys != null) {
-        onLog?.call('Deploy failed; putting $label back as it was.', isError: true);
+        onLog?.call(currentL10n.puttingBack(label), isError: true);
         for (final entry in before.keys!.entries) {
           await _run('nvram set ${entry.key}=${shellSingleQuote(entry.value)}');
         }
         if (before.vpnc != null) await _run('nvram set vpnc_clientlist=${shellSingleQuote(before.vpnc!)}');
         await _run('nvram commit');
         await _logRouter('Deploy failed; $label restored to its previous configuration');
-        return 'wgc$slot was left as it was.';
+        return Msg((l) => l.leftAsItWas(slot));
       }
-      onLog?.call('Deploy failed; clearing the half-built wgc$slot.', isError: true);
+      onLog?.call(currentL10n.clearingHalfBuilt(slot), isError: true);
       // The deploy enabled the slot, so the firmware brought its interface up; clearing the keys and
       // the profile row left that interface running with nothing behind it, which MANAGE rightly
       // showed as "up, no answer" (2026-10-01). DELETE stops it first, while the row the stop
@@ -1784,7 +1812,7 @@ class RouterWatchdog {
         await RouterSlotService(client, onLog: onLog, verifyPollInterval: verifyPollInterval, verifyMaxAttempts: verifyMaxAttempts)
             .deleteSlot(slot, requireGuard: false);
       } catch (e) {
-        onLog?.call('Could not stop wgc$slot while clearing it: $e', isWarning: true);
+        onLog?.call(currentL10n.couldNotStopClearing(slot, plainError(e)), isWarning: true);
       }
       for (final key in slotKeysFor(routerFirmware)) {
         await _run('nvram unset wgc${slot}_$key', allowFailure: true);
@@ -1793,10 +1821,10 @@ class RouterWatchdog {
       await _run('nvram commit');
       _labelCache.remove(slot);
       await _logRouter('Deploy failed; wgc$slot cleared back to empty');
-      return 'wgc$slot was cleared back to empty, which is what the router shows.';
+      return Msg((l) => l.clearedBack(slot));
     } catch (_) {
-      onLog?.call('CRITICAL: could not put wgc$slot back. Check the router.', isError: true);
-      return 'wgc$slot could NOT be put back - check it on the router.';
+      onLog?.call(currentL10n.putBackCritical(slot), isError: true);
+      return Msg((l) => l.notPutBack(slot));
     }
   }
 
@@ -1811,7 +1839,7 @@ class RouterWatchdog {
   Future<void> _clearForRebuild(int slot, {required bool running, required String region}) async {
     final label = await _label(slot);
     if (running) {
-      onLog?.call('$label is running; stopping it so the watchdog can rebuild it on $region.');
+      onLog?.call(currentL10n.stoppingForRebuild(label, region));
       await RouterSlotService(client, onLog: onLog, verifyPollInterval: verifyPollInterval, verifyMaxAttempts: verifyMaxAttempts)
           .disableSlot(slot);
     }
@@ -1845,7 +1873,7 @@ class RouterWatchdog {
         if (alreadyUp && restarting) return;
         if (alreadyUp) {
           await _logRouter('${await _label(slot)} is already up; its tunnel was left running');
-          onLog?.call('${await _label(slot)} is already up, so its tunnel was left running.', isSuccess: true);
+          onLog?.call(currentL10n.alreadyUpLeft(await _label(slot)), isSuccess: true);
           return;
         }
         // Same calls MANAGE makes, so a watchdog-managed tunnel comes up the same way as a
@@ -1853,7 +1881,7 @@ class RouterWatchdog {
         await routerOps().startSlot(slots, slot, queued: true);
         if (rebuilding) {
           await _logRouter('Enabled ${await _label(slot)}; its watchdog builds the tunnel next');
-          onLog?.call('${await _label(slot)} enabled; the watchdog builds its tunnel next.', isSuccess: true);
+          onLog?.call(currentL10n.enabledWatchdogBuilds(await _label(slot)), isSuccess: true);
           return;
         }
         // `notify_rc` queues the service call and returns at once, so the interface is NOT up
@@ -1863,10 +1891,10 @@ class RouterWatchdog {
         final up = await _awaitInterfaceUp(slot);
         await _logRouter('Enabled ${await _label(slot)} via watchdog interface');
         if (up) {
-          onLog?.call('${await _label(slot)} enabled.', isSuccess: true);
+          onLog?.call(currentL10n.slotEnabled(await _label(slot)), isSuccess: true);
         } else {
           // Not fatal: the script's own check rebuilds the tunnel, which is what it is for.
-          onLog?.call('${await _label(slot)} enabled, but its interface has not come up yet.', isError: true);
+          onLog?.call(currentL10n.enabledNotUp(await _label(slot)), isError: true);
         }
       });
 
@@ -1884,7 +1912,7 @@ class RouterWatchdog {
     await _run('nvram commit');
     await routerOps().stopSlot(slots, slot);
     await _logRouter('Disabled ${await _label(slot)}');
-    onLog?.call('${await _label(slot)} disabled.', isSuccess: true);
+    onLog?.call(currentL10n.slotDisabled(await _label(slot)), isSuccess: true);
   }
 
   // True for any cru line belonging to [slot], on either firmware.
@@ -1918,7 +1946,7 @@ class RouterWatchdog {
     final result = await _read("[ -f '$path' ] && [ ! -f '$backup' ] && "
         "! grep -q '$ours' '$path' && cp -p '$path' '$backup' && echo SAVED || echo SKIP");
     if (result.contains('SAVED')) {
-      onLog?.call('Original ${path.split('/').last} saved as ${backup.split('/').last}.', isSuccess: true);
+      onLog?.call(currentL10n.originalSaved(path.split('/').last, backup.split('/').last), isSuccess: true);
       await _logRouter('Original ${path.split('/').last} saved as $backup');
     }
   }
@@ -1975,9 +2003,9 @@ class RouterWatchdog {
     final cronLeft = int.tryParse((await _read("cru l | grep -cE '#(watchdog_|$kLegacyGuardCronTag)' || true")).trim()) ?? 0;
     final watchdogTags = tags.where((t) => t.startsWith('watchdog_')).length;
     return switch (cronLeft) {
-      > 0 => '$cronLeft schedule(s) could not be removed: check `cru l` on the router',
-      _ when watchdogTags == 0 => 'No watchdog schedules to remove',
-      _ => 'Removed $watchdogTags watchdog schedule(s)',
+      > 0 => currentL10n.unSchedulesLeft(cronLeft),
+      _ when watchdogTags == 0 => currentL10n.unNoSchedules,
+      _ => currentL10n.unSchedulesRemoved(watchdogTags),
     };
   }
 
@@ -1998,22 +2026,21 @@ class RouterWatchdog {
     await _read(kFilterClearCommand);
     final filterLeft = (await _read('nvram get cfg_pia_wg_lwlist')).trim().isNotEmpty;
     done.add(switch ((filterLeft, filterHad)) {
-      (true, _) => "The app's entries in the router's Network Services Filter could not all be removed: check Firewall, "
-          'Network Services Filter',
-      (_, true) => "Took the app's entries out of the router's Network Services Filter",
-      _ => 'No Network Services Filter entries to remove',
+      (true, _) => currentL10n.unFilterLeft,
+      (_, true) => currentL10n.unFilterRemoved,
+      _ => currentL10n.unNoFilter,
     });
     await _read(removeGuardRulesCommand(kAllGuardRules));
     await _read(kRemoveRawHoldsCommand);
     await _read('for T in 201 202 203 204 205; do ip route flush table \$T 2>/dev/null; done');
     final rulesLeft = await _guardRulesLeft();
-    final said = switch (rulesLeft) {
-      > 0 => "$rulesLeft of the app's $rulesHad routing rules could not be removed: check `ip rule show` on the router",
-      _ when rulesHad == 0 => 'No routing rules to remove',
-      _ => "Removed the app's $rulesHad routing rule${rulesHad == 1 ? '' : 's'}",
-    };
-    await _logRouter('UNINSTALL: $said');
-    done.add(said);
+    final said = Msg((l) => switch (rulesLeft) {
+          > 0 => l.unRulesLeft(rulesLeft, rulesHad),
+          _ when rulesHad == 0 => l.unNoRules,
+          _ => l.unRulesRemoved(rulesHad),
+        });
+    await _logRouter('UNINSTALL: ${said.english}');
+    done.add(said.shown);
     return done;
   }
 
@@ -2038,13 +2065,13 @@ class RouterWatchdog {
           "{ [ -f '$path' ] && grep -q '$_kOurScriptSignature' '$path' && rm -f '$path' && echo REMOVED || "
           "{ [ -f '$path' ] && echo NOTOURS || echo ABSENT; }; }");
       if (result.contains('RESTORED')) {
-        done.add('Restored the original $name');
+        done.add(currentL10n.unRestored(name));
       } else if (result.contains('REMOVED')) {
-        done.add("Removed the app's $name - no original was saved to put back");
+        done.add(currentL10n.unRemovedOurs(name));
       } else if (result.contains('NOTOURS')) {
-        done.add('Left $name alone - it is not ours');
+        done.add(currentL10n.unLeftNotOurs(name));
       } else {
-        done.add('No $name to remove');
+        done.add(currentL10n.unNoFile(name));
       }
     }
     return done;
@@ -2056,11 +2083,11 @@ class RouterWatchdog {
   /// (ID-098), so a cap that was unset, or changed some other way, stayed where it was, and an uninstalled router kept the raised limit.
   /// Merlin has no such key and no cap, so nothing is written there.
   Future<String> _uninstallVpnCap() async {
-    if (!isStockFirmware) return 'Left the maximum active VPNs alone - this router has no such limit';
+    if (!isStockFirmware) return currentL10n.unCapNone;
     final now = int.tryParse((await _read('nvram get vpnc_max_conn')).trim());
-    if (now == kDefaultStockMaxActiveSlots) return 'The maximum active VPNs is already $kDefaultStockMaxActiveSlots';
+    if (now == kDefaultStockMaxActiveSlots) return currentL10n.unCapAlready(kDefaultStockMaxActiveSlots);
     await _read('nvram set vpnc_max_conn=$kDefaultStockMaxActiveSlots; nvram commit');
-    return 'Put the maximum active VPNs back to $kDefaultStockMaxActiveSlots';
+    return currentL10n.unCapReset(kDefaultStockMaxActiveSlots);
   }
 
   /// UNINSTALL: every setting the app wrote to NVRAM.
@@ -2076,9 +2103,9 @@ class RouterWatchdog {
         'nvram commit');
     final keysLeft = int.tryParse((await _read(countKeys)).trim()) ?? 0;
     return switch (keysLeft) {
-      > 0 => '$keysLeft app setting(s) could not be removed from NVRAM',
-      _ when appKeys == 0 => 'No app settings in NVRAM to remove',
-      _ => "Removed the app's NVRAM settings, including the reconfigure history",
+      > 0 => currentL10n.unSettingsLeft(keysLeft),
+      _ when appKeys == 0 => currentL10n.unNoSettings,
+      _ => currentL10n.unSettingsRemoved,
     };
   }
 
@@ -2087,9 +2114,9 @@ class RouterWatchdog {
     final dir = await _read("[ -d '$kRouterAppDir' ] && rm -rf '$kRouterAppDir' && echo REMOVED || echo ABSENT");
     final dirLeft = (await _read("[ -d '$kRouterAppDir' ] && echo LEFT || echo GONE")).contains('LEFT');
     return switch ((dirLeft, dir.contains('REMOVED'))) {
-      (true, _) => '$kRouterAppDir could not be removed',
-      (_, true) => 'Removed $kRouterAppDir',
-      _ => 'No $kRouterAppDir to remove',
+      (true, _) => currentL10n.unDirLeft(kRouterAppDir),
+      (_, true) => currentL10n.unDirRemoved(kRouterAppDir),
+      _ => currentL10n.unNoFile(kRouterAppDir),
     };
   }
 
@@ -2101,7 +2128,7 @@ class RouterWatchdog {
   /// original is undone the next time a watchdog is deployed.
   Future<void> _writeLighttpdStub() async {
     await _backupOriginal(kS50LighttpdPath, ours: _kOurScriptSignature);
-    await _writeFile(kS50LighttpdPath, kS50AsusLighttpdTemplate, what: 'Boot stub');
+    await _writeFile(kS50LighttpdPath, kS50AsusLighttpdTemplate, what: currentL10n.whatBootStub);
   }
 
   // Rebuilds S50downloadmaster from the embedded template: drops [slot]'s existing cru lines,
@@ -2130,7 +2157,7 @@ class RouterWatchdog {
         if (!_cruLineForSlot(line, slot)) line,
       ...extra,
     ];
-    await _writeFile(kS50Path, buildS50Script(lines), what: 'Boot persistence script');
+    await _writeFile(kS50Path, buildS50Script(lines), what: currentL10n.whatBootScript);
     return true;
   }
 
@@ -2146,7 +2173,7 @@ class RouterWatchdog {
         await _run('cru d watchdog_log_rotate_wgc$slot', allowFailure: true);
         await _removeCronPersistence(slot);
         await _logRouter('Watchdog schedule removed for $label (settings kept)');
-        onLog?.call('Watchdog disabled for $label; its settings are kept.', isSuccess: true);
+        onLog?.call(currentL10n.wdDisabledKept(label), isSuccess: true);
       });
 
   // Puts the schedule back from the settings already in NVRAM. The interval is read from the
@@ -2157,14 +2184,14 @@ class RouterWatchdog {
         final stored = await _read('nvram get wgc${slot}_wd_check_interval');
         final interval = int.tryParse(stored);
         if (interval == null || interval <= 0) {
-          throw Exception('wgc$slot has no stored watchdog settings - use CREATE/EDIT first.');
+          throw MsgException(Msg((l) => l.noStoredSettings(slot)));
         }
         await enableJffsScripts();
         await _run(buildCronCheckLine(slot, interval));
         await _run(buildCronRotateLine(slot));
         await _ensureServicesStart(slot, interval);
         await _logRouter('Watchdog schedule restored for $label (check interval is ${interval}m)');
-        onLog?.call('Watchdog enabled for $label (checks every ${interval}m).', isSuccess: true);
+        onLog?.call(currentL10n.wdEnabledEvery(label, interval), isSuccess: true);
       });
 
   // Drops [slot]'s cron lines from whichever boot-persistence file this firmware uses.
@@ -2220,19 +2247,19 @@ class RouterWatchdog {
         // at its next renegotiation. The cru entries for this slot are already gone above, so
         // this sees the state after the removal.
         if (await _otherWatchdogsRemain(slot)) {
-          onLog?.call('Another watchdog is still configured; keeping the shared PIA credentials.');
+          onLog?.call(currentL10n.keepingCreds);
         } else {
           await _run('nvram unset cfg_pia_wg_password', allowFailure: true);
           await _run('nvram unset cfg_pia_wg_user', allowFailure: true);
         }
         await _run('nvram commit');
-        onLog?.call('NVRAM committed.', isSuccess: true);
+        onLog?.call(currentL10n.nvramCommitted, isSuccess: true);
         // Bring the tunnel down too, otherwise disabling the watchdog leaves an unsupervised VPN
         // running. This previously issued `service "stop_wgc wgc$slot"` — the service expects the
         // bare slot index (see ARCHITECTURE.md), so the interface was never actually stopped.
         await _disableVpnSlot(slot);
         await _logRouter('Watchdog disabled for $label');
-        onLog?.call('Watchdog disabled for $label.', isSuccess: true);
+        onLog?.call(currentL10n.wdDisabledFor(label), isSuccess: true);
       });
 
   // Enabled state requires both the watchdog cron entry and the actual WireGuard interface.
@@ -2257,11 +2284,11 @@ class RouterWatchdog {
       scriptVersion: scriptVersion,
     );
     if (cronEnabled) {
-      final line = 'wgc$slot watchdog script ${scriptVersion ?? 'version unknown'}, '
-          'app ${appVersionLabel.isEmpty ? 'version unknown' : appVersionLabel}'
-          '${status.scriptIsCurrent ? '' : ' - redeploy the watchdog to update it'}';
-      onLog?.call('$line.');
-      await _logRouter(line);
+      final current = status.scriptIsCurrent ? 'yes' : 'no';
+      final line = Msg((l) => l.wdScriptStatus(
+          current, slot, scriptVersion ?? l.versionUnknown, appVersionLabel.isEmpty ? l.versionUnknown : appVersionLabel));
+      onLog?.call('${line.shown}.');
+      await _logRouter(line.english);
     }
     return status;
   }
@@ -2329,7 +2356,7 @@ class RouterWatchdog {
     }
     // The router's own log has the request, but that log is on the device that is about to go dark.
     // The app log is the one the user can still read while it comes back.
-    onLog?.call('Router reboot requested. It takes a minute or two to come back.', isWarning: true);
+    onLog?.call(currentL10n.rebootRequested, isWarning: true);
   }
 
   /// The slot's watchdog log as one text: yesterday's rotated copy first, then today's.
@@ -2432,11 +2459,11 @@ class RouterWatchdog {
         if (accepted) {
           await _run('rm -f /tmp/mail.txt /tmp/wd_smtp_err');
           await _logRouter('Test email sent to ${config.emailTo}');
-          onLog?.call('Test email sent to ${config.emailTo}.', isSuccess: true);
+          onLog?.call(currentL10n.testEmailSent(config.emailTo), isSuccess: true);
           return true;
         }
 
-        onLog?.call('Test email FAILED (exit $exitCode) sending to ${config.emailTo} via $host:$port.', isError: true);
+        onLog?.call(currentL10n.testEmailFailed(exitCode, config.emailTo, '$host:$port'), isError: true);
         await _diagnoseFailedEmail(host, port, exitCode);
         await _run('rm -f /tmp/mail.txt /tmp/wd_smtp_err');
         return false;
@@ -2465,7 +2492,7 @@ class RouterWatchdog {
     // Layer 1: mailer stderr
     final stderrRaw = await _read('cat /tmp/wd_smtp_err 2>/dev/null | tail -20 | tr "\\n" "|"');
     await _logRouter('Email FAILED (exit=$exitCode) stderr=[${stderrRaw.trim()}]');
-    if (stderrRaw.trim().isNotEmpty) onLog?.call('  mailer: ${stderrRaw.trim()}', isError: true);
+    if (stderrRaw.trim().isNotEmpty) onLog?.call(currentL10n.mailerSaid(stderrRaw.trim()), isError: true);
 
     // Layer 2: connect and hand-shake in one probe.
     //
@@ -2482,7 +2509,7 @@ class RouterWatchdog {
     );
     final probe = tlsOut.trim();
     await _logRouter('SMTP probe $host:$port: ${probe.isEmpty ? 'no output' : probe}');
-    if (probe.isNotEmpty) onLog?.call('  probe $host:$port: $probe', isError: true);
+    if (probe.isNotEmpty) onLog?.call(currentL10n.probeSaid('$host:$port', probe), isError: true);
 
     // Layer 3, stock only (ID-305): the certificate the server presented, from the mailer itself. `-info` sends no mail and
     // no login; `-printCerts` prints the chain, with the name, the issuer, the dates and the fingerprint.
@@ -2490,7 +2517,7 @@ class RouterWatchdog {
       final certs = (await _run(buildMailsendCertProbe(host, port))).trim();
       if (certs.isNotEmpty) {
         await _logRouter('SMTP certificate $host:$port: $certs');
-        onLog?.call('  certificate $host:$port: $certs', isError: true);
+        onLog?.call(currentL10n.certificateSaid('$host:$port', certs), isError: true);
       }
     }
   }
@@ -4175,4 +4202,7 @@ class _DeployProgress {
   bool scheduled = false;
   String emailProblem = '';
   String? didNothing;
+
+  /// [didNothing] in English, for the router log.
+  String? didNothingEnglish;
 }

@@ -21,6 +21,7 @@
 // Opens on the newest lines and pages BACKWARDS on demand - see router_log_paging.dart for why,
 // and for which bytes each page covers.
 
+import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -159,7 +160,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
     });
     _jumpToNewest();
     if (error != null && mounted) {
-      await AppErrors.system(context, _c, errorDetail == null ? 'Could not read the router log: $error' : error,
+      await AppErrors.system(context, _c, errorDetail == null ? currentL10n.rlogReadFailed(error) : error,
           logDetail: errorDetail);
     }
   }
@@ -255,7 +256,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
       if (error == null && text != null) _insertOlder(page, text);
     });
     _keepDistanceFromBottom(anchorFromBottom);
-    if (error != null && mounted) await AppErrors.system(context, _c, 'Could not read more of the router log: $error');
+    if (error != null && mounted) await AppErrors.system(context, _c, currentL10n.rlogMoreFailed(error));
   }
 
   /// Copies everything loaded so far, with the credentials and the network's own identifiers taken out
@@ -311,7 +312,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
                     ? Center(
                         child: _loading
                             ? const CircularProgressIndicator(color: kHighlight)
-                            : const Text('No log read yet.', style: TextStyle(color: kMuted, fontSize: 13)),
+                            : Text(currentL10n.rlogNone, style: const TextStyle(color: kMuted, fontSize: 13)),
                       )
                     // One selection region over every loaded page, so "select all" spans the lot. A
                     // lazily-built list would page more cheaply and would not do that.
@@ -330,10 +331,10 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
                                 ),
                               )
                             else if (_exhausted)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8),
-                                child: Text('- start of the router log -',
-                                    textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 11)),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(currentL10n.rlogStart,
+                                    textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 11)),
                               ),
                             for (final page in _pages) _colourise(page),
                           ]),
@@ -347,16 +348,16 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: LogButtonRow(children: [
             logHelpButton(kHelpRouterLog, keyValue: 'router_log_help'),
-            LogButton(keyValue: 'router_log_copy', label: 'COPY', onPressed: _hasContent ? _copy : null),
+            LogButton(keyValue: 'router_log_copy', label: currentL10n.buttonCopy, onPressed: _hasContent ? _copy : null),
             LogButton(
               keyValue: 'router_log_refresh',
-              label: 'REFRESH',
+              label: currentL10n.buttonRefresh,
               busy: _loading,
               onPressed: _loading ? null : () => _refresh(prompt: true),
             ),
             LogButton(
               keyValue: 'router_log_home',
-              label: 'HOME',
+              label: currentL10n.buttonHome,
               onPressed: () => navigateToDestination(context, _c, AppDestination.menu),
             ),
           ]),

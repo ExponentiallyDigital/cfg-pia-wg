@@ -16,6 +16,7 @@
 // Exists so a bug report can identify exactly which binary the reporter is running: the commit,
 // branch/tag, CI run, build type and install source are otherwise invisible once the APK ships.
 
+import '../l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,11 +48,11 @@ const String _kRepoBlobUrl = '$_kRepoUrl/blob/main';
 const String _kPrivacyUrl = 'https://www.exponentiallydigital.com/cfg-pia-wg/privacy.html';
 
 /// Label/URL pairs, rendered in this order.
-const List<(String, String)> _kLinks = [
-  ('ReadMe', '$_kRepoBlobUrl/README.md'),
-  ('Change log', '$_kRepoBlobUrl/CHANGELOG.md'),
-  ('Security policy', '$_kRepoBlobUrl/SECURITY.md'),
-  ('Privacy policy', _kPrivacyUrl),
+List<(String, String)> get _kLinks => [
+  (currentL10n.aboutReadme, kReadmeUrl),
+  (currentL10n.aboutChangelog, '$_kRepoBlobUrl/CHANGELOG.md'),
+  (currentL10n.aboutSecurity, '$_kRepoBlobUrl/SECURITY.md'),
+  (currentL10n.aboutPrivacy, _kPrivacyUrl),
 ];
 
 // Shown in place of every metadata value until the platform channel answers, so the layout does
@@ -105,6 +106,10 @@ class _AboutScreenState extends State<AboutScreen> {
   // (rather than an InkWell around the whole row) is what lets a long GitHub URL wrap mid-line
   // on a narrow phone while keeping the tap target on the URL itself.
   final List<TapGestureRecognizer> _recognisers = [];
+
+  /// "Report a translation problem", when the app isn't in English (ID-444).
+  late final TapGestureRecognizer _translationRecognizer = TapGestureRecognizer()
+    ..onTap = () async => _launch(translationIssueUrl(await loadBuildInfo(), currentL10n.localeName));
 
   // Separate recogniser for the "Open source: licenses" link, so it shows the license page
   // instead of launching a GitHub URL.
@@ -188,7 +193,7 @@ class _AboutScreenState extends State<AboutScreen> {
       _damaged = damaged;
     });
     if (error != null && mounted) {
-      await AppErrors.system(context, controller, errorDetail == null ? 'Could not read the deployed watchdog script: $error' : error,
+      await AppErrors.system(context, controller, errorDetail == null ? currentL10n.aboutReadScriptFailed(error) : error,
           logDetail: errorDetail);
     }
   }
@@ -198,7 +203,7 @@ class _AboutScreenState extends State<AboutScreen> {
     final health = parseScriptHealth(await watchdog.read(kScriptHealthCommand));
     for (final s in health.damaged) {
       watchdog.onLog?.call(s.problem!, isError: true);
-      await watchdog.logRouterQuietly(s.problem!);
+      await watchdog.logRouterQuietly(s.problemIn(englishL10n)!);
     }
     return [for (final s in health.damaged) s.fileName];
   }
@@ -207,8 +212,8 @@ class _AboutScreenState extends State<AboutScreen> {
   String get _scriptStatus {
     if (_scriptLoading) return 'reading...';
     if (!_scriptChecked) return kScriptLoginPrompt;
-    final version = _scriptVersion ?? 'not deployed';
-    return _damaged.isEmpty ? version : '$version, DAMAGED: ${_damaged.join(', ')}';
+    final version = _scriptVersion ?? currentL10n.aboutNotDeployed;
+    return _damaged.isEmpty ? version : currentL10n.aboutDamaged(version, _damaged.join(', '));
   }
 
   /// True when the router's script was stamped by a different app version than this one. The app
@@ -273,8 +278,8 @@ class _AboutScreenState extends State<AboutScreen> {
       String? error,
       String? errorDetail}) async {
     final message = slots.isEmpty
-        ? 'No deployed watchdog script to update.'
-        : 'Watchdog script updated on ${slots.map((s) => 'wgc$s').join(', ')}.';
+        ? currentL10n.aboutNothingToUpdate
+        : currentL10n.aboutUpdated(slots.map((s) => 'wgc$s').join(', '));
     if (error == null && damaged.isEmpty) controller.clearRouterScriptProblems();
     if (!mounted) {
       // The screen is held while this runs, so this is the app closing under it. The result still
@@ -282,7 +287,7 @@ class _AboutScreenState extends State<AboutScreen> {
       if (error == null) {
         controller.logEntry(message, isSuccess: slots.isNotEmpty);
       } else {
-        controller.logEntry('Could not update the watchdog script: ${errorDetail ?? error}', isError: true);
+        controller.logEntry(currentL10n.aboutUpdateFailed(errorDetail ?? error), isError: true);
       }
       return;
     }
@@ -294,7 +299,7 @@ class _AboutScreenState extends State<AboutScreen> {
       }
     });
     if (error != null) {
-      await AppErrors.system(context, controller, errorDetail == null ? 'Could not update the watchdog script: $error' : error,
+      await AppErrors.system(context, controller, errorDetail == null ? currentL10n.aboutUpdateFailed(error) : error,
           logDetail: errorDetail);
       return;
     }
@@ -309,6 +314,7 @@ class _AboutScreenState extends State<AboutScreen> {
     }
     _scriptLoginRecogniser.dispose();
     _historyLoginRecogniser.dispose();
+    _translationRecognizer.dispose();
     super.dispose();
   }
 
@@ -321,7 +327,7 @@ class _AboutScreenState extends State<AboutScreen> {
         _BuildInfoBlock.asPlainText(info, scriptStatus: _scriptStatus, firmware: _firmwareStatus, licence: _licence(context)),
         armAutoClear: false);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Build info copied.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(currentL10n.aboutCopied)));
     }
   }
 
@@ -344,7 +350,7 @@ class _AboutScreenState extends State<AboutScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Wait until the watchdog scripts have been written to the router.')));
+            SnackBar(content: Text(currentL10n.aboutWait)));
       },
       child: _body(context),
     );
@@ -356,7 +362,7 @@ class _AboutScreenState extends State<AboutScreen> {
             ? TextSpan(text: _historyLine, style: _valueStyle)
             : TextSpan(
                 children: [
-                  const TextSpan(text: 'Watchdog history: ', style: _labelStyle),
+                  TextSpan(text: currentL10n.aboutHistory, style: _labelStyle),
                   TextSpan(text: kScriptLoginPrompt, style: _linkStyle, recognizer: _historyLoginRecogniser),
                 ],
               ),
@@ -364,7 +370,7 @@ class _AboutScreenState extends State<AboutScreen> {
 
   Widget _updateButton() => AppButton(
         keyValue: 'about_redeploy_scripts',
-        label: 'UPDATE WATCHDOG VERSION',
+        label: currentL10n.aboutUpdateScript,
         icon: Icons.system_update_alt,
         fontSize: 12,
         colour: kWarn,
@@ -431,14 +437,14 @@ class _AboutScreenState extends State<AboutScreen> {
                         // awkward to reach for a selection this close to the top of the screen.
                         AppButton(
                           keyValue: 'about_copy_build_info',
-                          label: 'COPY BUILD INFO',
+                          label: currentL10n.aboutCopyBuild,
                           icon: Icons.copy,
                           fontSize: 12,
                           onPressed: () => _copyBuildInfo(context, snap.data),
                         ),
                         AppButton(
                           keyValue: 'about_create_issue',
-                          label: 'CREATE GITHUB ISSUE',
+                          label: currentL10n.aboutCreateIssue,
                           icon: Icons.bug_report_outlined,
                           fontSize: 12,
                           onPressed: () => _launch(bugReportUrl(snap.data,
@@ -483,8 +489,15 @@ class _AboutScreenState extends State<AboutScreen> {
                 // of place as the four before it, so it reads as one set of destinations.
                 Text.rich(
                   key: const Key('about_licenses_link'),
-                  TextSpan(text: 'Open source licenses', style: _navLinkStyle, recognizer: _licencesRecognizer),
+                  TextSpan(text: currentL10n.aboutLicences, style: _navLinkStyle, recognizer: _licencesRecognizer),
                 ),
+                if (currentL10n.localeName != 'en') ...[
+                  const Text('|', style: TextStyle(color: kMuted, fontSize: 12)),
+                  Text.rich(
+                    key: const Key('about_translation_link'),
+                    TextSpan(text: currentL10n.aboutTranslation, style: _navLinkStyle, recognizer: _translationRecognizer),
+                  ),
+                ],
               ],
             ),
             // "GNU GPL license" display:
@@ -538,7 +551,7 @@ const TextStyle _valueStyle = TextStyle(color: kText, fontSize: 12);
 /// widgets with no separator, so a row-per-widget layout copied as one run-on line; keeping the
 /// newlines inside a single Text is what carries them to the clipboard.
 /// What the `Watchdog script` row offers when the app has no router session to answer with.
-const String kScriptLoginPrompt = 'login to router to retrieve';
+String get kScriptLoginPrompt => currentL10n.aboutScriptPrompt;
 
 /// The build number in a version label such as "v0.8.88 build 458", or null when there is none.
 int? buildNumberOf(String label) => int.tryParse(RegExp(r'build (\d+)').firstMatch(label)?.group(1) ?? '');
@@ -585,31 +598,41 @@ class _BuildInfoBlock extends StatelessWidget {
   /// rest: everything else describes the app the user is holding, while this describes what is
   /// actually running on their router, which only changes when a watchdog is deployed.
   static List<(String, String)> rows(BuildInfo? i, {String scriptStatus = '', String firmware = '', String licence = ''}) {
-    String v(String Function(BuildInfo) field) => i == null ? _kPending : field(i);
+    String v(String Function(BuildInfo) field) => i == null ? _kPending : _shownValue(field(i));
     return [
-      if (scriptStatus.isNotEmpty) ('Watchdog script', scriptStatus),
-      if (firmware.isNotEmpty) ('Router firmware', firmware),
-      if (licence.isNotEmpty) ('License status', licence),
-      ('Built by', '${v((b) => b.installer)} at ${v((b) => b.buildTimestamp)}'),
-      ('Build type', v((b) => b.buildType)),
-      ('Commit hash', v((b) => b.commitHash)),
-      ('Git branch/tag', v((b) => b.gitBranch)),
-      ('Build runner ID', v((b) => b.runnerId)),
+      if (scriptStatus.isNotEmpty) (currentL10n.aboutRowScript, scriptStatus),
+      if (firmware.isNotEmpty) (currentL10n.aboutRowFirmware, firmware),
+      if (licence.isNotEmpty) (currentL10n.aboutRowLicence, _shownLicence(licence)),
+      (currentL10n.aboutRowBuiltBy, currentL10n.aboutBuiltAt(v((b) => b.installer), v((b) => b.buildTimestamp))),
+      (currentL10n.aboutRowBuildType, v((b) => b.buildType)),
+      (currentL10n.aboutRowCommit, v((b) => b.commitHash)),
+      (currentL10n.aboutRowBranch, v((b) => b.gitBranch)),
+      (currentL10n.aboutRowRunner, v((b) => b.runnerId)),
       // ID-395: the last four in each platform's own terms. osVersion is the phone's OS, which the
       // Android row called "Target Android version" until 2026-10-19; the target is a build setting.
       if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-        ('CPU Architecture', v((b) => b.cpuAbi)),
-        ('iOS version', v((b) => b.osVersion)),
-        ('iOS SDK', v((b) => b.compileSdk)),
-        ('Xcode', v((b) => b.xcodeVersion)),
+        (currentL10n.aboutRowCpu, v((b) => b.cpuAbi)),
+        (currentL10n.aboutRowIos, v((b) => b.osVersion)),
+        (currentL10n.aboutRowIosSdk, v((b) => b.compileSdk)),
+        (currentL10n.aboutRowXcode, v((b) => b.xcodeVersion)),
       ] else ...[
-        ('CPU Architecture (ABI)', v((b) => b.cpuAbi)),
-        ('Android version', v((b) => b.osVersion)),
-        ('Compile SDK', v((b) => b.compileSdk)),
-        ('Kotlin', v((b) => b.kotlinVersion)),
+        (currentL10n.aboutRowAbi, v((b) => b.cpuAbi)),
+        (currentL10n.aboutRowAndroid, v((b) => b.osVersion)),
+        (currentL10n.aboutRowCompileSdk, v((b) => b.compileSdk)),
+        (currentL10n.aboutRowKotlin, v((b) => b.kotlinVersion)),
       ],
     ];
   }
+
+  static String _shownValue(String value) => value == kUnknownBuildValue ? currentL10n.aboutUnknownValue : value;
+
+  /// [licenceStatus]'s word in the app's language. The word itself stays, so the bug report can be written in English.
+  static String _shownLicence(String status) => switch (status) {
+        'licensed' => currentL10n.aboutLicensed,
+        'unlicenced' => currentL10n.aboutUnlicenced,
+        'homegrown' => currentL10n.aboutHomegrown,
+        _ => status,
+      };
 
   static String headline(BuildInfo? i) {
     String v(String Function(BuildInfo) field) => i == null ? _kPending : field(i);
@@ -665,7 +688,7 @@ class _BuildInfoBlock extends StatelessWidget {
 String routerFirmwareStatus({String type = '', String version = ''}) {
   final detected = firmwareDetected ? firmwareLabel(routerFirmware) : '';
   final t = type.isNotEmpty ? type : detected;
-  if (t.isEmpty && version.isEmpty) return 'not detected this session';
+  if (t.isEmpty && version.isEmpty) return currentL10n.aboutNoFirmware;
   return [t, version].where((part) => part.isNotEmpty).join(' ');
 }
 
@@ -686,6 +709,15 @@ String licenceStatus({required bool purchasingAvailable, required bool unlocked}
 ///
 /// The template's own Environment bullets are not reproduced - they still ask for an addon and a
 /// game version - so that section carries the build info plus the router fields instead.
+/// A new issue on GitHub for a bad translation, naming the [language] and the build. In English, as the bug report is.
+String translationIssueUrl(BuildInfo? info, String language) {
+  final build = info == null ? 'unknown' : 'v${info.versionName} build ${info.buildNumber}';
+  return Uri.parse('$_kRepoUrl/issues/new').replace(queryParameters: {
+    'title': '[TRANSLATION] ($language) ',
+    'body': 'Language: $language\nApp: $build\n\nScreen:\nWhat it says:\nWhat it should say:\n',
+  }).toString();
+}
+
 String bugReportUrl(
   BuildInfo? info, {
   String scriptStatus = '',
@@ -694,12 +726,17 @@ String bugReportUrl(
   String firmwareType = '',
   String licence = '',
 }) {
-  // This was once a local called `firmware`, and it SHADOWED the parameter of the same name: the version
-  // read from the router never reached the report, and both firmware lines said only "stock".
-  final firmwareLine = routerFirmwareStatus(type: firmwareType, version: firmware);
   // UNKNOWN, not the screen's "login to router to retrieve" - that is an instruction to the
   // user standing in front of the app, and it tells whoever reads the issue nothing at all.
   final script = scriptStatus.isEmpty || scriptStatus == kScriptLoginPrompt ? 'UNKNOWN' : scriptStatus;
+  // The maintainer reads the report, so its rows are built in English whatever the app shows.
+  final shown = currentL10n;
+  currentL10n = englishL10n;
+  // This was once a local called `firmware`, and it SHADOWED the parameter of the same name: the version
+  // read from the router never reached the report, and both firmware lines said only "stock".
+  final firmwareLine = routerFirmwareStatus(type: firmwareType, version: firmware);
+  final details = _BuildInfoBlock.asPlainText(info, scriptStatus: script, licence: licence);
+  currentL10n = shown;
   final body = '''
 **Describe the bug**
 A clear and concise description of what the bug is.
@@ -721,7 +758,7 @@ If applicable, add screenshots to help explain your problem.
 **Environment (please complete the following information):**
 
 ```text
-${_BuildInfoBlock.asPlainText(info, scriptStatus: script, licence: licence)}
+$details
 Router firmware: $firmwareLine
 ```
 
@@ -809,10 +846,10 @@ class _LicensesDialogState extends State<_LicensesDialog> {
             );
           }
           if (snapshot.hasError) {
-            return const Center(
+            return Center(
               child: Text(
-                'Unable to load license information.',
-                style: TextStyle(color: kMuted, fontSize: 12),
+                currentL10n.aboutLicenceFailed,
+                style: const TextStyle(color: kMuted, fontSize: 12),
               ),
             );
           }

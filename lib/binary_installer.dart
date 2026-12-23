@@ -46,6 +46,7 @@
 // the entitlement BEFORE any of this runs. A user who cannot use the feature must not be prompted
 // to put binaries on their router for it.
 import 'firmware.dart';
+import 'l10n.dart';
 import 'router_watchdog.dart' show buildLoggerCommand, shellSingleQuote;
 
 /// One downloadable artefact for one architecture.
@@ -242,10 +243,10 @@ class BinaryInstaller {
 
   /// Writes to the app log AND the router syslog, so a failure is diagnosable from the router
   /// afterwards rather than only from a screenshot of the app. Mirrors RouterWatchdog._logRouter.
-  Future<void> _log(String m, {bool isError = false, bool isSuccess = false}) async {
-    onLog?.call(m, isError: isError, isSuccess: isSuccess);
+  Future<void> _log(Msg m, {bool isError = false, bool isSuccess = false}) async {
+    onLog?.call(m.shown, isError: isError, isSuccess: isSuccess);
     try {
-      await run(buildLoggerCommand('install: $m'));
+      await run(buildLoggerCommand('install: ${m.english}'));
     } catch (_) {
       // Best-effort: never fail an install because the router would not take a log line.
     }
@@ -273,8 +274,7 @@ class BinaryInstaller {
   Future<InstallResult> install(HelperBinary binary) async {
     final reported = await reportedArch();
     final candidates = archCandidates(reported);
-    await _log('${binary.name} ${binary.version}: router reports architecture "$reported", '
-        'will try ${candidates.join(' then ')}.');
+    await _log(Msg((l) => l.binArch(binary.name, binary.version, reported, candidates.reduce(l.binThen))));
 
     InstallResult? last;
     for (final arch in candidates) {
@@ -282,12 +282,12 @@ class BinaryInstaller {
       if (asset == null) continue;
       last = await _installAsset(binary, asset, arch);
       if (last.ok) return last;
-      await _log('${binary.name} $arch failed: ${last.error}', isError: true);
+      await _log(Msg((l) => l.binArchFailed(binary.name, arch, '${last?.error}')), isError: true);
     }
     return last ??
         InstallResult.failure(
           reported,
-          'no ${binary.name} build for architecture "$reported": the app supports ${kSupportedArches.join(' and ')} routers only',
+          currentL10n.binNoBuild(binary.name, reported, kSupportedArches.reduce(currentL10n.listAnd)),
         );
   }
 
@@ -305,19 +305,18 @@ class BinaryInstaller {
         if (free != null && free < needKb) {
           return InstallResult.failure(
             arch,
-            '${entry.key} has only ${(free / 1024).toStringAsFixed(1)} MB free, '
-            '${binary.name} needs about ${(needKb / 1024).toStringAsFixed(1)} MB',
+            currentL10n.binSpace(entry.key, (free / 1024).toStringAsFixed(1), binary.name, (needKb / 1024).toStringAsFixed(1)),
           );
         }
       }
 
-      await _log('downloading ${binary.name} ${binary.version} ($arch, '
-          '${(asset.bytes / 1048576).toStringAsFixed(1)} MB) from ${asset.sourceLabel}');
+      await _log(Msg((l) => l.binDownloading(
+          binary.name, binary.version, arch, (asset.bytes / 1048576).toStringAsFixed(1), asset.sourceLabel)));
       final got = await run(
         'wget -T 60 -O ${shellSingleQuote(download)} ${shellSingleQuote(asset.url)} >/dev/null 2>&1 && echo OK || echo FAIL',
       );
       if (!got.contains('OK')) {
-        return InstallResult.failure(arch, 'download failed - check the router can reach ${asset.sourceLabel}');
+        return InstallResult.failure(arch, currentL10n.binDownloadFailed(asset.sourceLabel));
       }
 
       // The checksum is the whole security argument, whatever the transport checked, so a
@@ -327,17 +326,16 @@ class BinaryInstaller {
       ));
       if (digest.isEmpty) {
         return InstallResult.failure(
-            arch, 'no checksum tool on the router (openssl, sha256sum) - refusing to install unverified');
+            arch, currentL10n.binNoChecksum);
       }
       if (digest != asset.sha256) {
-        await _log('checksum mismatch for ${binary.name} $arch: expected ${asset.sha256}, got $digest', isError: true);
+        await _log(Msg((l) => l.binMismatch(binary.name, arch, asset.sha256, digest)), isError: true);
         return InstallResult.failure(
           arch,
-          'checksum did not match and the download was discarded - either it was corrupted, '
-          'or something altered it in transit',
+          currentL10n.binDiscarded,
         );
       }
-      await _log('${binary.name} $arch checksum verified');
+      await _log(Msg((l) => l.binVerified(binary.name, arch)));
 
       String? staged = download;
       if (asset.isArchive) {
@@ -349,7 +347,7 @@ class BinaryInstaller {
       await run(kMakeRouterAppDir);
       final dest = shellSingleQuote(binary.destination);
       final moved = await run('mv ${shellSingleQuote(staged!)} $dest && chmod $kRouterScriptMode $dest && echo OK || echo FAIL');
-      if (!moved.contains('OK')) return InstallResult.failure(arch, 'could not write ${binary.destination}');
+      if (!moved.contains('OK')) return InstallResult.failure(arch, currentL10n.binNotWritten(binary.destination));
 
       // Ownership comes out of the ARCHIVE otherwise: mailsend-go's tarball carries 501:201, the
       // uid/gid of whoever built it, and tar preserves them. Numeric 0:0 rather than root:root,
@@ -368,10 +366,10 @@ class BinaryInstaller {
         // nothing behind: a binary that does not run is worse than none, because the missing-binary
         // check would then pass and the failure would surface somewhere less obvious.
         await run('rm -f $dest');
-        return InstallResult.failure(arch, 'the $arch binary would not run on this router');
+        return InstallResult.failure(arch, currentL10n.binWillNotRun(arch));
       }
 
-      await _log('${binary.name} ${binary.version} ($arch) installed to ${binary.destination}', isSuccess: true);
+      await _log(Msg((l) => l.binInstalled(binary.name, binary.version, arch, binary.destination)), isSuccess: true);
       return InstallResult.success(arch);
     } finally {
       // Always: /tmp is RAM on these routers, so a few megabytes left here persist until reboot.
@@ -399,7 +397,7 @@ class BinaryInstaller {
     final tar = await run('cd $d && tar -xzf $q 2>&1 && echo __OK__');
     if (!tar.contains('__OK__')) {
       final detail = tar.replaceAll('__OK__', '').trim();
-      return (path: null, problem: 'could not open the archive${detail.isEmpty ? '' : ' ($detail)'}');
+      return (path: null, problem: detail.isEmpty ? currentL10n.binBadArchive : currentL10n.binBadArchiveWhy(detail));
     }
 
     // Everything extracted, minus the download itself. Listed first so a failure can name what was
@@ -415,7 +413,7 @@ class BinaryInstaller {
     var where = dir;
     var entries = await _entries(dir, archive);
     if (entries.isEmpty) {
-      return (path: null, problem: 'the archive unpacked nothing into $dir');
+      return (path: null, problem: currentL10n.binEmptyArchive(dir));
     }
     // Looked at before the match: the directory is named after the binary (`mailsend-go-v1.0.13-linux-arm64.d`), so the
     // prefix match would take it for the binary.
@@ -429,8 +427,8 @@ class BinaryInstaller {
     return (
       path: null,
       problem: matches.isEmpty
-          ? 'no "$memberName" in the archive (it holds: ${entries.join(', ')})'
-          : 'more than one "$memberName" in the archive (${matches.join(', ')})',
+          ? currentL10n.binMissingMember(memberName, entries.join(', '))
+          : currentL10n.binManyMembers(memberName, matches.join(', ')),
     );
   }
 

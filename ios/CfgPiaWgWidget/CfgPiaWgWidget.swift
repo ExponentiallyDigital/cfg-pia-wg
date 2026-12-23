@@ -31,6 +31,7 @@ enum WidgetKeys {
   static let overflowText = "overflow_text"
   static let lastCheckedText = "last_checked_text"
   static let canRefresh = "can_refresh"
+  static let refreshLabel = "refresh_label"
   static let compactBadgeText = "compact_badge_text"
   static let compactDetailText = "compact_detail_text"
 }
@@ -62,6 +63,9 @@ extension Color {
   }
 }
 
+/// The widget gallery's names follow the phone's language: nothing the app sends reaches them (ID-1046).
+var spanishPhone: Bool { Locale.preferredLanguages.first?.hasPrefix("es") ?? false }
+
 /// One tunnel row, as Android's populateRow draws it.
 struct TunnelRow {
   let region: String
@@ -80,6 +84,7 @@ struct WidgetData {
   let overflow: String
   let lastChecked: String
   let canRefresh: Bool
+  let refreshLabel: String
   let compactBadge: String
   let compactDetail: String
 
@@ -106,6 +111,7 @@ struct WidgetData {
       badge: d?.string(forKey: WidgetKeys.badge) ?? "unchecked", downCount: down, rows: rows,
       overflow: text(WidgetKeys.overflowText), lastChecked: text(WidgetKeys.lastCheckedText),
       canRefresh: d?.bool(forKey: WidgetKeys.canRefresh) ?? false,
+      refreshLabel: text(WidgetKeys.refreshLabel),
       compactBadge: text(WidgetKeys.compactBadgeText), compactDetail: text(WidgetKeys.compactDetailText))
   }
 }
@@ -135,6 +141,8 @@ struct Provider: TimelineProvider {
 struct BadgeView: View {
   let badge: String
   let downCount: Int
+  /// The badge's words from the app, in its language; empty before the first push.
+  let words: String
 
   var body: some View {
     let (icon, text, colour, fill, border): (String, String, Color, Color, Color?) =
@@ -149,7 +157,7 @@ struct BadgeView: View {
       }
     HStack(spacing: 6) {
       Image(systemName: icon).font(.system(size: 11))
-      Text(text).font(.system(size: 11, weight: .bold))
+      Text(words.isEmpty ? text : words).font(.system(size: 11, weight: .bold))
     }
     .foregroundStyle(colour)
     .padding(.horizontal, 8)
@@ -184,7 +192,7 @@ struct TunnelsView: View {
       HStack {
         Text("cfg-pia-wg").font(.system(size: 13)).foregroundStyle(Palette.textPrimary)
         Spacer()
-        BadgeView(badge: data.badge, downCount: data.downCount)
+        BadgeView(badge: data.badge, downCount: data.downCount, words: data.compactBadge)
       }
       ForEach(Array(data.rows.enumerated()), id: \.offset) { _, row in
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -210,6 +218,7 @@ struct TunnelsView: View {
         // A tap anywhere opens the app, which reads the router as it opens (ID-438); until the
         // widget refreshes itself (ID-439), the icon is Android's plain one.
         Image(systemName: "arrow.clockwise").font(.system(size: 12)).foregroundStyle(Palette.textSecondary)
+          .accessibilityLabel(data.refreshLabel.isEmpty ? "Check the router now" : data.refreshLabel)
       }
     }
     .containerBackground(for: .widget) { Palette.cardBg }
@@ -243,8 +252,9 @@ struct TunnelsWidget: Widget {
     StaticConfiguration(kind: "CfgPiaWgTunnelsWidget", provider: Provider()) { entry in
       TunnelsView(data: entry.data)
     }
-    .configurationDisplayName("Tunnels")
-    .description("Each tunnel's state, where it exits, and the guard")
+    .configurationDisplayName(spanishPhone ? "Túneles" : "Tunnels")
+    .description(
+      spanishPhone ? "El estado de cada túnel, por dónde sale y la protección" : "Each tunnel's state, where it exits, and the guard")
     .supportedFamilies([.systemMedium])
   }
 }
@@ -254,8 +264,8 @@ struct CompactWidget: Widget {
     StaticConfiguration(kind: "CfgPiaWgCompactWidget", provider: Provider()) { entry in
       CompactView(data: entry.data)
     }
-    .configurationDisplayName("Summary")
-    .description("A one-line summary of the tunnels")
+    .configurationDisplayName(spanishPhone ? "Resumen" : "Summary")
+    .description(spanishPhone ? "Un resumen en una línea de los túneles" : "A one-line summary of the tunnels")
     .supportedFamilies([.systemSmall])
   }
 }

@@ -19,6 +19,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'l10n.dart';
 import 'router_session.dart';
 import 'screens/main_menu_screen.dart';
 import 'entitlement.dart';
@@ -171,6 +172,7 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     // The router address remembered from a previous session. Fire and forget: a router screen
     // reads it when it prefills, and the controller notifies if it arrives after that.
     final addressLoaded = _controller.loadRememberedRouterIp();
+    unawaited(_controller.loadLanguage());
     final quickStart = widget.quickStart;
     if (quickStart != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(addressLoaded, quickStart)));
@@ -249,11 +251,24 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     }
   }
 
+  void _rebuildAll() {
+    if (!mounted) return;
+    void mark(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(mark);
+    }
+
+    (context as Element).visitChildren(mark);
+  }
+
   @override
   Widget build(BuildContext context) {
     return SessionScope(
       controller: _controller,
-      child: MaterialApp(
+      child: ValueListenableBuilder<String>(
+        valueListenable: _controller.language,
+        builder: (context, picked, _) => MaterialApp(
+        locale: picked.isEmpty ? null : Locale(picked),
         title: 'cfg-pia-wg',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(fontFamilyFallback: widget.fontFamilyFallback),
@@ -261,7 +276,21 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: _messengerKey,
         navigatorObservers: [_observer],
         home: const MainMenuScreen(),
-        builder: (context, child) => AppChrome(navigatorKey: _navigatorKey, child: child!),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) {
+          // The services and the app log have no widgets, so they read the language resolved here (ID-442).
+          final l10n = context.l10n;
+          _controller.noteShownLanguage(l10n.localeName);
+          if (l10n.localeName != currentL10n.localeName) {
+            currentL10n = l10n;
+            // Text is read in many places that don't depend on Localizations, so everything is built again, which keeps
+            // the screen the user is on.
+            WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+          }
+          return AppChrome(navigatorKey: _navigatorKey, child: child!);
+        },
+      ),
       ),
     );
   }

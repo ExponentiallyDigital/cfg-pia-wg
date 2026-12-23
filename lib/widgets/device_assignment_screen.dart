@@ -21,6 +21,7 @@
 //     user would guess that from a list of devices.
 //   - Changes are STAGED and applied together. One service call for N changes, and one
 //     confirmation can carry every consequence rather than repeating it per row.
+import '../l10n.dart';
 import 'dart:async';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -48,12 +49,13 @@ import 'error_presenter.dart';
 import 'slot_text.dart';
 import '../help_anchors.dart';
 import 'help_button.dart';
+import '../plain_error.dart';
 
 /// What DEVICES calls the router's default route, the one a device with no tunnel uses.
-const String kDefaultConnectionLabel = 'Default connection';
+String get kDefaultConnectionLabel => currentL10n.devDefaultConnection;
 
 /// The dismiss button's label in this screen's pop-ups.
-const String _kCancel = 'CANCEL';
+String _kCancel = currentL10n.buttonCancel;
 
 class DeviceAssignmentScreen extends StatefulWidget {
   const DeviceAssignmentScreen({
@@ -250,7 +252,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         });
       }
     } catch (e) {
-      if (mounted) await AppErrors.system(context, _c, 'Could not read the device list: $e');
+      if (mounted) await AppErrors.system(context, _c, currentL10n.devReadFailed(plainError(e)));
       return;
     } finally {
       if (mounted) setState(() => _refreshing = false);
@@ -265,12 +267,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     try {
       return switch (await svc.refreshScan()) {
         ScanOutcome.scanned => null,
-        ScanOutcome.declined => 'ASUS blocks a refresh more than once every ten minutes, below is the current state:',
-        ScanOutcome.notRunning => "The router's network scanner is not running, so this is the router's current state.",
+        ScanOutcome.declined => currentL10n.devScanTooSoon,
+        ScanOutcome.notRunning => currentL10n.devScannerOff,
       };
     } catch (_) {
       // The service has written the failure to both logs.
-      return "The router could not be asked to scan, so this is the router's current state.";
+      return currentL10n.devScanRefused;
     }
   }
 
@@ -300,7 +302,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       failure = await _attemptConnect();
     } catch (e) {
       // Plain English on screen, the raw exception in the log (ID-108).
-      failure = routerConnectMessage(e, _ipCtrl.text) ?? 'Could not read the device list: $e';
+      failure = routerConnectMessage(e, _ipCtrl.text) ?? currentL10n.devReadFailed(plainError(e));
       failureDetail = routerConnectMessage(e, _ipCtrl.text) == null ? null : e.toString();
     } finally {
       // Both flags together: past this point a failure leaves the user needing the form, so it
@@ -374,9 +376,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   Future<String?> _firmwareRefusal(RouterSlotService slotSvc) async {
     if (!firmwareDetected) {
       final detected = classifyFirmwareTag(await slotSvc.readFirmwareTag());
-      if (detected == null) return 'This router reports a firmware this app does not support.';
+      if (detected == null) return currentL10n.devUnsupported;
       setRouterFirmware(detected);
-      _c.logEntry('Router firmware detected: ${detected.name}.');
+      _c.logEntry(currentL10n.firmwareDetected(detected.name));
     }
     // Merlin works too, through VPN Director's rules (ID-557): the service reads them into the same
     // state, so nothing below needs to know which firmware it is.
@@ -503,20 +505,20 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   ///
   /// Uses the STAGED default when one is pending, so the list says where these devices will be
   /// after APPLY rather than where they are now - which is what the panel above it also says.
-  String _labelForDevice(int? idx) => idx == null ? 'default - $_defaultLabel' : _labelForIndex(idx);
+  String _labelForDevice(int? idx) => idx == null ? currentL10n.devDefaultLabel(_defaultLabel) : _labelForIndex(idx);
 
   String _labelForIndex(int? idx) {
-    if (idx == null) return 'default';
+    if (idx == null) return currentL10n.devDefaultShort;
     // Index 0 is the WAN, and no vpnc_clientlist record carries it - so without this the default
     // connection read 'profile 0' whenever it was set to the plain internet, which is what B8 saw
     // on 2026-09-08. The picker has always OFFERED this as 'Internet'; only the label lagged.
-    if (idx == 0) return 'Internet';
+    if (idx == 0) return currentL10n.devInternet;
     for (final p in _state!.profiles) {
       if (p.vpncStateIndex != idx) continue;
       if (p.protocol != 'WireGuard') {
         // Named, never offered, never rewritten. Showing it as "default" would be a lie that
         // destroys the user's assignment on the next apply.
-        return '${p.protocol.isEmpty ? 'Another VPN' : p.protocol}, not app managed';
+        return currentL10n.devNotManaged(p.protocol.isEmpty ? currentL10n.devAnotherVpn : p.protocol);
       }
       final slot = p.slot;
       // `wgc1:pia-aus_melbourne`, the same shape slotLabel() produces and every log line in the app
@@ -530,7 +532,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     // is the app's own number: on Merlin it names a slot, so the slot is said; on stock it names
     // nothing the user has seen (ID-606, where a row read "profile 7 (deleted)" for wgc3).
     final slot = _state!.merlin ? slotForIndex(idx) : null;
-    return slot == null ? 'deleted VPN' : 'wgc$slot (deleted)';
+    return slot == null ? currentL10n.devDeletedVpn : currentL10n.devDeletedSlot(slot);
   }
 
   Future<void> _pick(LanDevice d) async {
@@ -545,8 +547,8 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         children: [
           _pickerTile(ctx,
               key: 'pick_default',
-              label: 'default - $_defaultLabel',
-              note: 'follows the default connection, whatever you set it to',
+              label: currentL10n.devDefaultLabel(_defaultLabel),
+              note: currentL10n.devFollowsDefault,
               value: 'default'),
           // Pinning to the plain internet is a DIFFERENT choice from following a default that
           // happens to be the internet: a pinned device ignores the default from then on. The
@@ -554,8 +556,8 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           // a single tunnel configured the picker read as the same profile listed twice.
           _pickerTile(ctx,
               key: 'pick_internet',
-              label: 'Internet',
-              note: 'no VPN, and ignores the default connection',
+              label: currentL10n.devInternet,
+              note: currentL10n.devIgnoresDefault,
               value: 0),
           for (final p in _wireguardProfiles)
             _pickerTile(ctx,
@@ -571,9 +573,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           // to where it was, or to wherever that choice says (ID-261).
           _pickerTile(ctx,
               key: 'pick_disabled',
-              label: 'Disabled',
+              label: currentL10n.devDisabled,
               labelColour: kError,
-              note: 'no Internet or VPN access',
+              note: currentL10n.devNoAccess,
               value: 'disabled'),
         ],
       ),
@@ -646,14 +648,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       final held = state.guardRules == null ? null : blackholeHeld(state.guardRules!, ip);
       if (held == null) return null;
       return held
-          ? 'pinned to a VPN profile that no longer exists, so it has no internet. Pick a tunnel or Internet, and APPLY'
-          : 'pinned to a VPN profile that no longer exists, and not guarded: it can reach the internet through the '
-              'default connection. Pick a tunnel or Internet, and APPLY';
+          ? currentL10n.devPinnedGone
+          : currentL10n.devPinnedGoneOpen;
     }
     if (!_wireguardProfiles.any((p) => p.vpncStateIndex == applied)) return null;
     if (state.isGuarded(ip, applied) != false) return null;
-    return 'fail-closed guard missing - while ${_labelForIndex(applied)} is down, this device can reach the '
-        'internet outside it. APPLY puts it back';
+    return currentL10n.devGuardMissing(_labelForIndex(applied));
   }
 
   /// The note under a picker whose tunnel is not running: where the traffic really goes. Null when it
@@ -666,9 +666,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final tunnel = _labelForIndex(pinned ?? def ?? 0);
     // Pinned: the fail-closed guard holds it (ID-213). It used to read "traffic uses Internet, with
     // no VPN", which was true before the guard and is exactly the leak the guard closes.
-    if (exit == kExitBlocked) return '$tunnel is not running - no internet until it is enabled';
-    final where = exit == 0 ? 'Internet, with no VPN' : _labelForIndex(exit);
-    return '$tunnel is not running - ${forDefault ? 'unassigned devices use' : 'traffic uses'} $where';
+    if (exit == kExitBlocked) return currentL10n.devTunnelDownBlocked(tunnel);
+    final where = exit == 0 ? currentL10n.devInternetNoVpn : _labelForIndex(exit);
+    return forDefault ? currentL10n.devExitUnassigned(tunnel, where) : currentL10n.devExitTraffic(tunnel, where);
   }
 
   Widget _pickerTile(BuildContext ctx,
@@ -709,7 +709,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// staged-but-unapplied change.
   Widget _pickerNote(bool? active, String note) => Row(children: [
         if (active != null) ...[
-          Text(active ? 'Active' : 'Disabled',
+          Text(active ? currentL10n.devActive : currentL10n.devDisabled,
               style: TextStyle(color: active ? kHighlight : kWarn, fontSize: 12, fontWeight: FontWeight.w700)),
           if (note.isNotEmpty) const Text(' - ', style: TextStyle(color: kMuted, fontSize: 12)),
         ],
@@ -725,8 +725,8 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final info = _slotInfo[slot];
     if (info == null) return '';
     if (info.watchdogActive) return kWatchdogActiveNote;
-    if (info.watchdogConfigured) return 'watchdog paused';
-    return 'no watchdog';
+    if (info.watchdogConfigured) return currentL10n.devWatchdogPaused;
+    return currentL10n.devNoWatchdog;
   }
 
   // Read alongside the assignment state so the picker can show watchdog state. Blank if that read
@@ -780,19 +780,17 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   }
 
   Future<void> _showBackOnline(List<LanDevice> back) {
-    final one = back.length == 1;
     return showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Not deleted', style: TextStyle(color: kText, fontSize: 16)),
+        title: Text(currentL10n.devNotDeleted, style: const TextStyle(color: kText, fontSize: 16)),
         content: Text(
-          '${joinNames([for (final d in back) _nameOf(d)])} ${one ? 'is' : 'are'} online again, so the router would list '
-          "${one ? 'it' : 'them'} again. ${one ? 'It was' : 'They were'} taken off the list of deletes.",
+          currentL10n.devBackOnline(back.length, joinNames([for (final d in back) _nameOf(d)])),
           key: const Key('delete_back_text'),
           style: const TextStyle(color: kMuted, fontSize: 12),
         ),
-        actions: dialogActions(kHelpDevicesDelete, [AppButton(keyValue: 'delete_back_ok', label: 'OK', onPressed: () => Navigator.pop(context))]),
+        actions: dialogActions(kHelpDevicesDelete, [AppButton(keyValue: 'delete_back_ok', label: currentL10n.buttonOk, onPressed: () => Navigator.pop(context))]),
       ),
     );
   }
@@ -864,13 +862,13 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   List<_ChangeLine> _changeLines(AssignmentState state) {
     LanDevice byMac(String mac) => _byMac(state, mac);
     String pinLabel(LanDevice d) => _labelForDevice(d.ip == null ? null : _effectiveIndex(d));
-    const blockedLabel = 'disabled - no Internet or VPN access';
+    final blockedLabel = currentL10n.devDisabledNoAccess;
     return [
       for (final e in _stagedNames.entries)
         _ChangeLine(
           name: byMac(e.key).displayName,
-          from: 'name ${byMac(e.key).displayName}',
-          to: e.value.isEmpty ? 'name ${_nameOf(byMac(e.key))}, detected by the router' : 'name ${e.value}',
+          from: currentL10n.devNameFrom(byMac(e.key).displayName),
+          to: e.value.isEmpty ? currentL10n.devNameDetected(_nameOf(byMac(e.key))) : currentL10n.devNameFrom(e.value),
         ),
       for (final e in _stagedBlocks.entries)
         _ChangeLine(
@@ -887,7 +885,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       for (final e in _c.stagedRules.entries)
         _ChangeLine(
           name: _ruleName(_rulesNow[e.key]),
-          from: '${_ruleText(_rulesNow[e.key])}, ${_rulesNow[e.key].enabled ? 'switched on' : 'switched off'}',
+          from: '${_ruleText(_rulesNow[e.key])}, ${_rulesNow[e.key].enabled ? currentL10n.devOn : currentL10n.devOff}',
           to: _stagedText(e.value, confirm: true),
         ),
       ..._deleteLines(state),
@@ -905,8 +903,8 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         for (final mac in _stagedDeletes)
           _ChangeLine(
             name: _nameOf(_byMac(state, mac)),
-            from: "a record in your router's device list",
-            to: _deleteExtras(_byMac(state, mac)).isEmpty ? 'deleted' : 'deleted, with ${_deleteExtras(_byMac(state, mac)).join(', ')}',
+            from: currentL10n.devRecordInList,
+            to: _deleteExtras(_byMac(state, mac)).isEmpty ? currentL10n.devDeletedShort : currentL10n.devDeletedWith(_deleteExtras(_byMac(state, mac)).join(', ')),
           ),
       ];
 
@@ -920,15 +918,29 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final parentalAfter = applyBlocks(state.parental, Map.of(_stagedBlocks));
     final switchedOn = schedulesSwitchedOn(state.parental, parentalAfter, _stagedBlocks.keys.toSet());
     if (switchedOn.isEmpty) return null;
-    return "Time Scheduling is off in your router. Disabling ${joinNames([for (final d in disabling) _nameOf(d)])} "
-        'turns it on, which also puts the schedules already set there for '
-        '${joinNames([for (final e in switchedOn) e.name.isEmpty ? e.mac : e.name])} into force.';
+    return currentL10n.devScheduleOff(joinNames([for (final d in disabling) _nameOf(d)]),
+        joinNames([for (final e in switchedOn) e.name.isEmpty ? e.mac : e.name]));
   }
 
   /// Devices whose assignment to a VPN this app doesn't manage the apply replaces.
   List<String> _foreignNames(AssignmentState state) => [
         for (final entry in _staged.entries)
           if (_isForeignIndex(assignedIndexFor(state.policies, entry.key))) _byIp(state, entry.key).displayName
+      ];
+
+  /// Each staged new name in words.
+  List<String> _renameLines(AssignmentState state) => [
+        for (final e in _stagedNames.entries)
+          e.value.isEmpty
+              ? currentL10n.devNameCleared(_byMac(state, e.key).displayName, _nameOf(_byMac(state, e.key)))
+              : currentL10n.devRenamed(_byMac(state, e.key).displayName, e.value),
+      ];
+
+  /// Each device being disabled or enabled, in words.
+  List<String> _blockLines(AssignmentState state, Map<String, bool> blocks) => [
+        for (final e in blocks.entries)
+          currentL10n.devInternetAccess(
+              _nameOf(_byMac(state, e.key)), e.value ? currentL10n.devAccessDisabled : currentL10n.devAccessEnabled),
       ];
 
   /// What APPLY asks of the router. The service knows IP addresses and profile indexes; only the
@@ -938,17 +950,35 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     LanDevice byMac(String mac) => _byMac(state, mac);
     // A deleted device is first unpinned and enabled, as the web page's own delete does (ID-971), then its records are removed.
     final (moves, blocks) = _withDeletions(state);
+    List<String> changeLines() => [
+        for (final entry in moves.entries)
+          '${_byIp(state, entry.key).displayName}: '
+              '${_labelForDevice(assignedIndexFor(state.policies, entry.key))} -> ${_labelForDevice(entry.value)}',
+      ];
+    List<String> ruleLines() => [
+        for (final e in _c.stagedRules.entries) '${_actionText(e.value)} ${_ruleName(_rulesNow[e.key])}: ${_ruleText(_rulesNow[e.key])}',
+      ];
+    List<String> words() => [
+          ...changeLines(),
+          ..._renameLines(state),
+          ..._blockLines(state, blocks),
+          ...ruleLines(),
+          _labelForIndex(state.defaultIndex ?? 0),
+          _labelForIndex(_stagedDefault ?? 0),
+        ];
+    final shown = words();
+    final was = currentL10n;
+    currentL10n = englishL10n;
+    final english = words();
+    currentL10n = was;
     return ApplyRequest(
       changes: moves,
       reservationsToCreate: reservations,
       reservationsToRemove: removals,
       newDefaultIndex: _stagedDefault,
       deletions: {for (final mac in _stagedDeletes) mac: byMac(mac).displayName},
-      changeDescriptions: [
-        for (final entry in moves.entries)
-          '${_byIp(state, entry.key).displayName}: '
-              '${_labelForDevice(assignedIndexFor(state.policies, entry.key))} -> ${_labelForDevice(entry.value)}',
-      ],
+      changeDescriptions: changeLines(),
+      inEnglish: Map.fromIterables(shown, english),
       defaultFrom: _labelForIndex(state.defaultIndex ?? 0),
       defaultTo: _labelForIndex(_stagedDefault ?? 0),
       renames: Map.of(_stagedNames),
@@ -956,21 +986,12 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         for (final mac in _stagedNames.keys)
           if (byMac(mac).type != null) mac: byMac(mac).type!,
       },
-      renameDescriptions: [
-        for (final e in _stagedNames.entries)
-          e.value.isEmpty
-              ? '${byMac(e.key).displayName}: its name cleared, so the router shows ${_nameOf(byMac(e.key))}'
-              : '${byMac(e.key).displayName} renamed to ${e.value}',
-      ],
+      renameDescriptions: _renameLines(state),
       blocks: blocks,
       blockNames: {for (final mac in blocks.keys) mac: _nameOf(byMac(mac))},
-      blockDescriptions: [
-        for (final e in blocks.entries) '${_nameOf(byMac(e.key))}: internet access ${e.value ? 'disabled' : 'enabled again'}',
-      ],
+      blockDescriptions: _blockLines(state, blocks),
       ruleActions: Map.of(_c.stagedRules),
-      ruleDescriptions: [
-        for (final e in _c.stagedRules.entries) '${_actionText(e.value)} ${_ruleName(_rulesNow[e.key])}: ${_ruleText(_rulesNow[e.key])}',
-      ],
+      ruleDescriptions: ruleLines(),
     );
   }
 
@@ -1018,15 +1039,15 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       await _service!.apply(base: state, request: _applyRequest(state, reservations, removals));
       return null;
     } on AssignmentConflictException catch (e) {
-      return e.toString();
+      return plainError(e);
     } on GuardIncompleteException catch (e) {
       // Written, and not held: it says so itself (ID-931).
-      return e.toString();
+      return plainError(e);
     } on DeviceDeleteException catch (e) {
       // A refusal or a scanner that did not return, in words that say what was and was not done (ID-971).
-      return e.toString();
+      return plainError(e);
     } catch (e) {
-      return 'Could not apply the changes: $e';
+      return currentL10n.devApplyFailed(plainError(e));
     }
   }
 
@@ -1047,7 +1068,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         });
       }
     } catch (e) {
-      failure ??= 'Applied, but could not re-read the router: $e';
+      failure ??= currentL10n.devRereadFailed(plainError(e));
     }
     // Tunnel state too: a default-connection change stops and restarts the tunnels, and the notes
     // under the pickers are only as current as this.
@@ -1087,7 +1108,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       }
       return _warningsFrom(health, plan);
     } catch (e) {
-      return ['The tunnels could not be checked before applying, so whether they are running is not known: $e'];
+      return [currentL10n.devTunnelsUnchecked(plainError(e))];
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1126,7 +1147,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     }
     if (plan.checkDefault) {
       final h = health[plan.slotOf[plan.defaultAfter]];
-      final w = h == null ? null : tunnelWarning(h, tunnel: _labelForIndex(plan.defaultAfter), who: 'devices on the default connection');
+      final w = h == null ? null : tunnelWarning(h, tunnel: _labelForIndex(plan.defaultAfter), who: currentL10n.devOnDefault);
       if (w != null) warnings.add(w);
     }
     return warnings;
@@ -1148,39 +1169,39 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// Pinned address -> the indexes of the rules that may override its pin, as the rules will be once APPLY runs.
   Map<String, List<int>> get _overrides => _state!.merlin ? overridesOfPins(_rulesStaged, _state!.lanSubnet) : const {};
 
-  String _ruleName(VpnDirectorRule r) => r.desc.isEmpty ? 'a rule with no name' : r.desc;
+  String _ruleName(VpnDirectorRule r) => r.desc.isEmpty ? currentL10n.devUnnamedRule : r.desc;
 
   String _actionText(RuleAction a) => switch (a) {
-        RuleAction.switchOn => 'Switch on',
-        RuleAction.switchOff => 'Switch off',
-        RuleAction.delete => 'Delete',
+        RuleAction.switchOn => currentL10n.devSwitchOn,
+        RuleAction.switchOff => currentL10n.devSwitchOff,
+        RuleAction.delete => currentL10n.devDelete,
       };
 
   /// Where a rule sends its traffic, in words.
   String _ruleVia(VpnDirectorRule r) {
-    if (r.toWan) return 'the internet';
+    if (r.toWan) return currentL10n.devTheInternet;
     final slot = r.wgSlot;
     if (slot != null) return _labelForIndex(indexForSlot(slot));
     final ovpn = RegExp(r'^OVPN([1-5])$').firstMatch(r.iface);
-    return ovpn == null ? r.iface : 'OpenVPN ${ovpn.group(1)}';
+    return ovpn == null ? r.iface : currentL10n.devOvpn('${ovpn.group(1)}');
   }
 
   /// `Name (192.168.1.87) -> everything, through the internet`.
   String _ruleText(VpnDirectorRule r) {
-    return '${_ruleFrom(r)} -> ${r.remote.isEmpty ? 'everything' : r.remote}, through ${_ruleVia(r)}';
+    return currentL10n.devRuleText(_ruleFrom(r), r.remote.isEmpty ? currentL10n.devEverything : r.remote, _ruleVia(r));
   }
 
   String _ruleFrom(VpnDirectorRule r) {
-    if (r.local.isEmpty) return 'all devices';
+    if (r.local.isEmpty) return currentL10n.devAllDevices;
     final named = _state!.devices.where((d) => d.ip == r.local);
     return named.isEmpty ? r.local : '${named.first.displayName} (${r.local})';
   }
 
   /// What a staged action says on the rule's tile, or in APPLY's confirmation.
   String _stagedText(RuleAction a, {bool confirm = false}) => switch (a) {
-        RuleAction.switchOn => confirm ? 'switched on' : 'Will be switched on',
-        RuleAction.switchOff => confirm ? 'switched off' : 'Will be switched off',
-        RuleAction.delete => confirm ? 'deleted, which cannot be undone' : 'Will be deleted',
+        RuleAction.switchOn => confirm ? currentL10n.devOn : currentL10n.devWillOn,
+        RuleAction.switchOff => confirm ? currentL10n.devOff : currentL10n.devWillOff,
+        RuleAction.delete => confirm ? currentL10n.devDeletedForever : currentL10n.devWillDelete,
       };
 
   /// Whether a rule will be switched on once APPLY runs.
@@ -1202,8 +1223,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final hits = ip == null ? null : _overrides[ip];
     if (hits == null || hits.isEmpty) return null;
     final rules = _rulesNow;
-    return "A rule you didn't make (${[for (final i in hits) _ruleName(rules[i])].join(', ')}) may override this pin: "
-        'see Other VPN Director rules, below.';
+    return currentL10n.devForeignRule([for (final i in hits) _ruleName(rules[i])].join(', '));
   }
 
   void _switchRule(int index, bool on) => setState(() {
@@ -1245,11 +1265,11 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         background: kConfigBg,
         borderColour: kHighlight,
         child: Column(key: const Key('other_rules'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Other VPN Director rules (${foreign.length})', style: const TextStyle(color: kHighlight, fontSize: 12)),
+          Text(currentL10n.devOtherRules(foreign.length), style: const TextStyle(color: kHighlight, fontSize: 12)),
           const SizedBox(height: 4),
-          const Text(
-            'Rules in VPN Director that this app did not make. A change here is made when you press APPLY.',
-            style: TextStyle(color: kMuted, fontSize: 12),
+          Text(
+            currentL10n.devOtherRulesNote,
+            style: const TextStyle(color: kMuted, fontSize: 12),
           ),
           for (final f in foreign) ...[const SizedBox(height: 10), _ruleTile(f, overriddenBy[f.index])],
           if (off.isNotEmpty) ...[
@@ -1263,7 +1283,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
                         _c.stagedRules[i] = RuleAction.delete;
                       }
                     }),
-                child: Text('Delete switched-off rules (${off.length})',
+                child: Text(currentL10n.devDeleteOffRules(off.length),
                     style: const TextStyle(color: kHighlight, fontSize: 12, decoration: TextDecoration.underline)),
               ),
             ),
@@ -1276,16 +1296,16 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   /// The lines under a rule's own text: that OpenVPN's are listed only, the pins [flaggedBy] it acts before, and what is staged.
   List<Widget> _ruleNotes(ForeignRule f, RuleAction? staged, {required bool openVpn, List<String>? flaggedBy}) => [
         if (openVpn)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('Listed only: OpenVPN rules are not changed here.', style: TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(currentL10n.devOpenVpnListed, style: const TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
           ),
         if (flaggedBy != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               key: Key('rule_flag_${f.index}'),
-              'Acts before the pin of ${joinNames(flaggedBy)}: it may leave by ${_ruleVia(f.rule)}.',
+              currentL10n.devRuleFirst(joinNames(flaggedBy), _ruleVia(f.rule)),
               style: const TextStyle(color: kWarn, fontSize: 12),
             ),
           ),
@@ -1340,7 +1360,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         alignment: Alignment.centerRight,
         child: AppButton(
           keyValue: 'rule_delete_$index',
-          label: deleted ? 'KEEP' : 'DELETE',
+          label: deleted ? currentL10n.devKeep : currentL10n.buttonDelete,
           role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
           fontSize: 11,
           onPressed: _busy ? null : () => _toggleDeleteRule(index),
@@ -1372,7 +1392,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         if (refresh)
           AppButton(
             keyValue: 'device_refresh',
-            label: 'REFRESH',
+            label: currentL10n.buttonRefresh,
             fontSize: 12,
             compact: true,
             busy: _refreshing,
@@ -1409,7 +1429,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           width: double.infinity,
           child: AppButton(
             keyValue: 'device_connect',
-            label: 'CONNECT TO ROUTER',
+            label: currentL10n.buttonConnectRouter,
             busy: _busy,
             onPressed: _busy || !_canConnect ? null : _connect,
           ),
@@ -1426,12 +1446,10 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       if (state.ipv6On) ...[
         const SizedBox(height: 12),
         // ID-317: the app does not support IPv6. The guard and the firmware's pins are IPv4 only.
-        const Text(
-          'IPv6 is on in your router, and this app does not support IPv6: a device assigned to a tunnel can '
-          'still reach the internet over IPv6, outside the tunnel, whether the tunnel is up or down. To keep '
-          'assigned devices in their tunnels, turn IPv6 off in the router (IPv6, Connection type: Disable).',
-          key: Key('ipv6_warning'),
-          style: TextStyle(color: kWarn, fontSize: 12),
+        Text(
+          currentL10n.devIpv6Warning,
+          key: const Key('ipv6_warning'),
+          style: const TextStyle(color: kWarn, fontSize: 12),
         ),
       ],
       const SizedBox(height: 12),
@@ -1453,8 +1471,8 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       ],
       if (state.merlin) _otherRules(state),
       const SizedBox(height: 8),
-      const Text("Names come from your router's client list. Tap a name to change it.",
-          textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 11)),
+      Text(currentL10n.devNamesFrom,
+          textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 11)),
       const SizedBox(height: 8),
       _applyRow(),
       // AppScaffold pins HOME to the bottom over the scroll view, which clipped APPLY when the
@@ -1474,7 +1492,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       background: kConfigBg,
       borderColour: kHighlight,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text(kDefaultConnectionLabel, style: TextStyle(color: kHighlight, fontSize: 12)),
+        Text(kDefaultConnectionLabel, style: const TextStyle(color: kHighlight, fontSize: 12)),
         const SizedBox(height: 4),
         _PickerButton(
           keyValue: 'default_picker',
@@ -1490,10 +1508,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         const SizedBox(height: 6),
         // Until build 480 this said assigned devices fall back to the default when their tunnel
         // drops. With the fail-closed guard they do not: they have no internet (ID-340).
-        const Text(
-          'Devices set to "default" use this. A device assigned to a tunnel never falls back to it: while '
-          'that tunnel is down, the device has no internet.',
-          style: TextStyle(color: kMuted, fontSize: 12),
+        Text(
+          currentL10n.devDefaultExplained,
+          style: const TextStyle(color: kMuted, fontSize: 12),
         ),
       ]),
     );
@@ -1506,7 +1523,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final list = rules.map((p) => '${p.ip} (${_labelForDevice(assignedIndexFor(state.policies, p.ip))})').join(', ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        'Rules for addresses no device has: $list. A rule keeps applying to whatever device is given that address.',
+        currentL10n.devOrphanRules(list),
         key: const Key('orphan_rules_note'),
         style: const TextStyle(color: kWarn, fontSize: 12),
       ),
@@ -1523,7 +1540,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         Expanded(
           child: Text(
             staged
-                ? '${p.ip}: removed when you APPLY'
+                ? currentL10n.devRemovedOnApply(p.ip)
                 : '${p.ip}: ${_labelForDevice(assignedIndexFor(state.policies, p.ip))}',
             style: TextStyle(color: staged ? kWarn : kText, fontSize: 12),
           ),
@@ -1531,7 +1548,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         const SizedBox(width: 8),
         AppButton(
           keyValue: 'orphan_remove_${p.ip}',
-          label: staged ? 'KEEP' : 'REMOVE',
+          label: staged ? currentL10n.devKeep : currentL10n.devRemove,
           role: staged ? ButtonRole.dismiss : ButtonRole.destructive,
           fontSize: 12,
           onPressed: _busy ? null : () => setState(() => staged ? _staged.remove(p.ip) : _staged[p.ip] = null),
@@ -1586,9 +1603,9 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final ip = d.ip;
     final pinned = ip == null ? null : assignedIndexFor(_state!.policies, ip);
     return [
-      if (pinned != null) 'its pin to ${_labelForIndex(pinned)}',
-      if (d.reserved) 'its DHCP reservation${d.reservedIp == null ? '' : ' (${d.reservedIp})'}',
-      if (_state!.isBlocked(d)) 'its Disabled setting, so it is no longer cut off from the internet',
+      if (pinned != null) currentL10n.devItsPin(_labelForIndex(pinned)),
+      if (d.reserved) d.reservedIp == null ? currentL10n.devItsReservation : currentL10n.devItsReservationAt('${d.reservedIp}'),
+      if (_state!.isBlocked(d)) currentL10n.devItsDisabled,
     ];
   }
 
@@ -1627,7 +1644,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       Expanded(
         child: AppButton(
           keyValue: 'device_discard',
-          label: 'DISCARD CHANGES',
+          label: currentL10n.devDiscard,
           role: ButtonRole.destructive,
           fullWidth: true,
           fontSize: 12,
@@ -1639,7 +1656,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
         child: AppButton(
           keyValue: 'device_apply',
           // 'APPLY 1' read as a step number rather than a count (B3 feedback).
-          label: _pendingCount == 1 ? 'APPLY 1 CHANGE' : 'APPLY $_pendingCount CHANGES',
+          label: currentL10n.devApplyCount(_pendingCount),
           fullWidth: true,
           fontSize: 12,
           onPressed: idle ? null : _apply,
@@ -1654,7 +1671,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
       builder: (ctx) => _PickerDialog(
         title: kDefaultConnectionLabel,
         children: [
-          _pickerTile(ctx, key: 'default_pick_internet', label: 'Internet', note: 'no VPN', value: 0),
+          _pickerTile(ctx, key: 'default_pick_internet', label: currentL10n.devInternet, note: currentL10n.devNoVpn, value: 0),
           for (final p in _wireguardProfiles)
             _pickerTile(ctx,
                 key: 'default_pick_${p.vpncStateIndex}',
@@ -1671,7 +1688,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
 }
 
 /// The one picker note worth spotting in a list, so it is the one that is not grey.
-const String kWatchdogActiveNote = 'watchdog active';
+String get kWatchdogActiveNote => currentL10n.devWatchdogActive;
 
 /// One device: `Name - IP` over the picker. The MAC stands in for a missing name rather than
 /// occupying a line of its own, and only exceptional states earn a tag.
@@ -1769,7 +1786,7 @@ class _DeviceRow extends StatelessWidget {
         else
           // The address line's colour, dimmed with the rest of an offline row. kHint, on top of that
           // dimming, was almost unreadable (ID-283).
-          const Text('connect this device once to assign it', style: TextStyle(color: kMuted, fontSize: 12)),
+          Text(currentL10n.devConnectOnce, style: const TextStyle(color: kMuted, fontSize: 12)),
         // Where the traffic really goes. The picker keeps naming the assignment - the pin is intact, and
         // enabling the tunnel restores it - so this is a note, never a change of value.
         if (note != null) ...[
@@ -1785,14 +1802,14 @@ class _DeviceRow extends StatelessWidget {
   List<String> get _tags => [
         if (!device.reserved && device.assignable) 'DHCP',
         if (!device.online) 'offline',
-        if (device.hasRandomisedMac) 'random MAC',
-        if (deleted) 'deleted when you APPLY',
+        if (device.hasRandomisedMac) currentL10n.devRandomMac,
+        if (deleted) currentL10n.devDeletedOnApply,
       ];
 
   /// DELETE, red and at the right of the name and address, and KEEP in grey once the delete is staged.
   Widget _deleteButton() => AppButton(
         keyValue: 'delete_${device.mac}',
-        label: deleted ? 'KEEP' : 'DELETE',
+        label: deleted ? currentL10n.devKeep : currentL10n.buttonDelete,
         role: deleted ? ButtonRole.dismiss : ButtonRole.destructive,
         fontSize: 12,
         compact: true,
@@ -1810,13 +1827,13 @@ class _DeviceRow extends StatelessWidget {
             autofocus: true,
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: kText, fontSize: 13),
-            decoration: const InputDecoration(isDense: true, hintText: 'empty shows the name the router detected'),
+            decoration: InputDecoration(isDense: true, hintText: currentL10n.devNameEmpty),
             onSubmitted: (_) => onNameSubmitted(),
           ),
           if (nameError != null)
             Text(nameError!, key: Key('name_error_${device.mac}'), style: const TextStyle(color: kError, fontSize: 12))
           else
-            const Text('Enter to keep it, up to $kMaxDeviceNameLength characters.', style: TextStyle(color: kMuted, fontSize: 11)),
+            Text(currentL10n.devNameHint(kMaxDeviceNameLength), style: const TextStyle(color: kMuted, fontSize: 11)),
         ]),
       );
 }
@@ -1865,9 +1882,9 @@ class _PickerButton extends StatelessWidget {
   Widget _labelWidget() {
     if (blocked) {
       return Text.rich(
-          const TextSpan(children: [
-            TextSpan(text: 'disabled', style: TextStyle(color: kError)),
-            TextSpan(text: ' - no Internet or VPN access', style: TextStyle(color: kMuted)),
+          TextSpan(children: [
+            TextSpan(text: currentL10n.devDisabledShort, style: const TextStyle(color: kError)),
+            TextSpan(text: currentL10n.devNoAccessSuffix, style: const TextStyle(color: kMuted)),
           ]),
           key: Key('${keyValue}_disabled'),
           overflow: TextOverflow.ellipsis);
@@ -1920,7 +1937,7 @@ class _ApplyDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: kSurface,
-        title: Text('Apply ${lines.length} change${lines.length == 1 ? '' : 's'}',
+        title: Text(currentL10n.devApplyTitle(lines.length),
             style: const TextStyle(color: kText, fontSize: 16)),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1936,29 +1953,23 @@ class _ApplyDialog extends StatelessWidget {
             if (reservationNames.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '${reservationNames.join(', ')} will also be given a fixed address, because an '
-                'assignment follows the address rather than the device. That reservation stays on '
-                'your router afterwards; when you move the device off its tunnel, the app offers to remove it.',
+                currentL10n.devReservationNote(reservationNames.join(', ')),
                 style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
             if (restartsTunnels) ...[
               const SizedBox(height: 8),
-              const Text(
-                'Changing the default connection stops and restarts your VPN tunnels, so anything '
-                'using them loses its connection for about a minute. Assigning a device on its own '
-                'does not do this.',
-                style: TextStyle(color: kWarn, fontSize: 12),
+              Text(
+                currentL10n.devRestartsTunnels,
+                style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
             if (deletesRecords) ...[
               const SizedBox(height: 8),
-              const Text(
-                "Deleting a record stops and restarts the router's network scanner when the router holds it, which leaves the router's "
-                'own network map empty for about 30 seconds while this app waits. The device comes back by itself if it connects again. '
-                'Entries it may have in the router\'s QoS, wake-on-LAN and wireless MAC filter lists are left as they are.',
-                key: Key('apply_delete_note'),
-                style: TextStyle(color: kWarn, fontSize: 12),
+              Text(
+                currentL10n.devDeleteRestartsScanner,
+                key: const Key('apply_delete_note'),
+                style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
             if (scheduleWarning != null) ...[
@@ -1968,16 +1979,14 @@ class _ApplyDialog extends StatelessWidget {
             if (randomMacNames.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '${joinNames(randomMacNames)} ${randomMacNames.length == 1 ? 'uses' : 'use'} a random MAC address. '
-                'Disabling follows the address, so when it changes, the internet comes back.',
+                currentL10n.devRandomMacNote(randomMacNames.length, joinNames(randomMacNames)),
                 style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
             if (foreignNames.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '${foreignNames.join(', ')} is currently on a VPN this app does not manage. '
-                'Continuing replaces that assignment.',
+                currentL10n.devForeignVpn(foreignNames.join(', ')),
                 style: const TextStyle(color: kWarn, fontSize: 12),
               ),
             ],
@@ -1985,7 +1994,7 @@ class _ApplyDialog extends StatelessWidget {
         ),
         actions: dialogActions(kHelpDevices, [
           AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
-          AppButton(keyValue: 'apply_confirm', label: 'APPLY', onPressed: () => Navigator.pop(context, true)),
+          AppButton(keyValue: 'apply_confirm', label: currentL10n.devApply, onPressed: () => Navigator.pop(context, true)),
         ]),
       );
 }
@@ -2003,22 +2012,21 @@ class _DeleteDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: kSurface,
-        title: Text('Delete $name?', style: const TextStyle(color: kText, fontSize: 16)),
+        title: Text(currentL10n.devDeleteTitle(name), style: const TextStyle(color: kText, fontSize: 16)),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            const Text(
-              "Deleting takes this device's record out of your router's lists, as the ASUS app's delete does. It comes back by itself "
-              'if the device connects again.',
-              style: TextStyle(color: kMuted, fontSize: 12),
+            Text(
+              currentL10n.devDeleteBody,
+              style: const TextStyle(color: kMuted, fontSize: 12),
             ),
             const SizedBox(height: 8),
-            const Text('It also removes:', style: TextStyle(color: kText, fontSize: 13)),
+            Text(currentL10n.devAlsoRemoves, style: const TextStyle(color: kText, fontSize: 13)),
             for (final e in extras) SlotText('- $e', key: Key('delete_extra_${extras.indexOf(e)}'), style: const TextStyle(color: kWarn, fontSize: 12)),
           ]),
         ),
         actions: dialogActions(kHelpDevicesDelete, [
           AppButton(keyValue: 'delete_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
-          AppButton(keyValue: 'delete_confirm', label: 'DELETE', role: ButtonRole.destructive, onPressed: () => Navigator.pop(context, true)),
+          AppButton(keyValue: 'delete_confirm', label: currentL10n.buttonDelete, role: ButtonRole.destructive, onPressed: () => Navigator.pop(context, true)),
         ]),
       );
 }
@@ -2048,14 +2056,12 @@ class _ReservationRemovalDialogState extends State<ReservationRemovalDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: kSurface,
-        title: Text('Remove ${widget.choices.length == 1 ? 'its fixed address' : 'their fixed addresses'}?',
+        title: Text(currentL10n.devRemoveFixedTitle(widget.choices.length),
             style: const TextStyle(color: kText, fontSize: 16)),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(
-              '${widget.choices.length == 1 ? 'This device is' : 'These devices are'} leaving a VPN tunnel. A tunnel needs a '
-              'fixed address (a DHCP reservation) on your router, and the default connection and Internet do not. Ticked ones '
-              'are removed when you apply; a device keeps its address until its lease renews.',
+              currentL10n.devRemoveFixedBody(widget.choices.length),
               style: const TextStyle(color: kMuted, fontSize: 12),
             ),
             const SizedBox(height: 8),
@@ -2074,7 +2080,7 @@ class _ReservationRemovalDialogState extends State<ReservationRemovalDialog> {
                     padding: const EdgeInsets.only(top: 12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(c.name, style: const TextStyle(color: kText, fontSize: 13)),
-                      Text('${c.ip}, ${c.appShaped ? 'made by this app' : 'made on your router'}',
+                      Text('${c.ip}, ${c.appShaped ? currentL10n.devMadeByApp : currentL10n.devMadeOnRouter}',
                           style: const TextStyle(color: kMuted, fontSize: 12)),
                     ]),
                   ),
@@ -2085,7 +2091,7 @@ class _ReservationRemovalDialogState extends State<ReservationRemovalDialog> {
         actions: dialogActions(kHelpDevices, [
           AppButton(
               keyValue: 'release_reservations_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context)),
-          AppButton(keyValue: 'release_reservations_ok', label: 'OK', onPressed: () => Navigator.pop(context, Set.of(_ticked))),
+          AppButton(keyValue: 'release_reservations_ok', label: currentL10n.buttonOk, onPressed: () => Navigator.pop(context, Set.of(_ticked))),
         ]),
       );
 }

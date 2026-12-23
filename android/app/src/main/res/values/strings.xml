@@ -3,4 +3,8 @@
     <!-- ID-376: shown in the widget picker, not in the widget itself. -->
     <string name="widget_tunnels_description">Each tunnel\'s state, where it exits, and the guard</string>
     <string name="widget_compact_description">A one-line summary of the above</string>
+    <!-- Shown in a widget before the app has pushed any words of its own (ID-1046). -->
+    <string name="widget_protected">Protected</string>
+    <string name="widget_not_checked">Not checked</string>
+    <string name="widget_check_now">Check the router now</string>
 </resources>

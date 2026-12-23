@@ -32,6 +32,7 @@ import 'app_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../firmware.dart';
 import '../binary_installer.dart';
 import '../session_controller.dart';
@@ -62,25 +63,19 @@ class InstallWording {
   final int _updates, _count;
 
   bool get _allUpdates => _updates == _count;
-  String get _them => _plural ? 'them' : 'it';
-  String get _programs => _plural ? 'these programs' : 'this program';
+  String get _update => _allUpdates ? 'yes' : 'no';
 
-  String get title => '${_allUpdates ? 'Update' : 'Install'} ${_plural ? 'helper programs' : _name}?';
+  String get title => currentL10n.installTitle(_update, _plural ? currentL10n.installHelperPrograms : _name);
 
   String get intro {
-    if (_updates == 0) return "Your router doesn't have $_programs, which this function needs. I can download $_them for you.";
-    if (_allUpdates) {
-      return 'Your router has an older version of $_programs than this function needs. '
-          'I can download the ${_plural ? 'versions' : 'version'} below for you.';
-    }
-    return "Your router doesn't have one of these programs and has an older version of the other, which this function "
-        'needs. I can download them for you.';
+    if (_updates == 0) return currentL10n.installIntroMissing(_count);
+    if (_allUpdates) return currentL10n.installIntroOld(_count);
+    return currentL10n.installIntroMixed;
   }
 
-  String get selfInstallStart => 'If you would rather ${_allUpdates ? 'update' : 'install'} $_them yourself, see ';
+  String get selfInstallStart => currentL10n.installSelfStart(_update, _count);
 
-  String get selfInstallEnd =>
-      ' - this function will remain unavailable until ${_plural ? 'they are' : 'it is'} ${_allUpdates ? 'updated' : 'installed'}.';
+  String get selfInstallEnd => currentL10n.installSelfEnd(_update, _count);
 }
 
 /// One program's line: its version, after the one the router has when this is an update.
@@ -169,8 +164,8 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
             for (final b in binaries) ...[
               Text(installLine(b, widget.installed),
                   style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
-              Text('from ${b.assets.values.first.sourceLabel}', style: const TextStyle(color: kMuted, fontSize: 11)),
-              Text('to ${b.destination}', style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text(context.l10n.installFrom(b.assets.values.first.sourceLabel), style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text(context.l10n.installTo(b.destination), style: const TextStyle(color: kMuted, fontSize: 11)),
               // The expected hash, shown so it can be checked against the project's own published
               // checksums rather than taken on trust. Saying "we verify a checksum" without saying
               // which one asks the user to believe us about the very thing being verified.
@@ -178,19 +173,14 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
                   style: const TextStyle(color: kMuted, fontSize: 9, fontFamily: 'monospace')),
               const SizedBox(height: 8),
             ],
-            const Text(
-              'Each downloaded file is checksum verified before installation, and discarded '
-              'if the value differs. You are welcome to compare the above checksums match what the projects '
-              'publish with their releases.',
-              style: TextStyle(color: kMuted, fontSize: 11),
-            ),
+            Text(context.l10n.installChecksum, style: const TextStyle(color: kMuted, fontSize: 11)),
             const SizedBox(height: 12),
             Text.rich(
               key: const Key('install_binaries_readme_link'),
               TextSpan(children: [
                 TextSpan(text: words.selfInstallStart, style: const TextStyle(color: kMuted, fontSize: 11)),
                 TextSpan(
-                  text: 'Prerequisites in README.md',
+                  text: currentL10n.prerequisitesLink,
                   style: const TextStyle(
                     color: kHighlight,
                     fontSize: 11,
@@ -208,13 +198,13 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
       actions: dialogActions(kHelpBinaries, [
         AppButton(
           keyValue: 'install_binaries_decline',
-          label: 'NOT NOW',
+          label: context.l10n.buttonNotNow,
           role: ButtonRole.dismiss,
           onPressed: () => Navigator.pop(context, InstallChoice.decline),
         ),
         AppButton(
           keyValue: 'install_binaries_confirm',
-          label: 'INSTALL',
+          label: context.l10n.buttonInstall,
           onPressed: () => Navigator.pop(context, InstallChoice.install),
         ),
       ]),

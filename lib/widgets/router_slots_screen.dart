@@ -26,6 +26,7 @@ import 'app_button.dart';
 import 'package:flutter/services.dart';
 
 import '../firmware.dart';
+import '../l10n.dart';
 import '../default_connection.dart' show defaultConnectionOf;
 import '../pia_service.dart';
 import '../router_slot_service.dart';
@@ -200,12 +201,12 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
       try {
         tag = await svc.readFirmwareTag();
       } catch (e) {
-        return _FirmwareGate.error('Unable to determine router firmware type: ${plainError(e)}');
+        return _FirmwareGate.error(currentL10n.firmwareUnknown(plainError(e)));
       }
       final detected = classifyFirmwareTag(tag);
       if (detected == null) return const _FirmwareGate.unsupported();
       setRouterFirmware(detected);
-      _c.logEntry('Router firmware detected: ${detected.name}.');
+      _c.logEntry(currentL10n.firmwareDetected(detected.name));
     }
 
     if (!isStockFirmware) return const _FirmwareGate.ok();
@@ -231,7 +232,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
     // finished with.
     FocusScope.of(context).unfocus();
     setState(() => _connecting = true);
-    _c.logEntry('Connecting to router at ${_ipCtrl.text.trim()} via SSH...');
+    _c.logEntry(currentL10n.connectingSsh(_ipCtrl.text.trim()));
     RouterSlots? slots;
     _FirmwareGate? gate;
     String? connectError, connectErrorDetail;
@@ -241,7 +242,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
       // Plain English on screen, the raw exception in the log (ID-108).
       connectErrorDetail = routerConnectMessage(e, _ipCtrl.text) == null ? null : e.toString();
       connectError = routerConnectMessage(e, _ipCtrl.text) ??
-          'Router SSH connection error: ${plainError(e)}';
+          currentL10n.sshError(plainError(e));
     } finally {
       // Both flags together: on the failure paths below the user needs the form, and this is the
       // point at which it stops being a lie to show it.
@@ -291,7 +292,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
     final gate = await _checkFirmware(svc);
     if (!gate.passed) return (gate, null);
     if (justInstalled != null && justInstalled.isNotEmpty) {
-      _c.logEntry('${justInstalled.join(' and ')} installed; the router has everything this screen needs.', isSuccess: true);
+      _c.logEntry(currentL10n.installedAll(justInstalled.reduce(currentL10n.listAnd)), isSuccess: true);
     }
     final slots = await svc.fetchSlots();
     _c.routerConnected = true; // remember the successful connect for auto-reconnect on re-entry
@@ -381,7 +382,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
       // 'Could not install X: reason' - the reason is a phrase, so it needs the colon to read as
       // a sentence. Without it, build 412 produced 'Could not install the archive extracted to
       // nothing', which parses as nonsense on first reading.
-      await AppErrors.system(context, _c, 'Could not install ${failure ?? 'the helper program: unknown error'}');
+      await AppErrors.system(context, _c, currentL10n.installFailed(failure ?? currentL10n.installUnknown));
       return _InstallOutcome.failed;
     }
     return _InstallOutcome.installed;
@@ -433,7 +434,7 @@ class _RouterSlotsScreenState extends State<RouterSlotsScreen> {
             width: double.infinity,
             child: AppButton(
               keyValue: 'connect_router',
-              label: 'CONNECT TO ROUTER',
+              label: context.l10n.buttonConnectRouter,
               busy: _connecting,
               onPressed: (_connecting || !_canConnect) ? null : _onConnect,
             ),

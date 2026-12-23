@@ -21,6 +21,7 @@
 // that an uninstall is not something to offer on the way in; the decision now is that nothing should
 // need the hamburger to be found.
 
+import '../l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -31,6 +32,7 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/app_button.dart';
 
 import '../app_colors.dart';
+import '../widgets/language_dialog.dart';
 import '../battery_optimisation.dart';
 import '../build_info_service.dart' show loadDeviceName;
 import '../device_assignment_service.dart';
@@ -159,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Says, in the log and on screen, why a stock-only setting changes nothing on this router.
   void _notStock(RouterFirmware? firmware, String onMerlin) {
-    final message = firmware == RouterFirmware.merlin ? onMerlin : 'This router firmware is not supported, so nothing was changed.';
+    final message = firmware == RouterFirmware.merlin ? onMerlin : currentL10n.setUnsupported;
     _c.logEntry(message);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -176,7 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: dialogActions(kHelpSettings, [
             AppButton(
               keyValue: 'settings_${key}_cancel',
-              label: 'CANCEL',
+              label: currentL10n.buttonCancel,
               role: ButtonRole.dismiss,
               onPressed: () => Navigator.pop(ctx, false),
             ),
@@ -191,27 +193,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ) ??
       false;
 
-  /// What UNINSTALL does first, in the words for the firmware: stock has two boot scripts the app replaced and puts
-  /// back, Merlin has none to put back (ID-733). Merlin is what a router not yet identified reads as.
-  String get _uninstallRestores => isStockFirmware ? 'Restores the two boot scripts the app replaced, deletes' : 'Deletes';
-
   Future<void> _uninstall() async {
     final confirmed = await _ask(
       key: 'uninstall',
-      title: 'Remove cfg-pia-wg from the router?',
-      confirmLabel: 'REMOVE',
+      title: currentL10n.setRemoveTitle,
+      confirmLabel: currentL10n.devRemove,
       body: SingleChildScrollView(
         child: Text(
-          'This will remove your watchdog reconfigure history, every setting the app '
-          'wrote to your router, and any watchdog schedules. $_uninstallRestores $kRouterAppDir along with everything '
-          'in it - the watchdog scripts, the cached PIA certificate and server list, and the '
-          'helper binaries.\n\n'
-          'Your VPN tunnels are NOT touched. They keep working, and you can manage them '
-          "from your router's own web interface.\n\n"
-          'Devices pinned to a tunnel keep their pin but lose the fail-closed guard: '
-          'whenever their tunnel is down, they reach the internet through the default '
-          'connection, which may be your internet connection with no VPN.\n\n'
-          'The app itself keeps working. Deploying a watchdog again puts everything back.',
+          [
+            isStockFirmware ? currentL10n.setUninstallBodyStock(kRouterAppDir) : currentL10n.setUninstallBodyMerlin(kRouterAppDir),
+            currentL10n.setUninstallTunnels,
+            currentL10n.setUninstallPinned,
+            currentL10n.setUninstallAppKeeps,
+          ].join('\n\n'),
           style: const TextStyle(color: kText, fontSize: 12),
         ),
       ),
@@ -224,7 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final (ip, user, pass) = creds;
 
     var done = const <String>[];
-    final ok = await _onRouter(ip, 'Could not remove the app from the router', () async {
+    final ok = await _onRouter(ip, currentL10n.setRemoveFailed, () async {
       final client = _session(ip, user, pass);
       done = [...await RouterWatchdog(client, onLog: _c.onLog).uninstallFromRouter(), await _uninstallWidgetKeys(client)];
       await _connected(ip);
@@ -239,7 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Removed from the router', style: TextStyle(color: kHighlight, fontSize: 14)),
+        title: Text(currentL10n.setRemovedTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           // What was done in the body colour, what was not done - nothing there, or not the app's -
           // in red, so a second uninstall reads as the no-op it is (ID-287, Andrew's request).
@@ -250,14 +244,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Only when something was removed: a run that changed nothing has nothing to restart for.
           if (!done.every(uninstallStepDidNothing)) ...[
             const SizedBox(height: 16),
-            const Text('Please restart your router.', style: TextStyle(color: kWarn, fontSize: 12)),
+            Text(currentL10n.setRestartRouter, style: const TextStyle(color: kWarn, fontSize: 12)),
           ],
         ]),
         actions: dialogActions(kHelpSettings, [
-          AppButton(keyValue: 'settings_uninstall_done', label: 'OK', onPressed: () => Navigator.pop(ctx)),
+          AppButton(keyValue: 'settings_uninstall_done', label: currentL10n.buttonOk, onPressed: () => Navigator.pop(ctx)),
         ]),
       ),
     );
+  }
+
+  /// LANGUAGE (ID-1047): a tap applies the pick at once. No unlock and no router, so only the app log hears of it.
+  Future<void> _chooseLanguage() async {
+    final code = await showLanguageDialog(context, _c.language.value);
+    if (code == null || code == _c.language.value || !mounted) return;
+    if (!await _c.setLanguage(code)) {
+      if (mounted) await AppErrors.system(context, _c, currentL10n.languageNotSaved);
+      return;
+    }
+    // Said in the new language, once the app has taken it up.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _c.logEntry(currentL10n.languageChosen(languageChoiceName(code))));
   }
 
   /// The second ask, and the last thing between a tap and an uninstall.
@@ -270,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// there would be nowhere for the link to go (ID-417).
   Future<bool> _reallySure() async {
     final recogniser = TapGestureRecognizer()..onTap = _openReview;
-    final store = reviewsGoToAppStore() ? 'App Store' : 'Google Play store';
+    final store = reviewsGoToAppStore() ? 'App Store' : currentL10n.setPlayStoreName;
     try {
       return await showDialog<bool>(
             context: context,
@@ -279,12 +285,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               content: Text.rich(
                 TextSpan(style: const TextStyle(color: kText, fontSize: 13), children: [
                   if (reviewListingUrl() == null)
-                    const TextSpan(text: 'Are you sure?')
+                    TextSpan(text: currentL10n.setAreYouSure)
                   else ...[
-                    const TextSpan(text: 'Are you sure?\n\n'),
-                    const TextSpan(text: 'Please consider '),
+                    TextSpan(text: currentL10n.setAreYouSureGap),
+                    TextSpan(text: currentL10n.setPleaseConsider),
                     TextSpan(
-                      text: 'leaving us a review',
+                      text: currentL10n.setLeaveReview,
                       style: const TextStyle(
                         color: kHighlight,
                         decoration: TextDecoration.underline,
@@ -292,7 +298,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       recognizer: recogniser,
                     ),
-                    TextSpan(text: " on the $store with why you're uninstalling."),
+                    TextSpan(text: currentL10n.setReviewWhy(store)),
                   ],
                 ]),
               ),
@@ -301,13 +307,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               actions: dialogActions(kHelpSettings, [
                 AppButton(
                   keyValue: 'settings_uninstall_really_cancel',
-                  label: 'CANCEL',
+                  label: currentL10n.buttonCancel,
                   role: ButtonRole.dismiss,
                   onPressed: () => Navigator.pop(ctx, false),
                 ),
                 AppButton(
                   keyValue: 'settings_uninstall_really',
-                  label: 'UNINSTALL',
+                  label: currentL10n.setUninstall,
                   role: ButtonRole.destructive,
                   onPressed: () => Navigator.pop(ctx, true),
                 ),
@@ -338,22 +344,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
-            title: const Text('Delete cached PIA certificate?', style: TextStyle(color: kHighlight, fontSize: 14)),
-            content: const Text(
-              'Removes $kPiaCaCertPath from the router. The watchdog downloads a fresh copy on its '
-              'next run. Nothing else is changed.',
-              style: TextStyle(color: kText, fontSize: 12),
+            title: Text(currentL10n.setDeleteCertTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
+            content: Text(
+              currentL10n.setDeleteCertBody(kPiaCaCertPath),
+              style: const TextStyle(color: kText, fontSize: 12),
             ),
             actions: dialogActions(kHelpSettings, [
               AppButton(
                 keyValue: 'settings_del_cert_cancel',
-                label: 'CANCEL',
+                label: currentL10n.buttonCancel,
                 role: ButtonRole.dismiss,
                 onPressed: () => Navigator.pop(ctx, false),
               ),
               AppButton(
                 keyValue: 'settings_del_cert_confirm',
-                label: 'DELETE',
+                label: currentL10n.buttonDelete,
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
@@ -379,12 +384,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _busy = false);
     if (!mounted) return;
     if (error != null) {
-      await AppErrors.system(context, _c, errorDetail == null ? 'Could not delete the cached certificate: $error' : error,
+      await AppErrors.system(context, _c, errorDetail == null ? currentL10n.setCertFailed(error) : error,
           logDetail: errorDetail);
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(deleted ? 'Cached PIA certificate deleted.' : 'No cached PIA certificate on the router.'),
+      content: Text(deleted ? currentL10n.setCertDeleted : currentL10n.setCertNone),
     ));
   }
 
@@ -398,16 +403,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final confirmed = await _ask(
       key: 'del_servers',
-      title: 'Delete the cached PIA server lists?',
-      confirmLabel: 'DELETE',
-      body: const SingleChildScrollView(
+      title: currentL10n.setDeleteListsTitle,
+      confirmLabel: currentL10n.buttonDelete,
+      body: SingleChildScrollView(
         child: Text(
-          "Removes $kPiaServerListPath from the router, and this phone's copy. Each is the last PIA server "
-          "list that passed PIA's signature check, kept so a list that fails can be refused without "
-          'stopping a rebuild or CREATE.\n\n'
-          'The next list that passes is kept again. Until then, a list that fails is refused outright. '
-          'Nothing else is changed.',
-          style: TextStyle(color: kText, fontSize: 12),
+          currentL10n.setDeleteListsBody(kPiaServerListPath),
+          style: const TextStyle(color: kText, fontSize: 12),
         ),
       ),
     );
@@ -432,7 +433,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final phone = _phoneCopyResult(onPhone, phoneError);
     if (error != null) {
       await AppErrors.system(context, _c,
-          errorDetail == null ? 'Could not delete the cached server list on the router: $error $phone' : '$error $phone',
+          errorDetail == null ? currentL10n.setListsDeleteFailed(error, phone) : '$error $phone',
           logDetail: errorDetail);
       return;
     }
@@ -441,31 +442,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// What happened to this phone's copy, as a sentence, with a failure in the log.
   String _phoneCopyResult(bool? onPhone, String? phoneError) {
-    if (phoneError == null) return onPhone! ? "This phone's copy deleted." : 'None on this phone.';
-    _c.logEntry("Could not delete this phone's cached PIA server list: $phoneError", isError: true);
-    return "This phone's copy could not be deleted.";
+    if (phoneError == null) return onPhone! ? currentL10n.setPhoneDeleted : currentL10n.setPhoneNone;
+    _c.logEntry(currentL10n.setPhoneDeleteFailedLog(phoneError), isError: true);
+    return currentL10n.setPhoneNotDeleted;
   }
 
   /// This phone's copy of the server list: whether there was one, or why it could not be deleted.
   Future<(bool?, String?)> _deletePhoneServerList() async {
     try {
       final onPhone = await _serverListStore.remove();
-      _c.logEntry(onPhone ? "Deleted this phone's cached PIA server list." : 'No cached PIA server list on this phone.',
+      _c.logEntry(onPhone ? currentL10n.setPhoneListDeleted : currentL10n.setPhoneListNone,
           isSuccess: onPhone);
       return (onPhone, null);
     } catch (e) {
-      return (null, e.toString());
+      return (null, plainError(e));
     }
   }
 
   /// Both copies gone, or the phone's could not be: a popup for that, which the user dismisses.
   Future<void> _reportServerListsDeleted({required bool onRouter, required String phone, required bool phoneFailed}) async {
     if (phoneFailed) {
-      await AppErrors.system(context, _c, "${onRouter ? "The router's copy deleted." : 'None on the router.'} $phone");
+      await AppErrors.system(context, _c, "${onRouter ? currentL10n.setRouterDeleted : currentL10n.setRouterNone} $phone");
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('${onRouter ? 'Cached PIA server list deleted from the router.' : 'None on the router.'} $phone'),
+      content: Text('${onRouter ? currentL10n.setRouterListDeleted : currentL10n.setRouterNone} $phone'),
     ));
   }
 
@@ -476,18 +477,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final confirmed = await _ask(
       key: 'reboot',
-      title: 'Reboot the router?',
-      confirmLabel: 'REBOOT',
-      body: const Text(
-        'Are you sure? This will disconnect all devices including WiFi connections.',
-        style: TextStyle(color: kText, fontSize: 12),
+      title: currentL10n.setRebootTitle,
+      confirmLabel: currentL10n.setReboot,
+      body: Text(
+        currentL10n.setRebootBody,
+        style: const TextStyle(color: kText, fontSize: 12),
       ),
     );
     if (!confirmed || !mounted) return;
 
     var bootBefore = '';
     var requestedAt = _now();
-    final ok = await _onRouter(ip, 'Could not reboot the router', () async {
+    final ok = await _onRouter(ip, currentL10n.setRebootFailed, () async {
       final wd = RouterWatchdog(_session(ip, user, pass), onLog: _c.onLog);
       // Read before asking, so "it restarted" can be checked rather than assumed (ID-335).
       bootBefore = await wd.bootId();
@@ -538,13 +539,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await Future<void>.delayed(_watchEvery);
       if (await answers(target.host, target.port)) {
         final seconds = _now().difference(requestedAt).inSeconds;
-        await _confirmRestarted(ip, user, pass, bootBefore, 'The router answered again after $seconds seconds.');
+        await _confirmRestarted(ip, user, pass, bootBefore, currentL10n.setAnsweredAfter(seconds));
         return;
       }
     }
     _c.logEntry(
-        'The router has still not answered ${_watchFor.inMinutes} minutes after the reboot was requested. '
-        'Check that it has power and that this device is on its network.',
+        currentL10n.setStillNoAnswer(_watchFor.inMinutes),
         isWarning: true);
   }
 
@@ -568,11 +568,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       message = answered;
     } else if (after != bootBefore) {
       ok = true;
-      message = answered.replaceFirst('The router answered again', 'The router restarted and answered again');
+      message = answered.replaceFirst(currentL10n.setAnsweredPrefix, currentL10n.setRestartedPrefix);
     } else {
       ok = false;
-      message = 'The router answered, but it has not restarted: the reboot request was probably dropped. '
-          'Try REBOOT again, or switch it off and on.';
+      message = currentL10n.setNotRestarted;
     }
     _c.logEntry(message, isSuccess: ok, isWarning: !ok);
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -594,7 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Only ever from this button. See `Entitlement.restore` for why it is never automatic.
   Future<void> _restorePurchase() async {
     // Logged the way the paywall's restore is, with the same messages; this one wrote nothing (ID-047).
-    _c.logEntry('Restore started.');
+    _c.logEntry(currentL10n.restoreStarted);
     setState(() => _busy = true);
     // What the entitlement was BEFORE the store was asked, so "restored" is said only when
     // something actually changed (ID-091).
@@ -637,7 +636,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     RouterSlotService? svc;
     RouterFirmware? firmware;
     var current = kDefaultStockMaxActiveSlots;
-    final read = await _onRouter(ip, 'Could not read the router', () async {
+    final read = await _onRouter(ip, currentL10n.setReadFailed, () async {
       (firmware, svc, current) = await _readMaxVpns(_session(ip, user, pass));
       await _connected(ip);
     });
@@ -646,18 +645,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (firmware != RouterFirmware.stock || stock == null) {
       // Merlin has no such key and no such limit (measured 2026-11-17, see RouterOps.maxActiveSlots, ID-619); writing
       // it there would create a setting nothing reads.
-      return _notStock(firmware, 'Merlin has no limit on active VPNs, so there is nothing to change.');
+      return _notStock(firmware, currentL10n.setMerlinNoLimit);
     }
 
     final chosen = await showDialog<int>(context: context, builder: (_) => _MaxVpnsDialog(current: current));
     if (chosen == null || !mounted) return;
     if (chosen == current) {
-      _c.logEntry('Maximum active VPNs left at $current, unchanged.');
+      _c.logEntry(currentL10n.setMaxUnchanged(current));
       return;
     }
 
-    if (!await _onRouter(ip, 'Could not change the limit', () => stock.setMaxActiveVpns(chosen)) || !mounted) return;
-    final message = 'Maximum active VPNs set to $chosen.';
+    if (!await _onRouter(ip, currentL10n.setLimitFailed, () => stock.setMaxActiveVpns(chosen)) || !mounted) return;
+    final message = currentL10n.setMaxSet(chosen);
     _c.logEntry(message, isWarning: chosen > 2);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -692,7 +691,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// instead of claiming success. The refresh starts in the dialog, once the new key is saved.
   Future<String?> _installWidgetKeyOnRouter(String publicKeyLine) async {
     final creds = await _credentials();
-    if (creds == null || !mounted) return 'Cancelled - nothing was made or installed.';
+    if (creds == null || !mounted) return currentL10n.setCancelledNothing;
     final (ip, user, pass) = creds;
     // GENERATE on a phone that already has a key replaces it: the old line goes in the same write.
     final old = await _widgetKeyStore.read();
@@ -704,7 +703,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await _widgetKeyStore.saveLogin(user);
       return null;
     } catch (e) {
-      return _widgetKeyFailure(e, ip, 'the key was saved', 'nothing was saved on this phone');
+      return _widgetKeyFailure(e, ip, currentL10n.setKeySavedWhat, currentL10n.setNothingSavedPhone);
     }
   }
 
@@ -712,15 +711,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// the app's folder, and this phone's own key and login with them, as REMOVE does.
   Future<String> _uninstallWidgetKeys(SSHClient client) async {
     final n = await WidgetKeyRouterService(client, onLog: _c.onLog).removeAll();
-    if (n == 0) return 'No home screen widget keys to remove';
+    if (n == 0) return currentL10n.setNoWidgetKeys;
     try {
       await _widgetKeyStore.remove();
       await (widget.testCancelRefresh ?? cancelWidgetRefresh)();
     } catch (e) {
       // The router's side is done, which is what UNINSTALL is for; a stale copy here only fails to refresh.
-      _c.logEntry("Widget key: this phone's copy could not be cleared: $e", isWarning: true);
+      _c.logEntry(currentL10n.setWidgetKeyNotCleared(plainError(e)), isWarning: true);
     }
-    return 'Removed $n home screen widget key${n == 1 ? '' : 's'}';
+    return currentL10n.setWidgetKeysRemovedCount(n);
   }
 
   /// Takes every widget key off the router - every device's, leftovers included (ID-407) - and stops
@@ -728,7 +727,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// this has succeeded.
   Future<String?> _removeWidgetKeysFromRouter() async {
     final creds = await _credentials();
-    if (creds == null || !mounted) return "Cancelled - nothing was removed from your router or this phone.";
+    if (creds == null || !mounted) return currentL10n.setCancelledRemove;
     final (ip, user, pass) = creds;
     try {
       final client = _session(ip, user, pass);
@@ -738,7 +737,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await (widget.testCancelRefresh ?? cancelWidgetRefresh)();
       return null;
     } catch (e) {
-      return _widgetKeyFailure(e, ip, 'the keys were removed', "this phone's key was kept");
+      return _widgetKeyFailure(e, ip, currentL10n.setKeysRemovedWhat, currentL10n.setPhoneKeyKept);
     }
   }
 
@@ -748,8 +747,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _widgetKeyFailure(Object e, String ip, String what, String phone) {
     if (e is WidgetKeyRouterException) return e.message;
     final plain = routerConnectMessage(e, ip);
-    _c.logEntry('Widget key: $e', isError: true);
-    return plain ?? 'The router closed the connection before $what, so $phone. Try again.';
+    _c.logEntry(currentL10n.setWidgetKeyError(plainError(e)), isError: true);
+    return plain ?? currentL10n.setConnectionClosed(what, phone);
   }
 
   /// SECURE STARTUP (ID-356): whether pings to the internet are blocked for every device not on a
@@ -764,7 +763,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     DeviceAssignmentService? svc;
     RouterFirmware? firmware;
     var blocked = false;
-    final read = await _onRouter(ip, 'Could not read the router', () async {
+    final read = await _onRouter(ip, currentL10n.setReadFailed, () async {
       (firmware, svc, blocked) = await _readPingBlock(_session(ip, user, pass));
       await _connected(ip);
     });
@@ -772,7 +771,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final stock = svc;
     if (firmware != RouterFirmware.stock || stock == null) {
       // Merlin's own kill switch already holds a VPN client's traffic, pings included.
-      return _notStock(firmware, "Merlin's own kill switch already covers this, so there is nothing to change.");
+      return _notStock(firmware, currentL10n.setMerlinKillSwitch);
     }
 
     final chosen = await showDialog<bool>(context: context, builder: (_) => _SecureStartupDialog(blocked: blocked));
@@ -780,7 +779,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!await _mayWrite(context, Pitch.secureStartup)) return;
 
     var held = false, pinned = true;
-    final changed = await _onRouter(ip, 'Could not change secure startup', () async {
+    final changed = await _onRouter(ip, currentL10n.setSecureFailed, () async {
       held = await stock.setPingBlock(chosen);
       if (chosen && !held) pinned = await stock.anyPinned();
     });
@@ -805,24 +804,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   (String, bool) _secureStartupOutcome({required bool chosen, required bool held, required bool pinned}) {
     final (String message, bool ok) = switch ((chosen, held, pinned)) {
       (true, true, _) => (
-          "Secure startup on: devices not on a VPN can't ping the internet. Devices on a VPN still ping through "
-              'their tunnels.',
+          currentL10n.setSecureOn,
           true
         ),
-      (true, false, false) => ('Secure startup saved. Pings will be blocked once a device is assigned to a VPN.', true),
+      (true, false, false) => (currentL10n.setSecureSavedLater, true),
       // Nothing asks again on a timer since ID-364. The choice is saved, and the guard puts it into the
       // router's filter on its next run, which the router's next firewall restart brings (ID-368).
       (true, false, true) => (
-          "Secure startup is saved, but the router hasn't applied it yet. It will the next time the router "
-              'restarts its firewall, which it does whenever a tunnel starts or stops, or the router restarts.',
+          currentL10n.setSecureNotApplied,
           false
         ),
       (false, true, _) => (
-          'Secure startup off, but the router still blocks pings: something else set it, in Firewall, '
-              'Network Services Filter.',
+          currentL10n.setSecureOffStillBlocks,
           false
         ),
-      (false, false, _) => ('Secure startup off: every device can ping the internet again.', true),
+      (false, false, _) => (currentL10n.setSecureOff, true),
     };
     return (message, ok);
   }
@@ -833,22 +829,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
-            title: const Text('Forget the router address?', style: TextStyle(color: kHighlight, fontSize: 14)),
+            title: Text(currentL10n.setForgetTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
             content: Text(
-              'Deletes ${_c.rememberedRouterIp} from this phone. The next connect screen starts from the factory '
-              'default instead. No router credentials are stored on this device, so nothing else is removed.',
+              currentL10n.setForgetBody(_c.rememberedRouterIp),
               style: const TextStyle(color: kText, fontSize: 12),
             ),
             actions: dialogActions(kHelpSettings, [
               AppButton(
                 keyValue: 'settings_forget_ip_cancel',
-                label: 'CANCEL',
+                label: currentL10n.buttonCancel,
                 role: ButtonRole.dismiss,
                 onPressed: () => Navigator.pop(ctx, false),
               ),
               AppButton(
                 keyValue: 'settings_forget_ip_confirm',
-                label: 'FORGET',
+                label: currentL10n.setForget,
                 role: ButtonRole.destructive,
                 onPressed: () => Navigator.pop(ctx, true),
               ),
@@ -874,8 +869,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // the three that make major changes red, the rest each in their own colour (kSettingsRowColours).
         _Action(
           keyValue: 'settings_reboot_router',
-          label: 'REBOOT ROUTER',
-          note: 'Restarts the router. Everything on your network loses its connection while it comes back.',
+          label: currentL10n.setRebootRouter,
+          note: currentL10n.setRebootNote,
           icon: Icons.restart_alt_outlined,
           destructive: true,
           onTap: _unlessBusy(_rebootRouter),
@@ -885,9 +880,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (homeWidgetSupported())
           _Action(
             keyValue: 'settings_widget_key',
-            label: 'HOME SCREEN WIDGET KEY',
-            note: "Makes or removes the key the home screen widget will use to check your router's status "
-                'on its own.',
+            label: currentL10n.setWidgetKey,
+            note: currentL10n.setWidgetKeyNote,
             icon: Icons.key_outlined,
             onTap: _unlessBusy(_widgetKey),
           ),
@@ -896,8 +890,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (!(firmwareDetected && routerFirmware == RouterFirmware.merlin))
           _Action(
             keyValue: 'settings_secure_startup',
-            label: 'SECURE STARTUP',
-            note: 'Stops devices on a VPN leaking pings while the router starts.',
+            label: currentL10n.setSecureStartup,
+            note: currentL10n.setSecureNote,
             icon: Icons.security_outlined,
             onTap: _unlessBusy(_secureStartup),
           ),
@@ -907,9 +901,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (Entitlement.purchasingAvailable || widget.testRestore != null)
           _Action(
             keyValue: 'settings_restore_purchase',
-            label: 'RESTORE PURCHASE',
-            note: 'Recovers the unlock on a new phone or after a reinstall. Nothing is stored on this device: '
-                'the purchase belongs to your Google/Apple account.',
+            label: currentL10n.setRestorePurchase,
+            note: currentL10n.setRestoreNote,
             icon: Icons.restore_outlined,
             onTap: _unlessBusy(_restorePurchase),
           ),
@@ -917,17 +910,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           listenable: _c,
           builder: (context, _) => _Action(
             keyValue: 'settings_forget_router_ip',
-            label: 'FORGET ROUTER IP',
-            note: 'Deletes the remembered router address. No router SSH credentials are stored on this device.',
+            label: currentL10n.setForgetIp,
+            note: currentL10n.setForgetIpNote,
             icon: Icons.wifi_off_outlined,
             onTap: _c.rememberedRouterIp.isEmpty ? null : _unlessBusy(_forgetRouterIp),
           ),
         ),
         _Action(
           keyValue: 'settings_del_pia_servers',
-          label: 'REMOVE CACHED PIA SERVERS',
-          note: "Removes $kPiaServerListPath and this phone's copy: the last PIA server lists that passed "
-              "PIA's signature check. The next list that passes is kept again.",
+          label: currentL10n.setRemoveLists,
+          note: currentL10n.setRemoveListsNote(kPiaServerListPath),
           icon: Icons.dns_outlined,
           onTap: _unlessBusy(_deleteServerLists),
         ),
@@ -935,16 +927,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // RouterSlotService.setMaxActiveVpns. Red because the warning is the point of the row.
         _Action(
           keyValue: 'settings_del_pia_cert',
-          label: 'REMOVE CACHED PIA CERT',
-          note: 'Removes $kPiaCaCertPath. The watchdog writes its own copy again on its next rebuild.',
+          label: currentL10n.setRemoveCert,
+          note: currentL10n.setRemoveCertNote(kPiaCaCertPath),
           icon: Icons.gpp_bad_outlined,
           onTap: _unlessBusy(_deletePiaCert),
         ),
         // ID-325: both copies of the last server list that passed PIA's signature check.
         _Action(
           keyValue: 'settings_max_vpns',
-          label: 'MAX ACTIVE VPNS',
-          note: 'Unsupported by ASUS. Lets more than the default of 2 VPNs run at once, on stock firmware.',
+          label: currentL10n.setMaxVpns,
+          note: currentL10n.setMaxVpnsNote,
           icon: Icons.warning_amber_outlined,
           destructive: true,
           onTap: _unlessBusy(_maxActiveVpns),
@@ -954,12 +946,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // VPNS does.
         _Action(
           keyValue: 'settings_uninstall',
-          label: 'UNINSTALL FEATURES DEPLOYED TO ROUTER',
-          note: '$_uninstallRestores $kRouterAppDir, and removes the '
-              'watchdog schedules and every setting the app wrote. Your VPN tunnels are left alone.',
+          label: currentL10n.setUninstallRow,
+          note: isStockFirmware ? currentL10n.setUninstallNoteStock(kRouterAppDir) : currentL10n.setUninstallNoteMerlin(kRouterAppDir),
           icon: Icons.delete_forever_outlined,
           destructive: true,
           onTap: _unlessBusy(_uninstall),
+        ),
+        _Action(
+          keyValue: 'settings_language',
+          label: currentL10n.languageRow,
+          note: currentL10n.languageNote(languageChoiceName(_c.language.value)),
+          icon: Icons.language,
+          onTap: _unlessBusy(_chooseLanguage),
         ),
         if (_busy) ...[
           const SizedBox(height: 24),
@@ -1023,7 +1021,7 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
   void _save() {
     final n = int.tryParse(_ctrl.text.trim());
     if (n == null || n < 2 || n > 5) {
-      setState(() => _error = 'Enter a number from 2 to 5.');
+      setState(() => _error = currentL10n.setEnterTwoToFive);
       return;
     }
     Navigator.pop(context, n);
@@ -1039,17 +1037,15 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('Maximum active VPNs', style: TextStyle(color: kHighlight, fontSize: 14)),
+                Text(currentL10n.setMaxVpnsTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
                 const SizedBox(height: 12),
                 Container(
                   key: const Key('max_vpns_warning'),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(border: Border.all(color: kError), borderRadius: BorderRadius.circular(8)),
-                  child: const Text(
-                    'Unsupported by ASUS, whose default is 2. This changes the limit for every VPN on the router - '
-                    'WireGuard and OpenVPN alike, not only the slots this app manages - and a value above 2 may stop '
-                    'the router booting. It is your decision.',
-                    style: TextStyle(color: kError, fontSize: 12, height: 1.4),
+                  child: Text(
+                    currentL10n.setMaxVpnsWarning,
+                    style: const TextStyle(color: kError, fontSize: 12, height: 1.4),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1059,9 +1055,9 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
                   controller: _ctrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: kText),
-                  decoration: const InputDecoration(
-                    labelText: 'Active VPNs at once',
-                    helperText: 'A number from 2 to 5.',
+                  decoration: InputDecoration(
+                    labelText: currentL10n.setActiveAtOnce,
+                    helperText: currentL10n.setTwoToFive,
                   ),
                   onSubmitted: (_) => _save(),
                 ),
@@ -1073,11 +1069,11 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
                 dialogButtons(kHelpSettings, [
                   AppButton(
                     keyValue: 'max_vpns_cancel',
-                    label: 'CANCEL',
+                    label: currentL10n.buttonCancel,
                     role: ButtonRole.dismiss,
                     onPressed: () => Navigator.pop(context),
                   ),
-                  AppButton(keyValue: 'max_vpns_save', label: 'SAVE', role: ButtonRole.destructive, onPressed: _save),
+                  AppButton(keyValue: 'max_vpns_save', label: currentL10n.buttonSave, role: ButtonRole.destructive, onPressed: _save),
                 ]),
               ]),
             ),
@@ -1191,7 +1187,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
       _label = error == null ? _labelIn(comment) : null;
       _working = false;
       // Success is what the top line now says, so there is no second message (Andrew, 2026-12-21).
-      _note = error == null ? null : 'Not installed: $error';
+      _note = error == null ? null : currentL10n.setNotInstalled(error);
     });
   }
 
@@ -1200,9 +1196,9 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
 
   /// The state, with the key's own name when it was kept.
   String get _status {
-    if (!_exists) return 'Not set up.';
+    if (!_exists) return currentL10n.setNotSetUp;
     final name = _label == null ? '' : ' "$_label"';
-    return name.isEmpty ? 'Key saved on this device and your router.' : 'Key$name is saved on this device and your router.';
+    return name.isEmpty ? currentL10n.setKeySaved : currentL10n.setKeySavedNamed(name);
   }
 
   Future<void> _remove() async {
@@ -1211,21 +1207,20 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
-            title: const Text('Remove every widget key?', style: TextStyle(color: kHighlight, fontSize: 14)),
-            content: const Text(
-              'This takes the widget keys of all your phones and tablets off your router, not just this one. '
-              'Each widget stops refreshing until GENERATE is used on that device.',
-              style: TextStyle(color: kText, fontSize: 12),
+            title: Text(currentL10n.setRemoveKeysTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
+            content: Text(
+              currentL10n.setRemoveKeysBody,
+              style: const TextStyle(color: kText, fontSize: 12),
             ),
             actions: dialogActions(kHelpWidgetKey, [
               AppButton(
                   keyValue: 'widget_key_remove_cancel',
-                  label: 'CANCEL',
+                  label: currentL10n.buttonCancel,
                   role: ButtonRole.dismiss,
                   onPressed: () => Navigator.pop(ctx, false)),
               AppButton(
                   keyValue: 'widget_key_remove_confirm',
-                  label: 'REMOVE',
+                  label: currentL10n.devRemove,
                   role: ButtonRole.destructive,
                   onPressed: () => Navigator.pop(ctx, true)),
             ]),
@@ -1240,7 +1235,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     setState(() {
       _exists = error == null ? false : _exists;
       _working = false;
-      _note = error == null ? "Every widget key removed from your router, and this phone's key deleted." : 'Not removed: $error';
+      _note = error == null ? currentL10n.setKeysRemoved : currentL10n.setNotRemoved(error);
     });
   }
 
@@ -1254,7 +1249,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Home screen widget key', style: TextStyle(color: kHighlight, fontSize: 14)),
+            Text(currentL10n.setWidgetKeyHeading, style: const TextStyle(color: kHighlight, fontSize: 14)),
             const SizedBox(height: 12),
             if (_loading)
               const Padding(
@@ -1276,28 +1271,28 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                     ),
                     if (!_exists && _deviceName.isNotEmpty)
                       Text.rich(
-                        TextSpan(children: buttonNameSpans('GENERATE names it "${_labelIn(widgetKeyComment(deviceName: _deviceName))}".')),
+                        TextSpan(children: buttonNameSpans(currentL10n.setGenerateNames(_labelIn(widgetKeyComment(deviceName: _deviceName))))),
                         key: const Key('widget_key_label'),
                         style: const TextStyle(color: kText, fontSize: 12, height: 1.4),
                       ),
                     const Divider(key: Key('widget_key_status_rule'), color: kBorder, height: 24),
                     if (_batteryOptimised) ...[
-                      const Text(kBatteryOptimisedText,
-                          key: Key('widget_key_battery_text'), style: TextStyle(color: kWarn, fontSize: 12, height: 1.4)),
+                      Text(kBatteryOptimisedText,
+                          key: const Key('widget_key_battery_text'), style: const TextStyle(color: kWarn, fontSize: 12, height: 1.4)),
                       const SizedBox(height: 8),
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: AppButton(
                           keyValue: 'widget_key_battery',
-                          label: 'BATTERY SETTINGS',
+                          label: currentL10n.setBatterySettings,
                           onPressed: openAppSettings,
                         ),
                       ),
                       const SizedBox(height: 12),
                     ],
-                    const Text(
-                      "Lets the widget read your VPN status. It can't change anything.",
-                      style: TextStyle(color: kText, fontSize: 12, height: 1.4),
+                    Text(
+                      currentL10n.setWidgetKeyRights,
+                      style: const TextStyle(color: kText, fontSize: 12, height: 1.4),
                     ),
                     const SizedBox(height: 8),
                     Text.rich(
@@ -1318,7 +1313,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
             dialogButtons(kHelpWidgetKey, [
               AppButton(
                 keyValue: 'widget_key_close',
-                label: 'CLOSE',
+                label: currentL10n.buttonClose,
                 role: ButtonRole.dismiss,
                 onPressed: () => Navigator.pop(context),
               ),
@@ -1327,13 +1322,13 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
               if (!_loading) ...[
                 AppButton(
                   keyValue: 'widget_key_remove',
-                  label: 'REMOVE',
+                  label: currentL10n.devRemove,
                   role: ButtonRole.destructive,
                   onPressed: _working ? null : _remove,
                 ),
                 AppButton(
                   keyValue: 'widget_key_generate',
-                  label: 'GENERATE',
+                  label: currentL10n.setGenerate,
                   onPressed: _working ? null : _generate,
                 ),
               ],
@@ -1345,16 +1340,16 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
   }
 }
 
-const String kWidgetKeyHelp = 'GENERATE: new key for this device.\n\n'
-    'REMOVE: deletes the widget keys of all your devices.';
+String get kWidgetKeyHelp => currentL10n.setWidgetKeyHelp;
 
 /// ID-533: each REMOVE in [text] in red and each GENERATE in teal, the colours of their buttons.
 List<TextSpan> buttonNameSpans(String text) {
   final spans = <TextSpan>[];
   var at = 0;
-  for (final m in RegExp(r'\b(REMOVE|GENERATE)\b').allMatches(text)) {
+  final generate = currentL10n.setGenerate, remove = currentL10n.devRemove;
+  for (final m in RegExp('(?<!\\w)(${RegExp.escape(remove)}|${RegExp.escape(generate)})(?!\\w)').allMatches(text)) {
     if (m.start > at) spans.add(TextSpan(text: text.substring(at, m.start)));
-    spans.add(TextSpan(text: m[0], style: TextStyle(color: m[0] == 'GENERATE' ? kHighlight : kError)));
+    spans.add(TextSpan(text: m[0], style: TextStyle(color: m[0] == generate ? kHighlight : kError)));
     at = m.end;
   }
   if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
@@ -1396,29 +1391,26 @@ class _SecureStartupDialogState extends State<_SecureStartupDialog> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Secure startup', style: TextStyle(color: kHighlight, fontSize: 14)),
+            Text(currentL10n.setSecureTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
             const SizedBox(height: 12),
             // The text scrolls on a small screen; the choice and the buttons stay in view.
-            _option(false, 'ALLOW pings (default)', 'secure_startup_allow'),
-            _option(true, 'BLOCK pings', 'secure_startup_block'),
+            _option(false, currentL10n.setAllowPings, 'secure_startup_allow'),
+            _option(true, currentL10n.setBlockPings, 'secure_startup_block'),
             const SizedBox(height: 12),
-            const Flexible(
+            Flexible(
               child: SingleChildScrollView(
                 child: Text.rich(
-                  key: Key('secure_startup_text'),
-                  TextSpan(style: TextStyle(color: kText, fontSize: 12, height: 1.4), children: [
-                    TextSpan(text: 'Allow: ', style: bold),
+                  key: const Key('secure_startup_text'),
+                  TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.4), children: [
+                    TextSpan(text: currentL10n.setAllowLabel, style: bold),
                     TextSpan(
-                        text: 'every device can ping the internet. But briefly while the router starts, or for about '
-                            'half a minute after it resets its network, devices on a VPN can ping outside their '
-                            'tunnel, showing your real internet address.\n\n'),
-                    TextSpan(text: 'Block: ', style: bold),
-                    TextSpan(text: 'closes that gap, but devices not on a VPN can never ping '),
-                    TextSpan(text: 'anything', style: TextStyle(color: kError, fontWeight: FontWeight.bold)),
+                        text: currentL10n.setAllowText),
+                    TextSpan(text: currentL10n.setBlockLabel, style: bold),
+                    TextSpan(text: currentL10n.setBlockText),
+                    TextSpan(text: currentL10n.setAnything, style: const TextStyle(color: kError, fontWeight: FontWeight.bold)),
                     TextSpan(
-                        text: ' on the internet, which makes troubleshooting harder. Devices on a VPN still ping '
-                            'through their tunnels.\n\n'),
-                    TextSpan(text: "Stock ASUS firmware can't block pings for just some devices."),
+                        text: currentL10n.setBlockRest),
+                    TextSpan(text: currentL10n.setStockCannot),
                   ]),
                 ),
               ),
@@ -1427,13 +1419,13 @@ class _SecureStartupDialogState extends State<_SecureStartupDialog> {
             dialogButtons(kHelpSettings, [
               AppButton(
                 keyValue: 'secure_startup_cancel',
-                label: 'CANCEL',
+                label: currentL10n.buttonCancel,
                 role: ButtonRole.dismiss,
                 onPressed: () => Navigator.pop(context),
               ),
               AppButton(
                 keyValue: 'secure_startup_save',
-                label: 'SAVE',
+                label: currentL10n.buttonSave,
                 onPressed: _block == widget.blocked ? null : () => Navigator.pop(context, _block),
               ),
             ]),
@@ -1489,8 +1481,7 @@ class _RebootProgressDialogState extends State<_RebootProgressDialog> {
     setState(() => _elapsed++);
     if (_elapsed >= _RebootProgressDialog.seconds) {
       _finish(
-          'The router has not answered after ${_RebootProgressDialog.seconds} seconds. It may still be starting; '
-          'the app keeps watching and logs how long it took when it answers.',
+          currentL10n.setSlowReboot(_RebootProgressDialog.seconds),
           isWarning: true);
       return;
     }
@@ -1502,7 +1493,7 @@ class _RebootProgressDialogState extends State<_RebootProgressDialog> {
     if (!up) {
       _wentDown = true;
     } else if (_wentDown) {
-      _finish('The router answered again after $_elapsed seconds.', isSuccess: true);
+      _finish(currentL10n.setAnsweredAfter(_elapsed), isSuccess: true);
     }
   }
 
@@ -1516,15 +1507,15 @@ class _RebootProgressDialogState extends State<_RebootProgressDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Rebooting the router', style: TextStyle(color: kHighlight, fontSize: 14)),
+        title: Text(currentL10n.setRebooting, style: const TextStyle(color: kHighlight, fontSize: 14)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('$_elapsed%', key: const Key('reboot_progress_percent'), style: const TextStyle(color: kText, fontSize: 28)),
           const SizedBox(height: 12),
           LinearProgressIndicator(value: _elapsed / _RebootProgressDialog.seconds, color: kHighlight),
           const SizedBox(height: 12),
-          const Text(
-            'Closes when the router answers again. Back leaves this screen; the reboot will continue.',
-            style: TextStyle(color: kMuted, fontSize: 12),
+          Text(
+            currentL10n.setRebootingNote,
+            style: const TextStyle(color: kMuted, fontSize: 12),
           ),
         ]),
       );

@@ -3,6 +3,8 @@
   &nbsp;CFG-PIA-WG
 </h1>
 
+**English** | [Español](QUICKSTART.es.md)
+
 ## Quick start
 
 Ten minutes, once. Everything below is explained in detail in the [README](README.md): if you're at all unsure about a step, follow its link.

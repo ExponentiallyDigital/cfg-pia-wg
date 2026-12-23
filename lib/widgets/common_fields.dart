@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show SelectedContent;
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../dns_wording.dart' show DnsWording;
 import '../firmware.dart' show routerFirmware;
 import '../router_slot_service.dart' show dnsMatchesWatchdogNote, dnsSharedWithRouter, dnsSharedWithWatchdogs;
@@ -75,15 +76,15 @@ class RegionRow extends StatelessWidget {
             enableIMEPersonalizedLearning: false,
             controller: controller,
             style: _kMono,
-            decoration: const InputDecoration(
-              labelText: 'Region ID',
-              hintText: 'e.g. aus_melbourne',
-              prefixIcon: Icon(Icons.language, color: kMuted, size: 18),
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldRegionId,
+              hintText: context.l10n.fieldRegionHint,
+              prefixIcon: const Icon(Icons.language, color: kMuted, size: 18),
             ),
           ),
         ),
         const SizedBox(width: 10),
-        IconActionButton(icon: Icons.list_alt, loading: loading, tooltip: 'Browse regions', onTap: onBrowse),
+        IconActionButton(icon: Icons.list_alt, loading: loading, tooltip: context.l10n.fieldBrowseRegions, onTap: onBrowse),
       ],
     );
   }
@@ -98,10 +99,10 @@ class PiaUsernameField extends StatelessWidget {
   Widget build(BuildContext context) => TextFormField(
     controller: controller,
     style: _kMono,
-    decoration: const InputDecoration(
-      labelText: 'PIA username',
-      hintText: 'e.g. p1234567',
-      prefixIcon: Icon(Icons.person_outline, color: kMuted, size: 18),
+    decoration: InputDecoration(
+      labelText: context.l10n.fieldPiaUsername,
+      hintText: context.l10n.fieldPiaUsernameHint,
+      prefixIcon: const Icon(Icons.person_outline, color: kMuted, size: 18),
     ),
     autofillHints: const [AutofillHints.username],
     autocorrect: false,
@@ -114,9 +115,7 @@ class PiaUsernameField extends StatelessWidget {
 /// redirects a device assigned to the VPN to the FIRST server (`VPN_FUSION` DNAT) and never tries the
 /// second, so a first server that stops answering through that tunnel leaves the device reaching IP
 /// addresses but not names.
-const String kDnsFirstServerNote =
-    'Devices assigned to this VPN send their lookups to the first server only. The router itself can use '
-    'both. If those devices reach IP addresses but not names, try a different first server.';
+String get kDnsFirstServerNote => currentL10n.dnsFirstServerNote;
 
 const String _kDnsExamples = 'Quad9: 9.9.9.9, 149.112.112.112 | Cloudflare: 1.1.1.1, 1.0.0.1';
 
@@ -170,7 +169,7 @@ class DnsField extends StatelessWidget {
     controller: controller,
     style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
     decoration: InputDecoration(
-      labelText: 'DNS servers',
+      labelText: currentL10n.fieldDnsServers,
       hintText: kDefaultDns,
       prefixIcon: const Icon(Icons.dns_outlined, color: kMuted, size: 18),
       helperText: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty ? null : _kDnsExamples,
@@ -186,16 +185,16 @@ class DnsField extends StatelessWidget {
                 const Text(_kDnsExamples, style: TextStyle(color: kHighlight, fontSize: 11)),
                 if (firstServerNote) ...[
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     kDnsFirstServerNote,
-                    key: Key('dns_first_server_note'),
-                    style: TextStyle(color: kMuted, fontSize: 11),
+                    key: const Key('dns_first_server_note'),
+                    style: const TextStyle(color: kMuted, fontSize: 11),
                   ),
                 ],
                 if (shared.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    '${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
+                    '${shared.reduce(currentL10n.listAnd)}: ${dnsMatchesRouterNote()}',
                     key: const Key('dns_matches_router_note'),
                     style: const TextStyle(color: kWarn, fontSize: 11),
                   ),
@@ -270,7 +269,7 @@ class PiaPasswordField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ObscuredField(
     controller: controller,
-    label: 'PIA password',
+    label: context.l10n.fieldPiaPassword,
     prefixIcon: Icons.lock_outline,
     visible: visible,
     autofillHints: const [AutofillHints.password],
@@ -289,13 +288,13 @@ class RouterIpField extends StatelessWidget {
     enableIMEPersonalizedLearning: false,
     controller: controller,
     style: _kMono,
-    decoration: const InputDecoration(
-      labelText: 'Router IP',
+    decoration: InputDecoration(
+      labelText: context.l10n.fieldRouterIp,
       // The SSH daemon does not have to be on 22, and the router's own WebUI encourages moving
       // it. Accepting host:port here keeps that on one line rather than adding a field that is
       // blank for almost everyone.
-      hintText: '192.168.50.1  or  192.168.50.1:2222',
-      prefixIcon: Icon(Icons.router, color: kMuted, size: 18),
+      hintText: context.l10n.fieldRouterIpHint,
+      prefixIcon: const Icon(Icons.router, color: kMuted, size: 18),
     ),
   );
 }
@@ -310,9 +309,9 @@ class SshUsernameField extends StatelessWidget {
     enableIMEPersonalizedLearning: false,
     controller: controller,
     style: _kMono,
-    decoration: const InputDecoration(
-      labelText: 'SSH Username',
-      prefixIcon: Icon(Icons.person, color: kMuted, size: 18),
+    decoration: InputDecoration(
+      labelText: context.l10n.fieldSshUsername,
+      prefixIcon: const Icon(Icons.person, color: kMuted, size: 18),
     ),
     autofillHints: const [AutofillHints.username],
   );
@@ -328,7 +327,7 @@ class SshPasswordField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ObscuredField(
     controller: controller,
-    label: 'SSH Password',
+    label: context.l10n.fieldSshPassword,
     prefixIcon: Icons.lock,
     visible: visible,
     autofillHints: const [AutofillHints.password],
@@ -507,10 +506,10 @@ class _LogPanelState extends State<LogPanel> {
     final entries = widget.entries;
     if (entries.isEmpty) {
       _blocks.clear();
-      return const SelectionArea(
+      return SelectionArea(
         child: Text(
-          'Ready.',
-          style: TextStyle(color: kHighlight, fontSize: 11, fontFamily: 'monospace'),
+          context.l10n.logReady,
+          style: const TextStyle(color: kHighlight, fontSize: 11, fontFamily: 'monospace'),
         ),
       );
     }

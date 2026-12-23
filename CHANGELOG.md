@@ -10,6 +10,94 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-23 v0.8.255 build 625 - the app, its help and its store listings in Spanish
+
+```play
+• Spanish: the app, its widgets, HELP and the quick start are now in Spanish. It follows your phone's language.
+• New: SETTINGS > LANGUAGE picks English or Spanish. The router's log and the alert emails stay in English.
+• HELP now opens in your browser.
+• Clearer English on the purchase screen, and more room in the buttons at the foot of the log screens.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-442 ARC: all the app's text moves into the English language file, one screen at a time, starting with STANDALONE, and nothing visibly changes. After ID-1040.
+  - Known: the plan's section 3 has the design and the code that breaks if missed, and the router log, router emails and bug reports stay in English. Screen names and the app log are translated (Andrew, 2026-12-23).
+  - DoD: no text shown on screen is left in the code, a test fails if any is added, and the router log's lines are unchanged. The full suite passes after each screen.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: every file is converted on try/spanish, the router emails apart (ID-1051).
+  - Closed 2026-12-23: no_english_in_code_test.dart and router_language_test.dart pass, and Andrew went through every screen in Spanish on the emulator.
+
+- ID-444 ADD: the app in Spanish: one neutral Spanish for Spain and Latin America, with a "Report a translation problem" link in ABOUT. After ID-1047.
+  - Known: Andrew's decisions of 2026-12-23: it can ship before a Spanish speaker has read it, but not with any text left in English.
+  - DoD: every screen fits in Spanish with nothing missing, Opus has reviewed it, and Andrew has read every safety warning translated back into English.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: built on try/spanish; the pictured screens, the purchase screen and the SETTINGS pop-ups fit in tests, other pop-ups are untried. Andrew's reading remains, with his terms for fail-closed and stock firmware now used here, in ID-1055 and in ID-446.
+  - Closed 2026-12-23: an Opus review and Andrew's reading of the warnings translated back, with his two terms; he went through every screen on the emulator.
+
+- ID-1056 SEC: continues ID-1038: the Scorecard badge on `main` shows the score.
+  - Known: Scorecard publishes from `main` only, so the badge has nothing to read until this build is merged and its run finishes.
+  - DoD: the README on GitHub shows the badge with a score, and it matches the run's.
+  - Closed 2026-12-23: after pull request #114 the run on `main` published 7.2, and the badge's image reads 7.2 too.
+
+- ID-1040 CHG: the app's text is in plain English: short sentences, no idioms, one word for one thing.
+  - Known: nothing recorded; the plan's section 2 says what changes and what doesn't.
+  - DoD: Andrew has approved the before and after list, and each changed safety line still matches the function it describes.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: seven strings are reworded for idioms only, the plan's other rules not applied, and the before and after list waits for Andrew.
+  - Closed 2026-12-23: Andrew accepted the before and after list, with idioms only; the plan's other rules were not applied.
+
+- ID-1046 ARC: the home screen widgets, the native text and the phone's own setting for an app's language are ready for a second language. After ID-442.
+  - Known: the background refresh runs without the app's state, so it reads a saved language (the plan's sections 3.3 and 3.4).
+  - DoD: with a test language, the widgets change on Android and iOS, and the background refresh uses the saved language.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: built on try/spanish, where CI builds Android and iOS; neither has run on a device.
+  - Partly done 2026-12-23: the widgets and the background refresh take the app's language, seen on the Android emulator, and iOS builds. Remainder: ID-1065.
+
+- ID-1047 ADD: SETTINGS offers a LANGUAGE option, as its last row, in teal with a world icon. After ID-1046.
+  - Known: Andrew's decision of 2026-12-23, with the mock-up in the plan's section 4.2.
+  - DoD: a pick changes the app at once, survives a restart and wins over the phone's language, and "Phone's language" follows the phone.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: built and tested on try/spanish.
+  - Closed 2026-12-23: language_test.dart passes, and Andrew used the option on the emulator.
+
+- ID-1055 DOC: README and QUICKSTART in Spanish, so HELP opens in the user's language. After ID-444.
+  - Known: Andrew's decision of 2026-12-23; HELP opens README.md by anchor, and the design is in the plan's section 3.9.
+  - DoD: a test fails if a translated copy lacks an anchor or a section, HELP opens the Spanish copy from every screen, and every safety passage's back-translation is confirmed.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: both Spanish copies are written and HELP opens them; Andrew's reading of the safety passages remains.
+  - Closed 2026-12-23: help_anchors_test.dart holds the Spanish copy to every section and link, and Andrew read the safety passages translated back.
+
+- ID-1048 BLD: the listing tools and workflows publish several languages to both stores. After ID-1055.
+  - Known: they handle `en-AU` alone, and Apple copies the last version's release note into each new one.
+  - DoD: a check-only run passes for every language, and every App Store language carries the current release note.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: both tools take en-AU and two Spanish codes and their checks pass on the PC; the workflows' check-only runs wait for the code to reach dev, and nothing has been sent to a store.
+  - Partly done 2026-12-23: both tools' checks pass on the PC for every language. Remainder: ID-1063.
+
+- ID-446 ADD: both store listings in Spanish, with the unlock's name and description, translated by Claude from a shorter English text (I'm open to help from users!). After ID-1048, and published with the same release as ID-444.
+  - Known: the English Play description is at the 4,000 character limit, and Google's automatic translation is to stay off. ID-1033, the listings' search wording, touches the same English text.
+  - DoD: both stores show the Spanish listing, within their limits, from English text Andrew approved.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: the shorter English (play-store/es/base_en.md) and the Spanish are written and unpublished; Andrew approves them, and the unlock's Spanish name goes into both stores at the release (Andrew, 2026-12-23).
+  - Partly done 2026-12-23: the shorter English, approved by Andrew, and the Spanish are written, and nothing is published. Remainder: ID-1064.
+
+- ID-1059 BLD: the lessons of the Spanish run are held by a push check, a command check, a test and three written rules.
+  - Known: the session review of 2026-12-23, which Andrew approved with "go"; CONTEXT.md section 1 has the incidents.
+  - DoD: each new check is seen to fail on what it guards against.
+  - Closed 2026-12-23: bash_rules_hook_test.dart fails without the push and sed checks, translated_labels_test.dart finds a planted name, and the three rules are written.
+
+- ID-1061 CHG: every HELP button opens its README page in the phone's own browser, not inside the app.
+  - Known: help_button.dart and the main menu's HELP open with the platform's default, which is a view inside the app.
+  - DoD: a test holds both to the external browser.
+  - Now: built on try/spanish; not yet tried on a device.
+  - Closed 2026-12-23: help_button_test.dart sees both ask for the external browser, and Andrew tried it on the emulator.
+
+- ID-1062 CHG: the buttons at the foot of the log and report screens are sized to their words, so a long word such as ACTUALIZAR has a margin.
+  - Known: Andrew's screenshots of 2026-12-23; the six rows share one widget, and Andrew approved this layout.
+  - DoD: every such row fits in Spanish at 320, 360 and 412 points wide, with text shrinking only when it can't fit.
+  - Now: built on try/spanish, with the six rows fitting in Spanish at those widths in a test; not yet seen on a device.
+  - Closed 2026-12-23: spanish_screens_test.dart passes at the three widths, and Andrew saw the rows on the emulator.
+
 2026-12-22 v0.8.254 build 624 - Scorecard badge and published score, a commit check fix, and the plan for other languages
 
 ```play
