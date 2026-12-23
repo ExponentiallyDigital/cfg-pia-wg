@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart' show kMerlinOnlySlotKeys;
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/pia_ca.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 
@@ -460,7 +461,7 @@ void main() {
     // long before. The steps name the buttons as the WATCHDOG screen labels them.
     test('the steps name buttons the WATCHDOG screen actually has', () {
       final screen = File('lib/widgets/slot_modal.dart').readAsStringSync();
-      final steps = kEmailWhatToDo.join('\n');
+      final steps = emailWhatToDo(englishL10n).join('\n');
       for (final label in ['CREATE/EDIT', 'VIEW ROUTER WATCHDOG LOG']) {
         expect(steps, contains(label));
         expect(screen, contains("'$label'"), reason: 'the WATCHDOG screen has a $label button');
@@ -473,8 +474,8 @@ void main() {
     // reads one and then the other is reading the same app.
     test('the deployed script carries the same footer and the same numbered steps', () {
       final s = buildWatchdogScript(_valid(slot: 1));
-      expect(s, contains(escapeHtml(kEmailFooterHead)));
-      for (final step in kEmailWhatToDo) {
+      expect(s, contains(escapeHtml(englishL10n.mailFooter('SLOT', '', '', '').split('SLOT').first)));
+      for (final step in emailWhatToDo(englishL10n)) {
         // Each step's own words, past its number and the app's button names, which the HTML colours in spans.
         expect(s, contains(escapeHtml(step.substring(step.indexOf('. ') + 2).split(RegExp('WATCHDOG|CREATE/EDIT|VIEW ROUTER')).first)));
       }
@@ -494,7 +495,7 @@ void main() {
         debugDefaultTargetPlatformOverride = platform;
         final s = buildWatchdogScript(_valid(slot: 1));
         final body = buildEmailHtml(const AlertEmail(
-            status: EmailStatus.success, slotLabel: 'wgc1', opening: 'o', whatHappened: ['w'], router: ['r']));
+            status: EmailStatus.success, slotLabel: 'wgc1', opening: 'o', whatHappened: ['w'], router: ['r']), englishL10n);
         debugDefaultTargetPlatformOverride = null;
         for (final text in [s, body]) {
           expect(text, contains(escapeHtml(kPlayStoreUrl)), reason: '$platform');
@@ -577,7 +578,7 @@ void main() {
       expect(s, contains(r'RC=$?'));
       // curl's own line in the router log, the reason in words in the email (ID-844).
       expect(s, contains(r'log "addKey: curl exit $RC: $(head -n 1 "$TMPERR"'));
-      expect(s, contains(r'''abort "Couldn't register this tunnel's new key with the PIA server $BEST_CN ($(curl_words "$RC"))'''));
+      expect(s, contains(r'''abort "Couldn't register this tunnel's new key with the PIA server ${BEST_CN} (${CURLL})'''));
       expect(s, contains(r'-S --cacert'), reason: '-s alone swallows the reason');
       expect(s, contains(r'2>"$TMPERR"'));
       expect(s, contains(r'TMPERR="/tmp/${IFACE}_curl.err"'));
@@ -789,7 +790,7 @@ void main() {
     test('Merlin sends via BusyBox sendmail with RFC-822 headers inline', () {
       final s = buildWatchdogScript(_valid(email: true), firmware: RouterFirmware.merlin);
       expect(s, contains('/usr/sbin/sendmail'));
-      expect(s, contains(r'echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"'));
+      expect(s, contains(r'echo "Subject: $HSUBJ - $IFACE:$DESC"'));
       expect(s, contains('exec openssl s_client -quiet -tls1_3'));
       expect(s, isNot(contains('mailsend-go')));
     });
@@ -798,7 +799,7 @@ void main() {
       final s = buildWatchdogScript(_valid(email: true), firmware: RouterFirmware.stock);
       expect(s, contains('$kStockMailsendPath -ssl -verifyCert'));
       expect(s, isNot(contains('-debug')), reason: 'it buries the real error under the argument parse');
-      expect(s, contains(r'-smtp "$SMTP_HOST" -port "$SMTP_PORT" -sub "$EMAIL_SUBJECT: $STATUS - $IFACE:$DESC"'));
+      expect(s, contains(r'-smtp "$SMTP_HOST" -port "$SMTP_PORT" -sub "$EMAIL_SUBJECT: $STATUSW - $IFACE:$DESC"'));
       expect(s, contains(r'auth -user "$SMTP_USER" -pass "$SMTP_PASS"'));
       expect(s, contains(r'body -mime-type text/html -file "$TMPMAIL"'));
       expect(s, isNot(contains('/usr/sbin/sendmail')));
@@ -885,8 +886,9 @@ void main() {
         final wan = script.indexOf('no Internet on WAN interface, exiting.');
         final ladder = script.indexOf('# Backoff. CNT counts');
         final counter = script.indexOf(r'CNT=$((CNT + 1))');
-        final attempt = script.indexOf('Connectivity lost; reconfiguring (attempt');
+        final attempt = script.indexOf('log "Connectivity lost; reconfiguring (attempt');
         expect(wan, greaterThan(0), reason: fw.name);
+        expect(attempt, greaterThan(0), reason: fw.name);
         expect(wan, lessThan(ladder), reason: 'the outage exits before the ladder is touched');
         expect(wan, lessThan(counter), reason: 'and before the counter is written');
         expect(wan, lessThan(attempt), reason: 'and before an attempt is claimed in the log');
@@ -1026,17 +1028,15 @@ void main() {
 
     // The subject names the slot so a mail client threads by VPN, and keeps the user's own
     // prefix - anyone who changed it from the default keeps their existing mail rules.
-    test('buildMailSubject is <prefix>: STATUS - wgcN:region', () {
+    test('the test email\'s subject is <prefix>: STATUS - wgcN:region', () {
       final c = _valid(email: true);
-      expect(buildMailSubject(c, status: 'SUCCESS', desc: 'pia-aus_melbourne'), 'Alert: SUCCESS - wgc1:pia-aus_melbourne');
-      expect(buildMailSubject(c, status: 'FAILED', desc: 'pia-aus_melbourne'), 'Alert: FAILED - wgc1:pia-aus_melbourne');
-      expect(buildMailSubject(c, status: 'TEST email'), 'Alert: TEST email - wgc1',
+      expect(buildTestMailSubject(c, desc: 'pia-aus_melbourne'), 'Alert: TEST email - wgc1:pia-aus_melbourne');
+      expect(buildTestMailSubject(c), 'Alert: TEST email - wgc1',
           reason: 'no region yet means no region in the subject, not an empty colon');
     });
 
-    test('an empty subject field falls back to the default rather than shipping ": SUCCESS"', () {
-      expect(buildMailSubject(_valid(email: true).copyWith(emailSubject: '  '), status: 'SUCCESS'),
-          'cfg-pia-wg alert: SUCCESS - wgc1');
+    test('an empty subject field falls back to the default rather than shipping ": TEST email"', () {
+      expect(buildTestMailSubject(_valid(email: true).copyWith(emailSubject: '  ')), 'cfg-pia-wg alert: TEST email - wgc1');
     });
   });
 

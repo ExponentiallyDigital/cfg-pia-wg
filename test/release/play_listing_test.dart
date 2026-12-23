@@ -73,8 +73,8 @@ void main() {
 
   // The files as they stand, ready to upload, in every language (ID-1048).
   test('the real listing files pass', () {
-    expect(kListings.keys, containsAll(['en-AU', 'es-419', 'es-ES']));
-    for (final folder in kListings.values) {
+    expect(readListings(), {'en-AU': 'play-store', 'es-419': 'play-store/es', 'es-ES': 'play-store/es'});
+    for (final folder in readListings().values.toSet()) {
       final full = listingText(File('$folder/description.md').readAsStringSync());
       final short = listingText(File('$folder/description_short.md').readAsStringSync());
       expect(checkListing(full: full, short: short, folder: folder), isEmpty);

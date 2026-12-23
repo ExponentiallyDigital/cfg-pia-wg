@@ -26,7 +26,6 @@ import tempfile
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'app-store', 'screenshots')
 
 _spec = importlib.util.spec_from_file_location('play_screenshots', os.path.join(ROOT, 'scripts', 'play-screenshots.py'))
 play = importlib.util.module_from_spec(_spec)
@@ -45,7 +44,9 @@ SETS = [
 def main():
     font = play.font_path()
     with tempfile.TemporaryDirectory() as tmp:
-        for out_root, phones, tablets, captions in LANGUAGES:
+        # The same languages as Play's, from the same screens and captions, under app-store/ (ID-1080).
+        for language, phones, tablets, captions in play.LANGUAGES:
+            out_root = play.store_folder('app-store', language)
             for folder, W, H, _, box, picks in SETS:
                 dst_dir = os.path.join(out_root, folder)
                 os.makedirs(dst_dir, exist_ok=True)
@@ -64,10 +65,6 @@ def main():
                         if im.size != (W, H):
                             sys.exit(f'{dst} is {im.size}, not {W} x {H}')
                     print(f'{dst}  {captions[i]!r}')
-
-
-# The same languages as Play's, from the same screens and captions, under app-store/ (ID-1080).
-LANGUAGES = [(OUT, *play.LANGUAGES[0][1:]), (os.path.join(ROOT, 'app-store', 'es', 'screenshots'), *play.LANGUAGES[1][1:])]
 
 
 if __name__ == '__main__':

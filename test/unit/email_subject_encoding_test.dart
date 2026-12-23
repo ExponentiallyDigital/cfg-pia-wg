@@ -24,15 +24,15 @@ String _decoded(String header) => utf8.decode([
     ]);
 
 /// The subject line the Merlin script writes for [subject], its own lines run in a shell.
-Future<String> _scriptSubject(String subject) async {
+Future<String> _scriptSubject(String subject, {String status = 'SUCCESS'}) async {
   final script = buildWatchdogScript(_config, firmware: RouterFirmware.merlin);
   final lines = script.split('\n');
-  final from = lines.indexWhere((l) => l.trim() == r'HSUBJ="$EMAIL_SUBJECT:"');
+  final from = lines.indexWhere((l) => l.trim() == r'HSUBJ="$EMAIL_SUBJECT: $STATUSW"');
   expect(from, greaterThan(0));
   final dir = await Directory.systemTemp.createTemp('subj');
   addTearDown(() => dir.delete(recursive: true));
   final file = File('${dir.path}/s.sh')
-    ..writeAsStringSync('EMAIL_SUBJECT=\'$subject\'\nSTATUS=SUCCESS\nIFACE=wgc1\nDESC=pia-uk\n${lines.sublist(from, from + 3).join('\n')}\n');
+    ..writeAsStringSync('EMAIL_SUBJECT=\'$subject\'\nSTATUSW=$status\nIFACE=wgc1\nDESC=pia-uk\n${lines.sublist(from, from + 3).join('\n')}\n');
   final result = await runSh('sh', [shPath(file.path)]);
   expect(result.exitCode, 0, reason: '${result.stderr}');
   return '${result.stdout}'.trim();
@@ -46,8 +46,15 @@ void main() {
 
   test('an accented subject is encoded by the script, and reads back', () async {
     final line = await _scriptSubject('Señal del router');
-    expect(line, matches(r'^Subject: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= SUCCESS - wgc1:pia-uk$'));
-    expect(_decoded(line), 'Señal del router:');
+    expect(line, matches(r'^Subject: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= - wgc1:pia-uk$'));
+    expect(_decoded(line), 'Señal del router: SUCCESS');
+  });
+
+  // The status word used to be left out of the encoded part, so a language whose word has an accent sent raw bytes (ID-1092).
+  test('an accented status word is encoded too, after a plain subject', () async {
+    final line = await _scriptSubject('My alert', status: 'RÉUSSI');
+    expect(line.runes.every((r) => r < 127), isTrue, reason: line);
+    expect(_decoded(line), 'My alert: RÉUSSI');
   });
 
   test('the app encodes its test email headers, in words of a safe length that never split a letter', () {

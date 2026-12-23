@@ -4,23 +4,43 @@
 // an app group that drifts on one side draws a blank widget rather than failing, so each is held here.
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/widget_bridge.dart';
 import 'package:cfg_pia_wg/widget_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // iOS's own prompts have no other way to Spanish: a description added to Info.plist is added here too (ID-1046).
-  test('every usage description iOS shows has Spanish, and the Xcode project ships it', () {
+  final others = kAppLanguages.keys.where((c) => c != 'en');
+
+  // iOS's own prompts have no other way to a language: a description added to Info.plist is added here too (ID-1046).
+  test('every usage description iOS shows is in each language, and the Xcode project ships it', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     final asked = [for (final m in RegExp(r'<key>(NS\w+UsageDescription)</key>').allMatches(plist)) m.group(1)!];
-    final spanish = File('ios/Runner/es.lproj/InfoPlist.strings').readAsStringSync();
     expect(asked, isNotEmpty);
-    for (final key in asked) {
-      expect(spanish, contains('"$key" = "'));
-    }
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
-    expect(project, contains('path = es.lproj/InfoPlist.strings'));
+    for (final code in others) {
+      final theirs = File('ios/Runner/$code.lproj/InfoPlist.strings').readAsStringSync();
+      for (final key in asked) {
+        expect(theirs, contains('"$key" = "'), reason: code);
+      }
+      expect(project, contains('path = $code.lproj/InfoPlist.strings'));
+    }
     expect(project, contains('InfoPlist.strings in Resources */,'));
+  });
+
+  // The widget gallery's names, which iOS looks up by their English (ID-1092).
+  test('every name in the widget gallery is in each language, and the Xcode project ships it', () {
+    final source = File('ios/CfgPiaWgWidget/CfgPiaWgWidget.swift').readAsStringSync();
+    final names = [for (final m in RegExp(r'\.(?:configurationDisplayName|description)\((.*)\)').allMatches(source)) m[1]!];
+    expect(names, hasLength(4));
+    expect(names, everyElement(matches(RegExp(r'^"[^"]+"$'))), reason: 'plain text, which iOS translates; anything else it shows as it is');
+    final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    for (final code in others) {
+      final theirs = File('ios/CfgPiaWgWidget/$code.lproj/Localizable.strings').readAsStringSync();
+      expect([for (final m in RegExp(r'^(".*") = "[^"]+";$', multiLine: true).allMatches(theirs)) m[1]!], unorderedEquals(names), reason: code);
+      expect(project, contains('path = $code.lproj/Localizable.strings'));
+    }
+    expect(project, contains('Localizable.strings in Resources */,'));
   });
 
   final swift = File('ios/CfgPiaWgWidget/CfgPiaWgWidget.swift').readAsStringSync();

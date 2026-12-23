@@ -58,10 +58,11 @@ play_fence_chars() {
 previous_tag() { git tag --list 'v*' --sort=-v:refname | head -n 1; }
 
 # Whether anything a store listing is made from differs between two commits: the screenshots, or the text the two listing
-# workflows send (ID-1064: the Spanish text changed with no new picture, so no release would have published it).
+# workflows send, in every language's folder (ID-1064: the Spanish text changed with no new picture, so no release would have
+# published it).
 LISTING_PATHS='play-store/screenshots app-store/screenshots play-store/description.md play-store/description_short.md
-  play-store/es/description.md play-store/es/description_short.md play-store/es/screenshots app-store/listing.md app-store/description.md
-  app-store/es'
+  play-store/*/description.md play-store/*/description_short.md play-store/*/screenshots app-store/listing.md app-store/description.md
+  app-store/*/listing.md app-store/*/description.md app-store/*/screenshots lib/l10n/languages.json'
 listings_changed() {
   # shellcheck disable=SC2086 # one path a word
   [ -n "$(git diff --name-only "$1" "$2" -- $LISTING_PATHS 2>/dev/null)" ]

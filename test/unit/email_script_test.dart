@@ -4,6 +4,7 @@
 // (watchdog_email_html.dart). These tests run those functions in a real shell and hold the document they print to the one the app's
 // builder prints for the same facts, so a piece that drifts, a value that is not escaped, or a line a mailer would cut cannot ship.
 import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/router_log_paging.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,9 @@ import '../watchdog_harness.dart';
 const String _preheader = 'Down 5m 06s, rebuilt on Server-11518-2a (8 ms). Nothing for you to do.';
 const String _slotLabel = 'wgc1:pia-nz';
 
+/// The document in English, the language these tests read.
+String _html(AlertEmail e) => buildEmailHtml(e, englishL10n);
+
 /// The same email twice: as the model the app builds, and as the calls the script makes.
 ({AlertEmail model, String calls}) _failedEmail({String detail = 'PIA login failed (HTTP 503)', String routerName = 'router (192.168.1.1)'}) {
   final model = AlertEmail(
@@ -21,14 +25,14 @@ const String _slotLabel = 'wgc1:pia-nz';
     slotLabel: _slotLabel,
     preheader: _preheader,
     opening: 'Connectivity was lost and the tunnel could NOT be rebuilt.',
-    likelyCause: kEmailCausePiaDown,
+    likelyCause: englishL10n.mailCauseDown,
     tiles: const [
       EmailTile(label: 'Tunnel has been down for', figure: '10m 31s', figureColour: kError, bullets: ['last seen good 2026-12-18 05:01:09 +1100', 'tunnel was up for 6d 11h']),
       EmailTile(label: 'Attempt', figure: '#2', bullets: ['since the last success']),
     ],
     whatHappened: ['Event: $detail', 'Kill switch: none on this firmware', 'Attempt: 2 since the last success'],
     notes: const [EmailNote('Default connection.', "This tunnel is the router's default connection.")],
-    whatToDo: kEmailWhatToDo,
+    whatToDo: emailWhatToDo(englishL10n),
     timeline: const [
       EmailTimelineEntry(time: '05:01:09', text: 'Last seen good', colour: kHighlight),
       EmailTimelineEntry(time: '05:11:16', text: 'Attempt #2 failed', colour: kError),
@@ -45,7 +49,7 @@ const String _slotLabel = 'wgc1:pia-nz';
   final calls = '''
 h_open ${q(_preheader)} ${q(_slotLabel)}
 h_banner_failed "\$HL_FAILED" ${q(_slotLabel)} ${q(model.opening)}
-h_cause ${q(kEmailCausePiaDown)}
+h_cause ${q(englishL10n.mailCauseDown)}
 h_banner_end
 h_tiles_open
 h_tile 'Tunnel has been down for' '10m 31s' "\$C_ERR" "\$(h_ul "\$(h_li 'last seen good 2026-12-18 05:01:09 +1100')\$(h_li 'tunnel was up for 6d 11h')")" '50%'
@@ -97,7 +101,7 @@ void main() {
   tearDownAll(() => h?.dispose());
 
   Future<String> run(String calls) async {
-    final r = await h!.runSnippet('${emailShellFunctions(1)}\n$calls');
+    final r = await h!.runSnippet('${emailShellFunctions(1, englishL10n)}\n$calls');
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   }
@@ -107,7 +111,7 @@ void main() {
       if (h == null) return markTestSkipped('no POSIX shell');
       final e = _failedEmail();
       final fromShell = _unbroken(await run(e.calls));
-      expect(fromShell, _asTheShellWritesIt(buildEmailHtml(e.model)));
+      expect(fromShell, _asTheShellWritesIt(_html(e.model)));
     });
 
     // A device is named by its owner, and the log is quoted: every value from outside is escaped on the router too (ID-885).
@@ -118,7 +122,7 @@ void main() {
       expect(out, isNot(contains('<script')));
       expect(out, isNot(contains('<b>rt</b>')));
       expect(out, contains('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;it&#39;s&quot;'));
-      expect(_unbroken(out), _asTheShellWritesIt(buildEmailHtml(nasty.model)));
+      expect(_unbroken(out), _asTheShellWritesIt(_html(nasty.model)));
     });
 
     // A mail line may hold 998 characters (RFC 5322) and Merlin's mailer sends the file as it is, so none may be longer.
@@ -138,7 +142,7 @@ void main() {
         (EmailStatus.recovered, 'h_banner_recovered', 'HL_RECOVERED'),
         (EmailStatus.failed, 'h_banner_failed', 'HL_FAILED'),
       ]) {
-        final dart = buildEmailHtml(AlertEmail(
+        final dart = _html(AlertEmail(
           status: status,
           slot: 1,
           slotLabel: _slotLabel,
@@ -175,7 +179,7 @@ void main() {
         '2026-12-18 05:12:03 Alert email sent (FAILED)',
         '2026-12-18 05:12:04 a prefailed word, and error_code too',
       ];
-      final r = await h.runSnippet('${emailShellFunctions(1)}\n'
+      final r = await h.runSnippet('${emailShellFunctions(1, englishL10n)}\n'
           'for L in "\$@"; do :; done\n'
           'while IFS= read -r LOGL; do\n'
           '  if echo "\$LOGL" | grep -qiE "\$LOGERR"; then echo "error"\n'

@@ -32,6 +32,12 @@ const String kShownLanguageFile = 'language_shown.txt';
 /// Each language the app has, by code, named in its own language, in alphabetical order.
 const Map<String, String> kAppLanguages = {'en': 'English', 'es': 'Español'};
 
+/// [code] when the app has that language, and English otherwise: a language saved by a newer app, or none.
+String knownLanguage(String code) => kAppLanguages.containsKey(code) ? code : kEnglish.languageCode;
+
+/// The words of the language [code], for text whose language is a setting of its own, as a watchdog's emails have.
+AppLocalizations languageWords(String code) => lookupAppLocalizations(Locale(knownLanguage(code)));
+
 /// The language to show: [picked] when it is one the app has, else the first of the phone's [phone] languages the app
 /// has, else English.
 Locale resolveLanguage(String picked, List<Locale> phone) {

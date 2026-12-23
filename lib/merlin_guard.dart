@@ -149,11 +149,12 @@ const String _kMerlinGuardTemplate = '#!/bin/sh\n'
 # missing. The watchdog of each slot with a device of its own emails about it, by its own settings,
 # as guard.sh does on stock (ID-484).
 if [ "$(tail -n 1 "$0" 2>/dev/null)" != "# end of merlin-guard.sh" ]; then
-  GMSG="merlin-guard.sh is damaged ($(wc -c < "$0" 2>/dev/null | tr -d ' ') bytes, and its last line is missing), so the app's rules beside VPN Director are not being kept. Open the app to replace it, or update it in ABOUT."
+  GB="$(wc -c < "$0" 2>/dev/null | tr -d ' ')"
+  GMSG="merlin-guard.sh is damaged ($GB bytes, and its last line is missing), so the app's rules beside VPN Director are not being kept. Open the app to replace it, or update it in ABOUT."
   logger -t cfg-pia-wg "ERROR: $GMSG"
   for S in $(guarded_slots); do
     W="${GUARD_APPDIR:-/jffs/cfg-pia-wg}/watchdog_wgc$S.sh"
-    [ -x "$W" ] && "$W" fault "$GMSG" </dev/null >/dev/null 2>&1
+    [ -x "$W" ] && "$W" fault "$GMSG" merlin-guard "$GB" </dev/null >/dev/null 2>&1
   done
   exit 1
 fi

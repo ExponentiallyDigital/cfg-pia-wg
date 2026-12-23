@@ -19,6 +19,14 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
+- ID-1096 BLD: continues ID-1092: SonarCloud passes pull request 117.
+  - Known: build 626 failed it on 270 duplicated lines, all in a file build 627 deletes; SonarCloud reads only what is pushed.
+  - DoD: the scan of build 627 shows no new issue and 0 new duplicated lines.
+
+- ID-1095 BUG: a watchdog run on stock can wait for ever when the router's own `nvram get` never answers, so that run checks nothing and stays in memory.
+  - Known: seen once, 2026-12-24: the 14:05 run of 2026-12-23 on build 626 was still waiting on `nvram get wgc1_dns` 11 hours later. The runs after it carried on, and nothing was logged or emailed.
+  - DoD: a run that gets no answer ends within a set time and says so in the router log, checked with an `nvram` that never answers.
+
 - ID-1071 BLD: continues ID-1063: a release is seen to leave no App Store language with an older note.
   - Known: test_app_store_connect.py covers both ways the note is written; only a release shows Apple's answer.
   - DoD: after the promotion, each language of the App Store version shows that release's note.
@@ -26,6 +34,11 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-1072 ADD: continues ID-1064: the Spanish listings are seen in both stores, and the unlock has its Spanish name and description.
   - Known: the release publishes the listings by itself now; the unlock's name and description are entered by hand in each store.
   - DoD: both stores show the Spanish listing, its Spanish screenshots and the unlock's Spanish name.
+
+- ID-443 ADD: the app, its emails, widget, README and both listings in French. After ID-1051.
+  - Known: the languages are ordered by number of speakers among those ASUS and PIA both support (the plan's section 1).
+  - DoD: as ID-444, ID-446, ID-1051 and ID-1055, for French. Andrew confirms the key terms, with their literal English, before the translating starts.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
 ### 1.1 Blocked - waiting on something
 
@@ -56,11 +69,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ---
 
 ## 2. Next Release - sequenced planned work
-
-- ID-443 ADD: the app, its emails, README and both listings in French. After ID-1051.
-  - Known: the languages are ordered by number of speakers among those ASUS and PIA both support (the plan's section 1).
-  - DoD: as ID-444, ID-446, ID-1051 and ID-1055, for French. Andrew confirms the key terms, with their literal English, before the translating starts.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
 - ID-1049 ADD: the app, its emails, README and both listings in Portuguese, as written in Brazil. After ID-443.
   - Known: as ID-443.

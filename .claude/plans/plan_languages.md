@@ -299,6 +299,8 @@ Once ID-1051 is built, the row's second sentence becomes "The router log is alwa
 
 ### 4.3 The email language, in WATCHDOG (ID-1051)
 
+How the emails get their words was redesigned in build 627, so that a new language needs no code: [plan_email-words.md](plan_email-words.md).
+
 Andrew's decision, 2026-12-23: the setting is in the WATCHDOG form, and it defaults to the device's current language, on iOS and Android alike.
 
 **Which language the form shows**

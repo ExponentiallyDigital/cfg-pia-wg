@@ -17,6 +17,7 @@ for listing graphics: no rankings, no prices or offers, no calls to action.
 Needs Pillow and a bold sans font: Noto Sans Bold, from Windows or a Noto install. Set
 PLAY_SHOT_FONT to use another.
 """
+import json
 import os
 import sys
 import time
@@ -61,8 +62,8 @@ SHOTS = [
 ]
 
 
-# The same captions in Spanish, in SHOTS' order, for the Spanish listings (ID-1080).
-CAPTIONS_ES = [
+# The same captions in each other language of lib/l10n/languages.json, in SHOTS' order, for its listings (ID-1080).
+CAPTIONS = {'es': [
     'Cada dispositivo, su propia VPN',
     'Toca un dispositivo. Elige una VPN. Listo.',
     'Corte de seguridad para el\nfirmware de fábrica de ASUS:\nsin túnel, no hay internet',
@@ -71,14 +72,24 @@ CAPTIONS_ES = [
     'Mira exactamente por dónde va tu DNS',
     'Cada revisión queda registrada: míralo funcionar',
     'Configuraciones WireGuard para cualquier dispositivo',
-]
+]}
 
-ES_OUT = os.path.join(ROOT, 'play-store', 'es', 'screenshots')
 
-# Each language: where its screenshots are written, where its phone and tablet screens come from, and its captions.
+def other_folders():
+    """The folder under play-store/ and app-store/ of each language but English."""
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        return [l['storeFolder'] for l in json.load(f).values() if l['storeFolder']]
+
+
+def store_folder(store, language):
+    return os.path.join(ROOT, store, language, 'screenshots')
+
+
+# Each language: its folder, where its phone and tablet screens come from, and its captions.
 LANGUAGES = [
-    (OUT, os.path.join(ROOT, 'images'), os.path.join(OUT, 'tablet-source'), [caption for _, _, caption in SHOTS]),
-    (ES_OUT, os.path.join(ES_OUT, 'phone-source'), os.path.join(ES_OUT, 'tablet-source'), CAPTIONS_ES),
+    ('', os.path.join(ROOT, 'images'), os.path.join(OUT, 'tablet-source'), [caption for _, _, caption in SHOTS]),
+    *((folder, *(os.path.join(store_folder('play-store', folder), source) for source in ('phone-source', 'tablet-source')),
+       CAPTIONS[folder]) for folder in other_folders()),
 ]
 
 
@@ -223,7 +234,8 @@ def build(src, caption, font_file, dst, W, H):
 
 def main():
     font_file = font_path()
-    for out_root, phones, tablets, captions in LANGUAGES:
+    for language, phones, tablets, captions in LANGUAGES:
+        out_root = store_folder('play-store', language)
         for folder, prefix, w, h, source in SETS:
             out = os.path.join(out_root, folder)
             os.makedirs(out, exist_ok=True)

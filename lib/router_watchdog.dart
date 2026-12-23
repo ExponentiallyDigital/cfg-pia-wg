@@ -16,6 +16,7 @@
 
 export 'watchdog_email_html.dart';
 export 'watchdog_email_layout.dart';
+import 'app_language.dart' show knownLanguage, languageWords;
 import 'input_checks.dart';
 import 'l10n.dart';
 import 'dart:async';
@@ -43,7 +44,7 @@ import 's50_template.dart';
 import 'router_script_integrity.dart';
 import 'watchdog_email_html.dart';
 import 'watchdog_email_layout.dart';
-import 'watchdog_email_spanish.dart';
+import 'watchdog_email_words.dart';
 import 'script_fingerprint.dart' show kFingerprintPlaceholder, scriptFingerprint;
 import 'pia_ca.dart' show kPiaCaPem, kPiaCaSha256;
 import 'server_list_signature.dart' show kPiaServerListKeyPem;
@@ -151,7 +152,7 @@ class WatchdogConfig {
   final bool emailAlertsEnabled;
   final String emailFrom, emailTo, emailSubject;
 
-  /// The language of this watchdog's emails, 'en' or 'es' (ID-1051). Empty only for a watchdog not yet set up, where the
+  /// The language of this watchdog's emails, a code from [kAppLanguages] (ID-1051). Empty only for a watchdog not yet set up, where the
   /// form starts on the phone's language; everything else reads empty as English.
   final String emailLanguage;
   final String smtpServer; // host:port
@@ -284,7 +285,7 @@ class WatchdogConfig {
         'wgc${slotIndex}_wd_email_from': emailFrom.trim(),
         'wgc${slotIndex}_wd_email_to': emailTo.trim(),
         'wgc${slotIndex}_wd_email_subject': emailSubject.trim(),
-        'wgc${slotIndex}_wd_email_lang': emailLanguage == 'es' ? 'es' : 'en',
+        'wgc${slotIndex}_wd_email_lang': knownLanguage(emailLanguage),
         'wgc${slotIndex}_wd_smtp_server': smtpServer.trim(),
         'wgc${slotIndex}_wd_smtp_user': smtpUsername.trim(),
         'wgc${slotIndex}_wd_smtp_pass': smtpPassword,
@@ -297,7 +298,7 @@ class WatchdogConfig {
 
   static String _savedEmailLanguage(String saved, {required bool deployed}) {
     if (saved.isEmpty && !deployed) return '';
-    return saved == 'es' ? 'es' : 'en';
+    return knownLanguage(saved);
   }
 
   // Rebuilds a config from a map of nvram values (per-slot wgcN_wd_* + global PIA keys).
@@ -623,17 +624,13 @@ String kEmailFactsCommand(int slot) => "printf '|%s\\n' "
 
 /// `<your subject>: STATUS - wgcN:region`. The subject field stays the user's, so anyone who
 /// changed it from the `cfg-pia-wg alert` default keeps their own prefix and their mail rules.
-String buildMailSubject(WatchdogConfig c, {required String status, String desc = ''}) {
-  final spanish = c.emailLanguage == 'es';
-  final word = spanish ? kSpanishSubjectWords[status] ?? status : status;
-  final slot = desc.isEmpty ? 'wgc${c.slotIndex}' : 'wgc${c.slotIndex}:$desc';
-  return '${_subjectPrefix(c.emailSubject.trim(), spanish: spanish)}: $word - $slot';
-}
-
-/// The default words are translated while they are still the default; the user's own are never changed.
-String _subjectPrefix(String own, {required bool spanish}) {
-  if (own.isNotEmpty && own != kEnglishDefaultSubject) return own;
-  return spanish ? kSpanishDefaultSubject : kEnglishDefaultSubject;
+/// The app sends the test email alone: the script writes its own subjects.
+String buildTestMailSubject(WatchdogConfig c, {String desc = ''}) {
+  final l = languageWords(c.emailLanguage);
+  // The default words are translated while they are still the default; the user's own are never changed.
+  final own = c.emailSubject.trim();
+  final prefix = own.isEmpty || own == englishL10n.mailSubjectDefault ? l.mailSubjectDefault : own;
+  return '$prefix: ${l.mailStatusTest} - ${emailSlotLabel(c.slotIndex, desc)}';
 }
 
 /// [text] as a mail header carries it (RFC 2047): as it is when it is plain ASCII, and otherwise in encoded words of
@@ -714,9 +711,9 @@ const String _kMailHdrStock = r'''  : > "$TMPMAIL"
 const String _kMailHdrMerlin = r'''  {
     echo "From: $EMAIL_FROM"
     echo "To: $EMAIL_TO"
-    HSUBJ="$EMAIL_SUBJECT:"
+    HSUBJ="$EMAIL_SUBJECT: $STATUSW"
     case "$HSUBJ" in *[!\ -~]*) HSUBJ="=?UTF-8?B?$(printf '%s' "$HSUBJ" | openssl base64 -A)?=" ;; esac
-    echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"
+    echo "Subject: $HSUBJ - $IFACE:$DESC"
     echo "Date: $(date -R 2>/dev/null || date)"
     echo "Message-ID: <$(date +%s).$SLOT@$(uname -n)>"
     echo "MIME-Version: 1.0"
@@ -759,8 +756,8 @@ for GIP in $(nvram get vpnc_dev_policy_list | tr '<' '\n' | awk -F'>' -v i="$MYI
   echo "$GRULES" | grep -qE "^90:.*from $GIP lookup $((200 + SLOT))( |\$)" &&
     echo "$GRULES" | grep -q "^91:.*from $GIP blackhole" && GUARDED=$((GUARDED + 1))
 done
-DEVS="devices"
-[ "$PINNED" = "1" ] && DEVS="device"
+DEVS="{{mailDeviceMany}}"
+[ "$PINNED" = "1" ] && DEVS="{{mailDeviceOne}}"
 # Named as DEVICES names them (ID-242).
 pinned_names() {
   SL="$(nvram get dhcp_staticlist | tr '<' '\n')"
@@ -775,18 +772,18 @@ pinned_names() {
 }
 [ "$PINNED" = "0" ] || NAMES="$(pinned_names)"
 if [ "$PINNED" = "0" ]; then
-  KILLSW_UP="none on this firmware, and no devices are pinned to this tunnel"
+  KILLSW_UP="{{mailKillNone}}"
   KILLSW_FIXED="$KILLSW_UP"
   KILLSW_DOWN="$KILLSW_UP"
 elif [ "$GUARDED" -ge "$PINNED" ]; then
-  KILLSW_UP="if this tunnel breaks, $NAMES will have no internet until it is rebuilt by the watchdog"
-  KILLSW_FIXED="the app's guard kept $NAMES pinned to this tunnel, and off the internet while this tunnel was down"
-  KILLSW_DOWN="the app's guard is keeping $NAMES pinned to this tunnel, and off the internet until it is back"
+  KILLSW_UP="{{mailKillUp}}"
+  KILLSW_FIXED="{{mailKillFixed}}"
+  KILLSW_DOWN="{{mailKillDown}}"
 else
   # Up and not answering, every pinned device has no internet; only a tunnel switched off takes its rule with it and
   # lets an unguarded one out by the WAN (ARCHITECTURE, 2026-09-08). Until ID-844 this said the others "can reach the
   # internet with no VPN while it is down", true only of the second.
-  KILLSW_UP="not fully in place - the app's guard covers $GUARDED of the $PINNED $DEVS pinned to this tunnel ($NAMES). While this tunnel is up and not answering, all of them have no internet; if it is switched off, the others use the internet without the VPN. Opening DEVICES in the app and applying any change puts it back"
+  KILLSW_UP="{{mailKillPartial}}"
   KILLSW_FIXED="$KILLSW_UP"
   KILLSW_DOWN="$KILLSW_UP"
 fi
@@ -803,10 +800,10 @@ DEFNOTE_FIXED=""
 DEFNOTE_DOWN=""
 if [ -n "$MYIDX" ] && [ "$DEFIDX" = "$MYIDX" ]; then
   ISDEF=1
-  DEFUSE="This tunnel is the router's default connection, used by every device not pinned to another tunnel."
-  DEFNOTE_UP="$DEFUSE If it stops answering, they have no internet until the watchdog rebuilds it. If it's switched off, they use your internet connection directly, without the VPN."
-  DEFNOTE_FIXED="$DEFUSE While it was down, those devices had no internet, name lookups included, until it was working again."
-  DEFNOTE_DOWN="$DEFUSE While it isn't answering, those devices have no internet, name lookups included."
+  DEFUSE="{{mailDefaultUse}}"
+  DEFNOTE_UP="$DEFUSE {{mailDefaultUp}}"
+  DEFNOTE_FIXED="$DEFUSE {{mailDefaultFixed}}"
+  DEFNOTE_DOWN="$DEFUSE {{mailDefaultDown}}"
 fi''';
 
 const String _kKillSwitchMerlin = r'''# The default connection's note is stock's (ID-844): what a switched-off default does on Merlin is unmeasured.
@@ -815,11 +812,11 @@ if [ "$ENFORCE" = "1" ]; then
   # The setting, not a traffic claim (ID-326): the script reads wgcN_enforce and nothing else, and
   # the old wording promised that nothing at all left the router, more than a per-client kill
   # switch covers.
-  KILLSW_UP="ON in the router's settings, so Merlin blocks the devices it routes through this tunnel if the tunnel drops"
-  KILLSW_FIXED="ON in the router's settings; what Merlin blocked while the tunnel was down was not checked"
-  KILLSW_DOWN="ON in the router's settings, so Merlin should be blocking the devices it routes through this tunnel"
+  KILLSW_UP="{{mailKillMerlinUp}}"
+  KILLSW_FIXED="{{mailKillMerlinFixed}}"
+  KILLSW_DOWN="{{mailKillMerlinDown}}"
 else
-  KILLSW_UP="OFF - the kill switch is available but is not enabled"
+  KILLSW_UP="{{mailKillMerlinOff}}"
   KILLSW_FIXED="$KILLSW_UP"
   KILLSW_DOWN="$KILLSW_UP"
 fi
@@ -851,15 +848,15 @@ pinned_names() {
   done | sed 's/, $//'
 }
 if [ "$PINNED" != "0" ]; then
-  DEVS="devices"
-  [ "$PINNED" = "1" ] && DEVS="device"
+  DEVS="{{mailDeviceMany}}"
+  [ "$PINNED" = "1" ] && DEVS="{{mailDeviceOne}}"
   NAMES="$(pinned_names)"
   if [ "$GUARDED" -ge "$PINNED" ]; then
-    KILLSW_UP="$KILLSW_UP. The app's guard also holds $NAMES to this tunnel: no internet if it breaks or is switched off, until it is back"
-    KILLSW_FIXED="$KILLSW_FIXED. The app's guard kept $NAMES pinned to this tunnel, and off the internet while it was down"
-    KILLSW_DOWN="$KILLSW_DOWN. The app's guard is keeping $NAMES pinned to this tunnel, and off the internet until it is back"
+    KILLSW_UP="$KILLSW_UP. {{mailKillGuardUp}}"
+    KILLSW_FIXED="$KILLSW_FIXED. {{mailKillGuardFixed}}"
+    KILLSW_DOWN="$KILLSW_DOWN. {{mailKillGuardDown}}"
   else
-    GNOTE="The app's guard is not fully in place: it covers $GUARDED of the $PINNED $DEVS pinned to this tunnel ($NAMES), so the others can reach the internet another way while it is switched off. Opening DEVICES in the app and applying any change puts it back"
+    GNOTE="{{mailKillGuardPartial}}"
     KILLSW_UP="$KILLSW_UP. $GNOTE"
     KILLSW_FIXED="$KILLSW_FIXED. $GNOTE"
     KILLSW_DOWN="$KILLSW_DOWN. $GNOTE"
@@ -905,7 +902,7 @@ const String _kMailCmdMerlin = r'''  /usr/sbin/sendmail \
 // No -debug: it writes the whole argument parse to stderr, burying the actual error in the
 // captured output - the same reason it came off buildMailsendGoCommand.
 const String _kMailCmdStock = '''  $kStockMailsendPath -ssl -verifyCert \\
-    -smtp "\$SMTP_HOST" -port "\$SMTP_PORT" -sub "\$EMAIL_SUBJECT: \$STATUS - \$IFACE:\$DESC" \\
+    -smtp "\$SMTP_HOST" -port "\$SMTP_PORT" -sub "\$EMAIL_SUBJECT: \$STATUSW - \$IFACE:\$DESC" \\
     -f "\$EMAIL_FROM" -t "\$EMAIL_TO" \\
     auth -user "\$SMTP_USER" -pass "\$SMTP_PASS" \\
     body -mime-type text/html -file "\$TMPMAIL" 2>"\$TMPERR"''';
@@ -913,7 +910,7 @@ const String _kMailCmdStock = '''  $kStockMailsendPath -ssl -verifyCert \\
 // The fault email, "this watchdog could not do its job", stays plain text: it is a few lines that sit inside the script's first
 // 7,940 bytes (ID-484), where the HTML pieces do not, and a client shows plain text as it is written.
 final String _kMailCmdStockText = _kMailCmdStock.replaceFirst('body -mime-type text/html -file', 'body -file');
-final String _kMailHdrMerlinText = _kMailHdrMerlin.replaceFirst('text/html', 'text/plain').replaceFirst('    echo "Content-Transfer-Encoding: 8bit"\n', '');
+final String _kMailHdrMerlinText = _kMailHdrMerlin.replaceFirst('text/html', 'text/plain');
 
 /// How the script restarts a rewritten tunnel on MERLIN: the commands it has always used.
 const String _kRestartMerlin = r'''
@@ -1101,7 +1098,8 @@ const DohResolver kDefaultDohResolver =
 // the two mail blocks are resolved from [firmware] (the detected one by default).
 String buildWatchdogScript(WatchdogConfig c, {RouterFirmware? firmware}) {
   final fw = firmware ?? routerFirmware;
-  return _watchdogScriptText(c, fw).replaceAll(kFingerprintPlaceholder, '[${watchdogFingerprint(fw, language: c.emailLanguage)}]');
+  return watchdogScriptIn(languageWords(c.emailLanguage), c, fw)
+      .replaceAll(kFingerprintPlaceholder, '[${watchdogFingerprint(fw, language: c.emailLanguage)}]');
 }
 
 /// The settings the fingerprint is taken with: the code is what it identifies, so every binary of a build takes it the same
@@ -1112,18 +1110,14 @@ const WatchdogConfig _kFingerprintConfig = WatchdogConfig(slotIndex: 1, primaryI
 /// build with another one is replaced at the first connection, as an older build's is. Not cached: the text carries the
 /// app's version label, which is read at start-up, after a cache could have been filled.
 String watchdogFingerprint(RouterFirmware firmware, {String language = 'en'}) =>
-    scriptFingerprint(_watchdogScriptText(_kFingerprintConfig.copyWith(emailLanguage: language), firmware));
+    scriptFingerprint(watchdogScriptIn(languageWords(language), _kFingerprintConfig, firmware));
 
-/// The script in the slot's email language: the English one, with only the email's words swapped for Spanish (ID-1051).
-String _watchdogScriptText(WatchdogConfig c, RouterFirmware fw) {
-  final english = _englishWatchdogScript(c, fw);
-  return c.emailLanguage == 'es' ? spanishWatchdogScript(english) : english;
-}
-
-String _englishWatchdogScript(WatchdogConfig c, RouterFirmware fw) {
+/// The script with its emails in the words of [l], before its fingerprint is written in. Every language takes this one path,
+/// English too (ID-1092); a test gives it words of its own.
+String watchdogScriptIn(AppLocalizations l, WatchdogConfig c, RouterFirmware fw) {
   final stock = fw == RouterFirmware.stock;
   final doh = dohEndpoint(c.dohUrl, c.dohIp);
-  return _kWatchdogScriptTemplate
+  final script = _kWatchdogScriptTemplate
       // The last line it checks itself for (ID-484). First, before __SLOT__ is filled in everywhere.
       .replaceAll('__ENDLINE__', scriptEndLine('watchdog_wgc${c.slotIndex}.sh'))
       // The slots whose devices the guard holds, which email about its faults: by VPN Fusion's list on
@@ -1163,10 +1157,20 @@ String _englishWatchdogScript(WatchdogConfig c, RouterFirmware fw) {
       .replaceAll('__FAULTCMD__', stock ? _kMailCmdStockText : _kMailCmdMerlin)
       .replaceAll('__MAILHDR__', stock ? _kMailHdrStock : _kMailHdrMerlin)
       // The email's pieces and the texts it hands them, from the same builders the test email uses (ID-885).
-      .replaceAll('__EMAILFUNCS__', emailShellFunctions(c.slotIndex))
-      .replaceAll('__CAUSEDOWN__', kEmailCausePiaDown)
-      .replaceAll('__CAUSEAUTH__', kEmailCauseLogin)
+      .replaceAll('__EMAILFUNCS__', emailShellFunctions(c.slotIndex, l))
       .replaceAll('__MAILCMD__', stock ? _kMailCmdStock : _kMailCmdMerlin);
+  return _withoutEarlyComments(fillEmailWords(script, l));
+}
+
+/// Where the part of the script that reports a damaged one ends.
+const String _kFaultsEnd = '# The slots whose devices the guard protects';
+
+/// [script] without the comments of its first part, which are for a reader of this file. That part has to end within the first
+/// 7,940 bytes, where an update once cut a script short (ID-484), in every language (ID-1092). The header and the headings stay.
+String _withoutEarlyComments(String script) {
+  final from = script.indexOf('\n\n'), to = script.indexOf(_kFaultsEnd);
+  final early = script.substring(from, to).replaceAll(RegExp(r'^ *# (?!-- ).*\n', multiLine: true), '');
+  return '${script.substring(0, from)}$early${script.substring(to)}';
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────────
@@ -2369,7 +2373,7 @@ class RouterWatchdog {
     );
     return (
       version: summariseScriptVersions(parts.first),
-      history: facts.shortHistoryLine,
+      history: facts.shortHistoryLine(currentL10n),
       model: at(3),
       firmware: at(4),
       // Only when the facts came back at all. An empty 3rd-party tag means stock, but an empty reply
@@ -2489,7 +2493,7 @@ class RouterWatchdog {
         final stock = isStockFirmware;
         final facts = await emailFacts(config.slotIndex);
         final region = desc.trim().isNotEmpty ? desc.trim() : facts.desc;
-        final subject = buildMailSubject(config, status: 'TEST email', desc: region);
+        final subject = buildTestMailSubject(config, desc: region);
 
         final body = _testEmailBody(config, facts, region);
         // sendmail wants the RFC-822 headers inline; mailsend-go takes them as flags.
@@ -2522,25 +2526,21 @@ class RouterWatchdog {
 
   /// The test email as the router will send it: the same layout as an alert, ASCII only.
   String _testEmailBody(WatchdogConfig config, RouterEmailFacts facts, String region) {
-    final english = _englishTestEmail(config, facts, region);
-    return config.emailLanguage == 'es' ? spanishEmailPage(english) : english;
+    final l = languageWords(config.emailLanguage);
+    return emailAscii(buildEmailHtml(
+        AlertEmail(
+          status: EmailStatus.test,
+          slot: config.slotIndex,
+          slotLabel: emailSlotLabel(config.slotIndex, region),
+          opening: l.mailTestOpening,
+          whatHappened: ['${l.mailRowEvent}: ${l.mailTestEvent}', facts.intervalRow(l)],
+          router: facts.routerRows(config.slotIndex, l, desc: region, sentBy: appVersionLabel),
+          historyCounts: facts.historyCounts(l),
+          howToDisable: false,
+          ending: config.storeBought ? EmailEnding.review : EmailEnding.donation,
+        ),
+        l));
   }
-
-  String _englishTestEmail(WatchdogConfig config, RouterEmailFacts facts, String region) => emailAscii(buildEmailHtml(AlertEmail(
-        status: EmailStatus.test,
-        slot: config.slotIndex,
-        slotLabel: emailSlotLabel(config.slotIndex, region),
-        opening: 'This is a test email from cfg-pia-wg. Your SMTP settings work; watchdog alerts '
-            'will reach this address.',
-        whatHappened: [
-          'Event: test email sent by hand from the watchdog configuration screen',
-          facts.intervalRow,
-        ],
-        router: facts.routerRows(config.slotIndex, desc: region, sentBy: appVersionLabel),
-        historyCounts: facts.historyCounts,
-        howToDisable: false,
-        ending: config.storeBought ? EmailEnding.review : EmailEnding.donation,
-      )));
 
   /// Why a test email failed, as far as the router can tell: the mailer's own errors, then one
   /// openssl probe of [host]:[port] that says whether it can be reached and how its TLS answers.
@@ -2630,10 +2630,14 @@ const String _kWatchdogScriptTemplate = r'''#!/bin/sh
 # Re-negotiates PIA WireGuard on ping failure.
 
 # `deploy`: the app's run after writing it. `foreground`: a cron run that stays attached, for tests
-# and by hand (ID-199). `fault "<sentence>"`: another script reporting a fault through this slot's
-# email settings, and nothing else (ID-484). Read here: send_alert() shadows $1.
+# and by hand (ID-199). `fault "<sentence>" <kind> <details>`: another script reporting a fault through
+# this slot's email settings, and nothing else (ID-484): the kind lets this slot say it in its own
+# language. Read here: send_alert() shadows $1.
 RUNMODE="${1:-cron}"
 FAULTARG="$2"
+FAULTKIND="$3"
+FAULT1="$4"
+FAULT2="$5"
 # ASUS's curl refuses to run with crond in its process ancestry, silently, so a cron run re-execs
 # itself and only the reparented copy works (ARCHITECTURE 7.8).
 if [ "$RUNMODE" = "cron" ]; then
@@ -2676,7 +2680,8 @@ trap '[ -s "$ERRNOW" ] || rm -f "$ERRNOW"' EXIT
 SELFEND="__ENDLINE__"
 DAMAGED=""
 if [ "$RUNMODE" != "fault" ] && [ "$(tail -n 1 "$0" 2>/dev/null)" != "$SELFEND" ]; then
-  DAMAGED="watchdog_$IFACE.sh is damaged ($(wc -c < "$0" 2>/dev/null | tr -d ' ') bytes, and its last line is missing), so this watchdog is not running. Open the app to replace it, or update it in ABOUT."
+  DAMBYTES="$(wc -c < "$0" 2>/dev/null | tr -d ' ')"
+  DAMAGED="{{en:mailFaultWatchdog}}"
   logger -t "$LOGTAG" "$IFACE: ERROR: $DAMAGED"
   echo "$(date '+%Y-%m-%d %H:%M:%S') ERROR: $DAMAGED" >> "$LOGFILE"
 fi
@@ -2696,8 +2701,27 @@ fault_log() {
   printf '%s\n%s\n' "$(date +%s)" "$1" > "$LASTFAULT"
 }
 
+# Accents, kept as a code point between tildes, as the UTF-8 a subject and a plain email need.
+__U8__
+
+# A fault in the email's words: $1 the log's English, said as it is for a kind not known here, $2 the
+# kind, $3 and $4 its details (ID-1092).
+fault_words() {
+  case "$2" in
+    self) FW="{{mailFaultWatchdog}}" ;;
+    guard) FW="{{mailFaultGuard}}" ;;
+    merlin-guard) FW="{{mailFaultMerlinGuard}}" ;;
+    guard-errors) FW="{{mailFaultGuardErrors}}" ;;
+    boot-errors) FW="{{mailFaultBootErrors}}" ;;
+    run-errors) FW="{{mailFaultRunErrors}}" ;;
+    *) FW="$1" ;;
+  esac
+  printf '%s\n' "$FW"
+}
+
 # The fuller alert further down can't be relied on here, and nor can its encrypted lookup of the mail
 # server: a damaged script may never reach either. So this one asks ordinary DNS.
+# Takes what fault_words does.
 fault_mail() {
   [ "$(nvram get ${K}wd_email_enabled)" = "1" ] || return 0
   FN=0
@@ -2711,6 +2735,7 @@ fault_mail() {
   EMAIL_FROM="$(nvram get ${K}wd_email_from)"
   EMAIL_TO="$(nvram get ${K}wd_email_to)"
   EMAIL_SUBJECT="$(nvram get ${K}wd_email_subject)"
+  [ "$EMAIL_SUBJECT" != "{{en:mailSubjectDefault}}" ] || EMAIL_SUBJECT="$(echo "{{mailSubjectDefault}}" | u8)"
   SMTP_SERVER="$(nvram get ${K}wd_smtp_server)"
   SMTP_USER="$(nvram get ${K}wd_smtp_user)"
   SMTP_PASS="$(nvram get ${K}wd_smtp_pass)"
@@ -2719,26 +2744,26 @@ fault_mail() {
   case "$SMTP_HOST" in ''|*[!A-Za-z0-9.-]*) logger -t "$LOGTAG" "$IFACE: Fault email not sent: the SMTP server setting is not a plain host:port"; return 0 ;; esac
   case "$SMTP_PORT" in ''|*[!0-9]*) logger -t "$LOGTAG" "$IFACE: Fault email not sent: the SMTP server setting is not a plain host:port"; return 0 ;; esac
   DESC="$(nvram get ${K}desc)"
-  STATUS="ERROR"
+  STATUSW="$(echo "{{mailStatusError}}" | u8)"
   TMPMAIL="/tmp/mail_fault_${IFACE}.txt"
   TMPERR="/tmp/mail_fault_${IFACE}.err"
   SMTPCONN="-connect $SMTP_HOST:$SMTP_PORT -servername $SMTP_HOST -verify_hostname $SMTP_HOST"
   [ -z "__DOHURL__" ] || logger -t "$LOGTAG" "$IFACE: Looking up $SMTP_HOST in ordinary DNS for a fault email"
 __FAULTHDR__
   {
-    echo "This watchdog could not do its job as it should, so it may not be looking after this tunnel."
+    echo "{{mailFaultOpening}}"
     echo ""
-    echo "WHAT HAPPENED"
-    echo "Event: $1"
-    echo "Router: $(nvram get lan_hostname) ($(nvram get lan_ipaddr))"
-    echo "Time: $(date '+%Y-%m-%d %H:%M:%S %z')"
-    echo "Watchdog: $IFACE:$DESC${APPVER:+, deployed by cfg-pia-wg $APPVER}"
+    echo "{{mailWhatHappened}}"
+    echo "{{mailRowEvent}}: $(fault_words "$@")"
+    echo "{{mailRowRouter}}: $(nvram get lan_hostname) ($(nvram get lan_ipaddr))"
+    echo "{{mailRowTime}}: $(date '+%Y-%m-%d %H:%M:%S %z')"
+    if [ -n "$APPVER" ]; then echo "{{mailRowWatchdog}}: {{mailDeployedBy}}"; else echo "{{mailRowWatchdog}}: $IFACE:$DESC"; fi
     echo ""
-    echo "WHAT TO DO"
-    echo "Open cfg-pia-wg and connect to this router: it replaces a damaged or out-of-date script by itself, or use UPDATE WATCHDOG VERSION in ABOUT. ROUTER LOG in the app shows this error in red."
+    echo "{{mailWhatToDo}}"
+    echo "{{mailFaultWhatToDo}}"
     echo ""
-    echo "Further emails about this wait longer each time while it lasts."
-  } >> "$TMPMAIL"
+    echo "{{mailFaultLater}}"
+  } | u8 >> "$TMPMAIL"
 __FAULTCMD__
   FRC=$?
   rm -f "$TMPMAIL"
@@ -2752,14 +2777,14 @@ __FAULTCMD__
 
 # Another script's fault, emailed through this slot's settings: the guard asks each slot it protects.
 if [ "$RUNMODE" = "fault" ]; then
-  [ -n "$FAULTARG" ] && fault_mail "$FAULTARG"
+  [ -n "$FAULTARG" ] && fault_mail "$FAULTARG" "$FAULTKIND" "$FAULT1" "$FAULT2"
   exit 0
 fi
 
 # Damaged, as found above: kept for the app, emailed, and nothing else done.
 if [ -n "$DAMAGED" ]; then
   printf '%s\n%s\n' "$(date +%s)" "$DAMAGED" > "$LASTFAULT"
-  fault_mail "$DAMAGED"
+  fault_mail "$DAMAGED" self
   exit 1
 fi
 
@@ -2767,14 +2792,14 @@ fi
 # change it. Not set any higher up, where a damaged copy says so in files the app reads.
 umask 077
 
-# The slots whose devices the guard protects: each emails about the guard's faults.
+# The slots whose devices the guard protects: each emails about the guard's faults, in its own language.
 fault_slots() {
   for FS in $(__GUARDEDSLOTS__); do
     if [ "$FS" = "$SLOT" ]; then
-      fault_mail "$1"
+      fault_mail "$@"
     else
-      FW="__APPDIR__/watchdog_wgc$FS.sh"
-      [ -x "$FW" ] && "$FW" fault "$1" </dev/null >/dev/null 2>&1
+      FSW="__APPDIR__/watchdog_wgc$FS.sh"
+      [ -x "$FSW" ] && "$FSW" fault "$@" </dev/null >/dev/null 2>&1
     fi
   done
 }
@@ -2789,16 +2814,16 @@ for EF in /tmp/watchdog_${IFACE}.err.* /tmp/cfg-pia-wg-guard.err.* /tmp/cfg-pia-
   kill -0 "$EP" 2>/dev/null && continue
   mv "$EF" "$EF.$$" 2>/dev/null || continue
   if [ -s "$EF.$$" ]; then
+    ERRS="$(tail -n 5 "$EF.$$" | tr '\n' '|' | sed 's/|$//' | cut -c1-400)"
     case "$EF" in
-      */cfg-pia-wg-guard.*) EW="The fail-closed guard" ;;
-      */cfg-pia-wg-boot.*) EW="The boot script" ;;
-      *) EW="This watchdog's last run" ;;
+      */cfg-pia-wg-guard.*) EK="guard-errors"; FMSG="{{en:mailFaultGuardErrors}}" ;;
+      */cfg-pia-wg-boot.*) EK="boot-errors"; FMSG="{{en:mailFaultBootErrors}}" ;;
+      *) EK="run-errors"; FMSG="{{en:mailFaultRunErrors}}" ;;
     esac
-    FMSG="$EW reported a script error: [$(tail -n 5 "$EF.$$" | tr '\n' '|' | sed 's/|$//' | cut -c1-400)]"
     fault_log "$FMSG"
     case "$EF" in
-      */watchdog_*) fault_mail "$FMSG" ;;
-      *) fault_slots "$FMSG" ;;
+      */watchdog_*) fault_mail "$FMSG" "$EK" "$ERRS" ;;
+      *) fault_slots "$FMSG" "$EK" "$ERRS" ;;
     esac
     FAULTED=1
   fi
@@ -2928,6 +2953,8 @@ EMAIL_ON="$(nvram get ${K}wd_email_enabled)"
 EMAIL_FROM="$(nvram get ${K}wd_email_from)"
 EMAIL_TO="$(nvram get ${K}wd_email_to)"
 EMAIL_SUBJECT="$(nvram get ${K}wd_email_subject)"
+# The default words follow the email's language; the user's own are never changed.
+[ "$EMAIL_SUBJECT" != "{{en:mailSubjectDefault}}" ] || EMAIL_SUBJECT="$(echo "{{mailSubjectDefault}}" | u8)"
 SMTP_SERVER="$(nvram get ${K}wd_smtp_server)"
 SMTP_USER="$(nvram get ${K}wd_smtp_user)"
 SMTP_PASS="$(nvram get ${K}wd_smtp_pass)"
@@ -3105,12 +3132,18 @@ prev_server() {
   [ -f "$SERVERFILE" ] && read -r PREVSERVER < "$SERVERFILE"
 }
 
-# A likely cause, only when the failure's own words name it (ID-886); empty otherwise, and the email says nothing of a cause.
-cause_for() {
+# A likely cause, set where a failure has one (ID-886); empty otherwise, and the email says nothing of a cause.
+LIKELY=""
+
+# Why the first check of an outage failed, from the word the run that found it left. A script from before build 627 left the
+# whole sentence, in English, which is shown as it is.
+first_why() {
   case "$1" in
-    *"login service isn't answering"*) echo "__CAUSEDOWN__" ;;
-    *"rejected the username and password"*) echo "__CAUSEAUTH__" ;;
-    *) echo "" ;;
+    down) echo "{{mailWhyDown}}" ;;
+    silent) echo "{{mailWhySilent}}" ;;
+    "dns "*) echo "{{mailWhyDns}}" ;;
+    other) echo "{{mailWhyOther}}" ;;
+    *) echo "$1" ;;
   esac
 }
 
@@ -3132,36 +3165,40 @@ tl() {
 tile_down() {
   BUL=""
   if [ -n "$DOWNDUR" ]; then
-    addli "last seen good $LASTGOODT"
-    [ -n "$UPFOR" ] && addli "tunnel was up for $UPFOR"
+    addli "{{mailTileLastGood}}"
+    [ -n "$UPFOR" ] && addli "{{mailTileUpFor}}"
     h_tile "$1" "$DOWNDUR" "$2" "$(bul_html)" "$TW"
   else
-    addli "no successful check since the router last rebooted"
-    h_tile "$1" "unknown" "$2" "$(bul_html)" "$TW"
+    addli "{{mailTileNoCheck}}"
+    h_tile "$1" "{{mailTileUnknown}}" "$2" "$(bul_html)" "$TW"
   fi
 }
 
 # The tile for the server the tunnel is on, with what is known of it.
 tile_server() {
   BUL=""
-  [ -n "$SRVRTT" ] && addli "$SRVRTT ms ping to the server"
+  [ -n "$SRVRTT" ] && addli "{{mailTilePing}}"
   [ -n "$SRVNAME" ] && addli "$SRVADDR"
-  [ -z "$SRVNAME" ] && [ -n "$HSDESC" ] && addli "handshake ${AGE}s ago"
-  [ -n "$PREVSERVER" ] && addli "was $PREVSERVER"
-  [ -n "$EXITIP" ] && addli "traffic now exits from $EXITIP${EXITPLACE:+, $EXITPLACE}"
+  [ -z "$SRVNAME" ] && [ -n "$HSDESC" ] && addli "{{mailTileHandshake}}"
+  [ -n "$PREVSERVER" ] && addli "{{mailTileWasServer}}"
+  [ -n "$EXITIP" ] && addli "{{mailTileExit}}"
   h_tile "$1" "${SRVNAME:-$SRVADDR}" "$C_OK" "$(bul_html)" "$TW"
 }
 
 # The line an inbox shows beside the subject.
 preheader_line() {
+  PREDUR="$DOWNDUR"
   case "$STATUS" in
     SUCCESS)
-      if [ "$RUNMODE" = "deploy" ]; then echo "Watchdog deployed; the tunnel is up on ${SRVNAME:-$SRVADDR}."
-      else echo "Down ${DOWNDUR:-for an unknown time}, rebuilt on ${SRVNAME:-$SRVADDR}. Nothing for you to do."; fi ;;
-    RECOVERED) echo "Back without a rebuild after ${DOWNDUR:-an unknown time}. Nothing for you to do." ;;
+      [ -n "$PREDUR" ] || PREDUR="{{mailForUnknownTime}}"
+      if [ "$RUNMODE" = "deploy" ]; then echo "{{mailPreDeployed}}"; else echo "{{mailPreRebuilt}}"; fi ;;
+    RECOVERED)
+      [ -n "$PREDUR" ] || PREDUR="{{mailAfterUnknownTime}}"
+      echo "{{mailPreRecovered}}" ;;
     *)
-      if [ "$RUNMODE" = "deploy" ]; then echo "Watchdog deployed, but the tunnel could not be brought up."
-      else echo "The tunnel could not be rebuilt${NEXTAT:+; next attempt at approximately $NEXTAT}."; fi ;;
+      if [ "$RUNMODE" = "deploy" ]; then echo "{{mailPreDeployFailed}}"
+      elif [ -n "$NEXTAT" ]; then echo "{{mailPreFailedNext}}"
+      else echo "{{mailPreFailed}}"; fi ;;
   esac
 }
 
@@ -3173,26 +3210,26 @@ alert_tiles() {
     TW="100%"
     [ "$STATUS" = "SUCCESS" ] || return 0
     h_tiles_open
-    tile_server "Connected to"
+    tile_server "{{mailTileConnected}}"
   elif [ "$STATUS" = "RECOVERED" ]; then
     h_tiles_open
-    tile_down "Tunnel was down for" "$C_WARN"
+    tile_down "{{mailTileWasDown}}" "$C_WARN"
     h_tiles_gap
     BUL=""
-    addli "it recovered before the next one"
-    h_tile "Failed rebuilds" "$PRIORFAILS" "$C_WARN" "$(bul_html)" "$TW"
+    addli "{{mailTileRecoveredBefore}}"
+    h_tile "{{mailTileFailedRebuilds}}" "$PRIORFAILS" "$C_WARN" "$(bul_html)" "$TW"
   elif [ "$STATUS" = "SUCCESS" ]; then
     h_tiles_open
-    tile_down "Tunnel was down for" "$C_WARN"
+    tile_down "{{mailTileWasDown}}" "$C_WARN"
     h_tiles_gap
-    tile_server "Reconnected to"
+    tile_server "{{mailTileReconnected}}"
   else
     h_tiles_open
-    tile_down "Tunnel has been down for" "$C_ERR"
+    tile_down "{{mailTileIsDown}}" "$C_ERR"
     h_tiles_gap
     BUL=""
-    addli "since the last success"
-    h_tile "Attempt" "#${CNT:-1}" "$C_WARN" "$(bul_html)" "$TW"
+    addli "{{mailTileSinceSuccess}}"
+    h_tile "{{mailRowAttempt}}" "#${CNT:-1}" "$C_WARN" "$(bul_html)" "$TW"
   fi
   h_tiles_close
 }
@@ -3200,16 +3237,16 @@ alert_tiles() {
 # What the script itself checked after a rebuild, each ticked or crossed, and only the ones it ran.
 alert_checks() {
   [ "$STATUS" = "SUCCESS" ] && [ "$RUNMODE" != "deploy" ] || return 0
-  h_sec_open "CHECKS AFTER THE REBUILD"
-  h_check "$C_OK" "$TICK" "Handshake with ${SRVNAME:-the server} completed"
+  h_sec_open "{{mailChecks}}"
+  if [ -n "$SRVNAME" ]; then h_check "$C_OK" "$TICK" "{{mailCheckHandshake}}"; else h_check "$C_OK" "$TICK" "{{mailCheckHandshakeUnnamed}}"; fi
   case "$POSTDNS" in
-    0) h_check "$C_OK" "$TICK" "Name lookups are answered through the tunnel" ;;
-    1) h_check "$C_ERR" "$CROSS" "Name lookups: $DNS1 does not answer through the tunnel" ;;
+    0) h_check "$C_OK" "$TICK" "{{mailCheckDnsOk}}" ;;
+    1) h_check "$C_ERR" "$CROSS" "{{mailCheckDnsBad}}" ;;
   esac
   if [ -n "$EXITIP" ]; then
-    h_check "$C_OK" "$TICK" "A request through the tunnel reached PIA and came back from $EXITIP"
+    h_check "$C_OK" "$TICK" "{{mailCheckExitOk}}"
   elif [ "$EXITASKED" = "1" ]; then
-    h_check "$C_ERR" "$CROSS" "A request through the tunnel to PIA got no answer"
+    h_check "$C_ERR" "$CROSS" "{{mailCheckExitBad}}"
   fi
   h_sec_close
 }
@@ -3217,24 +3254,27 @@ alert_checks() {
 # Times the script holds: the last good check, the first failed one, a WAN outage on the way, this attempt, and how it ended.
 alert_timeline() {
   [ "$RUNMODE" != "deploy" ] || return 0
-  h_sec_open "TIMELINE"
+  h_sec_open "{{mailTimeline}}"
   TLN=0
-  [ -n "$LASTGOODE" ] && tl "$(clk "$LASTGOODE")" "Last seen good" "$C_OK" "$DOT"
-  [ -n "$FIRSTE" ] && tl "$(clk "$FIRSTE")" "First check failed: $FIRSTWHY" "$C_WARN" "$DOT"
+  # A second sentence, when the length of the outage is known.
+  TLDOWN=""
+  [ -n "$DOWNDUR" ] && TLDOWN=" {{mailTimeDownFor}}"
+  [ -n "$LASTGOODE" ] && tl "$(clk "$LASTGOODE")" "{{mailTimeLastGood}}" "$C_OK" "$DOT"
+  [ -n "$FIRSTE" ] && tl "$(clk "$FIRSTE")" "{{mailTimeFirstFail}}" "$C_WARN" "$DOT"
   if [ -n "$WANF" ]; then
-    tl "$(clk "$WANF")" "The router had no internet on its WAN: $WANC check(s) found it down, the last at $(clk "$WANL")" "$C_WARN" "$DOT"
+    tl "$(clk "$WANF")" "{{mailTimeWan}}" "$C_WARN" "$DOT"
   fi
   if [ "$STATUS" != "RECOVERED" ] && [ -n "$ATTSTART" ]; then
-    if [ "$DNSDEAD" = "1" ]; then ATTWORD="Name resolution lost"; else ATTWORD="Connectivity lost"; fi
-    tl "$(clk "$ATTSTART")" "$ATTWORD; reconfiguring (attempt #${CNT:-1})" "$C_ERR" "$DOT"
+    if [ "$DNSDEAD" = "1" ]; then ATTWORD="{{mailTimeNamesLost}}"; else ATTWORD="{{mailTimeLost}}"; fi
+    tl "$(clk "$ATTSTART")" "$ATTWORD" "$C_ERR" "$DOT"
   fi
   NOWC="$(clk "$(date +%s)")"
   case "$STATUS" in
-    SUCCESS) tl "$NOWC" "VPN is now active and operating again on ${SRVNAME:-$SRVADDR}.${DOWNDUR:+ This VPN was down for $DOWNDUR}" "$C_OK" "$DOT" ;;
-    RECOVERED) tl "$NOWC" "The tunnel passed its check again without a rebuild.${DOWNDUR:+ This VPN was down for $DOWNDUR}" "$C_OK" "$DOT" ;;
+    SUCCESS) tl "$NOWC" "{{mailTimeRebuilt}}$TLDOWN" "$C_OK" "$DOT" ;;
+    RECOVERED) tl "$NOWC" "{{mailTimeRecovered}}$TLDOWN" "$C_OK" "$DOT" ;;
     *)
-      tl "$NOWC" "Attempt #${CNT:-1} failed: $DETAIL" "$C_ERR" "$DOT"
-      [ -n "$NEXTAT" ] && tl "$NEXTAT" "Next attempt at approximately $NEXTAT, in $NEXTIN minutes" "$C_WARN" "$DOTP" "$C_WARN" ;;
+      tl "$NOWC" "{{mailTimeFailed}}" "$C_ERR" "$DOT"
+      [ -n "$NEXTAT" ] && tl "$NEXTAT" "{{mailTimeNext}}" "$C_WARN" "$DOTP" "$C_WARN" ;;
   esac
   h_sec_close
 }
@@ -3262,7 +3302,7 @@ alert_body() {
     *) BANNER=h_banner_failed; HL="$HL_FAILED"; [ "$RUNMODE" = "deploy" ] && HL="$HL_DEPLOYFAIL" ;;
   esac
   CAUSE=""
-  [ "$STATUS" = "FAILED" ] && [ "$RUNMODE" != "deploy" ] && CAUSE="$(cause_for "$DETAIL")"
+  [ "$STATUS" = "FAILED" ] && [ "$RUNMODE" != "deploy" ] && CAUSE="$LIKELY"
   # The first failed check of this outage, and the WAN outage that stopped any run before a rebuild.
   FIRSTE=""
   FIRSTWHY=""
@@ -3271,7 +3311,7 @@ alert_body() {
   WANC=""
   if [ "$RUNMODE" != "deploy" ]; then
     [ -f "$FIRSTFAILFILE" ] && { read -r FIRSTE; read -r FIRSTWHY; } < "$FIRSTFAILFILE"
-    case "$FIRSTE" in ''|*[!0-9]*) FIRSTE=""; FIRSTWHY="" ;; esac
+    case "$FIRSTE" in ''|*[!0-9]*) FIRSTE=""; FIRSTWHY="" ;; *) FIRSTWHY="$(first_why "$FIRSTWHY")" ;; esac
     [ -f "$WANDOWNFILE" ] && { read -r WANF; read -r WANL; read -r WANC; } < "$WANDOWNFILE"
     case "$WANF$WANL$WANC" in *[!0-9]*) WANF=""; WANL=""; WANC="" ;; esac
     [ -n "$WANF" ] && [ -n "$WANL" ] && [ -n "$WANC" ] || { WANF=""; WANL=""; WANC=""; }
@@ -3281,33 +3321,34 @@ alert_body() {
   [ -n "$CAUSE" ] && h_cause "$CAUSE"
   h_banner_end
   alert_tiles
-  h_sec_open "WHAT HAPPENED"
-  lrow "Event" "$DETAIL"
-  lrow "Failed check" "$FIRSTWHY"
-  lrow "Kill switch" "$KILLSW"
-  lrow "Attempt" "$ATTEMPTV"
-  lrow "Next attempt" "$NEXTV"
-  lrow "Interval" "$INTERVALV"
+  h_sec_open "{{mailWhatHappened}}"
+  lrow "{{mailRowEvent}}" "$DETAIL"
+  lrow "{{mailRowFailedCheck}}" "$FIRSTWHY"
+  lrow "{{mailRowKillSwitch}}" "$KILLSW"
+  lrow "{{mailRowAttempt}}" "$ATTEMPTV"
+  lrow "{{mailRowNextAttempt}}" "$NEXTV"
+  lrow "{{mailRowInterval}}" "$INTERVALV"
   h_sec_close
   # Only when this tunnel is the default connection; never set on Merlin.
-  [ -n "$DEFNOTE" ] && h_note "Default connection." "$DEFNOTE"
+  [ -n "$DEFNOTE" ] && h_note "{{mailNoteDefault}}" "$DEFNOTE"
   # Every run that falls back says so, in the email it sends anyway (ID-325).
   if [ -n "$SLFALLBACK" ]; then
-    h_note "Server list." "PIA's server list failed its signature check on this run, so it was not used: a list that fails PIA's signature check might have been tampered with. The server was chosen from the last list that passed, verified on $SLFALLBACK. PIA servers added or moved since then are not seen until a new list passes."
+    h_note "{{mailNoteList}}" "{{mailListFallback}}"
   fi
   alert_checks
   [ "$UPSTATUS" = "1" ] || h_whattodo
   alert_timeline
-  h_sec_open "ROUTER"
-  lrow "Name" "$RNAME ($LANIP)"
-  lrow "Model" "$(nvram get productid), firmware $(nvram get firmver).$(nvram get buildno)_$(nvram get extendno)"
-  lrow "Time" "$(date '+%Y-%m-%d %H:%M:%S %z')"
-  lrow "Uptime" "$(uptime | sed 's/^ *//')"
-  lrow "Watchdog" "$WDROW"
+  h_sec_open "{{mailRouter}}"
+  lrow "{{mailRowName}}" "$RNAME ($LANIP)"
+  lrow "{{mailRowModel}}" "{{mailModelValue}}"
+  lrow "{{mailRowTime}}" "$(date '+%Y-%m-%d %H:%M:%S %z')"
+  lrow "{{mailRowUptime}}" "$(uptime | sed 's/^ *//')"
+  lrow "{{mailRowWatchdog}}" "$WDROW"
   h_sec_close
   MISSLINE=""
   if [ "$MISSED" -gt 0 ]; then
-    MISSLINE="$(h_missed "$MISSED earlier alert(s) could not be sent, the most recent at ${MISSEDAT:-an unknown time} - the router could not reach the mail server.")"
+    [ -n "$MISSEDAT" ] || MISSEDAT="{{mailUnknownMoment}}"
+    MISSLINE="$(h_missed "{{mailMissed}}")"
   fi
   h_history "$OKN" "$FAILN" "$SDATE" "$MISSLINE"
   alert_log
@@ -3327,6 +3368,13 @@ send_alert() {
   # neither the steps to take nor the log; FAILED and ERROR report one that is not (ID-628).
   UPSTATUS=0
   case "$STATUS" in SUCCESS|RECOVERED) UPSTATUS=1 ;; esac
+  # The status as the subject says it. $STATUS itself is what this script and its log go by, and stays as it is.
+  case "$STATUS" in
+    SUCCESS) STATUSW="{{mailStatusSuccess}}" ;;
+    RECOVERED) STATUSW="{{mailStatusRecovered}}" ;;
+    *) STATUSW="{{mailStatusFailed}}" ;;
+  esac
+  STATUSW="$(echo "$STATUSW" | u8)"
   [ "$EMAIL_ON" = "1" ] || return 0
   if [ "$SMTP_BAD" = 1 ]; then
     log "Email not sent: the SMTP server setting is not a plain host:port. Fix it on the WATCHDOG form and SAVE & DEPLOY"
@@ -3347,17 +3395,17 @@ send_alert() {
 
   if [ "$RUNMODE" = "deploy" ]; then
     if [ "$STATUS" = "SUCCESS" ]; then
-      OPENING="Watchdog deployed and the tunnel is up."
+      OPENING="{{mailOpenDeployed}}"
     else
-      OPENING="Watchdog deployed but the tunnel could NOT be brought up."
+      OPENING="{{mailOpenDeployFailed}}"
     fi
   else
     if [ "$STATUS" = "RECOVERED" ]; then
-      OPENING="Connectivity was lost and the tunnel is working again without a rebuild."
+      OPENING="{{mailOpenRecovered}}"
     elif [ "$STATUS" = "SUCCESS" ]; then
-      OPENING="Connectivity was lost and the tunnel has been rebuilt."
+      OPENING="{{mailOpenRebuilt}}"
     else
-      OPENING="Connectivity was lost and the tunnel could NOT be rebuilt."
+      OPENING="{{mailOpenFailed}}"
     fi
   fi
 
@@ -3372,7 +3420,7 @@ send_alert() {
   case "$OKN" in ''|*[!0-9]*) OKN=0 ;; esac
   case "$FAILN" in ''|*[!0-9]*) FAILN=0 ;; esac
   WDROW="$IFACE:$DESC"
-  [ -n "$APPVER" ] && WDROW="$WDROW, deployed by cfg-pia-wg $APPVER"
+  [ -n "$APPVER" ] && WDROW="{{mailDeployedBy}}"
   MISSED=0
   MISSEDAT=""
   if [ -f "$UNSENTFILE" ]; then
@@ -3538,16 +3586,16 @@ router_resolver_check() {
 }
 
 # curl's exit code in words, for the email (ID-844): "curl exit 28" told a reader nothing. curl's own line stays in the
-# router log, which the FAILED email carries the end of.
+# router log, which the FAILED email carries the end of. Left in two readings, as abort takes them: CURLL and CURLE.
 curl_words() {
   case "$1" in
-    6) echo "couldn't look up the address" ;;
-    7) echo "couldn't connect" ;;
-    22) echo "the server refused the request" ;;
-    28) echo "no answer in time" ;;
-    35) echo "the secure connection failed" ;;
-    60) echo "the secure connection failed: the server's certificate wasn't trusted" ;;
-    *) echo "the request failed (curl error $1)" ;;
+    6) CURLL="{{en:mailCurlLookup}}"; CURLE="{{mailCurlLookup}}" ;;
+    7) CURLL="{{en:mailCurlConnect}}"; CURLE="{{mailCurlConnect}}" ;;
+    22) CURLL="{{en:mailCurlRefused}}"; CURLE="{{mailCurlRefused}}" ;;
+    28) CURLL="{{en:mailCurlSlow}}"; CURLE="{{mailCurlSlow}}" ;;
+    35) CURLL="{{en:mailCurlSecure}}"; CURLE="{{mailCurlSecure}}" ;;
+    60) CURLL="{{en:mailCurlTrust}}"; CURLE="{{mailCurlTrust}}" ;;
+    *) CURLL="{{en:mailCurlOther}}"; CURLE="{{mailCurlOther}}" ;;
   esac
 }
 
@@ -3572,16 +3620,20 @@ router_can_look_up() {
 # Whose end a request to a host with no answer failed at (ID-844). The router's own lookups go through the running
 # tunnels' DNS rules (ARCHITECTURE table row 8), so a dead tunnel that carries them stops a rebuild reaching PIA, and
 # the email blamed PIA. An address already found (encrypted, in $RES) or a lookup that answers leaves it at PIA's end.
+# Left in two readings: ENDL for the log and ENDE for the email.
 no_answer_why() {
   if [ -n "$RES" ] || router_can_look_up "$1"; then
-    echo "This is usually at PIA's end; the watchdog will try again."
+    ENDL="{{en:mailEndPia}}"
+    ENDE="{{mailEndPia}}"
     return 0
   fi
-  CARRY=""
+  ENDL="{{en:mailEndRouter}}"
+  ENDE="{{mailEndRouter}}"
   # Stock only (DEFIDX is stock's): the firmware's rule for a DNS address this slot uses sends the router's lookups through it.
-  [ -n "$DEFIDX" ] && ip rule show 2>/dev/null | grep -qE "to [0-9.]+ iif lo lookup $((10 - SLOT))( |\$)" &&
-    CARRY=", and they go through $IFACE, the tunnel being rebuilt"
-  echo "The router couldn't look up $1: its own name lookups aren't answering$CARRY. The request never reached PIA, so this is not at PIA's end. The watchdog will try again."
+  if [ -n "$DEFIDX" ] && ip rule show 2>/dev/null | grep -qE "to [0-9.]+ iif lo lookup $((10 - SLOT))( |\$)"; then
+    ENDL="{{en:mailEndRouterTunnel}}"
+    ENDE="{{mailEndRouterTunnel}}"
+  fi
 }
 
 # -- Encrypted lookups, done here because curl will not (ID-307) --------------------------------
@@ -3660,6 +3712,7 @@ hosts_add() {
     log "Could not write /etc/hosts; $SMTP_HOST will be looked up in the clear"
 }
 
+# Stops the rebuild: $1 is why in English, for the log, and $2 the same in the email's language.
 abort() {
   log "ERROR: $1"
   # The token fetch passes -u user:password, and curl logs every command line to world-readable
@@ -3676,16 +3729,16 @@ abort() {
     NEXTWAIT="$(backoff_for "${CNT:-1}")"
     case "$INTERVAL" in ''|*[!0-9]*) TICK=300 ;; *) TICK=$((INTERVAL * 60)) ;; esac
     [ "$NEXTWAIT" -ge "$TICK" ] || NEXTWAIT="$TICK"
-    ATTEMPTV="${CNT:-1} since the last success"
+    ATTEMPTV="{{mailAttemptValue}}"
     if [ -n "$ATTSTART" ]; then
       next_tick $((ATTSTART + NEXTWAIT))
-      NEXTV="approximately $NEXTAT, in $NEXTIN minutes"
+      NEXTV="{{mailNextValue}}"
     fi
     # One more FAILED alert on record, for the RECOVERED that follows if the tunnel mends itself.
     fails_get
     fails_set "$((FAILN + 1))"
   fi
-  send_alert FAILED "$1"
+  send_alert FAILED "$2"
   rm -f "$TMPSRV"
   hosts_clean
   dns_rule_clean
@@ -3706,7 +3759,7 @@ log "Checking $IFACE $DESC connectivity"
 if ! ip -o link show up 2>/dev/null | grep -q " $IFACE:"; then
   # A deploy run starts before the tunnel exists: there that is the expected state, not a fault (ID-048).
   if [ "$RUNMODE" = "deploy" ]; then log "Interface $IFACE is not up yet"; else log "Interface $IFACE is down or absent"; fi
-  FAILWHY="the interface $IFACE is down or absent"
+  FAILWHY="down"
 else
   # A handshake is the peer answering; ping -I is not a liveness test on stock, where the
   # router's own traffic is not routed into wgcN. Ping kept as a fallback for Merlin.
@@ -3714,7 +3767,7 @@ else
   AGE=$(( $(date +%s) - HS ))
   if [ "$HS" -gt 0 ] && [ "$AGE" -lt 300 ]; then
     log "Handshake ${AGE}s ago"
-    HSDESC=" (handshake ${AGE}s ago)"
+    HSDESC=" {{mailHandshakeNote}}"
     FAIL=0
   elif ping -I "$IFACE" -c 3 -W 2 "$PRIMARY_IP" >/dev/null 2>&1; then
     log "Primary ping OK ($PRIMARY_IP)"
@@ -3726,7 +3779,7 @@ else
     log "Not connected yet: no handshake, and no answer from $PRIMARY_IP or $SECONDARY_IP"
   else
     log "No handshake and both pings failed ($PRIMARY_IP, $SECONDARY_IP)"
-    FAILWHY="no handshake, and both pings failed ($PRIMARY_IP, $SECONDARY_IP)"
+    FAILWHY="silent"
   fi
 fi
 
@@ -3746,7 +3799,7 @@ if [ "$FAIL" = "0" ]; then
       # Two in a row before acting: one lost packet must not bounce a working tunnel.
       if [ "$DNSFAILS" -ge 2 ]; then
         log "$IFACE is up and handshaking, but $DNS1 has answered nothing twice in a row"
-        FAILWHY="the tunnel is up and handshaking, but its DNS server $DNS1 has answered nothing twice in a row"
+        FAILWHY="dns $DNS1"
         DNSDEAD=1
         FAIL=1
       else
@@ -3780,15 +3833,15 @@ if [ "$FAIL" = "0" ]; then
     SRVNAME=""
     SRVADDR="$(nvram get ${K}ep_addr):$(nvram get ${K}ep_port)"
     SRVRTT=""
-    INTERVALV="$INTERVAL minutes"
-    send_alert SUCCESS "watchdog deployed"
+    INTERVALV="{{mailMinutes}}"
+    send_alert SUCCESS "{{mailEventDeployed}}"
   elif [ "$PRIORFAILS" -gt 0 ]; then
     # Once: the reset above clears the count, so the next pass finds nothing to report.
-    ATTEMPTWORD="attempts"
-    [ "$PRIORFAILS" = "1" ] && ATTEMPTWORD="attempt"
-    ATTEMPTV="$PRIORFAILS failed since the last success; it recovered before the next one"
-    INTERVALV="$INTERVAL minutes"
-    send_alert RECOVERED "$IFACE passed its check again with no rebuild$HSDESC; $PRIORFAILS earlier $ATTEMPTWORD to rebuild it failed"
+    RECOV="{{mailEventRecoveredMany}}"
+    [ "$PRIORFAILS" = "1" ] && RECOV="{{mailEventRecoveredOne}}"
+    ATTEMPTV="{{mailAttemptsRecovered}}"
+    INTERVALV="{{mailMinutes}}"
+    send_alert RECOVERED "$RECOV"
     # The outage is over, so what the alert said about it goes, and the tunnel is up from now.
     date +%s > "$UPFILE"
   fi
@@ -3800,7 +3853,7 @@ fi
 
 # The first failed check of an outage, and why, for the alert's timeline (ID-886): kept until a healthy check ends the outage.
 if [ "$RUNMODE" != "deploy" ] && [ ! -f "$FIRSTFAILFILE" ]; then
-  printf '%s\n%s\n' "$(date +%s)" "${FAILWHY:-the check failed}" > "$FIRSTFAILFILE"
+  printf '%s\n%s\n' "$(date +%s)" "${FAILWHY:-other}" > "$FIRSTFAILFILE"
 fi
 
 # The WAN first, above the backoff ladder: a WAN outage is not the tunnel's fault and must not
@@ -3893,14 +3946,14 @@ trap 'hold_back; [ -s "$ERRNOW" ] || rm -f "$ERRNOW"' EXIT
 hold_lift
 
 # Preflight checks
-[ -n "$DESC" ] || abort "${K}desc is empty"
+[ -n "$DESC" ] || abort "{{en:mailFailNoDesc}}" "{{mailFailNoDesc}}"
 # Merlin's BusyBox has no `command`, so a bare jq is found with which.
 [ -x "$JQ" ] || JQ=$(which "$JQ" 2>/dev/null)
-[ -x "$JQ" ] || abort "jq is not installed"
-[ -n "$PIA_USER" ] || abort "PIA username is not set"
+[ -x "$JQ" ] || abort "{{en:mailFailNoJq}}" "{{mailFailNoJq}}"
+[ -n "$PIA_USER" ] || abort "{{en:mailFailNoUser}}" "{{mailFailNoUser}}"
 
 # PIA re-negotiation
-ca_ready || abort "PIA's CA certificate could not be written to $CACERT, so the tunnel's key can't be registered safely. Check that the router has space left on /jffs."
+ca_ready || abort "{{en:mailFailCert}}" "{{mailFailCert}}"
 
 # Said once, and only for the case where nothing is tried: each lookup logs its own outcome.
 if [ -z "$DOHURL" ]; then
@@ -3973,23 +4026,31 @@ if [ -z "$TOKEN" ]; then
   rm -f "$TMPTOK"
   ERRLINE="$(head -n 1 "$TMPERR" 2>/dev/null | cut -c1-80)"
   if [ "$RC" = "0" ] && [ -z "$HTTP" ] && [ -z "$ERRLINE" ]; then
-    abort "failed to obtain PIA token: curl reported success but returned nothing at all (no status, no body, no error). Usually means the network was still coming back up."
+    abort "{{en:mailFailNothing}}" "{{mailFailNothing}}"
   fi
   # A refusal is not a network fault, and saying "exit 0, HTTP 403, body 66B: {" sent the reader
   # looking for one. PIA answers 401 or 403 when the account is wrong (ID-120).
   if [ "$HTTP" = "401" ] || [ "$HTTP" = "403" ]; then
-    abort "PIA rejected the username and password stored on this router (HTTP $HTTP). The PIA username is the one PIA issued for the VPN, not an email address and not the router login. Fix it in the app: WATCHDOG, CREATE/EDIT, SAVE & DEPLOY."
+    LIKELY="{{mailCauseLogin}}"
+    abort "{{en:mailFailLogin}}" "{{mailFailLogin}}"
   fi
   # PIA's login service down, not the login wrong (ID-245): a 5xx, or curl's own timeout, 28.
-  case "$HTTP" in 5??) abort "PIA's login service isn't answering (HTTP $HTTP). This is at PIA's end; the watchdog will try again." ;; esac
+  case "$HTTP" in 5??) LIKELY="{{mailCauseDown}}"; abort "{{en:mailFailLoginDown}}" "{{mailFailLoginDown}}" ;; esac
   # curl's own words stay in the router log; the email says them plainly (ID-844).
   log "Token fetch: curl exit $RC, HTTP ${HTTP:-none}, body ${BSZ:-0}B: ${BODY:-empty} $ERRLINE"
+  curl_words "$RC"
   case "$RC" in
-    28) abort "PIA's login service didn't answer within 15 s. $(no_answer_why "$TOKHOST")" ;;
-    6|7) abort "Couldn't reach PIA's login service ($(curl_words "$RC")). $(no_answer_why "$TOKHOST")" ;;
-    0) abort "PIA's login service answered HTTP ${HTTP:-with nothing}, not a login token. The watchdog will try again." ;;
+    28)
+      no_answer_why "$TOKHOST"
+      abort "{{en:mailFailLoginSlow}}" "{{mailFailLoginSlow}}" ;;
+    6|7)
+      no_answer_why "$TOKHOST"
+      abort "{{en:mailFailLoginUnreached}}" "{{mailFailLoginUnreached}}" ;;
+    0)
+      [ -n "$HTTP" ] || abort "{{en:mailFailLoginEmpty}}" "{{mailFailLoginEmpty}}"
+      abort "{{en:mailFailLoginOdd}}" "{{mailFailLoginOdd}}" ;;
   esac
-  abort "Couldn't get a login token from PIA: $(curl_words "$RC"). The watchdog will try again."
+  abort "{{en:mailFailLoginOther}}" "{{mailFailLoginOther}}"
 fi
 rm -f "$TMPTOK"
 : > /jffs/curllst
@@ -4011,7 +4072,9 @@ if [ "$SRC" -ne 0 ] && [ -n "$RES" ]; then
 fi
 if [ "$SRC" -ne 0 ]; then
   log "Server list: curl exit $SRC: $(head -n 1 "$TMPERR" | cut -c1-120)"
-  abort "Couldn't fetch PIA's server list ($(curl_words "$SRC")). This is a network problem, not a region problem. $(no_answer_why "$SLHOST")"
+  curl_words "$SRC"
+  no_answer_why "$SLHOST"
+  abort "{{en:mailFailList}}" "{{mailFailList}}"
 fi
 # Only a list that carries PIA's signature is used (ID-325). One that fails gives way to the last
 # list that passed, checked again first, and every run that does that says so in the log and the
@@ -4030,11 +4093,12 @@ else
   rm -f "$TMPSRVRAW"
   if [ -f "$SLGOOD" ] && list_verified "$SLGOOD"; then
     SLFALLBACK="$(cat "$SLGOODDATE" 2>/dev/null)"
-    [ -n "$SLFALLBACK" ] || SLFALLBACK="an unknown date"
+    SLDATE="$SLFALLBACK"
+    [ -n "$SLFALLBACK" ] || { SLFALLBACK="{{en:mailUnknownDate}}"; SLDATE="{{mailUnknownDate}}"; }
     log "Using the last server list that passed, verified on $SLFALLBACK"
   else
     rm -f "$SLDATA" "$SLSIG" "$SLKEY"
-    abort "PIA's server list failed its signature check, so it was not used: it might have been tampered with. This router has no earlier list that passed to fall back on, so the tunnel can't be rebuilt until a list passes. If this goes on, PIA may have changed how it signs the list: check for an app update, then SAVE & DEPLOY the watchdog again."
+    abort "{{en:mailFailListForged}}" "{{mailFailListForged}}"
   fi
 fi
 rm -f "$TMPSRVRAW" "$SLSIG" "$SLKEY"
@@ -4045,12 +4109,13 @@ if [ -z "$SERVERS" ]; then
   ALLIDS="$("$JQ" -r '.regions[].id' < "$SLDATA" 2>/dev/null | wc -l | tr -d ' ')"
   rm -f "$SLDATA"
   case "$ALLIDS" in
-    ''|0) abort "the PIA server list downloaded but could not be parsed ($(head -n 1 "$TMPERR" | cut -c1-120)). Check $JQ runs on this router." ;;
-    *) abort "PIA no longer lists the region '$REGION' ($ALLIDS regions offered). Either the slot description does not match a PIA region id exactly, or PIA has taken that region out of service - regions have been seen to drop off the list and come back. Pick another region in the app if it does not return." ;;
+    ''|0) abort "{{en:mailFailListUnread}}" "{{mailFailListUnread}}" ;;
+    *) abort "{{en:mailFailRegion}}" "{{mailFailRegion}}" ;;
   esac
 fi
 rm -f "$SLDATA"
-log "Servers: $(echo "$SERVERS" | wc -l | tr -d ' ') candidates"
+SRVCOUNT="$(echo "$SERVERS" | wc -l | tr -d ' ')"
+log "Servers: $SRVCOUNT candidates"
 : > /jffs/curllst
 
 # Latency sweep
@@ -4074,7 +4139,7 @@ if [ -z "$BEST_IP" ]; then
   BEST_IP="$(echo "$SERVERS" | head -1 | awk '{print $1}')"
   BEST_CN="$(echo "$SERVERS" | head -1 | awk '{print $2}')"
 fi
-[ -n "$BEST_IP" ] || abort "none of the $(wc -l < "$TMPSRV" | tr -d ' ') PIA servers for $REGION answered a ping. The server list downloaded, so this is the router reaching PIA, not the region."
+[ -n "$BEST_IP" ] || abort "{{en:mailFailNoPing}}" "{{mailFailNoPing}}"
 log "Selected server $BEST_IP ($BEST_CN) for region $DESC"
 
 log "Generating WireGuard keypair"
@@ -4092,16 +4157,17 @@ CFGEOF
 RC=$?
 if [ $RC -ne 0 ]; then
   log "addKey: curl exit $RC: $(head -n 1 "$TMPERR" | cut -c1-160)"
-  abort "Couldn't register this tunnel's new key with the PIA server $BEST_CN ($(curl_words "$RC")). The watchdog will try again."
+  curl_words "$RC"
+  abort "{{en:mailFailRegister}}" "{{mailFailRegister}}"
 fi
 : > /jffs/curllst
 log "addKey response received"
 RSTATUS="$(echo "$REG" | "$JQ" -r '.status // empty')"
-[ "$RSTATUS" = "OK" ] || abort "addKey failed (status: $RSTATUS)"
+[ "$RSTATUS" = "OK" ] || abort "{{en:mailFailAddKey}}" "{{mailFailAddKey}}"
 read -r PEER_IP SERVER_KEY SERVER_PORT <<EOF
 $(echo "$REG" | "$JQ" -r '[(.peer_ip // "" | split("/")[0]), (.server_key // ""), (.server_port // "")] | @tsv')
 EOF
-[ -n "$PEER_IP" ] && [ -n "$SERVER_KEY" ] && [ -n "$SERVER_PORT" ] || abort "incomplete addKey response"
+[ -n "$PEER_IP" ] && [ -n "$SERVER_KEY" ] && [ -n "$SERVER_PORT" ] || abort "{{en:mailFailAddKeyShort}}" "{{mailFailAddKeyShort}}"
 
 # Write new config to NVRAM
 # Still wanted, now, just before anything is written (ID-331)? A rebuild takes a minute or more,
@@ -4171,10 +4237,11 @@ if ! restart_took; then
   rc_idle
   restart_tunnel
   sleep 3
-  restart_took || abort "the router skipped the restart of $IFACE twice, so the new server was never applied. The router may be busy; the next check tries again"
+  restart_took || abort "{{en:mailFailSkipped}}" "{{mailFailSkipped}}"
 fi
 if ! ip -o link show up 2>/dev/null | grep -q " $IFACE:"; then
-  abort "$IFACE did not come up after reconfiguration (configured: $(wg show interfaces 2>/dev/null | tr -s ' ' | cut -c1-60))"
+  WGFOUND="$(wg show interfaces 2>/dev/null | tr -s ' ' | cut -c1-60)"
+  abort "{{en:mailFailNotUp}}" "{{mailFailNotUp}}"
 fi
 log "Interface $IFACE is up"
 
@@ -4194,7 +4261,7 @@ while [ "$HSTRY" -lt 10 ]; do
   HSTRY=$((HSTRY + 1))
   sleep 2
 done
-[ "$HSOK" = "1" ] || abort "$IFACE came up but the PIA server never answered it (no handshake in 20s)"
+[ "$HSOK" = "1" ] || abort "{{en:mailFailNoHandshake}}" "{{mailFailNoHandshake}}"
 resolver_fresh
 # The guard's table for this tunnel went with the old interface; one run, coalesced with the
 # firewall-start the restart raised, puts it back (ID-364). In case the boot hook isn't there.
@@ -4215,7 +4282,7 @@ prev_server
 if [ "$RUNMODE" = "deploy" ]; then
   # No outage to report: the tunnel was simply not up yet when the watchdog was saved. The server
   # and its latency are real and stay - only the event and the outage line change.
-  DETAILV="watchdog deployed"
+  DETAILV="{{mailEventDeployed}}"
 else
   # The name check after a rebuild, ticked or crossed in the email (ID-886): 0 answered, 1 did not, 2 could not be asked.
   dns_probe
@@ -4224,21 +4291,21 @@ else
     # Rebuilt because its DNS server stopped answering: ask it again before saying that is fixed
     # (ID-329). A new key and a handshake prove the tunnel, not that its DNS server answers.
     case $POSTDNS in
-      0) DETAILV="reconfigured successfully on attempt $CNT, after its DNS server stopped answering; it answers again" ;;
-      1) DETAILV="rebuilt on attempt $CNT, but its DNS server $DNS1 still does not answer through it, so devices pinned to it cannot look names up"
+      0) DETAILV="{{mailEventDnsFixed}}" ;;
+      1) DETAILV="{{mailEventDnsDead}}"
          # The default connection's DNS is every unpinned device's too (ID-844).
-         [ "$ISDEF" = "1" ] && DETAILV="$DETAILV, and nor can any device not pinned to another tunnel, as this is the router's default connection"
+         [ "$ISDEF" = "1" ] && DETAILV="{{mailEventDnsDeadDefault}}"
          log "Rebuilt $IFACE, but $DNS1 still does not answer through it" ;;
-      *) DETAILV="rebuilt on attempt $CNT after its DNS server stopped answering; whether it answers now could not be checked" ;;
+      *) DETAILV="{{mailEventDnsUnknown}}" ;;
     esac
   else
-    DETAILV="reconfigured successfully on attempt $CNT"
+    DETAILV="{{mailEventRebuilt}}"
   fi
   # Measure the outage before stamping the status file, or it always reads zero.
   down_calc
 fi
 date '+%s %Y-%m-%d %H:%M:%S' > "$STATUSFILE"
-INTERVALV="$INTERVAL minutes"
+INTERVALV="{{mailMinutes}}"
 # Where traffic through the tunnel now leaves from, for the email. Only when an email will be sent: it is one request to PIA.
 [ "$EMAIL_ON" = "1" ] && exit_info
 # This SUCCESS closes the outage and any FAILED alerts before it: the attempts stay on record for the

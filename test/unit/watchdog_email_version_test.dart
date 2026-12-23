@@ -9,6 +9,7 @@
 library;
 
 import 'package:cfg_pia_wg/firmware.dart' show appVersionLabel;
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/watchdog_email_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,11 +109,11 @@ void main() {
     final facts = RouterEmailFacts.parse('X');
 
     test('says which version and build sent it', () {
-      expect(facts.routerRows(1, desc: 'pia-nz', sentBy: _build).last, 'Watchdog: wgc1:pia-nz, sent by cfg-pia-wg $_build');
+      expect(facts.routerRows(1, englishL10n, desc: 'pia-nz', sentBy: _build).last, 'Watchdog: wgc1:pia-nz, sent by cfg-pia-wg $_build');
     });
 
     test('says nothing about it when the app does not know its own version', () {
-      expect(facts.routerRows(1, desc: 'pia-nz').last, 'Watchdog: wgc1:pia-nz');
+      expect(facts.routerRows(1, englishL10n, desc: 'pia-nz').last, 'Watchdog: wgc1:pia-nz');
     });
   });
 }

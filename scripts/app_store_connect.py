@@ -20,6 +20,7 @@ Needs PyJWT with cryptography, and requests, at the versions the workflows pin.
 import argparse
 import base64
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -30,8 +31,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_STORE = os.path.join(ROOT, 'app-store')
 BUNDLE_ID = 'com.exponentiallydigital.cfgpiawg'
 LOCALE = 'en-AU'
-# The listing's other languages, with the folder under app-store/ each takes its text from (ID-1048).
-OTHER_LOCALES = {'es-MX': 'es', 'es-ES': 'es'}
 # The fields a language has of its own in its listing.md, with Apple's limits.
 OWN_FIELDS = {'Subtitle': 30, 'Promotional text': 170, 'Keywords': 100}
 BASE = 'https://api.appstoreconnect.apple.com'
@@ -116,13 +115,21 @@ def gather():
         'description': read('description.md').strip(),
         'notes': review_notes(read('review_notes.md')),
     }
-    plan['others'] = {locale: other_language(folder) for locale, folder in OTHER_LOCALES.items()}
+    plan['others'] = {locale: other_language(folder) for locale, folder in other_locales().items()}
     if '[VIDEO LINK]' in plan['notes']:
         die('app-store/review_notes.md still has the [VIDEO LINK] placeholder')
     plan['screenshots'] = screenshot_sets('')
     if not os.path.isfile(IAP_SCREENSHOT):
         die('no app-store/screenshots/iap-review.png: run test/release/paywall_screenshot_test.dart (its header says how)')
     return plan
+
+
+def other_locales():
+    """The listing's other languages, with the folder under app-store/ each takes its text from (ID-1048). Read only when a
+    listing is made: a promotion checks out this script alone (promote.yml), without the list (ID-1092)."""
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        languages = json.load(f).values()
+    return {locale: l['storeFolder'] for l in languages if l['storeFolder'] for locale in l['appStore']}
 
 
 def screenshot_sets(folder):

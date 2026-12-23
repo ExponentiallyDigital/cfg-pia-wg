@@ -7,6 +7,7 @@ Always the whole set: each picture shows the build in its header, so one redrawn
 the first step that fails. The last step reads them back as text (ID-954), on Windows only. How they look is still for a
 person to judge. Needs Flutter, Chrome and Pillow.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -22,12 +23,14 @@ def main():
         sys.exit('flutter is not on the PATH')
     if os.path.exists(BUILDS):
         os.remove(BUILDS)  # so a picture that is no longer drawn is not still listed
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        others = [code for code, l in json.load(f).items() if l['storeFolder']]
     steps = [
         [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true'],
         [sys.executable, 'scripts/readme-crops.py'],
-        # The store screenshots' screens again, in Spanish (ID-1080).
-        [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true',
-         '--dart-define=SPANISH_STORE=true'],
+        # The store screenshots' screens again, in each other language (ID-1080).
+        *([flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true',
+           f'--dart-define=STORE_LANGUAGE={code}'] for code in others),
         [sys.executable, 'scripts/play-screenshots.py'],
         [sys.executable, 'scripts/app-store-screenshots.py'],
         [flutter, 'test', 'test/release/email_pictures_test.dart', '--dart-define=README_SHOT=true'],

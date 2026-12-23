@@ -27,6 +27,7 @@
 // Plan: .claude/plans/plan_script-integrity.md
 
 import 'dart:async';
+import 'app_language.dart' show knownLanguage;
 import 'l10n.dart';
 import 'plain_error.dart';
 import 'dart:math';
@@ -489,25 +490,32 @@ Future<RouterScriptCheck> checkRouterScripts(
 /// language's code (ID-1051).
 Future<Set<int>> _staleWatchdogSlots(RouterWatchdog w, RouterFirmware firmware, List<DeployedScript> watchdogs) async {
   if (watchdogs.isEmpty) return <int>{};
-  final spanish = await _spanishEmailSlots(w);
-  final english = watchdogFingerprint(firmware);
-  final other = watchdogFingerprint(firmware, language: 'es');
+  final languages = await _emailLanguages(w);
+  // Each fingerprint is worked out from a whole script, so once for each language in use.
+  final expected = <String, String>{};
+  String expectedFor(int? slot) {
+    final language = knownLanguage(languages[slot] ?? '');
+    return expected[language] ??= watchdogFingerprint(firmware, language: language);
+  }
+
   return {
     for (final s in watchdogs)
-      if (s.needsUpdateFrom(spanish.contains(s.slot) ? other : english)) s.slot!,
+      if (s.needsUpdateFrom(expectedFor(s.slot))) s.slot!,
   };
 }
 
-/// Prints `@@ES <slot>` for each watchdog whose emails are in Spanish.
-const String kSpanishEmailSlotsCommand =
-    r'for s in 1 2 3 4 5; do [ "$(nvram get wgc${s}_wd_email_lang)" = es ] && echo "@@ES $s"; done; true';
+/// Prints `@@LANG <slot> <language>` for each watchdog with an email language saved.
+const String kEmailLanguagesCommand =
+    r'for s in 1 2 3 4 5; do L="$(nvram get wgc${s}_wd_email_lang)"; [ -n "$L" ] && echo "@@LANG $s $L"; done; true';
 
-/// The slots whose watchdog emails are in Spanish. Never throws: one that can't be read counts as English, and its script is
-/// then replaced by the same language's, from its own settings.
-Future<Set<int>> _spanishEmailSlots(RouterWatchdog w) async {
+/// The language of each slot's watchdog emails, by slot. Never throws: one that can't be read counts as English, and its script
+/// is then replaced by the same language's, from its own settings.
+Future<Map<int, String>> _emailLanguages(RouterWatchdog w) async {
   try {
-    final out = await w.read(kSpanishEmailSlotsCommand);
-    return {for (final m in RegExp(r'^@@ES ([1-5])\s*$', multiLine: true).allMatches(out)) int.parse(m.group(1)!)};
+    final out = await w.read(kEmailLanguagesCommand);
+    return {
+      for (final m in RegExp(r'^@@LANG ([1-5]) (\S+)\s*$', multiLine: true).allMatches(out)) int.parse(m.group(1)!): m.group(2)!,
+    };
   } catch (_) {
     return const {};
   }

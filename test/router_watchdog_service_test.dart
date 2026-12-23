@@ -1453,8 +1453,8 @@ void main() {
 
   test('the default subject is translated, a watchdog\'s language is saved and read back, and unsaved reads by whether one exists', () {
     final spanish = cfg(slot: 2, email: true).copyWith(emailSubject: 'cfg-pia-wg alert', emailLanguage: 'es');
-    expect(buildMailSubject(spanish, status: 'FAILED', desc: 'pia-nz'), 'Alerta de cfg-pia-wg: FALLO - wgc2:pia-nz');
-    expect(buildMailSubject(spanish.copyWith(emailLanguage: 'en'), status: 'FAILED'), 'cfg-pia-wg alert: FAILED - wgc2');
+    expect(buildTestMailSubject(spanish, desc: 'pia-nz'), 'Alerta de cfg-pia-wg: Correo de PRUEBA - wgc2:pia-nz');
+    expect(buildTestMailSubject(spanish.copyWith(emailLanguage: 'en')), 'cfg-pia-wg alert: TEST email - wgc2');
     expect(spanish.toNvram()['wgc2_wd_email_lang'], 'es');
     expect(cfg(slot: 2).toNvram()['wgc2_wd_email_lang'], 'en');
     expect(WatchdogConfig.fromNvram(2, spanish.toNvram()).emailLanguage, 'es');

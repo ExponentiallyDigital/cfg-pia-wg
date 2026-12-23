@@ -383,7 +383,7 @@ void main() {
         ].join('\n');
         final c = RecordingSSHClient(responder: (cmd) {
           if (cmd == kScriptHealthCommand) return health;
-          if (cmd == kSpanishEmailSlotsCommand) return '@@ES 1\n@@ES 2\n';
+          if (cmd == kEmailLanguagesCommand) return '@@LANG 1 es\n@@LANG 2 es\n@@LANG 3 en\n';
           return '';
         });
         expect((await checkRouterScripts(c, canUpdate: true)).updated, ['watchdog_wgc2.sh']);

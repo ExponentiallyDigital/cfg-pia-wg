@@ -8,6 +8,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../tool/play_listing.dart' show readListings;
+
 // Not drawn by the test: the reboot countdown is a crop with no header, and 99.01 is cut from 00.0 by readme-crops.py.
 const _notDrawn = {'images/06.02-reboot-countdown.png', 'images/99.01-hamburger-off-main.png'};
 
@@ -28,8 +30,11 @@ void main() {
     final pictures = [
       for (final f in Directory('images').listSync().whereType<File>())
         if (numbered.hasMatch(f.uri.pathSegments.last) || f.uri.pathSegments.last.startsWith('alert-email-')) 'images/${f.uri.pathSegments.last}',
-      // The store screens, and the Spanish copies of them (ID-1080).
-      for (final dir in ['play-store/screenshots/tablet-source', 'play-store/es/screenshots/tablet-source', 'play-store/es/screenshots/phone-source'])
+      // The store screens, and each other language's copies of them (ID-1080).
+      for (final dir in [
+        'play-store/screenshots/tablet-source',
+        for (final folder in readListings().values.toSet()..remove('play-store')) ...['$folder/screenshots/tablet-source', '$folder/screenshots/phone-source'],
+      ])
         for (final f in Directory(dir).listSync().whereType<File>())
           if (f.path.endsWith('.png')) '$dir/${f.uri.pathSegments.last}',
     ].where((p) => !_notDrawn.contains(p)).toList();

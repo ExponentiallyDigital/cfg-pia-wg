@@ -59,7 +59,7 @@ jobs:
       # Play takes 2 to 8 screenshots of each type; a set outside that would fail mid-edit.
       - name: Check the screenshots
         run: |
-          for dir in play-store/screenshots/{phone,tablet-7,tablet-10} play-store/es/screenshots/{phone,tablet-7,tablet-10}; do
+          for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u | sed 's#$#/screenshots#' | xargs -I{} echo {}/phone {}/tablet-7 {}/tablet-10); do
             n=$(ls $dir/*.png 2>/dev/null | wc -l)
             if [ "$n" -lt 2 ] || [ "$n" -gt 8 ]; then
               echo "::error::$dir has $n screenshots; Play takes 2 to 8."
@@ -134,10 +134,10 @@ jobs:
 
           # ID-519: the screenshots, in the same edit, so text and images go live together. Each type's set
           # is replaced whole: every old image deleted, then <folder>/screenshots/<dir>/*.png uploaded in
-          # name order, which is the order Play shows them in. Each language has its own (ID-1080): the pairs
-          # are tool/play_listing.dart's kListings.
+          # name order, which is the order Play shows them in. Each language has its own (ID-1080), listed by
+          # tool/play_listing.dart from lib/l10n/languages.json. Read before the loop: curl would take the list as its input.
           upload="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE_NAME"
-          for listing in en-AU:play-store es-419:play-store/es es-ES:play-store/es; do
+          for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do
             language="${listing%%:*}"
             for pair in phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10; do
               type="${pair%%:*}"; dir="${listing#*:}/screenshots/${pair#*:}"

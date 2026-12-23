@@ -38,6 +38,19 @@ void main() {
     }
   });
 
+  // lib/l10n/languages.json is what the store scripts and workflows go by (ID-1092).
+  test('each language is in the list the stores go by, with its folder of store text', () {
+    final listed = (jsonDecode(File('lib/l10n/languages.json').readAsStringSync()) as Map).cast<String, Map>();
+    expect(listed.keys, kAppLanguages.keys);
+    for (final MapEntry(key: code, value: l) in listed.entries) {
+      expect(l['storeFolder'], code == 'en' ? '' : code);
+      expect([...l['googlePlay'] as List, ...l['appStore'] as List], everyElement(startsWith('$code-')));
+      for (final store in ['play-store', 'app-store']) {
+        expect(File('$store/${l['storeFolder']}/description.md').existsSync(), isTrue, reason: '$store, $code');
+      }
+    }
+  });
+
   test('each language has every string and no other', () {
     for (final code in others) {
       final theirs = _strings(code);

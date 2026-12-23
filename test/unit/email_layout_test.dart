@@ -4,13 +4,15 @@
 // with a sectioned one that answers the questions a user actually has when the alert arrives: how
 // long was I down, was my traffic exposed, what do I do now. Two things make that fragile, and
 // these tests hold both. First, the body is written twice - in Dart for the test email, in shell
-// for the deployed script - so the wording is generated from shared constants and asserted to
+// for the deployed script - so the wording comes from the same language files and is asserted to
 // match. Second, a value that is missing at runtime (no addKey on a deploy run, no status file
 // after a reboot) must drop its row rather than print an empty one.
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 
 import '../watchdog_test_utils.dart';
@@ -50,15 +52,18 @@ void main() {
     // The steps are numbered in the text, so inserting one means renumbering the rest. A duplicate
     // or a gap is the failure mode, and it reads as sloppy in the one email a user reads carefully.
     test('the steps are numbered 1..n with no gaps or repeats', () {
-      final numbers = [for (final step in kEmailWhatToDo) int.parse(step.split('.').first)];
-      expect(numbers, List.generate(kEmailWhatToDo.length, (i) => i + 1));
+      for (final code in kAppLanguages.keys) {
+        final steps = emailWhatToDo(languageWords(code));
+        expect([for (final step in steps) int.parse(step.split('.').first)], List.generate(steps.length, (i) => i + 1), reason: code);
+      }
     });
 
     // An alert arrives hours later, at an address that may not be the phone the app is on. One that
     // does not say how to stop it gets silenced at the mail client instead, which loses the next
     // one too.
     test('an alert says how to turn alerts off, naming its slot', () {
-      final footer = emailHowToDisable('wgc5:pia-aus_melbourne');
+      final l = englishL10n;
+      final footer = l.mailFooter('wgc5:pia-aus_melbourne', l.screenWatchdog, l.buttonCreateEdit, l.wdEmailSwitch);
       expect(footer, startsWith('You are receiving this email because alerts are enabled for wgc5:pia-aus_melbourne on this router.'));
       // Named exactly as the app labels them, or the instruction sends the reader hunting.
       expect(footer, contains('WATCHDOG'));
@@ -74,8 +79,8 @@ void main() {
     });
 
     test('the history counters say reconfigures, as the app does', () {
-      expect(File('lib/watchdog_email_html.dart').readAsStringSync(), contains("'successful reconfigures'"));
-      expect(File('lib/watchdog_email_html.dart').readAsStringSync(), contains("'failed reconfigures'"));
+      expect(englishL10n.mailReconfiguresOk, 'successful reconfigures');
+      expect(englishL10n.mailReconfiguresFailed, 'failed reconfigures');
       expect(File('lib/router_watchdog.dart').readAsStringSync(), isNot(contains('failed reconfigurations')));
     });
 
@@ -86,7 +91,7 @@ void main() {
         opening: 'o',
         whatHappened: ['Event: x', '', 'Kill switch: ON'],
         router: ['Name: r', ''],
-      ));
+      ), englishL10n);
       expect(RegExp('<tr><td[^>]*></td><td').hasMatch(s), isFalse, reason: 'no row with an empty label');
       expect(s, contains('>Event</td>'));
       expect(s, contains('>Kill switch</td>'));
@@ -99,39 +104,39 @@ void main() {
       final f = RouterEmailFacts.parse(_factsReply(ddns: 'my-router.asuscomm.com'));
       expect(f.name, 'my-router.asuscomm.com');
       expect(f.uptime, contains('load average'));
-      expect(f.routerRows(1), contains('Name: my-router.asuscomm.com (192.168.1.1)'));
+      expect(f.routerRows(1, englishL10n), contains('Name: my-router.asuscomm.com (192.168.1.1)'));
     });
 
     test('falls back hostname then LAN IP, and never prints "ip (ip)"', () {
       expect(RouterEmailFacts.parse(_factsReply()).name, 'RT-ABCD-1A2B');
       final bare = RouterEmailFacts.parse(_factsReply(lanHost: ''));
       expect(bare.name, '192.168.1.1');
-      expect(bare.routerRows(1).first, 'Name: 192.168.1.1');
+      expect(bare.routerRows(1, englishL10n).first, 'Name: 192.168.1.1');
     });
 
     test('a slot with no region says so instead of showing an empty colon', () {
       final f = RouterEmailFacts.parse(_factsReply(desc: ''));
-      expect(f.routerRows(2).last, 'Watchdog: region not yet set, configuration pending deployment');
-      expect(RouterEmailFacts.parse(_factsReply()).routerRows(2).last, 'Watchdog: wgc2:pia-aus_melbourne');
+      expect(f.routerRows(2, englishL10n).last, 'Watchdog: region not yet set, configuration pending deployment');
+      expect(RouterEmailFacts.parse(_factsReply()).routerRows(2, englishL10n).last, 'Watchdog: wgc2:pia-aus_melbourne');
     });
 
     // Read from NVRAM, never from the dialog being typed into, so an email cannot claim a schedule
     // that is not actually running.
     test('the interval row names the schedule, or says there is not one yet', () {
-      expect(RouterEmailFacts.parse(_factsReply()).intervalRow, 'Interval: 5 minutes');
-      expect(RouterEmailFacts.parse(_factsReply(interval: '')).intervalRow, kIntervalNotSet);
+      expect(RouterEmailFacts.parse(_factsReply()).intervalRow(englishL10n), 'Interval: 5 minutes');
+      expect(RouterEmailFacts.parse(_factsReply(interval: '')).intervalRow(englishL10n), 'Interval: not set, watchdog has yet to be saved and deployed');
     });
 
     test('missing counters read as zero, not as blanks in a sentence', () {
       final f = RouterEmailFacts.parse(_factsReply(ok: '', fail: '', sdate: ''));
-      expect(f.historyCounts, (ok: '0', failed: '0', since: 'today'));
+      expect(f.historyCounts(englishL10n), (ok: '0', failed: '0', since: 'today'));
     });
 
     test('a short reply leaves the rest empty rather than throwing', () {
       final f = RouterEmailFacts.parse('|a\n|b');
       expect(f.name, 'a');
       expect(f.uptime, isEmpty);
-      expect(f.routerRows(1), isNotEmpty);
+      expect(f.routerRows(1, englishL10n), isNotEmpty);
     });
   });
 
@@ -159,9 +164,10 @@ void main() {
     // silently leave the other behind; email_script_test.dart runs them in a shell and compares the two documents whole. Here: the
     // pieces are in the script, each firmware's.
     test('headings, both endings and the sign-off come from the shared builders', () {
+      final l = englishL10n;
       for (final fw in RouterFirmware.values) {
         final s = script(fw);
-        for (final heading in [kSectionWhatHappened, kSectionWhatToDo, kSectionRouter, kSectionHistory, kSectionRouterLog]) {
+        for (final heading in [l.mailWhatHappened, l.mailWhatToDo, l.mailRouter, l.mailHistory, l.mailRouterLog]) {
           expect(s, contains(heading), reason: '$fw is missing $heading');
         }
         for (final fn in ['h_open', 'h_banner_success', 'h_tile', 'h_lrow', 'h_whattodo', 'h_tl_row', 'h_history', 'h_log_open', 'h_signoff', 'h_footer', 'h_close']) {
@@ -170,9 +176,9 @@ void main() {
         expect(s, contains(escapeHtml(kPlayStoreUrl)));
         expect(s, contains(escapeHtml(kPayPalUrl)));
         // The apostrophe of "it's" is escaped for HTML, and the text splits at the bold words.
-        expect(s, contains(escapeHtml(kEmailReviewText.substring(0, kEmailReviewText.indexOf(kEmailReviewBold)))));
-        expect(s, contains(escapeHtml(kEmailDonationText)));
-        expect(s, contains(escapeHtml(kEmailSignOff.first)));
+        expect(s, contains(escapeHtml(l.mailReviewAsk.substring(0, l.mailReviewAsk.indexOf(l.mailReviewAskBold)))));
+        expect(s, contains(escapeHtml(l.mailDonateAsk)));
+        expect(s, contains(escapeHtml(l.mailThanks)));
       }
     });
 
@@ -206,7 +212,7 @@ void main() {
       final s = script(RouterFirmware.merlin);
       expect(s, contains('Connectivity was lost and the tunnel has been rebuilt.'));
       expect(s, contains('Connectivity was lost and the tunnel could NOT be rebuilt.'));
-      expect(s, contains(r'DETAILV="reconfigured successfully on attempt $CNT"'));
+      expect(s, contains(r'DETAILV="reconfigured successfully on attempt ${CNT}"'));
       // A deploy that had to rebuild the tunnel still reports itself as a deployment.
       expect(s, contains(r'DETAILV="watchdog deployed"'));
     });
@@ -249,12 +255,12 @@ void main() {
       test('a guarded tunnel says its pinned devices had no internet while it was down', () {
         expect(stock, contains(r'elif [ "$GUARDED" -ge "$PINNED" ]; then'));
         // ID-242: by name, as DEVICE ASSIGNMENT shows them, not by count.
-        expect(stock, contains(r"the app's guard kept $NAMES pinned to this tunnel, and off the internet while this tunnel was down"));
-        expect(stock, contains(r"the app's guard is keeping $NAMES pinned to this tunnel, and off the internet until it is back"));
+        expect(stock, contains(r"the app's guard kept ${NAMES} pinned to this tunnel, and off the internet while this tunnel was down"));
+        expect(stock, contains(r"the app's guard is keeping ${NAMES} pinned to this tunnel, and off the internet until it is back"));
       });
 
       test('a guard with rules missing says so, and how to put it back', () {
-        expect(stock, contains(r"not fully in place - the app's guard covers $GUARDED of the $PINNED $DEVS"));
+        expect(stock, contains(r"not fully in place - the app's guard covers ${GUARDED} of the ${PINNED} ${DEVS}"));
         expect(stock, contains('Opening DEVICES in the app and applying any change puts it back'));
         // ID-844: up and not answering, all of them are offline; only a tunnel switched off lets the unguarded ones out.
         expect(stock, contains('While this tunnel is up and not answering, all of them have no internet; if it is switched off, '
@@ -303,7 +309,7 @@ void main() {
         }
       }
       expect(script(RouterFirmware.merlin), contains("ON in the router's settings, so Merlin should be blocking"));
-      expect(script(RouterFirmware.stock), contains(r"the app's guard is keeping $NAMES"));
+      expect(script(RouterFirmware.stock), contains(r"the app's guard is keeping ${NAMES}"));
       // A failure picks the still-down wording whether or not this run was a deploy. SUCCESS and
       // RECOVERED are the two statuses for a tunnel that is up (ID-628).
       expect(script(RouterFirmware.merlin), contains('''if [ "\$UPSTATUS" != "1" ]; then
@@ -411,18 +417,17 @@ void main() {
   });
   group('subject and headers', () {
     test('the slot and region are in the subject, so a mail client can thread by VPN', () {
-      expect(buildMailSubject(_cfg(), status: 'FAILED', desc: 'pia-aus_melbourne'),
-          'cfg-pia-wg alert: FAILED - wgc1:pia-aus_melbourne');
+      expect(buildTestMailSubject(_cfg(), desc: 'pia-aus_melbourne'), 'cfg-pia-wg alert: TEST email - wgc1:pia-aus_melbourne');
     });
 
     test('the user keeps their own prefix', () {
-      expect(buildMailSubject(_cfg(subject: 'HOME VPN'), status: 'SUCCESS', desc: 'pia-x'), 'HOME VPN: SUCCESS - wgc1:pia-x');
+      expect(buildTestMailSubject(_cfg(subject: 'HOME VPN'), desc: 'pia-x'), 'HOME VPN: TEST email - wgc1:pia-x');
     });
 
     test('the Merlin script builds the same subject the app does', () {
       useMerlin();
       expect(buildWatchdogScript(_cfg(), firmware: RouterFirmware.merlin),
-          contains(r'echo "Subject: $HSUBJ $STATUS - $IFACE:$DESC"'));
+          contains(r'echo "Subject: $HSUBJ - $IFACE:$DESC"'));
     });
   });
 }

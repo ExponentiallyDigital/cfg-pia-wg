@@ -32,7 +32,7 @@ void main() {
   /// A watchdog script for [slot] that records how it was called.
   File fakeWatchdog(int slot) {
     final f = File('${g.dir.path}/watchdog_wgc$slot.sh')
-      ..writeAsStringSync('#!/bin/sh\necho "wgc$slot \$1 \$2" >> "\$STATE/fault_calls"\n');
+      ..writeAsStringSync('#!/bin/sh\necho "wgc$slot \$1 \$2 | \$3 \$4 \$5" >> "\$STATE/fault_calls"\n');
     if (!Platform.isWindows) Process.runSync('chmod', ['+x', f.path]);
     return f;
   }
@@ -76,6 +76,8 @@ void main() {
       expect(isRouterLogError('Oct 29 15:10:00 cfg-pia-wg: $line'), isTrue);
       expect(faultCalls(), hasLength(1), reason: 'wgc1 guards the pinned device; wgc5 guards nothing');
       expect(faultCalls().single, startsWith('wgc1 fault guard.sh is damaged ('));
+      // The kind, the size and the devices blocked, for the slot to say in its own language (ID-1093).
+      expect(faultCalls().single, matches(RegExp(r'\| guard \d+ 1$')));
       expect(line, contains('. 1 pinned device(s) blocked.'));
       expect(g.rules(), ['91: from 192.0.2.50 blackhole'], reason: 'ID-930: after a reboot there is nothing else to hold it');
     }, skip: skip);

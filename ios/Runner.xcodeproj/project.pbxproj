@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D1A0000100000000000000E3 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D1A0000100000000000000E1 /* Localizable.strings */; };
 		D1A0000100000000000000D3 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D1A0000100000000000000D1 /* InfoPlist.strings */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -63,6 +64,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D1A0000100000000000000E2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1A0000100000000000000D2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -172,6 +174,7 @@
 				D1A0000100000000000000A2 /* CfgPiaWgWidget.swift */,
 				D1A0000100000000000000A3 /* Info.plist */,
 				D1A0000100000000000000A4 /* CfgPiaWgWidget.entitlements */,
+				D1A0000100000000000000E1 /* Localizable.strings */,
 			);
 			path = CfgPiaWgWidget;
 			sourceTree = "<group>";
@@ -310,6 +313,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D1A0000100000000000000E3 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +411,14 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		D1A0000100000000000000E1 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D1A0000100000000000000E2 /* es */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 		D1A0000100000000000000D1 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (

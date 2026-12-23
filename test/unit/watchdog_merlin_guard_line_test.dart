@@ -13,14 +13,19 @@ library;
 import 'dart:io';
 
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/merlin_vpn_director.dart' show merlinGuardPriority;
 import 'package:cfg_pia_wg/router_watchdog.dart';
+import 'package:cfg_pia_wg/watchdog_email_words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../posix_shell.dart';
 import '../watchdog_harness.dart' show findShell;
 
 const _noShell = 'no POSIX shell';
+
+/// The block with its words in, as an English script carries it.
+final String _block = fillEmailWords(kKillSwitchMerlinShell, englishL10n);
 
 const _nvram = r'''#!/bin/sh
 [ "$1" = get ] && cat "$STATE/nv/$2" 2>/dev/null
@@ -58,7 +63,7 @@ void main() {
     File('$state/rulelist').writeAsStringSync(rulelist);
     File('$state/rules').writeAsStringSync(rules.join('\n'));
     File('$state/block.sh').writeAsStringSync(
-        '${kKillSwitchMerlinShell.replaceAll('/jffs/openvpn/vpndirector_rulelist', 'rulelist').replaceAll('/jffs/nmp_cl_json.js', 'none.js')}\n'
+        '${_block.replaceAll('/jffs/openvpn/vpndirector_rulelist', 'rulelist').replaceAll('/jffs/nmp_cl_json.js', 'none.js')}\n'
         'printf \'%s\\n\' "\$KILLSW_UP" "\$KILLSW_FIXED" "\$KILLSW_DOWN"\n');
     final sep = Platform.isWindows ? ';' : ':';
     final env = {
@@ -129,7 +134,7 @@ void main() {
 
   test('the Merlin script carries the block, and stock does not', () {
     const cfg = WatchdogConfig(slotIndex: 1, cronIntervalMinutes: 5, primaryIp: '8.8.8.8', secondaryIp: '1.1.1.1');
-    expect(buildWatchdogScript(cfg, firmware: RouterFirmware.merlin), contains(kKillSwitchMerlinShell));
+    expect(buildWatchdogScript(cfg, firmware: RouterFirmware.merlin), contains(_block));
     expect(buildWatchdogScript(cfg, firmware: RouterFirmware.stock), isNot(contains("The app's guard also holds")));
   });
 }

@@ -23,8 +23,8 @@ import 'session_controller.dart';
 
 const String _repoDocs = 'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main';
 
-/// '.es' when the app is in Spanish, whose README and quick start keep the English ones' anchors (ID-1055).
-String get _docLanguage => currentL10n.localeName == 'es' ? '.es' : '';
+/// `.es` when the app is in Spanish, and so on: each language's README and quick start keep the English ones' anchors (ID-1055).
+String get _docLanguage => currentL10n.localeName == englishL10n.localeName ? '' : '.${currentL10n.localeName}';
 
 String get kReadmeUrl => '$_repoDocs/README$_docLanguage.md';
 

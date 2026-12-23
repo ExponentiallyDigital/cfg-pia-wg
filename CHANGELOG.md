@@ -11,6 +11,32 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-23 v0.8.257 build 627 - Spanish app and router emails, every word from the language files
+
+```play
+• Spanish: the app, its widgets, HELP and the quick start are now in Spanish. It follows your phone's language.
+• New: SETTINGS > LANGUAGE picks English or Spanish, and each watchdog's alert emails can be either. The router's log stays in English.
+• HELP now opens in your browser.
+• Clearer English on the purchase screen, and more room in the buttons at the foot of the log screens.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1092 ARC: every word of a router email comes from the language files the screens use, so a new language needs no new code.
+  - Known: ID-1051 swapped phrases in the finished English script, and SonarCloud failed pull request 117 on that list, 270 duplicated lines. The plan's section 4.1 lists what in the script depends on the English.
+  - DoD: the emails and router log match build 626's in both languages, apart from wording Andrew approved, and the swap list is gone. A test language gives a complete email with no code added, and SonarCloud passes the pull request.
+  - Plan: [plan_email-words.md](.claude/plans/plan_email-words.md)
+  - Partly done 2026-12-24: it matches build 626 on the simulated router, the test language passes, and the six emails from the real router arrived as expected. Remainder: ID-1096.
+
+- ID-1093 BUG: three pieces of text stayed in English in Spanish: ABOUT's watchdog history, "today" under HISTORY in an email, and the email about a damaged guard script.
+  - Known: found on 2026-12-24 while doing ID-1092; the guard's sentence was never in ID-1051's list, and the history line is made in a file the no-English check left out.
+  - DoD: each reads in the chosen language, and the no-English check covers the email files.
+  - Closed 2026-12-24: all three come from the language files, and no_english_in_code_test.dart reads the email files. watchdog_email_languages_test.dart runs the script in a made-up language and fails on an English word.
+
+- ID-1094 BUG: a Spanish watchdog script cut short by a failed update would have been logged but not emailed.
+  - Known: ID-484 put the damage email in the script's first 7,940 bytes, the size of the 2026-10-29 cut, and its test read English only. Build 626's Spanish script needed about 17,000 bytes to reach it.
+  - DoD: every language's script on both firmwares reaches the email within 7,940 bytes, and a script cut there sends it.
+  - Closed 2026-12-24: the longest, Spanish on Merlin, reaches it in 7,229 bytes, and a stock script cut at 7,940 sent its email in both languages on the simulated router. The size test was seen to fail with the fix taken out.
+
 2026-12-23 v0.8.256 build 626 - router emails in Spanish, Spanish store pictures and fixes
 
 ```play

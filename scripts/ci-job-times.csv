@@ -788,3 +788,27 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51224094568,2026-12-23T02:02:24Z,Update Play listing,workflow_dispatch,Update the store listings,success,0.7
 51224100159,2026-12-23T02:02:25Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.2
 51273777308,2026-12-23T07:14:13Z,Target API reminder,workflow_dispatch,Open the target API issue,success,5.5
+51307066635,2026-12-23T10:15:39Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
+51307066635,2026-12-23T10:15:40Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.4
+51307066635,2026-12-23T10:15:41Z,Quality & security,workflow_dispatch,Did iOS change,success,0.2
+51307066635,2026-12-23T10:16:10Z,Quality & security,workflow_dispatch,Build release bundle,success,5.0
+51307066635,2026-12-23T10:16:10Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,3.6
+51307066635,2026-12-23T10:16:10Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.5
+51307066635,2026-12-23T10:16:10Z,Quality & security,workflow_dispatch,Quality & static analysis,success,9.8
+51307066635,2026-12-23T10:16:11Z,Quality & security,workflow_dispatch,Build debug APK,success,3.0
+51307066635,2026-12-23T10:16:11Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
+51307066635,2026-12-23T10:16:12Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
+51310077602,2026-12-23T10:31:15Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51307066635,2026-12-23T10:52:11Z,Quality & security,workflow_dispatch,iOS simulator build,success,18.9
+51317962589,2026-12-23T11:12:31Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+51317962589,2026-12-23T11:12:32Z,Quality & security,pull_request,Did iOS change,success,0.1
+51317962589,2026-12-23T11:12:33Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
+51317962589,2026-12-23T11:13:06Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.6
+51317962589,2026-12-23T11:13:06Z,Quality & security,pull_request,MobSF security scan,success,0.6
+51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,Build debug APK,success,2.5
+51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,Build release bundle,success,5.3
+51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,CodeQL (python),success,0.8
+51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,Quality & static analysis,success,11.1
+51320922918,2026-12-23T11:28:12Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51317962589,2026-12-23T11:53:53Z,Quality & security,pull_request,iOS simulator build,success,18.2

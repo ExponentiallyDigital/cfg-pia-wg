@@ -56,22 +56,25 @@ import 'picture_build.dart';
 
 const _wanted = bool.fromEnvironment('README_SHOT');
 
-/// Builds the same screens in Spanish and draws nothing, so that text too long for its place fails (ID-444):
-/// `flutter test --dart-define=README_SHOT=true --dart-define=SPANISH_FIT=true test/release/readme_screenshots_test.dart`
-const _spanishFit = bool.fromEnvironment('SPANISH_FIT');
+/// Builds the same screens in another language and draws nothing, so that text too long for its place fails (ID-444):
+/// `flutter test --dart-define=README_SHOT=true --dart-define=FIT_LANGUAGE=es test/release/readme_screenshots_test.dart`
+const _fitLanguage = String.fromEnvironment('FIT_LANGUAGE');
 
-/// Draws only the screens the store screenshots are made from, in Spanish, under play-store/es/screenshots/ (ID-1080):
-/// `flutter test --dart-define=README_SHOT=true --dart-define=SPANISH_STORE=true --update-goldens test/release/readme_screenshots_test.dart`
-const _spanishStore = bool.fromEnvironment('SPANISH_STORE');
+/// Draws only the screens the store screenshots are made from, in another language, under play-store/es/screenshots/ (ID-1080):
+/// `flutter test --dart-define=README_SHOT=true --dart-define=STORE_LANGUAGE=es --update-goldens test/release/readme_screenshots_test.dart`
+const _storeLanguage = String.fromEnvironment('STORE_LANGUAGE');
 
-/// Where [path]'s Spanish copy goes, or null when no store screenshot is made from it. The phone shots are those
+/// The language the screens are built in; English when neither is asked for.
+const _language = _fitLanguage != '' ? _fitLanguage : _storeLanguage;
+
+/// Where [path]'s copy in [_storeLanguage] goes, or null when no store screenshot is made from it. The phone shots are those
 /// scripts/play-screenshots.py names, so the list is written once.
-String? _spanishSource(String path) {
-  if (path.startsWith('play-store/screenshots/tablet-source/')) return path.replaceFirst('play-store/', 'play-store/es/');
+String? _translatedSource(String path) {
+  if (path.startsWith('play-store/screenshots/tablet-source/')) return path.replaceFirst('play-store/', 'play-store/$_storeLanguage/');
   final phone = RegExp(r"\('([\w.\-]+\.png)', '\d\d\.png'")
       .allMatches(File('scripts/play-screenshots.py').readAsStringSync())
       .map((m) => 'images/${m[1]}');
-  return phone.contains(path) ? 'play-store/es/screenshots/phone-source/${path.split('/').last}' : null;
+  return phone.contains(path) ? 'play-store/$_storeLanguage/screenshots/phone-source/${path.split('/').last}' : null;
 }
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
@@ -82,14 +85,11 @@ var _realShot = 'images/02.0-router-slot-management.png';
 
 /// Draws what is on screen to [path], and records the build it was drawn at: test/unit/picture_builds_test.dart fails when they differ.
 Future<void> _draw(String path) async {
-  if (_spanishFit) {
-    expect(currentL10n.localeName, 'es', reason: '$path was not built in Spanish');
-    return;
-  }
-  if (_spanishStore) {
-    final copy = _spanishSource(path);
+  if (_language != '') expect(currentL10n.localeName, _language, reason: '$path was not built in it');
+  if (_fitLanguage != '') return;
+  if (_storeLanguage != '') {
+    final copy = _translatedSource(path);
     if (copy == null) return;
-    expect(currentL10n.localeName, 'es', reason: '$path was not built in Spanish');
     path = copy;
   }
   await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));
@@ -214,7 +214,7 @@ class _ShotPia extends PiaService {
 /// Outside main, where `setUp` is flutter_test's and not main's own helper of that name.
 void _stockBeforeEachShot() => setUp(() {
       useStock();
-      if (_spanishFit || _spanishStore) TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [const Locale('es')];
+      if (_language != '') TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [Locale(_language)];
     });
 
 void main() {
@@ -747,7 +747,7 @@ void main() {
   // original was cut.
   // Merged into what is there, so a shot drawn on its own keeps the others' rectangles.
   void cropAround(WidgetTester tester, String name, Finder anchor) {
-    if (_spanishFit || _spanishStore) return; // the README's crops are cut from the English screens alone
+    if (_language != '') return; // the README's crops are cut from the English screens alone
     final r = tester.getRect(anchor.first);
     final file = File('build/readme_crops.json');
     final crops = file.existsSync() ? Map<String, dynamic>.from(jsonDecode(file.readAsStringSync()) as Map) : <String, dynamic>{};
