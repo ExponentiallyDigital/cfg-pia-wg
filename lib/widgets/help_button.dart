@@ -21,14 +21,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../help_anchors.dart';
 import 'app_button.dart';
 
-/// Opens the README at [anchor] in the browser. A device that cannot open it does nothing.
+/// Opens the README at [anchor] in the phone's own browser, not a view inside the app (ID-1061). A device that cannot open it
+/// does nothing.
 Future<void> openHelp(String anchor) async {
   final url = Uri.parse(helpUrl(anchor));
   if (await canLaunchUrl(url)) {
-    await launchUrl(url, mode: LaunchMode.platformDefault);
+    await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 }
 
@@ -45,7 +47,7 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppButton(
         keyValue: keyValue,
-        label: 'HELP',
+        label: context.l10n.buttonHelp,
         colour: kHelpColour,
         borderColour: kHighlight,
         fullWidth: fullWidth,

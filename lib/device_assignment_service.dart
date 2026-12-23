@@ -19,6 +19,8 @@
 // Director's rules file: [DeviceAssignmentService.merlin] reads it into the same [AssignmentState]
 // and writes DEVICES' changes back to it (ID-557), so the screen works the same on both.
 import 'package:dartssh2/dartssh2.dart';
+import 'l10n.dart';
+import 'plain_error.dart';
 
 import 'device_assignment.dart';
 import 'device_delete.dart';
@@ -174,6 +176,7 @@ class ApplyRequest {
     this.reservationsToRemove = const {},
     this.newDefaultIndex,
     this.changeDescriptions = const [],
+    this.inEnglish = const {},
     this.defaultFrom = '',
     this.defaultTo = '',
     this.renames = const {},
@@ -203,6 +206,11 @@ class ApplyRequest {
   /// Rewrites `vpnc_default_wan` when given.
   final int? newDefaultIndex;
   final List<String> changeDescriptions;
+
+  /// Each description (and the default connection's two names) in English, keyed by the words shown, for the router log.
+  final Map<String, String> inEnglish;
+
+  String routerWords(String shown) => inEnglish[shown] ?? shown;
   final String defaultFrom, defaultTo;
 
   /// Merlin only (ID-596): what to do to a rule of VPN Director's the app does not own, by the rule's index in the file, and each
@@ -224,41 +232,34 @@ class ApplyRequest {
       changes.isEmpty && newDefaultIndex == null && renames.isEmpty && blocks.isEmpty && ruleActions.isEmpty && deletions.isEmpty;
 }
 
-class AssignmentConflictException implements Exception {
-  const AssignmentConflictException(this.what);
-  final String what;
+class AssignmentConflictException extends MsgException {
+  AssignmentConflictException(this.what) : super(Msg((l) => l.conflict(what.text(l))));
+  final Msg what;
 
   @override
-  String toString() => 'The router changed while you were editing ($what). '
-      'Nothing was written, and your staged changes have been cleared. '
-      'The list has been refreshed - make the change again if you still want it.';
+  String toString() => msg.english;
 }
 
 /// Thrown before anything is written when, on Merlin, a device would be pinned to a tunnel in a
 /// higher-numbered slot than the default connection's. VPN Director numbers its rules by slot, lowest
 /// first, so the whole-network rule would win and the pin would be ignored without a word (ID-556).
-class MerlinPrecedenceException implements Exception {
-  const MerlinPrecedenceException(this.names);
+class MerlinPrecedenceException extends MsgException {
+  MerlinPrecedenceException(this.names) : super(Msg.both(() => currentL10n.precedence(names.length, joinNames(names))));
   final List<String> names;
 
   @override
-  String toString() => 'Nothing was applied. On Merlin a device can be pinned only to a tunnel in a slot numbered '
-      "at or below the default connection's: ${joinNames(names)} would be ignored, and go through the default "
-      'instead. Put your main VPN, the default, in the highest-numbered slot you use (README 5.2.1), or pin '
-      '${names.length == 1 ? 'it' : 'them'} to another tunnel.';
+  String toString() => msg.english;
 }
 
 /// Thrown before anything is written when, on Merlin, the default connection is to change and the
 /// LAN's network can't be worked out from `lan_ipaddr` and `lan_netmask`. The default is a VPN
 /// Director rule for that network, so there is nothing to write it for. Until build 581 the change
 /// was skipped without a word, and the log said "Default connection set" (ID-601).
-class MerlinNoSubnetException implements Exception {
-  const MerlinNoSubnetException();
+class MerlinNoSubnetException extends MsgException {
+  MerlinNoSubnetException() : super(Msg((l) => l.noSubnet));
 
   @override
-  String toString() => "Nothing was applied. The app couldn't work out your LAN's network from the router's address "
-      'and netmask, and on Merlin the default connection is a VPN Director rule for that network. Check LAN > LAN IP in '
-      "the router's web interface, then open DEVICES again.";
+  String toString() => msg.english;
 }
 
 /// What REFRESH came to (ID-965): the router scanned, declined to (its firmware allows a scan only once every ten minutes), or has
@@ -334,7 +335,7 @@ class DeviceAssignmentService {
   /// Reads the router's lists and who is online now. [memory] is what earlier reads saw on Wi-Fi (ID-965).
   Future<AssignmentState> read({LivenessMemory? memory}) async {
     if (merlin) return _readMerlin();
-    onLog?.call('Reading device list...');
+    onLog?.call(currentL10n.readingDevices);
     // Written out rather than looped: an `eval "\$C"` loop is shorter, but a lower-case shell
     // variable in a command string is indistinguishable from the escaped-Dart-constant mistake
     // that no_escaped_constants_test.dart exists to catch. Eight named commands are also easier
@@ -371,7 +372,7 @@ class DeviceAssignmentService {
       mesh: (clientlist: at(11), nodes: at(12)),
       liveSource: evidence == null ? null : LiveTables(evidence, memory: memory),
     );
-    onLog?.call('Found ${devices.length} devices.');
+    onLog?.call(currentL10n.foundDevices(devices.length));
 
     final parental = _parseParental(at(8));
     return AssignmentState(
@@ -487,7 +488,7 @@ class DeviceAssignmentService {
   /// get one line (CONTEXT.md section 1), and the caller reads the list again afterwards.
   Future<ScanOutcome> refreshScan() async {
     if ((await _read('pidof networkmap')).trim().isEmpty) {
-      return _logScan(ScanOutcome.notRunning, 'the router\'s network scanner is not running, so nothing was sent');
+      return _logScan(ScanOutcome.notRunning, Msg((l) => l.scanNotRunning));
     }
     try {
       return await _signalScanner();
@@ -505,10 +506,9 @@ class DeviceAssignmentService {
     if (accepted) await _pollNvram('networkmap_fullscan', (v) => v == '2', 15);
     final cleared = await _pollNvram('refresh_networkmap', (v) => v.isEmpty || v == '0', 10);
     if (!cleared) await _run('nvram unset refresh_networkmap');
-    final left = cleared ? '' : ', and unset the flag it left set';
     return accepted
-        ? _logScan(ScanOutcome.scanned, 'the router scanned its network$left')
-        : _logScan(ScanOutcome.declined, 'the router declined to scan, as its firmware allows one only once every ten minutes$left');
+        ? _logScan(ScanOutcome.scanned, Msg((l) => cleared ? l.scanDone : l.scanDoneUnset))
+        : _logScan(ScanOutcome.declined, Msg((l) => cleared ? l.scanDeclined : l.scanDeclinedUnset));
   }
 
   /// A REFRESH that failed part way may have left `refresh_networkmap` set, and the router's web server answers from its old
@@ -518,9 +518,10 @@ class DeviceAssignmentService {
     try {
       final unset = (await _read('nvram get refresh_networkmap')).trim() == '1';
       if (unset) await _run('nvram unset refresh_networkmap');
-      final line = 'DEVICES REFRESH: could not ask the router to scan${unset ? ' (unset the flag it had set)' : ''}: $error';
-      onLog?.call(line, isError: true);
-      await _read(buildLoggerCommand(line));
+      final said = plainError(error);
+      final line = Msg((l) => unset ? l.scanFailedUnset(said) : l.scanFailed(said));
+      onLog?.call(line.shown, isError: true);
+      await _read(buildLoggerCommand(line.english));
     } catch (_) {
       // the first failure is the one to report
     }
@@ -535,10 +536,10 @@ class DeviceAssignmentService {
     return false;
   }
 
-  Future<ScanOutcome> _logScan(ScanOutcome outcome, String what) async {
-    final line = 'DEVICES REFRESH: $what';
-    onLog?.call(line, isSuccess: outcome == ScanOutcome.scanned, isWarning: outcome != ScanOutcome.scanned);
-    await _read(buildLoggerCommand(line));
+  Future<ScanOutcome> _logScan(ScanOutcome outcome, Msg what) async {
+    final line = Msg((l) => l.scanLine(what.text(l)));
+    onLog?.call(line.shown, isSuccess: outcome == ScanOutcome.scanned, isWarning: outcome != ScanOutcome.scanned);
+    await _read(buildLoggerCommand(line.english));
     return outcome;
   }
 
@@ -562,7 +563,9 @@ class DeviceAssignmentService {
   ///
   /// This is expensive: it stops and restarts tunnels, and takes about a minute. The caller must
   /// warn before calling it. Assigning a device costs nothing like this.
-  Future<void> _setDefaultConnection(AssignmentState base, int index, {String from = '', String to = ''}) async {
+  Future<void> _setDefaultConnection(AssignmentState base, ApplyRequest request) async {
+    final index = request.newDefaultIndex!;
+    final from = request.defaultFrom, to = request.defaultTo;
     final row = base.profiles.indexWhere((p) => p.vpncStateIndex == index);
     final slot = row < 0 ? null : base.profiles[row].slot;
     // Internet is not a profile, so there is no target row to aim the teardown at. The tunnel
@@ -575,8 +578,9 @@ class DeviceAssignmentService {
     // where an assigned one falls back to when its tunnel drops, so a change to it explains an
     // outage days later - and until now the router log said nothing at all about it, while the app
     // log said only "default connection changed", which does not say from what or to what.
-    final change = from.isEmpty || to.isEmpty ? '' : ' from $from to $to';
-    onLog?.call('Changing the default connection$change - tunnels will restart...');
+    final change = from.isEmpty || to.isEmpty ? '' : ' from ${request.routerWords(from)} to ${request.routerWords(to)}';
+    final said = from.isEmpty || to.isEmpty ? '' : currentL10n.defaultFromTo(from, to);
+    onLog?.call(currentL10n.changingDefault(said));
     await _read(buildLoggerCommand('default WAN connection set$change'));
     // `vpnc_unit` holds whatever the last action left in it, and BOTH `stop_vpnc` and
     // `restart_vpnc` act on the profile it names. A switch to Internet used to write neither and
@@ -610,7 +614,7 @@ class DeviceAssignmentService {
       await _awaitInterface('wgc$slot', up: true);
     }
     await _restartOutgoingDefault(base, outgoing: outgoing, row: row);
-    await _reportDefaultSet(index, change);
+    await _reportDefaultSet(index, said);
   }
 
   /// The tunnel that WAS the default has to be running again at the end, if it is still switched on.
@@ -632,18 +636,16 @@ class DeviceAssignmentService {
   /// Read back before saying so (ID-333). The waits log and carry on, and a service call can be
   /// dropped, so "set" is claimed only when vpnc_default_wan names it and the priority-10000 rule sends
   /// the LAN to it - or, for Internet, when no such rule is left.
-  Future<void> _reportDefaultSet(int index, String change) async {
+  Future<void> _reportDefaultSet(int index, String said) async {
     final key = int.tryParse((await _read('nvram get vpnc_default_wan')).trim()) ?? 0;
     final rules = await _read(kIpRuleCommand);
     final lanRule = RegExp(r'^10000:.*iif br0 lookup (\S+)', multiLine: true).firstMatch(rules)?.group(1);
     final ok = index == 0 ? (key == 0 && lanRule == null) : (key == index && lanRule == '$index');
     if (ok) {
-      onLog?.call('Default connection set$change.', isSuccess: true);
+      onLog?.call(currentL10n.defaultSet(said), isSuccess: true);
     } else {
       onLog?.call(
-        "The default connection was changed$change, but the router doesn't show it yet "
-        '(vpnc_default_wan is $key; the LAN rule ${lanRule == null ? 'is missing' : 'points at $lanRule'}). '
-        'Check the Default connection panel, and change it again if it is wrong.',
+        currentL10n.defaultNotShown(said, key, lanRule == null ? currentL10n.ruleMissing : currentL10n.rulePoints(lanRule)),
         isWarning: true,
       );
     }
@@ -658,7 +660,7 @@ class DeviceAssignmentService {
     }
     // Not fatal: the caller verifies by re-reading, and a slot that is slow to come up is better
     // reported by the list than by an exception here.
-    onLog?.call('$iface did not come ${up ? 'up' : 'down'} in time; continuing.', isError: true);
+    onLog?.call(up ? currentL10n.ifaceNotUp(iface) : currentL10n.ifaceNotDown(iface), isError: true);
   }
 
   /// Waits for `restart_default_wan` to do its reset, which is the observable sign it has run.
@@ -667,7 +669,7 @@ class DeviceAssignmentService {
       if ((await _read('nvram get vpnc_default_wan')).trim() == '0') return;
       await Future<void>.delayed(pollInterval);
     }
-    onLog?.call('The router did not report the default connection being reset; continuing.', isError: true);
+    onLog?.call(currentL10n.defaultResetUnreported, isError: true);
   }
 
   /// Removes the policy routing rules stock leaves behind when a device's assignment changes.
@@ -698,7 +700,7 @@ class DeviceAssignmentService {
     };
     final problems = <String>[], unheld = <String>[];
     expectedRuleTargets(policies).forEach((ip, index) {
-      if (staleRuleTables(rules, ip: ip, keepIndex: index).isNotEmpty) problems.add('$ip still has an old routing rule');
+      if (staleRuleTables(rules, ip: ip, keepIndex: index).isNotEmpty) problems.add(currentL10n.oldRule(ip));
       final slot = slotFor[index];
       if (slot != null && !guardHeld(rules, ip, slot)) unheld.add(ip);
     });
@@ -717,7 +719,7 @@ class DeviceAssignmentService {
         }
       });
       if (deletions.isEmpty) return;
-      onLog?.call('Clearing ${deletions.length} stale routing rule(s)...');
+      onLog?.call(currentL10n.clearingRules(deletions.length));
       // Tolerant: a rule that has already gone between the read and the delete is the outcome we
       // wanted, not a failure worth stopping an apply for.
       for (final cmd in deletions) {
@@ -751,7 +753,7 @@ class DeviceAssignmentService {
     // connection's minute of restarts (ID-971).
     await _applyDeletions(request);
     if (request.newDefaultIndex != null) {
-      await _setDefaultConnection(base, request.newDefaultIndex!, from: request.defaultFrom, to: request.defaultTo);
+      await _setDefaultConnection(base, request);
     }
     // Again after everything else, so it sees the final state: it changes nothing when the early
     // run already did the work, and reports. A device just unpinned loses its guard, or it would be
@@ -769,11 +771,11 @@ class DeviceAssignmentService {
   Future<void> _requireHeld(GuardResult held, List<String> unheld, AssignmentState base) async {
     if (held.complete && unheld.isEmpty) return;
     final who = held.unheld.isNotEmpty ? held.unheld : _namedByAddress(unheld, base);
-    final why = held.complete ? "the guard doesn't hold ${who.length} of the pinned devices" : held.shortfall;
-    final said = 'The device changes are written, but $why${who.isEmpty ? '' : '. Not held: ${who.join(', ')}'}. '
-        'Until it does, a device that is not held can reach the internet outside its tunnel. APPLY again, or look at DEVICES.';
-    onLog?.call(said, isError: true);
-    await _read(buildLoggerCommand(said));
+    final why = Msg((l) => held.complete ? l.guardMissesCount(who.length) : held.shortfallIn(l));
+    final names = who.join(', ');
+    final said = Msg((l) => who.isEmpty ? l.writtenNotHeld(why.text(l)) : l.writtenNotHeldNames(why.text(l), names));
+    onLog?.call(said.shown, isError: true);
+    await _read(buildLoggerCommand(said.english));
     throw GuardIncompleteException(said);
   }
 
@@ -786,20 +788,20 @@ class DeviceAssignmentService {
   /// The stale-write check. Re-read and compare BEFORE touching anything, so a conflict costs
   /// nothing and the user is told rather than quietly overwritten.
   Future<void> _checkUnchanged(AssignmentState base, ApplyRequest request) async {
-    onLog?.call('Checking the router has not changed...');
+    onLog?.call(currentL10n.checkingUnchanged);
     if ((await _read('nvram get vpnc_dev_policy_list')).trim() != base.rawPolicyList) {
-      throw const AssignmentConflictException('device assignments were changed elsewhere');
+      throw AssignmentConflictException(Msg((l) => l.conflictAssignments));
     }
     if ((await _read('nvram get vpnc_clientlist')).trim() != base.rawClientlist) {
-      throw const AssignmentConflictException('the VPN profile list was changed elsewhere');
+      throw AssignmentConflictException(Msg((l) => l.conflictProfiles));
     }
     // The same for the two lists a rename and a disable rewrite whole (ID-261); a delete takes a name out of the first (ID-971).
     if ((request.renames.isNotEmpty || request.deletions.isNotEmpty) &&
         (await _read(_kReadNames)).trim() != base.rawCustomClientlist) {
-      throw const AssignmentConflictException('device names were changed elsewhere');
+      throw AssignmentConflictException(Msg((l) => l.conflictNames));
     }
     if (request.blocks.isNotEmpty && _joinParental(_parseParental(await _read(_parentalRead))) != base.rawParental) {
-      throw const AssignmentConflictException("the router's Time Scheduling was changed elsewhere");
+      throw AssignmentConflictException(Msg((l) => l.conflictSchedule));
     }
   }
 
@@ -811,7 +813,7 @@ class DeviceAssignmentService {
       if (parseDhcpStaticlist(list).containsKey(entry.key.toUpperCase())) continue;
       list = '$list<${entry.key.toUpperCase()}>${entry.value}>>';
     }
-    onLog?.call('Creating ${reservationsToCreate.length} DHCP reservation(s)...');
+    onLog?.call(currentL10n.creatingReservations(reservationsToCreate.length));
     await _run('nvram set dhcp_staticlist=${shellSingleQuote(list)}');
   }
 
@@ -827,12 +829,10 @@ class DeviceAssignmentService {
     await _run('nvram commit');
     final left = parseDhcpStaticlist(await _read(_kReadStaticlist));
     final gone = [for (final e in toRemove.entries) if (!left.containsKey(e.key.toUpperCase())) e.value];
-    final line = 'Removed ${gone.length} DHCP reservation${gone.length == 1 ? '' : 's'}: ${gone.join(', ')}';
-    onLog?.call(line);
-    await _read(buildLoggerCommand(line));
+    await _logBoth(Msg((l) => l.reservationsRemoved(gone.length, gone.join(', '))));
     if (gone.length < toRemove.length) {
       final kept = [for (final e in toRemove.entries) if (left.containsKey(e.key.toUpperCase())) e.value];
-      onLog?.call('These DHCP reservations are still on the router: ${kept.join(', ')}.', isWarning: true);
+      onLog?.call(currentL10n.reservationsKept(kept.join(', ')), isWarning: true);
     }
   }
 
@@ -846,7 +846,7 @@ class DeviceAssignmentService {
     await _run('nvram commit');
     for (final d in request.renameDescriptions) {
       onLog?.call(d);
-      await _read(buildLoggerCommand(d));
+      await _read(buildLoggerCommand(request.routerWords(d)));
     }
   }
 
@@ -859,32 +859,33 @@ class DeviceAssignmentService {
     try {
       await _deleteRecords(request.deletions);
     } on Object catch (e) {
-      final line = e is DeviceDeleteException ? e.message : 'Could not delete the device records: $e';
-      onLog?.call(line, isError: true);
-      await _read(buildLoggerCommand(line));
+      final line = e is DeviceDeleteException ? e.msg : Msg((l) => l.deleteRecordsFailed('$e'));
+      onLog?.call(line.shown, isError: true);
+      await _read(buildLoggerCommand(line.english));
       rethrow;
     }
   }
 
   Future<void> _deleteRecords(Map<String, String> deletions) async {
     final macs = [for (final m in deletions.keys) m.toUpperCase()];
-    onLog?.call('Deleting ${macs.length} stale device record${macs.length == 1 ? '' : 's'}...');
+    onLog?.call(currentL10n.deletingRecords(macs.length));
     final result = parseDeleteResult(await _read(buildDeleteRecordsCommand(macs)));
     switch (result.outcome) {
       case DeleteOutcome.refused:
-        throw DeviceDeleteException("Nothing was deleted from the router's device records: its device file was not as expected (${result.detail}).");
+        throw DeviceDeleteException(Msg((l) => l.deleteRefused(result.detail)));
       case DeleteOutcome.stuck:
-        throw const DeviceDeleteException("Nothing was deleted from the router's device records: its network scanner would not stop. Try again.");
+        throw DeviceDeleteException(Msg((l) => l.deleteStuck));
       case DeleteOutcome.nofile || DeleteOutcome.done:
         break;
     }
     await _removeNames(macs);
     for (final name in deletions.values) {
-      await _logBoth('Deleted the stale device record: $name');
+      await _logBoth(Msg((l) => l.deletedRecord(name)));
     }
     if (!result.scannerStopped) return;
-    final how = result.stopped == 'kill' ? 'SIGKILL, after it did not stop on SIGTERM' : 'SIGTERM';
-    await _logBoth("Stopped the router's network scanner ($how) to drop ${result.inInventory} record${result.inInventory == 1 ? '' : 's'} from its table");
+    final killed = result.stopped == 'kill';
+    final count = result.inInventory;
+    await _logBoth(Msg((l) => killed ? l.scannerStoppedKill(count) : l.scannerStoppedTerm(count)));
     await _waitForScanner();
   }
 
@@ -907,19 +908,17 @@ class DeviceAssignmentService {
   Future<void> _waitForScanner() async {
     for (var i = 0; i < kScannerBackPolls; i++) {
       if ((await _read(_kScannerPid)).trim().isNotEmpty) {
-        await _logBoth("The router started its network scanner again");
+        await _logBoth(Msg((l) => l.scannerBack));
         return;
       }
       await Future<void>.delayed(scanPollInterval * 5);
     }
-    throw const DeviceDeleteException(
-        'The records are deleted, but the router has not started its network scanner again after 90 seconds, so its own client list and '
-        "the ASUS app's will be out of date until it does. Restart the router; this app starts nothing by hand.");
+    throw DeviceDeleteException(Msg((l) => l.scannerNotBack));
   }
 
-  Future<void> _logBoth(String line) async {
-    onLog?.call(line);
-    await _read(buildLoggerCommand(line));
+  Future<void> _logBoth(Msg line) async {
+    onLog?.call(line.shown);
+    await _read(buildLoggerCommand(line.english));
   }
 
   /// Disabling and enabling a device: the router's own Time Scheduling, then `restart_firewall`,
@@ -933,7 +932,7 @@ class DeviceAssignmentService {
     await _run('nvram commit');
     for (final d in request.blockDescriptions) {
       onLog?.call(d);
-      await _read(buildLoggerCommand(d));
+      await _read(buildLoggerCommand(request.routerWords(d)));
     }
     await _service('restart_firewall');
   }
@@ -955,12 +954,12 @@ class DeviceAssignmentService {
     // uses for the same job - bounces every switch port and re-leases the WAN, and is not needed.
     // What is being applied, by name, one per line. "Applying..." told the reader nothing, and
     // the app log is the only record of an assignment once the screen has moved on.
-    onLog?.call('Applying ${changes.length} device change${changes.length == 1 ? '' : 's'}:');
+    onLog?.call(currentL10n.applyingChanges(changes.length));
     for (final d in request.changeDescriptions) {
       onLog?.call('  $d');
       // The same line in the ROUTER log. The app log is wiped when the app exits; a reassignment
       // that explains a device's traffic weeks later has to be somewhere that survives.
-      await _read(buildLoggerCommand('$d reassigned'));
+      await _read(buildLoggerCommand('${request.routerWords(d)} reassigned'));
     }
     // The guard straight away, before the firmware is asked for its rules (ID-292). It reads the
     // list just written, and its rules win over the firmware's, so a moved device is on its new
@@ -984,11 +983,10 @@ class DeviceAssignmentService {
   Future<List<String>> _reportApplied(List<DevicePolicy> written, AssignmentState base) async {
     final (:problems, :unheld) = await _readBack(written, base.profiles);
     if (problems.isEmpty && unheld.isEmpty) {
-      onLog?.call('Device assignments applied.', isSuccess: true);
+      onLog?.call(currentL10n.assignmentsApplied, isSuccess: true);
     } else if (problems.isNotEmpty) {
       onLog?.call(
-        "Device assignments written, but the router's rules do not match yet: ${problems.join('; ')}. "
-        'APPLY again, or look at DEVICES.',
+        currentL10n.assignmentsMismatch(problems.join('; ')),
         isWarning: true,
       );
     }
@@ -999,7 +997,7 @@ class DeviceAssignmentService {
 
   /// The same state as [read], from VPN Director's rules and the `wgcN_*` keys, in one round trip.
   Future<AssignmentState> _readMerlin() async {
-    onLog?.call('Reading device list...');
+    onLog?.call(currentL10n.readingDevices);
     final parts = (await _read('echo "$_sep"; $kMerlinSlotsCommand; '
             'echo "$_sep"; cat $kVpnDirectorRulelistPath 2>/dev/null; '
             'echo "$_sep"; nvram get lan_ipaddr; '
@@ -1026,7 +1024,7 @@ class DeviceAssignmentService {
       dhcpStaticlist: at(4),
       cfgDeviceList: at(6),
     );
-    onLog?.call('Found ${devices.length} devices.');
+    onLog?.call(currentL10n.foundDevices(devices.length));
     final parental = _parseParental(at(9));
     return AssignmentState(
       devices: devices,
@@ -1053,7 +1051,7 @@ class DeviceAssignmentService {
     if (request.deletions.isNotEmpty) throw UnsupportedError('Deleting a device record is not built for Merlin yet (ID-973).');
     final guard = MerlinGuard(read: _read, run: _run, onLog: onLog);
     await _checkUnchangedMerlin(base, request);
-    if (request.newDefaultIndex != null && base.lanSubnet.isEmpty) throw const MerlinNoSubnetException();
+    if (request.newDefaultIndex != null && base.lanSubnet.isEmpty) throw MerlinNoSubnetException();
     final names = {for (final d in base.devices) if (d.ip != null) d.ip!: d.displayName};
     // The rules the user switched or deleted first, by their place in the file as it was read, then DEVICES' own changes.
     final rules = applyMerlinChanges(applyRuleActions(parseVpnDirectorRules(base.rawPolicyList), request.ruleActions),
@@ -1081,18 +1079,21 @@ class DeviceAssignmentService {
   /// that explains a device's traffic weeks later has to be in the router's.
   Future<void> _logMoves(ApplyRequest request) async {
     final n = request.changes.length;
-    if (n > 0) onLog?.call('Applying $n device change${n == 1 ? '' : 's'}:');
+    if (n > 0) onLog?.call(currentL10n.applyingChanges(n));
     for (final d in request.changeDescriptions) {
       onLog?.call('  $d');
-      await _read(buildLoggerCommand('$d reassigned'));
+      await _read(buildLoggerCommand('${request.routerWords(d)} reassigned'));
     }
     for (final d in request.ruleDescriptions) {
       onLog?.call('  $d');
-      await _read(buildLoggerCommand('$d (a rule of VPN Director\'s that the app did not make)'));
+      await _read(buildLoggerCommand('${request.routerWords(d)} (a rule of VPN Director\'s that the app did not make)'));
     }
     if (request.newDefaultIndex != null) {
-      final change = request.defaultFrom.isEmpty ? '' : ' from ${request.defaultFrom} to ${request.defaultTo}';
-      onLog?.call('Default connection set$change.');
+      final change = request.defaultFrom.isEmpty
+          ? ''
+          : ' from ${request.routerWords(request.defaultFrom)} to ${request.routerWords(request.defaultTo)}';
+      final said = request.defaultFrom.isEmpty ? '' : currentL10n.defaultFromTo(request.defaultFrom, request.defaultTo);
+      onLog?.call(currentL10n.defaultSet(said));
       await _read(buildLoggerCommand('default connection set$change'));
     }
   }
@@ -1100,18 +1101,18 @@ class DeviceAssignmentService {
   /// The stale-write check on Merlin: the rules file and the slots, then the two lists a rename and a
   /// disable rewrite, as on stock.
   Future<void> _checkUnchangedMerlin(AssignmentState base, ApplyRequest request) async {
-    onLog?.call('Checking the router has not changed...');
+    onLog?.call(currentL10n.checkingUnchanged);
     if ((await _read('cat $kVpnDirectorRulelistPath 2>/dev/null')).trim() != base.rawPolicyList) {
-      throw const AssignmentConflictException("VPN Director's rules were changed elsewhere");
+      throw AssignmentConflictException(Msg((l) => l.conflictDirector));
     }
     if ((await _read(kMerlinSlotsCommand)).trim() != base.rawClientlist) {
-      throw const AssignmentConflictException('the VPN slots were changed elsewhere');
+      throw AssignmentConflictException(Msg((l) => l.conflictSlots));
     }
     if (request.renames.isNotEmpty && (await _read('nvram get custom_clientlist')).trim() != base.rawCustomClientlist) {
-      throw const AssignmentConflictException('device names were changed elsewhere');
+      throw AssignmentConflictException(Msg((l) => l.conflictNames));
     }
     if (request.blocks.isNotEmpty && _joinParental(_parseParental(await _read(_parentalRead))) != base.rawParental) {
-      throw const AssignmentConflictException("the router's Time Scheduling was changed elsewhere");
+      throw AssignmentConflictException(Msg((l) => l.conflictSchedule));
     }
   }
 
@@ -1125,11 +1126,10 @@ class DeviceAssignmentService {
     final now = await _read(kIpRuleCommand);
     final problems = merlinRuleProblems(rules, subnet, now);
     if (problems.isEmpty) {
-      onLog?.call('Device assignments applied.', isSuccess: true);
+      onLog?.call(currentL10n.assignmentsApplied, isSuccess: true);
     } else {
       onLog?.call(
-        "Device assignments written, but the router's rules do not match yet: ${problems.join('; ')}. APPLY again, or "
-        'look at DEVICES.',
+        currentL10n.assignmentsMismatch(problems.join('; ')),
         isWarning: true,
       );
     }

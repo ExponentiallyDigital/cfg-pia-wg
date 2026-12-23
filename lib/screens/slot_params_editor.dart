@@ -25,6 +25,7 @@ import '../widgets/app_scaffold.dart';
 import '../widgets/applying_panel.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../firmware.dart';
 import '../router_slot_service.dart' show dnsMatchesWatchdogNote, dnsSharedWithRouter, dnsSharedWithWatchdogs, slotLabel;
 import '../widgets/common_fields.dart';
@@ -167,13 +168,13 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
   Widget _card(BuildContext context) {
     return FormCard(
       children: [
-        ScreenHeading('EDIT ${slotLabel(widget.slot, widget.desc)}', colour: kManageColour),
+        ScreenHeading(context.l10n.editTitle(slotLabel(widget.slot, widget.desc)), colour: kManageColour),
         const SizedBox(height: 16),
-        _text('addr', 'Local tunnel IP (CIDR)', hint: 'e.g. 10.x.x.x/32'),
-        _text('desc', 'Region name', hint: 'must match the PIA region for the watchdog'),
-        _text('ep_addr', 'Endpoint (FQDN or IP)'),
-        _text('ep_port', 'Endpoint port', keyboard: TextInputType.number),
-        _text('ppub', 'Server public key'),
+        _text('addr', currentL10n.editLocalIp, hint: 'e.g. 10.x.x.x/32'),
+        _text('desc', currentL10n.editRegionName, hint: currentL10n.editRegionHelp),
+        _text('ep_addr', currentL10n.editEndpoint),
+        _text('ep_port', currentL10n.editEndpointPort, keyboard: TextInputType.number),
+        _text('ppub', currentL10n.editServerKey),
         _privField(),
         // Stock sends a device assigned to this slot to the first server only.
         // ID-005: the overlap note has to follow what is TYPED, so this one field listens
@@ -182,21 +183,21 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
           valueListenable: _ctrls['dns']!,
           builder: (context, value, _) => _dnsField(value.text),
         ),
-        _text('mtu', 'MTU', keyboard: TextInputType.number),
-        _text('alive', 'Persistent keepalive (s)', keyboard: TextInputType.number),
-        _text('aips', 'Allowed IPs'),
+        _text('mtu', currentL10n.editMtu, keyboard: TextInputType.number),
+        _text('alive', currentL10n.editKeepalive, keyboard: TextInputType.number),
+        _text('aips', currentL10n.editAllowedIps),
         const SizedBox(height: 4),
         // enforce / fw / ep_addr_r / rip do not exist on stock (ARCHITECTURE.md "Field reference").
         if (!isStockFirmware) ...[
-          _switch('Kill switch', _enforce, (v) => setState(() => _enforce = v), const Key('slot_enforce')),
-          _switch('Inbound firewall', _fw, (v) => setState(() => _fw = v), const Key('slot_fw')),
+          _switch(currentL10n.editKillSwitch, _enforce, (v) => setState(() => _enforce = v), const Key('slot_enforce')),
+          _switch(currentL10n.editFirewall, _fw, (v) => setState(() => _fw = v), const Key('slot_fw')),
         ],
-        _switch('NAT', _nat, (v) => setState(() => _nat = v), const Key('slot_nat')),
+        _switch(currentL10n.editNat, _nat, (v) => setState(() => _nat = v), const Key('slot_nat')),
         const SizedBox(height: 8),
-        _readOnly('Enabled', widget.initial['enable'] == '1' ? 'YES' : 'NO'),
-        if (!isStockFirmware) _readOnly('Resolved endpoint IP (ep_addr_r)', widget.initial['ep_addr_r'] ?? ''),
-        _readOnly('Preshared key (psk, unused by PIA)', widget.initial['psk'] ?? ''),
-        if (!isStockFirmware) _readOnly('Router public IP (rip)', widget.initial['rip'] ?? ''),
+        _readOnly(currentL10n.editEnabled, widget.initial['enable'] == '1' ? currentL10n.editYes : currentL10n.editNo),
+        if (!isStockFirmware) _readOnly(currentL10n.editResolvedIp, widget.initial['ep_addr_r'] ?? ''),
+        _readOnly(currentL10n.editPsk, widget.initial['psk'] ?? ''),
+        if (!isStockFirmware) _readOnly(currentL10n.editRip, widget.initial['rip'] ?? ''),
         const SizedBox(height: 16),
         if (_errors.isNotEmpty) ...[
           Text(
@@ -208,7 +209,7 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
         ],
         AppButton(
           keyValue: 'slot_params_save',
-          label: 'SAVE',
+          label: context.l10n.buttonSave,
           fullWidth: true,
           // The label stays during a save: the spinner is the overlay, not the button.
           onPressed: (_saving || !_canSave) ? null : _save,
@@ -225,7 +226,7 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
             Expanded(
               child: AppButton(
                 keyValue: 'slot_params_cancel',
-                label: 'CANCEL',
+                label: context.l10n.buttonCancel,
                 role: ButtonRole.dismiss,
                 fullWidth: true,
                 onPressed: _saving ? null : () => Navigator.of(context).pop(false),
@@ -243,10 +244,10 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
     final watchdogs = dnsSharedWithWatchdogs(typed, widget.watchdogDohServers);
     return _text(
       'dns',
-      'DNS servers',
+      currentL10n.fieldDnsServers,
       helper: [
         if (isStockFirmware) kDnsFirstServerNote,
-        if (shared.isNotEmpty) '${shared.join(' and ')}: ${dnsMatchesRouterNote()}',
+        if (shared.isNotEmpty) '${shared.reduce(currentL10n.listAnd)}: ${dnsMatchesRouterNote()}',
         for (final e in watchdogs.entries) dnsMatchesWatchdogNote(e.key, e.value),
       ].join('\n\n'),
       helperColour: shared.isEmpty && watchdogs.isEmpty ? null : kWarn,
@@ -282,7 +283,7 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
       child: ObscuredField(
         key: const Key('slot_priv'),
         controller: _ctrls['priv']!,
-        label: 'Client private key',
+        label: currentL10n.editPrivateKey,
         prefixIcon: Icons.key,
         visible: _privVisible,
         onToggle: () => setState(() => _privVisible = !_privVisible),
@@ -313,7 +314,7 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
           Expanded(
             flex: 5,
             child: Text(
-              value.isEmpty ? '(unset)' : value,
+              value.isEmpty ? currentL10n.editUnset : value,
               style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 11),
             ),
           ),

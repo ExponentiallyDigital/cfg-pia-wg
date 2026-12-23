@@ -13,7 +13,7 @@
 //
 // Copyright (C) 2026 Andrew Newbury.
 //
-// Run by play_listing.yml: `dart tool/play_listing.dart --out listing.json`.
+// Run by play_listing.yml: `dart tool/play_listing.dart --out listings`, which writes `listings/<language>.json` for each.
 //
 // The same text is counted and sent: the check writes the request body, so nothing between the
 // check and the upload can change a character. A failed check writes nothing and exits 1, which
@@ -26,8 +26,14 @@ import 'dart:io';
 const String kFullDescriptionPath = 'play-store/description.md';
 const String kShortDescriptionPath = 'play-store/description_short.md';
 
-/// The store listing language the workflow updates.
+/// The default listing language, which alone has screenshots of its own.
 const String kListingLanguage = 'en-AU';
+
+/// Every language the workflow updates, with the folder its two descriptions are in (ID-1048).
+const Map<String, String> kListings = {kListingLanguage: 'play-store', 'es-419': 'play-store/es', 'es-ES': 'play-store/es'};
+
+/// The app's name in the store, which Google Play needs when a language is new to it.
+const String kListingTitle = 'cfg-pia-wg';
 
 /// Google Play's own limit on the full description.
 const int kPlayFullDescriptionLimit = 4000;
@@ -48,33 +54,36 @@ int characterCount(String text) => text.runes.length;
 String _n(int value) => value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// Why the listing must not be sent, or an empty list when it can be.
-List<String> checkListing({required String full, required String short}) {
+List<String> checkListing({required String full, required String short, String folder = 'play-store'}) {
+  final fullPath = '$folder/description.md', shortPath = '$folder/description_short.md';
   final errors = <String>[];
   final fullCount = characterCount(full);
   final shortCount = characterCount(short);
 
   if (fullCount == 0) {
-    errors.add('$kFullDescriptionPath is empty. Nothing was sent to Google Play.');
+    errors.add('$fullPath is empty. Nothing was sent to Google Play.');
   } else if (fullCount > kFullDescriptionMax) {
-    errors.add('$kFullDescriptionPath is ${_n(fullCount)} characters. This workflow stops at '
+    errors.add('$fullPath is ${_n(fullCount)} characters. This workflow stops at '
         '${_n(kPlayFullDescriptionLimit)} or more, to stay inside Google Play\'s ${_n(kPlayFullDescriptionLimit)}-character '
         'limit, so the most it accepts is ${_n(kFullDescriptionMax)} and this is ${_n(fullCount - kFullDescriptionMax)} '
         'over. Nothing was sent to Google Play.');
   }
 
   if (shortCount == 0) {
-    errors.add('$kShortDescriptionPath is empty. Nothing was sent to Google Play.');
+    errors.add('$shortPath is empty. Nothing was sent to Google Play.');
   } else if (shortCount > kShortDescriptionMax) {
-    errors.add('$kShortDescriptionPath is ${_n(shortCount)} characters. Google Play allows at most '
+    errors.add('$shortPath is ${_n(shortCount)} characters. Google Play allows at most '
         '${_n(kShortDescriptionMax)}, so this is ${_n(shortCount - kShortDescriptionMax)} over. '
         'Nothing was sent to Google Play.');
   }
   return errors;
 }
 
-/// The body for the Android Publisher API's `edits.listings.patch`.
-String listingRequestBody({required String full, required String short}) => jsonEncode({
-      'language': kListingLanguage,
+/// The body for the Android Publisher API's listing of [language]: patched for the default language, whose title is left as
+/// Play has it, and put whole, title included, for the others.
+String listingRequestBody({required String full, required String short, String language = kListingLanguage}) => jsonEncode({
+      'language': language,
+      if (language != kListingLanguage) 'title': kListingTitle,
       'fullDescription': full,
       'shortDescription': short,
     });
@@ -83,7 +92,7 @@ void main(List<String> args) {
   final outAt = args.indexOf('--out');
   final out = outAt >= 0 && outAt + 1 < args.length ? args[outAt + 1] : '';
   if (out.isEmpty) {
-    stderr.writeln('usage: dart tool/play_listing.dart --out listing.json');
+    stderr.writeln('usage: dart tool/play_listing.dart --out listings');
     exit(2);
   }
 
@@ -96,18 +105,23 @@ void main(List<String> args) {
     return listingText(file.readAsStringSync());
   }
 
-  final full = read(kFullDescriptionPath);
-  final short = read(kShortDescriptionPath);
-  stdout.writeln('$kFullDescriptionPath: ${_n(characterCount(full))} of at most ${_n(kFullDescriptionMax)} characters');
-  stdout.writeln('$kShortDescriptionPath: ${_n(characterCount(short))} of at most ${_n(kShortDescriptionMax)} characters');
-
-  final errors = checkListing(full: full, short: short);
+  final bodies = <String, String>{};
+  final errors = <String>{};
+  for (final MapEntry(key: language, value: folder) in kListings.entries) {
+    final full = read('$folder/description.md');
+    final short = read('$folder/description_short.md');
+    stdout.writeln('$language: $folder/description.md ${_n(characterCount(full))} of at most ${_n(kFullDescriptionMax)} characters, '
+        'description_short.md ${_n(characterCount(short))} of at most ${_n(kShortDescriptionMax)}');
+    errors.addAll(checkListing(full: full, short: short, folder: folder));
+    bodies[language] = listingRequestBody(full: full, short: short, language: language);
+  }
   if (errors.isNotEmpty) {
     for (final e in errors) {
       stdout.writeln('::error::$e');
     }
     exit(1);
   }
-  File(out).writeAsStringSync(listingRequestBody(full: full, short: short));
-  stdout.writeln('Listing text for $kListingLanguage is within the limits.');
+  Directory(out).createSync(recursive: true);
+  bodies.forEach((language, body) => File('$out/$language.json').writeAsStringSync(body));
+  stdout.writeln('Listing text for ${kListings.keys.join(', ')} is within the limits.');
 }

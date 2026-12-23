@@ -33,6 +33,7 @@
 //    2026-11-20, DNS Director on and off), so they depend on its resolver as on stock.
 //  - Merlin, default not known: both are said, because neither can be claimed.
 import 'firmware.dart' show RouterFirmware;
+import 'l10n.dart';
 
 /// The router's default connection, as far as the app could read it.
 enum DefaultConnection {
@@ -63,52 +64,33 @@ class DnsWording {
 
   /// The clause after "so" in the resolver check's advice.
   String get unpinnedLookupsFail {
-    if (!_merlin) return _stockUnpinned;
+    if (!_merlin) return currentL10n.dnsUnpinnedStock;
     return switch (defaultConnection) {
-      DefaultConnection.tunnel => _merlinTunnelUnpinned,
-      DefaultConnection.internet => _merlinInternetUnpinned,
-      DefaultConnection.unknown => _merlinUnknownUnpinned,
+      DefaultConnection.tunnel => currentL10n.dnsUnpinnedTunnel,
+      DefaultConnection.internet => currentL10n.dnsUnpinnedInternet,
+      DefaultConnection.unknown => currentL10n.dnsUnpinnedUnknown,
     };
   }
 
   /// The heading over the files that make up the router's resolver, on DNS STATUS.
   String get resolverGroup {
-    if (!_merlin || defaultConnection == DefaultConnection.internet) return _stockGroup;
-    return _merlinGroup;
+    if (!_merlin || defaultConnection == DefaultConnection.internet) return currentL10n.dnsGroupStock;
+    return currentL10n.dnsGroupMerlin;
   }
 
   /// Whose lookups dnsmasq answers, in the descriptions of its files. With a tunnel as the default, devices that
   /// aren't pinned don't ask it, so "your devices'" would be wrong.
-  String get askedLookups => resolverGroup == _stockGroup ? "your devices' lookups" : 'the lookups it is asked';
+  String get askedLookups => resolverGroup == currentL10n.dnsGroupStock ? currentL10n.dnsAskedDevices : currentL10n.dnsAskedAny;
 
   /// The ending of the watchdog's "Router resolver FAILED" log lines, which are written when the script is, so
   /// they hold for any default connection.
   String get watchdogResolverTail => _merlin ? _merlinWatchdogTail : _stockWatchdogTail;
 
   /// The slot form's note under a DNS address the router also uses for its own encrypted lookups (ID-005).
-  String get overlapNote => _merlin ? _merlinOverlap : _stockOverlap;
+  String get overlapNote => _merlin ? currentL10n.dnsOverlapMerlin : currentL10n.dnsOverlapStock;
 }
 
-const String _stockUnpinned = "devices that aren't pinned to a VPN can't look names up";
-const String _merlinTunnelUnpinned = "the router's own lookups fail, though devices that aren't pinned use the default "
-    "tunnel's DNS servers and still look names up";
-const String _merlinInternetUnpinned = "the router's own lookups fail, and so do those of devices that aren't pinned, "
-    'which use its resolver while the default connection is the internet';
-const String _merlinUnknownUnpinned = "the router's own lookups fail, and so do those of any device that relies on its "
-    "resolver: devices that aren't pinned, when the default connection is the internet (with a tunnel as the default "
-    "they use its DNS servers instead)";
 const String _stockWatchdogTail = "so devices that aren't pinned can't look names up";
 const String _merlinWatchdogTail = "so the router's own lookups fail, and so do those of any device that relies on its resolver";
 
-const String _stockGroup = "FILES BEHIND YOUR DEVICES' LOOKUPS";
-const String _merlinGroup = "THE ROUTER'S RESOLVER";
 
-const String _stockOverlap = 'Your router uses this address for its own encrypted DNS. While this slot is running, the '
-    "router's lookups, and those of every device you have not pinned, travel through it - and stop "
-    'if it stops answering.';
-const String _merlinOverlap = 'Your router uses this address for its own lookups. While this slot is running they travel '
-    "through it, and stop if it stops answering; so do those of any device that relies on the router's resolver "
-    "(devices that aren't pinned, when the default connection is the internet; with a tunnel as the default they use "
-    "that tunnel's DNS servers instead). While this slot is stopped, disabled or being rebuilt, the router refuses "
-    'them rather than send them over your internet connection, so they fail until it is back. The first two minutes '
-    'after a reboot are not covered. Different DNS servers for the router and this slot avoid all of this.';

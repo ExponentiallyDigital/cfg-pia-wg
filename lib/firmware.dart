@@ -21,6 +21,8 @@
 // FirmwareService / RouterCommandStrategy abstraction lands.
 
 import 'package:flutter/foundation.dart';
+import 'help_anchors.dart';
+import 'l10n.dart';
 
 enum RouterFirmware { merlin, stock }
 
@@ -97,7 +99,7 @@ const String kS50Path = '$kStockBootDir/S50downloadmaster';
 /// Shown when stock has no [kStockBootDir]. Names the cause in the user's terms rather than the
 /// directory: nobody installs Download Master for its own sake, and "/opt/etc/init.d is missing"
 /// sends them looking in the wrong place.
-const String kBootDirMissingMessage = 'Download Master is not installed on this router. The watchdog needs it so its schedule survives a reboot - without it the watchdog would stop at the next power cut and say nothing. See the README, Prerequisites.';
+String get kBootDirMissingMessage => currentL10n.bootDirMissing;
 
 /// The sibling init script, replaced by a do-nothing stub - see [kS50AsusLighttpdTemplate].
 const String kS50LighttpdPath = '$kStockBootDir/S50asuslighttpd';
@@ -106,8 +108,7 @@ const String kS50LighttpdPath = '$kStockBootDir/S50asuslighttpd';
 /// renames these back, so a router can be returned to how it was found.
 String originalScriptBackupPath(String path) => '$path.old';
 
-const String kReadmePrereqUrl =
-    'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#4-prerequisites--requirements';
+String get kReadmePrereqUrl => helpUrl('4-prerequisites--requirements');
 
 /// How to invoke jq for [firmware] (defaults to the detected one).
 String jqCommand([RouterFirmware? firmware]) => (firmware ?? routerFirmware) == RouterFirmware.stock ? kStockJqPath : 'jq';

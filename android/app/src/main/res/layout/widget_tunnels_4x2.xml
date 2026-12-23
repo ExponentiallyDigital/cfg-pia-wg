@@ -50,7 +50,8 @@
                 android:src="@drawable/ic_widget_shield" android:contentDescription="@null" />
             <TextView
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="6dp" android:text="Protected"
+                android:id="@+id/tv_badge_protected_text"
+                android:layout_marginStart="6dp" android:text="@string/widget_protected"
                 android:textColor="@color/widget_teal" android:textSize="11sp" android:textStyle="bold" />
         </LinearLayout>
 
@@ -87,7 +88,8 @@
                 android:src="@drawable/ic_widget_clock" android:contentDescription="@null" />
             <TextView
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="6dp" android:text="Not checked"
+                android:id="@+id/tv_badge_unchecked_text"
+                android:layout_marginStart="6dp" android:text="@string/widget_not_checked"
                 android:textColor="@color/widget_grey" android:textSize="11sp" android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -166,6 +168,6 @@
             android:background="@drawable/widget_badge_refresh_bg_none"
             android:src="@drawable/ic_widget_refresh_plain"
             android:scaleType="center"
-            android:contentDescription="Check the router now" />
+            android:contentDescription="@string/widget_check_now" />
     </LinearLayout>
 </LinearLayout>

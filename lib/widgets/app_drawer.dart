@@ -24,6 +24,7 @@ import 'app_button.dart';
 import 'package:flutter/services.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../screens/about_screen.dart';
 import '../screens/dns_screen.dart';
 import '../screens/log_screen.dart';
@@ -92,7 +93,7 @@ bool get _appCannotClose => defaultTargetPlatform == TargetPlatform.iOS;
 
 /// EXIT's label: CLEAR on iOS, where it wipes the same things but leaves the app open (ID-394, Andrew's
 /// decision 2026-10-16), and EXIT everywhere else.
-String exitLabel() => _appCannotClose ? 'CLEAR' : 'EXIT';
+String exitLabel() => _appCannotClose ? currentL10n.buttonClear : currentL10n.buttonExit;
 
 /// Pushes [dest] onto the stack (no-op if already the current destination).
 void navigateToDestination(BuildContext context, SessionController controller, AppDestination dest) {
@@ -105,7 +106,7 @@ void navigateToDestination(BuildContext context, SessionController controller, A
 
 /// Wipes all volatile state and exits the application (spec 3.1 "Close app").
 Future<void> closeApp(SessionController controller) async {
-  await controller.wipeAll(reason: 'app closed');
+  await controller.wipeAll(reason: currentL10n.wipeReasonClosed);
   await SystemNavigator.pop();
 }
 
@@ -113,7 +114,7 @@ Future<void> closeApp(SessionController controller) async {
 /// closed, so nothing a screen still showed - a config, a log, a form - is left behind it.
 Future<void> clearAndReturnHome(BuildContext context, SessionController controller) async {
   final navigator = Navigator.of(context);
-  await controller.wipeAll(reason: 'cleared');
+  await controller.wipeAll(reason: currentL10n.wipeReasonCleared);
   navigator.popUntil((route) => route.isFirst);
 }
 
@@ -125,14 +126,12 @@ Future<void> confirmAndExit(BuildContext context, SessionController controller) 
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: kSurface,
-      title: Text(clearOnly ? 'Clear cfg-pia-wg?' : 'Exit cfg-pia-wg?', style: const TextStyle(color: kText, fontSize: 15)),
+      title: Text(clearOnly ? context.l10n.clearTitle : context.l10n.exitTitle, style: const TextStyle(color: kText, fontSize: 15)),
       content: Text(
-          clearOnly
-              ? 'All credentials and configuration will be wiped from memory, and the app returns to the main menu.'
-              : 'All credentials and configuration will be wiped from memory.',
+          clearOnly ? context.l10n.clearBody : context.l10n.exitBody,
           style: const TextStyle(color: kMuted, fontSize: 13)),
       actions: dialogActions(kHelpExit, [
-        AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+        AppButton(label: context.l10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
         AppButton(label: exitLabel(), role: ButtonRole.destructive, onPressed: () => Navigator.pop(ctx, true)),
       ]),
     ),
@@ -181,7 +180,7 @@ class AppDrawer extends StatelessWidget {
             ListTile(
               key: const Key('drawer_menu'),
               leading: Icon(destinationIcon(AppDestination.menu), size: 20),
-              title: const Text('HOME', style: TextStyle(fontSize: 13)),
+              title: Text(context.l10n.buttonHome, style: const TextStyle(fontSize: 13)),
               textColor: kMuted,
               iconColor: kMuted,
               selectedColor: kHighlight,
@@ -202,7 +201,7 @@ class AppDrawer extends StatelessWidget {
                 // reads (ID-112) - no outline here, the drawer is a list. The current screen is
                 // marked by the tile's fill instead, since its colour is already spoken for.
                 leading: Icon(destinationIcon(d), size: 20),
-                title: Text(d.title, style: const TextStyle(fontSize: 13)),
+                title: Text(d.titleIn(context.l10n), style: const TextStyle(fontSize: 13)),
                 textColor: destinationColour(d),
                 iconColor: destinationColour(d),
                 selectedColor: destinationColour(d),

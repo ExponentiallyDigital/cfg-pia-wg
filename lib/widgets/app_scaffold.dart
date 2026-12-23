@@ -24,6 +24,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../help_anchors.dart';
 import '../session_controller.dart';
 import 'app_drawer.dart';
@@ -166,7 +167,7 @@ class AppHeaderBar extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('by ', style: TextStyle(color: kMuted, fontSize: 10)),
+                        Text(context.l10n.headerBy, style: const TextStyle(color: kMuted, fontSize: 10)),
                         MouseRegion(
                           cursor: SystemMouseCursors.click,
                           child: InkWell(
@@ -223,12 +224,12 @@ class ReconnectingBody extends StatelessWidget {
   const ReconnectingBody({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(color: kHighlight),
-          SizedBox(height: 20),
-          Text('Reconnecting to the router...', style: TextStyle(color: kMuted, fontSize: 13)),
+          const CircularProgressIndicator(color: kHighlight),
+          const SizedBox(height: 20),
+          Text(context.l10n.reconnecting, style: const TextStyle(color: kMuted, fontSize: 13)),
         ],
       );
 }
@@ -370,7 +371,7 @@ class AppScaffold extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: () => navigateToDestination(context, SessionScope.of(context), AppDestination.menu),
-                    child: const Text('HOME'),
+                    child: Text(context.l10n.buttonHome),
                   ),
                 ),
               ]),

@@ -18,6 +18,7 @@
 // Each background run writes one line here, its time and outcome, and the app prints the last two
 // days of them in its LOG screen as it starts, where they can be shared. Times and outcomes only:
 // nothing read from the router is kept.
+import 'l10n.dart';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -92,13 +93,13 @@ class BackgroundRefreshLog {
 
 /// What the LOG screen says about one outcome.
 String backgroundRefreshOutcomeText(WidgetRefreshOutcome outcome) => switch (outcome) {
-      WidgetRefreshOutcome.done => 'read the router',
-      WidgetRefreshOutcome.locked => 'phone locked, nothing read',
-      WidgetRefreshOutcome.unreachable => 'router not reached',
-      WidgetRefreshOutcome.noKey => 'no widget key',
-      WidgetRefreshOutcome.notSetUp => 'no router address or login',
-      WidgetRefreshOutcome.noRecordedHostKey => 'no recorded host key',
-      WidgetRefreshOutcome.failed => 'failed',
+      WidgetRefreshOutcome.done => currentL10n.bgDone,
+      WidgetRefreshOutcome.locked => currentL10n.bgLocked,
+      WidgetRefreshOutcome.unreachable => currentL10n.bgUnreachable,
+      WidgetRefreshOutcome.noKey => currentL10n.bgNoKey,
+      WidgetRefreshOutcome.notSetUp => currentL10n.bgNotSetUp,
+      WidgetRefreshOutcome.noRecordedHostKey => currentL10n.bgNoHostKey,
+      WidgetRefreshOutcome.failed => currentL10n.bgFailed,
     };
 
 /// The LOG screen's lines for [entries]: a count, then one line per run, `2026-10-25 03:12 read the
@@ -110,8 +111,8 @@ List<String> backgroundRefreshLogLines(List<BackgroundRefreshEntry>? entries) {
   final hours = kBackgroundRefreshLogShown.inHours;
   return [
     entries.isEmpty
-        ? 'Background refreshes in the last $hours hours: none'
-        : 'Background refreshes in the last $hours hours: ${entries.length}',
+        ? currentL10n.bgNone(hours)
+        : currentL10n.bgCount(hours, entries.length),
     for (final e in entries) '  ${when(e.at)} ${backgroundRefreshOutcomeText(e.outcome)}',
   ];
 }

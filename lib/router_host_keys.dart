@@ -23,6 +23,7 @@
 // What is stored is a fingerprint - public, and the same line `ssh` prints - keyed by address and
 // port. It is kept apart from router_prefs.dart, whose one-value rule is enforced by a test.
 import 'dart:io';
+import 'l10n.dart';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
@@ -36,18 +37,16 @@ final RegExp _fingerprint = RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$');
 final RegExp _target = RegExp(r'^[A-Za-z0-9][A-Za-z0-9.\-]{0,62}:[0-9]{1,5}$');
 
 /// The router answered with a different SSH key from the one recorded at first connect.
-class RouterHostKeyChanged implements Exception {
-  RouterHostKeyChanged(this.target, this.recorded, this.presented);
+class RouterHostKeyChanged extends MsgException {
+  RouterHostKeyChanged(this.target, this.recorded, this.presented)
+      : super(Msg((l) => l.hostKeyChanged(target, presented, recorded)));
 
   final String target;
   final String recorded;
   final String presented;
 
   @override
-  String toString() => 'The router at $target presented a different SSH key ($presented) from the one recorded when '
-      'you first connected ($recorded). No password was sent. If you reset, reflashed or replaced the router, '
-      'that is expected: tap FORGET ROUTER IP on the SETTINGS screen, then connect again. If you did none of '
-      'those, something on your network may be posing as the router - do not connect until you know which.';
+  String toString() => msg.english;
 }
 
 /// The smallest RSA host key the app accepts (ID-1028): NIST's minimum through 2030.
@@ -75,16 +74,14 @@ int? rsaHostKeyBits(Uint8List hostKey) {
 }
 
 /// The router's RSA host key is too short to be trusted.
-class RouterHostKeyTooSmall implements Exception {
-  RouterHostKeyTooSmall(this.target, this.bits);
+class RouterHostKeyTooSmall extends MsgException {
+  RouterHostKeyTooSmall(this.target, this.bits) : super(Msg((l) => l.hostKeyTooSmall(target, bits, kMinRsaHostKeyBits)));
 
   final String target;
   final int bits;
 
   @override
-  String toString() => 'The router at $target presented an RSA SSH key of $bits bits, and the app accepts none under '
-      '$kMinRsaHostKeyBits. No password was sent. Current router firmware makes longer keys: if this router is yours, '
-      'reset its SSH keys or update its firmware, then connect again.';
+  String toString() => msg.english;
 }
 
 /// The answer to the SSH library's question about one connection's host key: it is long enough, and it is the one

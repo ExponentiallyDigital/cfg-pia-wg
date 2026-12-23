@@ -2453,6 +2453,8 @@ Padding is 14 vertical, 16 horizontal, and 10 and 14 with `compact: true`, which
 
 **HELP** is the one button whose border and label differ: the house teal (`kHighlight`) border, as HOME has beside it, round its peach label (`kHelpColour`), on every screen and in every pop-up (`borderColour`, ID-808, Andrew 2026-12-03). On a screen HELP and HOME share the bottom row in equal halves, HELP at the left, 12 apart; where HELP was a full-width line above another bottom button, CANCEL in the slot editor and the watchdog form or NOT NOW on the paywall, it shares that button's row the same way, and where it is alone at the foot, on the licences page and the region picker, it stays full width. **A pop-up's buttons**, HELP first, are spaced evenly and centred across the row, at least 8 apart, wrapping to a second centred row on a narrow phone (`dialogButtons`, ID-810).
 
+**The buttons at the foot of the log and report screens** (`LogButtonRow`: ROUTER LOG, APP LOG, DNS STATUS, DNS PATHS, NETWORK and the watchdog log) are each as wide as their word plus an equal share of the spare width, 12 apart, or 8 when a margin would be under 6; a word that still doesn't fit shrinks rather than wrapping (ID-1062, Andrew 2026-12-23, after ACTUALIZAR touched its button's edges).
+
 **A tick box** (`Checkbox`, as in DEVICES' reservation popup, ID-811): ticked in the house teal with a `kOnPrimary` tick, an empty box outlined in `kMuted`, the label beside it at 13 `kText` with a 12 `kMuted` line under it.
 
 **The one filled button style** is the theme's `elevatedButtonTheme`: teal fill, `kOnPrimary` text, 8px radius, 16 vertical padding. The paywall's buy button is where it is seen.

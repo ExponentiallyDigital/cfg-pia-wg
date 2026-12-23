@@ -40,10 +40,12 @@
 
 import 'firmware.dart'
     show appVersionLabel, kMakeRouterAppDir, kRouterAppDir, kRouterScriptMode, kS50Path, kStockBootDir, originalScriptBackupPath;
+import 'l10n.dart';
 import 'router_command.dart' show RouterCommandException;
 import 'router_script_integrity.dart' show kGuardedSlotsShell, logGuardReplaced, scriptEndLine, writeRouterFile;
 import 's50_template.dart' show buildS50Script, extractS50CruLines, kLegacyGuardCronTag;
 import 'script_fingerprint.dart' show kFingerprintPlaceholder, scriptFingerprint;
+import 'plain_error.dart';
 
 export 's50_template.dart' show kLegacyGuardCronTag;
 
@@ -688,20 +690,23 @@ class GuardResult {
   bool get complete => total == 0 || (held != null && total != null && held! >= total!);
 
   /// Why [complete] is false, as the start of a sentence's clause.
-  String get shortfall => switch ((held, total)) {
-        (final h?, final t?) => 'the guard holds $h of $t pinned devices',
-        (_, final t?) => "the guard couldn't be run or read, with $t device${t == 1 ? '' : 's'} pinned",
-        _ => "the guard couldn't be run or read",
+  String get shortfall => shortfallIn(currentL10n);
+
+  String shortfallIn(AppLocalizations l) => switch ((held, total)) {
+        (final h?, final t?) => l.shortfallSome(h, t),
+        (_, final t?) => l.shortfallUnreadCount(t),
+        _ => l.shortfallUnread,
       };
 }
 
 /// Thrown by DISABLE, DELETE and DEVICES' APPLY when the guard doesn't hold every pinned device (ID-931). There is no way
 /// past it: the next try runs the guard again.
-class GuardIncompleteException implements Exception {
-  const GuardIncompleteException(this.message);
-  final String message;
+class GuardIncompleteException extends MsgException {
+  GuardIncompleteException(super.msg);
+  String get message => msg.shown;
+
   @override
-  String toString() => message;
+  String toString() => msg.english;
 }
 
 /// Runs the guard script at [path] and returns what it printed, also when it ended in an error: a run that couldn't add a
@@ -757,8 +762,7 @@ class FailClosedGuard {
       out = await runGuardScript(run, kGuardScriptPath);
     } catch (e) {
       onLog?.call(
-        'The fail-closed guard could not be put in place ($e). Until it is, a device pinned to a tunnel '
-        'can reach the internet through the default connection while that tunnel is down.',
+        currentL10n.guardNotPlaced(plainError(e)),
         isWarning: true,
       );
       return GuardResult.notRun(await countPinned(run, kPinnedDevicesShell));
@@ -767,12 +771,11 @@ class FailClosedGuard {
     final GuardResult(:held, :total) = result;
     if (!result.complete && total != null) {
       onLog?.call(
-        'The fail-closed guard is complete for only $held of $total pinned devices. Until it is, the others '
-        'can reach the internet outside their tunnel.',
+        currentL10n.guardPartial(held ?? 0, total),
         isWarning: true,
       );
     } else if (!quiet && held != null && held > 0) {
-      onLog?.call('Fail-closed guard in place for $held pinned device${held == 1 ? '' : 's'}.');
+      onLog?.call(currentL10n.guardInPlace(held));
     }
     _reportFilter(out, quiet: quiet);
     _reportServers(out);
@@ -785,8 +788,7 @@ class FailClosedGuard {
       await _persist(total == 0 && (carrier || serversNeedHook(out)) ? 1 : total);
     } catch (e) {
       onLog?.call(
-        "The fail-closed guard is running, but it won't survive a restart of the router: its boot script could not be "
-        'written ($e).',
+        currentL10n.guardNoReboot(plainError(e)),
         isWarning: true,
       );
     }
@@ -799,9 +801,7 @@ class FailClosedGuard {
     final skipped = [for (final m in RegExp(r'servers skipped (\S+)').allMatches(out)) m.group(1)!];
     if (skipped.isEmpty) return;
     onLog?.call(
-      "The router's VPN server address range ${skipped.join(', ')} overlaps its internet connection's own addresses, "
-      "so the app can't make it reachable from devices on a tunnel without sending that traffic out of the internet "
-      'connection. Give the VPN server a range of its own to fix it.',
+      currentL10n.guardServerRange(skipped.join(', ')),
       isWarning: true,
     );
   }
@@ -815,18 +815,14 @@ class FailClosedGuard {
     final released = RegExp(r'filter released (.+)').firstMatch(out)?.group(1)?.trim();
     if (claimed != null) {
       onLog?.call(
-        "The router's Network Services Filter had entries that matched the app's own but weren't recorded as the "
-        "app's, probably left by a settings restore or reset: $claimed. The app has taken them over, so they hold "
-        'pinned devices as its own do, and unpinning a device takes its entries out.'
-        '${released == null ? '' : ' Those for devices not pinned to a tunnel were taken out, as an unpin would have: $released.'}',
+        '${currentL10n.filterClaimed(claimed)}'
+        '${released == null ? '' : ' ${currentL10n.filterReleased(released)}'}',
       );
     }
     final refused = RegExp(r'filter refused: (.+)').firstMatch(out)?.group(1)?.trim();
     if (refused != null) {
       onLog?.call(
-        "The router's Network Services Filter can't be used to hold pinned devices: $refused. "
-        'The guard still works, but for the first half-minute or so after the router starts, before the guard can '
-        'run, a pinned device can reach the internet directly.',
+        currentL10n.filterRefused(refused),
         isWarning: true,
       );
       return;
@@ -836,18 +832,15 @@ class FailClosedGuard {
     final held = int.parse(m.group(1)!), of = int.parse(m.group(2)!);
     if (held < of) {
       onLog?.call(
-        "The router's Network Services Filter holds only $held of $of pinned devices so far. The rest take "
-        'effect the next time the router restarts its firewall, which it does whenever its connection changes.',
+        currentL10n.filterHeldSome(held, of),
         isWarning: true,
       );
     } else if (!quiet) {
-      onLog?.call("The router's Network Services Filter keeps them off the internet connection outside their "
-          'tunnel, from the moment the router starts.');
+      onLog?.call(currentL10n.filterHeldAll);
     }
     if (out.contains('filter scheduled')) {
       onLog?.call(
-        "The router's Network Services Filter has a timetable (Firewall, Network Services Filter), so it holds "
-        'pinned devices only at the times it sets.',
+        currentL10n.filterTimetable,
         isWarning: true,
       );
     }
@@ -872,10 +865,7 @@ class FailClosedGuard {
       // The boot hook lives where stock runs it: Download Master's init directory, on USB storage.
       if ((await read("[ -d '$kStockBootDir' ] && echo yes || echo no")).trim() != 'yes') {
         onLog?.call(
-          'The fail-closed guard will not survive a reboot: $kStockBootDir is missing, so the app has no boot hook. '
-          'Install Download Master (README section 4), and leave it installed and enabled. Without the hook, after '
-          'a reboot and until the app is next used, pinned devices can reach the internet outside their tunnel '
-          'whenever it is down.',
+          currentL10n.guardNoBootHook(kStockBootDir),
           isWarning: true,
         );
         return;

@@ -26,6 +26,7 @@ import 'app_button.dart';
 import 'help_button.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../router_slot_service.dart' show openSshClient;
 import '../session_controller.dart';
@@ -51,8 +52,8 @@ Future<String?> verifyRouterLogin(
     await c.routerSession(() => testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass)).authenticated;
   } catch (e) {
     // Plain English in the dialog, the raw exception in the log (ID-108).
-    c.logEntry('Router login failed: $e', isError: true);
-    return routerConnectMessage(e, ip) ?? 'Could not log in to the router: ${plainError(e)}';
+    c.logEntry(currentL10n.loginFailedLog(plainError(e)), isError: true);
+    return routerConnectMessage(e, ip) ?? currentL10n.loginFailed(plainError(e));
   }
   c.routerConnected = true;
   await c.rememberRouterIp(ip);
@@ -141,7 +142,7 @@ class SshCredsDialogState extends State<SshCredsDialog> {
   Future<void> _onContinue() async {
     final ip = _ipCtrl.text.trim(), user = _userCtrl.text.trim(), pass = _passCtrl.text;
     if (ip.isEmpty || user.isEmpty || pass.isEmpty) {
-      setState(() => _error = 'Router IP, SSH username and SSH password are all required.');
+      setState(() => _error = currentL10n.loginAllRequired);
       return;
     }
     final verify = widget.verify;
@@ -177,7 +178,7 @@ class SshCredsDialogState extends State<SshCredsDialog> {
     // This is the same structure SlotParamsEditor uses.
     return FormCard(
       children: [
-        const Text('Router SSH details', style: TextStyle(color: kHighlight, fontSize: 14)),
+        Text(context.l10n.loginTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
         const SizedBox(height: 16),
         RouterIpField(controller: _ipCtrl),
         const SizedBox(height: 10),
@@ -199,13 +200,13 @@ class SshCredsDialogState extends State<SshCredsDialog> {
         dialogButtons(widget.helpAnchor, [
           AppButton(
             keyValue: 'about_ssh_cancel',
-            label: 'CANCEL',
+            label: context.l10n.buttonCancel,
             role: ButtonRole.dismiss,
             onPressed: _checking ? null : () => Navigator.pop(context, null),
           ),
           AppButton(
             keyValue: 'about_ssh_continue',
-            label: 'CONTINUE',
+            label: context.l10n.buttonContinue,
             busy: _checking,
             onPressed: _checking ? null : _onContinue,
           ),

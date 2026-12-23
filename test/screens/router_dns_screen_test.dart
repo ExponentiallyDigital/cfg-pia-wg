@@ -1,6 +1,7 @@
 // test/screens/router_dns_screen_test.dart - the two DNS windows on the router's name lookups (ID-194), opened from DNS (ID-594).
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator;
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/widgets/common_fields.dart' show SlotBadge;
 import 'package:cfg_pia_wg/screens/router_dns_screen.dart';
 import 'package:cfg_pia_wg/screens/dns_screen.dart';
@@ -93,6 +94,16 @@ void main() {
   });
 
   group('DNS STATUS', () {
+    // Andrew, 2026-12-23: the line under each resolver still read "running" in Spanish.
+    testWidgets('in Spanish, the running line is in Spanish', (tester) async {
+      currentL10n = lookupAppLocalizations(const Locale('es'));
+      addTearDown(() => currentL10n = englishL10n);
+      await _pumpDns(tester, _connected());
+      await _open(tester, 'dns_resolver_status');
+      expect(find.textContaining('en marcha · '), findsNWidgets(2));
+      expect(find.textContaining('running · '), findsNothing);
+    });
+
     testWidgets('a heading in its button\'s colour, the live check with every address, and the files', (tester) async {
       await _pumpDns(tester, _connected());
       await _open(tester, 'dns_resolver_status');

@@ -17,6 +17,7 @@
 // HOME in one pinned row at the bottom. It opens at the newest entry, because the reason
 // anyone comes here is to see what just happened.
 
+import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,16 +116,16 @@ class _LogScreenState extends State<LogScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: LogButtonRow(children: [
               logHelpButton(kHelpAppLog, keyValue: 'app_log_help'),
-              LogButton(keyValue: 'app_log_copy', label: 'COPY', onPressed: c.log.isEmpty ? null : () => _copy(c)),
+              LogButton(keyValue: 'app_log_copy', label: currentL10n.buttonCopy, onPressed: c.log.isEmpty ? null : () => _copy(c)),
               LogButton(
                 keyValue: 'app_log_clear',
-                label: 'CLEAR',
+                label: currentL10n.buttonClear,
                 destructive: true,
                 onPressed: c.log.isEmpty ? null : c.clearLog,
               ),
               LogButton(
                 keyValue: 'app_log_home',
-                label: 'HOME',
+                label: currentL10n.buttonHome,
                 onPressed: () => navigateToDestination(context, c, AppDestination.menu),
               ),
             ]),

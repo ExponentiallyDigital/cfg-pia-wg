@@ -40,6 +40,9 @@ import 'router_session.dart';
 import 'watchdog_email.dart';
 import 'widget_key.dart' show WidgetKeyStore, widgetKeyPairFromSeed;
 import 'widget_key_service.dart';
+import 'l10n.dart';
+import 'app_language.dart';
+import 'plain_error.dart';
 
 // Default DNS servers (Quad9), matching the value the standalone form pre-fills.
 const String kDefaultDns = '9.9.9.9, 149.112.112.112';
@@ -69,31 +72,47 @@ const int kLogCapChars = 100000;
 
 /// The first line of a log that has been cut: shown on the LOG screen and included in COPY, so a log
 /// that is not whole never passes for one.
-String logTruncatedMessage(int lines) => 'Log truncated by $lines ${lines == 1 ? 'line' : 'lines'}: the oldest were '
-    'removed so the whole log can still be shown and copied without slowing the app down. The app never saves '
-    'the log to the phone, so they cannot be recovered.';
+String logTruncatedMessage(int lines) => currentL10n.logTruncated(lines);
 
 /// The navigable destinations. [routeName] doubles as the [RouteSettings] name used by the
 /// destination observer to track which screen is on top (for the drawer's no-op-on-current).
 enum AppDestination {
-  menu('main_menu', 'Main menu'),
-  standalone('standalone', 'STANDALONE'),
-  manageRouter('manage_router', 'MANAGE'),
-  watchdog('watchdog', 'WATCHDOG'),
+  menu('main_menu'),
+  standalone('standalone'),
+  manageRouter('manage_router'),
+  watchdog('watchdog'),
   // DEVICES since ID-261: a device can be renamed and disabled there too, not only assigned. The route
   // name stays, so nothing keyed on it moves.
-  deviceAssignment('device_assignment', 'DEVICES'),
+  deviceAssignment('device_assignment'),
   // ID-458: the public address of this phone and of each tunnel.
-  network('network', 'NETWORK'),
+  network('network'),
   // ID-594: where the router's lookups go and every DNS option; the two DNS reports moved here from SETTINGS.
-  dns('dns', 'DNS'),
-  routerLog('router_log', 'ROUTER LOG'),
-  log('log', 'APP LOG'),
-  settings('settings', 'SETTINGS'),
-  about('about', 'ABOUT');
+  dns('dns'),
+  routerLog('router_log'),
+  log('log'),
+  settings('settings'),
+  about('about');
 
-  const AppDestination(this.routeName, this.title);
-  final String routeName, title;
+  const AppDestination(this.routeName);
+  final String routeName;
+
+  /// The screen's name in [l], the one string the menu, the drawer and the heading share.
+  String titleIn(AppLocalizations l) => switch (this) {
+        menu => l.screenMainMenu,
+        standalone => l.screenStandalone,
+        manageRouter => l.screenManage,
+        watchdog => l.screenWatchdog,
+        deviceAssignment => l.screenDevices,
+        network => l.screenNetwork,
+        dns => l.screenDns,
+        routerLog => l.screenRouterLog,
+        log => l.screenAppLog,
+        settings => l.screenSettings,
+        about => l.screenAbout,
+      };
+
+  /// [titleIn] the language the app is showing.
+  String get title => titleIn(currentL10n);
 }
 
 /// A single timestamped line in the in-memory application log.
@@ -116,6 +135,7 @@ class SessionController extends ChangeNotifier {
     this._tickInterval = const Duration(seconds: 1),
     Future<void> Function(String text)? clipboardWriter,
     RouterPrefs? routerPrefs,
+    LanguagePrefs? languagePrefs,
     RouterHostKeys? hostKeys,
     this._logCapChars = kLogCapChars,
     this._checkRouterScripts = false,
@@ -130,6 +150,7 @@ class SessionController extends ChangeNotifier {
                 return null;
               }),
         _routerPrefs = routerPrefs ?? RouterPrefs(),
+        _languagePrefs = languagePrefs ?? LanguagePrefs(),
         _hostKeys = hostKeys ?? routerHostKeys {
     routerHostKeyWarning = (m) => onLog(m, isWarning: true);
     routerHostKeyNote = (m) => onLog(m);
@@ -154,6 +175,36 @@ class SessionController extends ChangeNotifier {
   /// them (ID-050). A credential like the others here: wiped when the app exits, never stored on the phone.
   EmailSettings? watchdogEmail;
 
+  // ── The language (ID-1047) ────────────────────────────────────────────────────
+  final LanguagePrefs _languagePrefs;
+
+  /// The language picked in SETTINGS, or '' for the phone's. A notifier of its own: the app rebuilds wholly when it
+  /// changes, which [notifyListeners] is far too frequent for. [wipeAll] leaves it alone.
+  final ValueNotifier<String> language = ValueNotifier<String>('');
+
+  /// Reads the saved pick, at startup. A pick made while it was being read stands.
+  Future<void> loadLanguage() async {
+    final before = language.value;
+    final saved = await _languagePrefs.load();
+    if (language.value == before && saved.isNotEmpty) language.value = saved;
+  }
+
+  String _shownLanguage = '';
+
+  /// Keeps [code] as the language on screen, for the background refresh.
+  void noteShownLanguage(String code) {
+    if (code == _shownLanguage) return;
+    _shownLanguage = code;
+    unawaited(_languagePrefs.saveShown(code));
+  }
+
+  /// Keeps and applies [code]. False when it could not be saved, and nothing changes.
+  Future<bool> setLanguage(String code) async {
+    if (!await _languagePrefs.save(code)) return false;
+    language.value = code;
+    return true;
+  }
+
   // ── Remembered router address (the only persisted value) ─────────────────────
   final RouterPrefs _routerPrefs;
 
@@ -177,7 +228,7 @@ class SessionController extends ChangeNotifier {
     final stored = await _routerPrefs.remember(ip);
     if (stored.isEmpty || stored == rememberedRouterIp) return;
     rememberedRouterIp = stored;
-    logEntry('Router address remembered. Clear it with FORGET ROUTER IP on the SETTINGS screen.');
+    logEntry(currentL10n.routerRemembered);
     notifyListeners();
   }
 
@@ -199,12 +250,11 @@ class SessionController extends ChangeNotifier {
     // Read back before it is reported (ID-338): forget() never throws, so it cannot say it failed.
     final addressGone = (await _routerPrefs.load()).isEmpty;
     final result = switch ((addressGone, keyGone)) {
-      (true, true) => 'Remembered router address and its SSH key deleted from device storage.',
+      (true, true) => currentL10n.routerForgot,
       // ID-939: a key left behind refuses a router that has a new one, so this has to say what to do.
-      (true, false) => "Remembered router address deleted, but the router's SSH key could not be. A reset or replaced "
-          "router will be refused until it is: try again, or clear the app's storage in your phone's settings.",
-      (false, true) => "The router's SSH key was deleted, but the remembered router address could not be deleted from device storage.",
-      (false, false) => 'The remembered router address and its SSH key could not be deleted from device storage.',
+      (true, false) => currentL10n.routerForgotAddressOnly,
+      (false, true) => currentL10n.routerForgotKeyOnly,
+      (false, false) => currentL10n.routerForgotNeither,
     };
     logEntry(result, isError: !addressGone || !keyGone);
     notifyListeners();
@@ -378,8 +428,7 @@ class SessionController extends ChangeNotifier {
     routerScriptProblems = r.unfixed;
     await _keepWidgetKeyCurrent(client);
     if (r.updated.isNotEmpty) {
-      onNotice?.call('The scripts on the router were updated to ${appVersionLabel.isEmpty ? 'this app version' : appVersionLabel}: '
-          '${r.updated.join(', ')}.');
+      onNotice?.call(currentL10n.scriptsUpdated(appVersionLabel.isEmpty ? currentL10n.thisAppVersion : appVersionLabel, r.updated.join(', ')));
     }
     notifyListeners();
   }
@@ -392,7 +441,7 @@ class SessionController extends ChangeNotifier {
       // What it changed is logged by the service, to the app log and the router's (ID-616).
       await WidgetKeyRouterService(client, onLog: onLog).keepCurrent(ownKey: await _ownWidgetKey());
     } catch (e) {
-      logEntry('Could not check the home screen widget key on the router: $e', isWarning: true);
+      logEntry(currentL10n.widgetKeyCheckFailed(plainError(e)), isWarning: true);
     }
   }
 
@@ -552,8 +601,8 @@ class SessionController extends ChangeNotifier {
     // Said as it was observed (ID-313): a clear the app could not read back is not called done.
     if (wasArmed) {
       logEntry(confirmed == false
-          ? 'Clipboard cleared, but Android does not let an app in the background check it, so this is not confirmed.'
-          : 'Clipboard auto cleared.');
+          ? currentL10n.clipboardUnconfirmed
+          : currentL10n.clipboardCleared);
     }
     notifyListeners();
   }
@@ -579,8 +628,8 @@ class SessionController extends ChangeNotifier {
     // A config handed to another app by SHARE: share_plus keeps its own copy (ID-312).
     await clearShareCache();
     logEntry(reason == null
-        ? 'All credentials and WireGuard configuration wiped from memory.'
-        : 'All credentials and WireGuard configuration wiped from memory ($reason).');
+        ? currentL10n.wiped
+        : currentL10n.wipedReason(reason));
     notifyListeners();
   }
 

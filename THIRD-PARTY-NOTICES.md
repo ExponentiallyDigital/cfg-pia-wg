@@ -41,7 +41,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`hooks`](https://pub.dev/packages/hooks) | 2.2.0 | [BSD-3-Clause](https://pub.dev/packages/hooks/license) | transitive |
 | [`http`](https://pub.dev/packages/http) | 1.7.0 | [BSD-3-Clause](https://pub.dev/packages/http/license) | direct |
 | [`http_parser`](https://pub.dev/packages/http_parser) | 4.1.3 | [BSD-3-Clause](https://pub.dev/packages/http_parser/license) | transitive |
-| [`intl`](https://pub.dev/packages/intl) | 0.20.3 | [BSD-3-Clause](https://pub.dev/packages/intl/license) | transitive |
+| [`intl`](https://pub.dev/packages/intl) | 0.20.3 | [BSD-3-Clause](https://pub.dev/packages/intl/license) | direct |
 | [`jni`](https://pub.dev/packages/jni) | 1.3.0 | [BSD-3-Clause](https://pub.dev/packages/jni/license) | transitive |
 | [`jni_flutter`](https://pub.dev/packages/jni_flutter) | 1.1.1 | [BSD-3-Clause](https://pub.dev/packages/jni_flutter/license) | transitive |
 | [`jni_util`](https://pub.dev/packages/jni_util) | 1.0.1 | [BSD-3-Clause](https://pub.dev/packages/jni_util/license) | transitive |

@@ -24,6 +24,8 @@
 // The edit is `sed` on the router: both files are flat (no nested object, no brace inside a value, checked on the real files), so
 // `"MAC":{[^}]*}` is one record. The test runs the command on fixture files; only the router proves BusyBox's `sed`.
 
+import 'l10n.dart';
+
 /// The scanner's database, and the web server's cache of it.
 const String kInventoryPath = '/jffs/nmp_cl_json.js';
 const String kClientCachePath = '/tmp/nmp_cache.js';
@@ -39,12 +41,12 @@ final RegExp _macShape = RegExp(r'^([0-9A-F]{2}:){5}[0-9A-F]{2}$');
 
 /// The delete went wrong in a way the screen should say as it is: the router did not change as expected, or its scanner has not come
 /// back.
-class DeviceDeleteException implements Exception {
-  const DeviceDeleteException(this.message);
-  final String message;
+class DeviceDeleteException extends MsgException {
+  const DeviceDeleteException(super.msg);
+  String get message => msg.shown;
 
   @override
-  String toString() => message;
+  String toString() => msg.english;
 }
 
 /// What the command printed on its last line.
@@ -107,9 +109,9 @@ String buildDeleteRecordsCommand(
   String workDir = kDeleteWorkDir,
 }) {
   final list = [for (final m in macs) m.toUpperCase()];
-  if (list.isEmpty) throw ArgumentError.value(macs, 'macs', 'no MAC to delete');
+  if (list.isEmpty) throw ArgumentError.value(macs, 'macs', currentL10n.deleteNoMac);
   for (final m in list) {
-    if (!_macShape.hasMatch(m)) throw ArgumentError.value(m, 'macs', 'not a MAC address');
+    if (!_macShape.hasMatch(m)) throw ArgumentError.value(m, 'macs', currentL10n.deleteNotMac);
   }
   return 'INV=$inventory; CACHE=$cache; D=$workDir; MACS="${list.join(' ')}"; '
       r'''[ -f "$INV" ] || { echo "RESULT nofile"; exit 0; }; '''

@@ -46,6 +46,8 @@ import 'widget_bridge.dart';
 import 'widget_key.dart';
 import 'widget_status.dart';
 import 'widget_status_service.dart';
+import 'l10n.dart';
+import 'app_language.dart';
 
 /// What one refresh did, so the caller - and the tests - can tell "nothing to do" from "could not
 /// reach it". None of these raises a notification; all but [noKey], [locked] and [done] leave a footer
@@ -96,7 +98,7 @@ Future<SSHClient> openWidgetSshClient({
   final id = '${target.host}:${target.port}';
   final recorded = await (hostKeys ?? routerHostKeys).recorded(id);
   if (recorded == null) {
-    throw StateError('No SSH host key recorded for $id; connect in the app once first.');
+    throw StateError(currentL10n.noHostKey(id));
   }
   final check = HostKeyCheck(id, recorded);
   final socket = await SSHSocket.connect(target.host, target.port, timeout: connectTimeout);
@@ -231,6 +233,8 @@ void callbackDispatcher() {
 /// it succeeded. [refresh] stands in for the real refresh in a test.
 Future<bool> runBackgroundTask(String task, {Future<WidgetRefreshOutcome> Function()? refresh}) async {
   DartPluginRegistrant.ensureInitialized();
+  // This isolate has none of the app's state, the language included.
+  await loadLanguageWithoutUi();
   await runBackgroundRefresh(task, refresh: refresh);
   // Always true: a refresh that could not reach the router has not failed in a way retrying
   // sooner would fix, and WorkManager's backoff is not the right answer to being out of the

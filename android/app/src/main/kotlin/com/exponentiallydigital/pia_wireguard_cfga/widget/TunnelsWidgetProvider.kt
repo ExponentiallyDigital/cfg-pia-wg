@@ -40,10 +40,15 @@ class TunnelsWidgetProvider : HomeWidgetProvider() {
             setViewVisibility(R.id.badge_protected, visibleIf(badge == "protected"))
             setViewVisibility(R.id.badge_down, visibleIf(badge == "down"))
             setViewVisibility(R.id.badge_unchecked, visibleIf(badge == "unchecked"))
-            if (badge == "down") {
-                val n = data.getInt(WidgetKeys.DOWN_COUNT, 1)
-                setTextViewText(R.id.tv_badge_down_text, if (n == 1) "1 tunnel down" else "$n tunnels down")
+            // The badge's words come from the app, in its language; the layout's own are what shows before the first push.
+            val badgeText = data.getString(WidgetKeys.COMPACT_BADGE_TEXT, "") ?: ""
+            if (badgeText.isNotEmpty()) {
+                setTextViewText(R.id.tv_badge_protected_text, badgeText)
+                setTextViewText(R.id.tv_badge_down_text, badgeText)
+                setTextViewText(R.id.tv_badge_unchecked_text, badgeText)
             }
+            val refreshLabel = data.getString(WidgetKeys.REFRESH_LABEL, "") ?: ""
+            if (refreshLabel.isNotEmpty()) setContentDescription(R.id.btn_refresh, refreshLabel)
 
             val tunnelCount = data.getInt(WidgetKeys.TUNNEL_COUNT, 0)
             populateRow(

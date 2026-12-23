@@ -20,8 +20,9 @@ const _skipPaths = {'.claude/plans', '.claude/testing'};
 /// `[text](target)`, ignoring image embeds and reference-style definitions.
 final _link = RegExp(r'(?<!\!)\[[^\]\[]*\]\(([^)\s]+)\)');
 
-/// An explicit anchor: `<a name='foo'></a>`, single or double quoted.
-final _explicitAnchor = RegExp('<a name=[\'"]([^\'"]+)[\'"]></a>');
+/// An explicit anchor: `<a name='foo'></a>` or `<a id='foo'></a>`, single or double quoted. The Spanish README keeps the
+/// English anchors this way (ID-1055).
+final _explicitAnchor = RegExp('<a (?:name|id)=[\'"]([^\'"]+)[\'"]></a>');
 
 // Up to three leading spaces is still a heading, and BACKLOG.md indents some of its own
 // inside a list. Four would be a code block.

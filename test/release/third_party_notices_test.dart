@@ -130,8 +130,13 @@ void main() {
   test('the committed file lists every direct dependency in pubspec.yaml, and nothing it no longer has', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final block = RegExp(r'^dependencies:\n((?:  .*\n)+)', multiLine: true).firstMatch(pubspec)!.group(1)!;
-    final names = RegExp(r'^  ([a-z0-9_]+):', multiLine: true).allMatches(block).map((m) => m.group(1)!).where((n) => n != 'flutter');
+    // A package that comes with the Flutter SDK is named in the SDK's sentence, not given a row of its own.
+    final sdk = RegExp(r'^  ([a-z0-9_]+):\n    sdk: flutter', multiLine: true).allMatches(block).map((m) => m.group(1)!).toSet();
+    final names = RegExp(r'^  ([a-z0-9_]+):', multiLine: true).allMatches(block).map((m) => m.group(1)!).where((n) => !sdk.contains(n));
     final notices = File(kNoticesPath).readAsStringSync();
+    for (final n in sdk.where((n) => n != 'flutter')) {
+      expect(notices, contains('`$n`'), reason: '$n comes with the Flutter SDK and is named with it');
+    }
     for (final n in names) {
       expect(notices, contains('| [`$n`](https://pub.dev/packages/$n) |'), reason: n);
       expect(RegExp('\\| \\[`$n`\\].*\\| direct \\|').hasMatch(notices), isTrue, reason: '$n is a direct dependency');

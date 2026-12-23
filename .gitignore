@@ -91,3 +91,6 @@ SECURITY-REPORT-2026-12.md
 # Claude Code hook marker: the last full flutter test that passed (ID-691)
 .claude/full-test-passed
 .claude/analyze-passed
+
+# Generated from lib/l10n/*.arb by flutter pub get (ID-442)
+lib/l10n/generated/

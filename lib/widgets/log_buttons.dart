@@ -27,21 +27,52 @@ import 'app_button.dart';
 import 'help_button.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 
-/// Equal-width buttons across one row, so the set reads as one control rather than three.
+/// The gap between two buttons, narrowed when the words are short of room.
+const double _kGap = 12, _kNarrowGap = 8;
+
+/// The margin each side of a word below which the gap is narrowed, and below which the words shrink.
+const double _kComfortableMargin = 6, _kLeastMargin = 2;
+
+/// Buttons across one row, each as wide as its word plus an equal share of what is left over, so a long word such as
+/// ACTUALIZAR has the same margin as HOME (ID-1062). Where the words don't fit, each shrinks a little instead of wrapping.
 class LogButtonRow extends StatelessWidget {
   const LogButtonRow({super.key, required this.children});
-  final List<Widget> children;
+  final List<LogButton> children;
+
+  /// The width of each button and the gap between them, for words this wide in a row this wide.
+  static (List<double>, double) _share(List<double> words, double row) {
+    final n = words.length;
+    final total = words.fold<double>(0, (a, b) => a + b);
+    double marginWith(double gap) => (row - gap * (n - 1) - total) / (2 * n);
+    final gap = marginWith(_kGap) < _kComfortableMargin ? _kNarrowGap : _kGap;
+    final margin = marginWith(gap);
+    if (margin >= _kLeastMargin) return ([for (final w in words) w + 2 * margin], gap);
+    final each = (row - gap * (n - 1)) / (total + 2 * _kLeastMargin * n);
+    return ([for (final w in words) (w + 2 * _kLeastMargin) * each], gap);
+  }
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
-            Expanded(child: children[i]),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+        final style = Theme.of(context).textTheme.labelLarge;
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        final words = [
+          for (final button in children)
+            (TextPainter(text: TextSpan(text: button.label, style: style), textScaler: scaler, textDirection: direction)..layout())
+                .width
+        ];
+        final (widths, gap) = _share(words, constraints.maxWidth);
+        return Row(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) SizedBox(width: gap),
+              SizedBox(width: widths[i], child: children[i]),
+            ],
           ],
-        ],
-      );
+        );
+      });
 }
 
 /// One button in a [LogButtonRow]: bordered and teal, or red where it destroys something.
@@ -77,12 +108,12 @@ class LogButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: tint,
         side: BorderSide(color: onPressed != null ? (borderColour ?? tint) : tint),
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: _kLeastMargin),
       ),
       onPressed: onPressed,
       child: busy
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight))
-          : Text(label),
+          : FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false)),
     );
   }
 }
@@ -90,4 +121,4 @@ class LogButton extends StatelessWidget {
 /// HELP at the left of a [LogButtonRow], opening the README at [anchor] (ID-739). The row's buttons are not full width, so HELP
 /// takes the left, and the rest keep their order.
 LogButton logHelpButton(String anchor, {String keyValue = 'log_help'}) =>
-    LogButton(keyValue: keyValue, label: 'HELP', colour: kHelpColour, borderColour: kHighlight, onPressed: () => openHelp(anchor));
+    LogButton(keyValue: keyValue, label: currentL10n.buttonHelp, colour: kHelpColour, borderColour: kHighlight, onPressed: () => openHelp(anchor));

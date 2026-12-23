@@ -27,6 +27,7 @@ import 'widgets/app_button.dart';
 import 'widgets/applying_panel.dart';
 
 import 'app_colors.dart';
+import 'l10n.dart';
 import 'firmware.dart';
 import 'default_connection.dart' show defaultConnectionOf;
 import 'entitlement.dart';
@@ -237,7 +238,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       final svc = (widget.serviceFactory ?? (c) => RouterWatchdog(c, onLog: _c.onLog))(client);
       return await op(svc);
     } catch (e) {
-      if (mounted) await AppErrors.system(context, _c, 'Watchdog error: ${plainError(e)}');
+      if (mounted) await AppErrors.system(context, _c, currentL10n.wdError(plainError(e)));
       return null;
     } finally {
       if (mounted) setState(() => _loading = _applying = false);
@@ -273,7 +274,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     });
     if (!mounted) return;
     if (_jqMissing) {
-      await AppErrors.system(context, _c, '$_jqLabel is not installed on the router; the watchdog cannot be configured.');
+      await AppErrors.system(context, _c, currentL10n.wdNoJq(_jqLabel));
     } else if (_bootDirMissing) {
       await AppErrors.system(context, _c, kBootDirMissingMessage);
     }
@@ -314,7 +315,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   Widget _dohPicker() {
     final known = kDohResolvers.firstWhere(
       (r) => r.url == _dohUrlCtrl.text.trim() && r.ip == _dohIpCtrl.text.trim(),
-      orElse: () => const DohResolver('Something else', '', ''),
+      orElse: () => DohResolver(currentL10n.dohOther, '', ''),
     );
     // The clash that matters: an address this slot also uses for its DNS is routed into this
     // slot's tunnel, so a broken tunnel would take the watchdog's own lookups with it.
@@ -329,7 +330,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     ]..sort();
     final clash = clashSlot || clashRouter || clashOthers.isNotEmpty;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text("The watchdog's own encrypted DNS", style: TextStyle(color: kHighlight, fontSize: 12)),
+      Text(context.l10n.dohTitle, style: const TextStyle(color: kHighlight, fontSize: 12)),
       const SizedBox(height: 4),
       DropdownButtonFormField<String>(
         key: const Key('wd_doh_choice'),
@@ -342,8 +343,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         style: const TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto'),
         decoration: const InputDecoration(isDense: true),
         items: [
-          for (final r in kDohResolvers) DropdownMenuItem(value: r.url, child: Text(r.label, overflow: TextOverflow.ellipsis)),
-          const DropdownMenuItem(value: '', child: Text('Something else')),
+          for (final r in kDohResolvers) DropdownMenuItem(value: r.url, child: Text(dohResolverLabel(context.l10n, r.label), overflow: TextOverflow.ellipsis)),
+          DropdownMenuItem(value: '', child: Text(context.l10n.dohOther)),
         ],
         onChanged: (value) => setState(() {
           final chosen = kDohResolvers.where((r) => r.url == value);
@@ -358,8 +359,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
           _dohIpCtrl.text = chosen.first.ip;
         }),
       ),
-      _field(_dohUrlCtrl, 'DoH URL', const Key('wd_doh_url')),
-      _field(_dohIpCtrl, 'DoH server address', const Key('wd_doh_ip')),
+      _field(_dohUrlCtrl, context.l10n.dohUrl, const Key('wd_doh_url')),
+      _field(_dohIpCtrl, context.l10n.dohIp, const Key('wd_doh_ip')),
       Text(
         _dohNote(clashSlot: clashSlot, clashRouter: clashRouter, clashOthers: clashOthers),
         key: const Key('wd_doh_note'),
@@ -428,7 +429,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingRegions = false);
-      await AppErrors.system(context, _c, 'Failed to load regions: ${plainError(e)}');
+      await AppErrors.system(context, _c, currentL10n.loadRegionsFailedSlot(plainError(e)));
     }
   }
 
@@ -438,9 +439,9 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   Future<String?> _regionProblem(String region) async {
     try {
       final regions = await (widget.piaService ?? PiaService(defaultConnection: () => defaultConnectionOf(_c))).fetchRegions(onProgress: _c.onLog);
-      return regions.any((r) => r.id == region) ? null : '"$region" is not a PIA WireGuard region. Choose one from the list.';
+      return regions.any((r) => r.id == region) ? null : currentL10n.wdRegionUnknown(region);
     } catch (e) {
-      return 'Could not check the region with PIA: ${plainError(e)}';
+      return currentL10n.wdRegionCheckFailed(plainError(e));
     }
   }
 
@@ -463,8 +464,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     } catch (e) {
       if (isPiaAuthRejection(e)) return (outcome: 'rejected', message: kPiaCredentialsRejected);
       final msg = plainError(e);
-      if (msg.startsWith("PIA's login service isn't answering")) return (outcome: 'down', message: msg.split('. ').first);
-      _c.logEntry('Could not check the PIA credentials before deploying: $msg Saving anyway; the router will try for itself.',
+      if (isPiaLoginDown(msg)) return (outcome: 'down', message: msg.split('. ').first);
+      _c.logEntry(currentL10n.wdPiaCheckFailed(msg),
           isWarning: true);
       return (outcome: 'ok', message: '');
     }
@@ -476,28 +477,21 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     // What DEPLOY ANYWAY does differs by slot. A failed deploy onto an empty slot takes everything
     // back out (2026-10-01), so there is no schedule left to retry: saying it would was the bug.
     final next = widget.slotIsEmpty
-        ? 'DEPLOY ANYWAY tries once now, which takes about a minute and will fail while PIA is down. Then it '
-            'takes back out everything it added, and wgc${widget.slotIndex} is empty again. Or CANCEL, and SAVE & '
-            'DEPLOY again later.'
-        : 'DEPLOY ANYWAY saves the watchdog, and the router tries once now, which takes about a minute and fails. '
-            'After that it keeps trying on its schedule and builds the tunnel when PIA is back. Or CANCEL, and SAVE & '
-            'DEPLOY again later.';
+        ? currentL10n.wdDownNextEmpty(widget.slotIndex)
+        : currentL10n.wdDownNextFull;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text("PIA's login service isn't answering", style: TextStyle(color: kText, fontSize: 15)),
-        content: Text(
-            "$what. This is at PIA's end. Until it answers, the watchdog can't get the login it needs to build the "
-            'tunnel.\n\n$next',
-            style: const TextStyle(color: kMuted, fontSize: 13)),
+        title: Text(context.l10n.wdPiaDownTitle, style: const TextStyle(color: kText, fontSize: 15)),
+        content: Text(context.l10n.wdPiaDownBody(what, next), style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpWatchdog, [
           AppButton(
               keyValue: 'watchdog_pia_down_cancel',
-              label: 'CANCEL',
+              label: context.l10n.buttonCancel,
               role: ButtonRole.dismiss,
               onPressed: () => Navigator.pop(ctx, false)),
-          AppButton(keyValue: 'watchdog_pia_down_deploy', label: 'DEPLOY ANYWAY', onPressed: () => Navigator.pop(ctx, true)),
+          AppButton(keyValue: 'watchdog_pia_down_deploy', label: context.l10n.buttonDeployAnyway, onPressed: () => Navigator.pop(ctx, true)),
         ]),
       ),
     );
@@ -513,18 +507,16 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
         // Names what is being overwritten, the same shape the delete prompts use.
-        title: SlotText('Overwrite ${slotLabel(widget.slotIndex, widget.regionDesc)}?',
+        title: SlotText(context.l10n.overwriteTitle(slotLabel(widget.slotIndex, widget.regionDesc)),
             style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(
             rebuild
-                ? 'This rebuilds the tunnel on $region. If it is running, it goes down while that happens, and '
-                    'devices assigned to it use the default connection until it is back. This watchdog\'s settings '
-                    'are replaced too.'
-                : 'This will reset both this watchdog and any underlying VPN region.',
+                ? currentL10n.overwriteRebuild(region)
+                : currentL10n.overwriteReset,
             style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpWatchdog, [
-          AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
-          AppButton(label: 'CONTINUE', onPressed: () => Navigator.pop(ctx, true)),
+          AppButton(label: context.l10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+          AppButton(label: context.l10n.buttonContinue, onPressed: () => Navigator.pop(ctx, true)),
         ]),
       ),
     );
@@ -584,18 +576,17 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: SlotText('Save and restart $label?', style: const TextStyle(color: kText, fontSize: 15)),
+        title: SlotText(context.l10n.saveRestartTitle(label), style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(
-            'Its DNS servers changed. Saving restarts wgc${widget.slotIndex}, so its devices use the new ones. '
-            'Anything using it drops for a few seconds.',
+            context.l10n.wdDnsChangedBody(widget.slotIndex),
             style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpWatchdog, [
           AppButton(
               keyValue: 'wd_dns_restart_cancel',
-              label: 'CANCEL',
+              label: context.l10n.buttonCancel,
               role: ButtonRole.dismiss,
               onPressed: () => Navigator.pop(ctx, false)),
-          AppButton(keyValue: 'wd_dns_restart_save', label: 'SAVE', onPressed: () => Navigator.pop(ctx, true)),
+          AppButton(keyValue: 'wd_dns_restart_save', label: context.l10n.buttonSave, onPressed: () => Navigator.pop(ctx, true)),
         ]),
       ),
     );
@@ -618,7 +609,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   /// The two things a deploy needs on the router before anything else is asked.
   Future<bool> _routerReady() async {
     if (_jqMissing) {
-      await AppErrors.system(context, _c, 'Cannot save: $_jqLabel is not installed on the router.');
+      await AppErrors.system(context, _c, currentL10n.wdCannotSaveNoJq(_jqLabel));
       return false;
     }
     if (_bootDirMissing) {
@@ -634,7 +625,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   Future<bool> _formIsValid(WatchdogConfig cfg, String region, bool regionChanges) async {
     final String? regionProblem;
     if (region.isEmpty) {
-      regionProblem = 'Choose a region first.';
+      regionProblem = currentL10n.wdChooseRegion;
     } else if (regionChanges) {
       regionProblem = await _whileChecking(() => _regionProblem(region));
     } else {
@@ -659,9 +650,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     final go = await _confirmDeployWhilePiaDown(pia.message);
     _c.logEntry(
         go
-            ? 'Could not check the PIA credentials: ${pia.message}. Deploying anyway; the router asks PIA for itself, '
-                'and keeps trying until it answers.'
-            : 'Not deployed: ${pia.message}. Nothing on the router was changed.',
+            ? currentL10n.wdDeployingAnyway(pia.message)
+            : currentL10n.wdNotDeployed(pia.message),
         isWarning: true);
     return go && mounted;
   }
@@ -674,16 +664,17 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       // Pre-save reachability check over the WAN; warns but still allows saving (spec 2.1.3).
       final p = await svc.pingHostViaWan(cfg.primaryIp.trim());
       final s = await svc.pingHostViaWan(cfg.secondaryIp.trim());
-      final warnings = <String>[];
-      if (!p) warnings.add('Primary IP ${cfg.primaryIp.trim()} is not reachable from the router.');
-      if (!s) warnings.add('Secondary IP ${cfg.secondaryIp.trim()} is not reachable from the router.');
+      final warnings = <Msg>[];
+      final primary = cfg.primaryIp.trim(), secondary = cfg.secondaryIp.trim();
+      if (!p) warnings.add(Msg((l) => l.wdPrimaryUnreachable(primary)));
+      if (!s) warnings.add(Msg((l) => l.wdSecondaryUnreachable(secondary)));
       // In ROUTER LOG too, beside the deploy it belongs to: it only reached the app log (ID-255).
+      final label = slotLabel(widget.slotIndex, newDesc ?? widget.regionDesc);
       for (final w in warnings) {
-        await svc.logToRouter('Watchdog for ${slotLabel(widget.slotIndex, newDesc ?? widget.regionDesc)}: $w '
-            'Saving anyway.');
+        await svc.logToRouter(Msg((l) => l.wdRouterLogWarning(label, w.text(l))).english);
       }
       if (warnings.isNotEmpty && mounted) {
-        await AppErrors.inputs(context, _c, [...warnings, 'The settings will still be saved.']);
+        await AppErrors.inputs(context, _c, [for (final w in warnings) w.shown, currentL10n.wdWillSave]);
       }
       // '' when the alert email went, or was not due; otherwise why it did not.
       final problem = await svc.deployWatchdog(cfg, desc: newDesc) ?? '';
@@ -702,22 +693,21 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       await AppErrors.system(
           context,
           _c,
-          'The watchdog is deployed, but its alert email could not be sent: ${saved.replaceFirst(RegExp(r'\.$'), '')}. '
-          'Check the email settings, then TEST EMAIL or SAVE & DEPLOY again.');
+          currentL10n.wdEmailNotSent(saved.replaceFirst(RegExp(r'\.$'), '')));
       return false;
     }
     // Scheduled, but its first run did nothing, so nothing is proved yet (ID-327). Said here, not
     // only in the app log, which nobody reads unprompted. The settings are fine: the form closes.
     if (didNothing != null) {
       await AppErrors.system(context, _c,
-          'The watchdog is scheduled, but $didNothing. It runs again in ${cfg.cronIntervalMinutes} minutes; check ROUTER LOG then.');
+          currentL10n.wdDidNothing(didNothing, cfg.cronIntervalMinutes, AppDestination.routerLog.title));
     }
     return true;
   }
 
   Future<void> _testEmail() async {
     final cfg = _currentConfig().copyWith(emailAlertsEnabled: true);
-    final errors = cfg.validate().where((e) => e.toLowerCase().contains('email') || e.toLowerCase().contains('smtp')).toList();
+    final errors = cfg.emailProblems();
     if (errors.isNotEmpty) {
       await AppErrors.inputs(context, _c, errors);
       return;
@@ -733,7 +723,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     // user to go and read the ROUTER log. Every diagnostic now lands in the app log, and this
     // says so - a phone is a poor place from which to go SSH into a router.
     if (sent == false) {
-      await AppErrors.system(context, _c, 'The test email could not be sent. See APP LOG for what the router reported.');
+      await AppErrors.system(context, _c, currentL10n.wdTestEmailFailed(AppDestination.log.title));
     } else if (sent == true) {
       // Delivered, so the SMTP login works: offer it for saving now, as a deploy does (ID-225).
       TextInput.finishAutofillContext();
@@ -774,32 +764,32 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                   // slotLabel, so the heading reads "wgc5:pia-aus_perth" - the same shape the
                   // EDIT modal and every log line use.
                   Expanded(
-                    child: ScreenHeading('WATCHDOG · ${slotLabel(widget.slotIndex, widget.regionDesc)}', colour: kWatchdogColour),
+                    child: ScreenHeading(context.l10n.wdHeading(slotLabel(widget.slotIndex, widget.regionDesc)), colour: kWatchdogColour),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(widget.regionDesc.isEmpty ? '(no region set)' : widget.regionDesc,
+              Text(widget.regionDesc.isEmpty ? context.l10n.wdNoRegion : widget.regionDesc,
                   style: const TextStyle(color: kMuted, fontSize: 12)),
               const SizedBox(height: 16),
               _statusCard(),
               if (_jqMissing) ...[
                 const SizedBox(height: 12),
-                Text('$_jqLabel is not installed on the router — install jq before enabling.',
+                Text(context.l10n.wdJqMissingNote(_jqLabel),
                     style: const TextStyle(color: kError, fontSize: 12)),
               ],
               if (_bootDirMissing) ...[
                 const SizedBox(height: 12),
-                const Text(kBootDirMissingMessage,
-                    key: Key('wd_boot_dir_missing'), style: TextStyle(color: kError, fontSize: 12)),
+                Text(kBootDirMissingMessage,
+                    key: const Key('wd_boot_dir_missing'), style: const TextStyle(color: kError, fontSize: 12)),
               ],
               const SizedBox(height: 16),
               // The region, chosen here with everything else - the same row STANDALONE has.
               RegionRow(controller: _regionCtrl, loading: _loadingRegions, onBrowse: _browseRegions),
               const SizedBox(height: 12),
-              _field(_intervalCtrl, 'Check interval (minutes)', const Key('wd_interval'), keyboard: TextInputType.number),
-              _field(_primaryCtrl, 'Primary ping IP', const Key('wd_primary')),
-              _field(_secondaryCtrl, 'Secondary ping IP', const Key('wd_secondary')),
+              _field(_intervalCtrl, context.l10n.wdInterval, const Key('wd_interval'), keyboard: TextInputType.number),
+              _field(_primaryCtrl, context.l10n.primaryPing, const Key('wd_primary')),
+              _field(_secondaryCtrl, context.l10n.secondaryPing, const Key('wd_secondary')),
               // The slot's own DNS, not a watchdog setting - but this form builds slots, and one
               // built without it leaves its pinned devices resolving over the WAN (ID-126).
               DnsField(
@@ -817,8 +807,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _field(_piaUserCtrl, 'PIA username', const Key('wd_pia_user'), autofillHints: const [AutofillHints.username]),
-                    _passwordField(_piaPassCtrl, 'PIA password', const Key('wd_pia_pass'),
+                    _field(_piaUserCtrl, context.l10n.fieldPiaUsername, const Key('wd_pia_user'), autofillHints: const [AutofillHints.username]),
+                    _passwordField(_piaPassCtrl, context.l10n.fieldPiaPassword, const Key('wd_pia_pass'),
                         visible: _piaPassVisible, onToggle: () => setState(() => _piaPassVisible = !_piaPassVisible)),
                   ],
                 ),
@@ -827,7 +817,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
               SwitchListTile(
                 key: const Key('wd_email_switch'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Enable email alerts', style: TextStyle(color: kText, fontSize: 14)),
+                title: Text(context.l10n.wdEmailSwitch, style: const TextStyle(color: kText, fontSize: 14)),
                 value: _emailEnabled,
                 onChanged: _loading ? null : (v) => setState(() => _emailEnabled = v),
               ),
@@ -841,7 +831,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 // STAYS during a save: the spinner is the overlay, not the button. A spinner in the
                 // button put the one thing the user needed to see inside the scroll view, where it
                 // could be below the fold - which it was, in 409, 412, 425 and again in 435.
-                label: 'SAVE & DEPLOY',
+                label: context.l10n.buttonSaveDeploy,
               ),
               const SizedBox(height: 8),
               // HELP and CANCEL on one row under SAVE & DEPLOY, each half the width, HELP at the left (ID-808); together as
@@ -858,7 +848,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 Expanded(
                   child: AppButton(
                     keyValue: 'wd_cancel',
-                    label: 'CANCEL',
+                    label: context.l10n.buttonCancel,
                     role: ButtonRole.dismiss,
                     fullWidth: true,
                     onPressed: _loading ? null : () => Navigator.of(context).pop(),
@@ -887,9 +877,9 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     final status = _status;
     final enabled = status?.isEnabled == true;
     final state = switch (status) {
-      null => 'Loading...',
-      _ when enabled => 'Enabled',
-      _ => 'Disabled',
+      null => currentL10n.wdLoading,
+      _ when enabled => currentL10n.wdEnabled,
+      _ => currentL10n.wdDisabled,
     };
     return Container(
       padding: const EdgeInsets.all(12),
@@ -905,8 +895,8 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
                 Text(state, style: const TextStyle(color: kText, fontWeight: FontWeight.bold)),
                 Text(
                   status?.lastSuccessfulPing == null
-                      ? 'Last successful ping: never'
-                      : 'Last successful ping: ${status!.lastSuccessfulPing}',
+                      ? currentL10n.wdPingNever
+                      : currentL10n.wdPingAt('${status!.lastSuccessfulPing}'),
                   style: const TextStyle(color: kMuted, fontSize: 12),
                 ),
               ],
@@ -919,17 +909,17 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
 
   /// The email section, shown while alerts are on.
   List<Widget> _emailFields() => [
-        _field(_fromCtrl, 'From', const Key('wd_from')),
-        _field(_toCtrl, 'To', const Key('wd_to')),
-        _field(_subjectCtrl, 'Subject', const Key('wd_subject')),
-        _field(_smtpServerCtrl, 'SMTP server (host:port)', const Key('wd_smtp_server')),
+        _field(_fromCtrl, currentL10n.emailFrom, const Key('wd_from')),
+        _field(_toCtrl, currentL10n.emailTo, const Key('wd_to')),
+        _field(_subjectCtrl, currentL10n.emailSubject, const Key('wd_subject')),
+        _field(_smtpServerCtrl, currentL10n.emailSmtpServer, const Key('wd_smtp_server')),
         AutofillGroup(
           onDisposeAction: AutofillContextAction.cancel,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_smtpUserCtrl, 'SMTP username', const Key('wd_smtp_user'), autofillHints: const [AutofillHints.username]),
-              _passwordField(_smtpPassCtrl, 'SMTP password', const Key('wd_smtp_pass'),
+              _field(_smtpUserCtrl, currentL10n.emailSmtpUser, const Key('wd_smtp_user'), autofillHints: const [AutofillHints.username]),
+              _passwordField(_smtpPassCtrl, currentL10n.emailSmtpPass, const Key('wd_smtp_pass'),
                   visible: _smtpPassVisible, onToggle: () => setState(() => _smtpPassVisible = !_smtpPassVisible)),
             ],
           ),
@@ -937,7 +927,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         const SizedBox(height: 4),
         AppButton(
           keyValue: 'wd_test_email',
-          label: 'TEST EMAIL',
+          label: currentL10n.buttonTestEmail,
           icon: Icons.mail_outline,
           onPressed: _loading ? null : _testEmail,
         ),
@@ -995,6 +985,16 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   }
 }
 
+/// [english], a resolver's name in the list, in the app's language. The names themselves are the ids.
+String dohResolverLabel(AppLocalizations l, String english) => switch (english) {
+      'Cloudflare (blocks malware)' => l.dohCloudflare,
+      'Quad9 (blocks malware)' => l.dohQuad9,
+      'Control D (blocks malware)' => l.dohControlD,
+      'AdGuard (blocks ads and trackers)' => l.dohAdguard,
+      'Mullvad (blocks ads, trackers and malware)' => l.dohMullvad,
+      _ => english,
+    };
+
 /// What the DoH fields say on Merlin about the guard's hold (ID-653), when this slot's DNS servers are also the router's
 /// own and the watchdog has no DoH server: its rebuild then looks PIA's names up through the router's resolver, which the
 /// hold refuses while the slot is down, so the hold is lifted for each rebuild and the lookups can leave by the internet
@@ -1002,31 +1002,17 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
 /// hold, and when the slot shares nothing with the router or the watchdog has a DoH server.
 String? dohHoldHint({required bool sharesRouterDns, required bool hasDoh}) {
   if (isStockFirmware || !sharesRouterDns || hasDoh) return null;
-  return "This VPN's DNS servers are also the router's own. With no DoH server here, the router's hold on those lookups "
-      "is lifted for each rebuild, and the watchdog's lookups go through the router's resolver, over your internet "
-      'connection. Choose a DoH server and the hold stays on throughout.';
+  return currentL10n.dohHoldHint;
 }
 
 /// The note under the DoH fields. Two causes, named apart: the note said "used for DNS on this router" for
 /// both, and the common one is neither the router nor another tunnel: it is this tunnel's own DNS (ID-144).
 String _dohNote({required bool clashSlot, required bool clashRouter, required List<int> clashOthers}) {
-  if (clashSlot) {
-    return "This address is also this tunnel's DNS server, so the router sends its own lookups to it "
-        "through this tunnel - the watchdog's included. If the tunnel breaks, the watchdog cannot look "
-        'up PIA to repair it. Choose an address this tunnel does not use for DNS.';
-  }
-  if (clashRouter) {
-    return "The router already uses this address for its own encrypted DNS. If a tunnel uses it for DNS "
-        "too, the router's lookups to it go through that tunnel, and the watchdog's go with them. "
-        'Choose an address nothing else uses.';
-  }
+  if (clashSlot) return currentL10n.dohClashSlot;
+  if (clashRouter) return currentL10n.dohClashRouter;
   if (clashOthers.isNotEmpty) {
-    return '${clashOthers.map((s) => 'wgc$s').join(' and ')} ${clashOthers.length == 1 ? 'uses' : 'use'} '
-        "this address for DNS, so the router sends the watchdog's lookups to it through "
-        '${clashOthers.length == 1 ? 'that tunnel' : 'those tunnels'}. If one breaks, this watchdog '
-        'cannot look up PIA. Choose an address no tunnel uses for DNS.';
+    final slots = clashOthers.map((s) => 'wgc$s').reduce(currentL10n.listAnd);
+    return currentL10n.dohClashOthers(clashOthers.length, slots);
   }
-  return 'The watchdog resolves PIA over an encrypted connection to this address. The DoH URL must be a '
-      'name, not an IP address. The DoH server address is how that name is reached. Leave both '
-      'empty to look names up in the clear.';
+  return currentL10n.dohNoteDefault;
 }

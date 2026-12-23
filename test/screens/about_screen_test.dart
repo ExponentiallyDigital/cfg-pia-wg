@@ -19,6 +19,7 @@ import 'package:cfg_pia_wg/router_prefs.dart';
 import 'package:cfg_pia_wg/router_script_integrity.dart' show kScriptHealthCommand;
 import 'package:cfg_pia_wg/router_watchdog.dart' show kDeployedScriptHeaderCommand;
 import 'package:cfg_pia_wg/session_controller.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 
 import '../watchdog_test_utils.dart';
 
@@ -132,6 +133,16 @@ void main() {
       expect(groupLicensesByPackage([]), isEmpty);
     });
   });
+  // Andrew's condition for Spanish is no English left on screen; the bug report stays English for its reader (ID-444).
+  test('in Spanish the bug report is still written in English', () {
+    currentL10n = lookupAppLocalizations(const Locale('es'));
+    addTearDown(() => currentL10n = englishL10n);
+    final body = Uri.parse(bugReportUrl(null, licence: 'homegrown')).queryParameters['body']!;
+    expect(body, contains('License status: homegrown'));
+    expect(currentL10n.localeName, 'es', reason: 'the app is left in its own language');
+    expect((currentL10n.aboutLicensed, currentL10n.aboutUnknownValue), ('con licencia', 'desconocido'));
+  });
+
   test('licence status reads homegrown without a store key, otherwise licensed or unlicenced', () {
     expect(licenceStatus(purchasingAvailable: false, unlocked: true), 'homegrown');
     expect(licenceStatus(purchasingAvailable: true, unlocked: true), 'licensed');

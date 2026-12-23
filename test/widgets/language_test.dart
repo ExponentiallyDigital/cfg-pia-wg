@@ -1,0 +1,111 @@
+// The language the app shows, the pick in SETTINGS and what the app does with it (ID-1047).
+
+import 'dart:io';
+
+import 'package:cfg_pia_wg/app_language.dart';
+import 'package:cfg_pia_wg/app_shell.dart';
+import 'package:cfg_pia_wg/l10n.dart';
+import 'package:cfg_pia_wg/session_controller.dart';
+import 'package:cfg_pia_wg/widgets/language_dialog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  late Directory dir;
+  LanguagePrefs prefs() => LanguagePrefs(directory: () async => dir);
+
+  setUp(() => dir = Directory.systemTemp.createTempSync('language'));
+  tearDown(() {
+    currentL10n = englishL10n;
+    dir.deleteSync(recursive: true);
+  });
+
+  test("a pick wins, then the first of the phone's languages the app has, then English", () {
+    const french = Locale('fr', 'FR'), spanish = Locale('es', 'MX'), english = Locale('en', 'AU');
+    expect(resolveLanguage('es', [english]).languageCode, 'es');
+    expect(resolveLanguage('en', [spanish]).languageCode, 'en');
+    expect(resolveLanguage('', [french, spanish, english]).languageCode, 'es');
+    expect(resolveLanguage('', [french]).languageCode, 'en');
+    expect(resolveLanguage('xx', []).languageCode, 'en');
+  });
+
+  test('a pick is kept, and the phone\'s language is no file at all', () async {
+    expect(await prefs().load(), '');
+    expect(await prefs().save('es'), isTrue);
+    expect(await prefs().load(), 'es');
+    expect(await prefs().save(''), isTrue);
+    expect(dir.listSync(), isEmpty);
+  });
+
+  test('a file holding something else reads as the phone\'s language', () async {
+    File('${dir.path}/$kLanguageFile').writeAsStringSync('nonsense');
+    expect(await prefs().load(), '');
+  });
+
+  test('with no widgets, as in the background refresh, the saved language is the one used', () async {
+    await prefs().save('es');
+    await loadLanguageWithoutUi(prefs: prefs(), phone: const [Locale('en')]);
+    expect(currentL10n.localeName, 'es');
+  });
+
+  test('with nothing picked, the background refresh uses what the app last showed', () async {
+    await loadLanguageWithoutUi(prefs: prefs(), phone: const [Locale('es')]);
+    expect(currentL10n.localeName, 'es', reason: 'never shown: the phone');
+    await prefs().saveShown('es');
+    await loadLanguageWithoutUi(prefs: prefs(), phone: const []);
+    expect(currentL10n.localeName, 'es');
+    await prefs().save('en');
+    await loadLanguageWithoutUi(prefs: prefs(), phone: const []);
+    expect(currentL10n.localeName, 'en', reason: 'a pick wins');
+  });
+
+  test('a pick that cannot be saved changes nothing', () async {
+    final controller = SessionController(languagePrefs: LanguagePrefs(directory: () async => throw const FileSystemException('full')));
+    expect(await controller.setLanguage('es'), isFalse);
+    expect(controller.language.value, '');
+    controller.dispose();
+  });
+
+  testWidgets('the app changes language at once, on the screen it is on, and back again', (tester) async {
+    final controller = SessionController();
+    await tester.pumpWidget(PiaWgApp(controller: controller));
+    await tester.pumpAndSettle();
+    expect(find.text('SETTINGS'), findsOneWidget);
+
+    controller.language.value = 'es';
+    await tester.pumpAndSettle();
+    expect(find.text('AJUSTES'), findsOneWidget);
+    expect(find.text('SETTINGS'), findsNothing);
+    expect(currentL10n.localeName, 'es');
+
+    controller.language.value = 'en';
+    await tester.pumpAndSettle();
+    expect(find.text('SETTINGS'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  // Material's own words come from the delegates the app passes: a dialog and a text field under Spanish.
+  testWidgets('a dialog and a text field are built under Spanish', (tester) async {
+    currentL10n = lookupAppLocalizations(const Locale('es'));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Column(children: [
+            const TextField(),
+            TextButton(onPressed: () => showLanguageDialog(context, ''), child: const Text('open')),
+          ]),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Idioma'), findsOneWidget);
+    expect(find.text('Español'), findsOneWidget);
+    expect(find.text('CANCELAR'), findsOneWidget);
+  });
+}

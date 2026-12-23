@@ -4,7 +4,7 @@
 # or play-store/description_short.md, or redrawing play-store/screenshots/
 # ==========================================================================
 name: "Update Play listing"
-run-name: "Play listing - en-AU - ${{ inputs.check_only && 'check only' || 'publish' }}"
+run-name: "Play listing - ${{ inputs.check_only && 'check only' || 'publish' }}"
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   listing:
-    name: Update the en-AU store listing
+    name: Update the store listings
     runs-on: ubuntu-latest
     environment: store-upload
     timeout-minutes: 10
@@ -54,7 +54,7 @@ jobs:
       # above 80. It writes the exact request body, so what was counted is what gets sent, and a failure
       # exits 1 naming the file, its length and how far over it is.
       - name: Check the listing text
-        run: dart tool/play_listing.dart --out "$RUNNER_TEMP/listing.json"
+        run: dart tool/play_listing.dart --out "$RUNNER_TEMP/listings"
 
       # Play takes 2 to 8 screenshots of each type; a set outside that would fail mid-edit.
       - name: Check the screenshots
@@ -89,7 +89,7 @@ jobs:
           "$RUNNER_TEMP/auth/bin/pip" install --quiet --disable-pip-version-check google-auth==2.58.0 requests==2.34.2
 
       # ------------------------------------------------------------
-      # Step D: One edit - open it, patch the listing, commit it
+      # Step D: One edit - open it, write every language's listing, commit it
       # ------------------------------------------------------------
       # Play changes a store listing only through an edit. If anything fails after the edit is opened,
       # the edit is deleted rather than left open, and the listing is unchanged.
@@ -123,8 +123,14 @@ jobs:
           trap 'if [ -n "${edit_id:-}" ]; then call -X DELETE "$api/edits/$edit_id" > /dev/null || true; echo "::error::The listing was not changed; edit $edit_id was deleted."; fi' ERR
           echo "Opened edit $edit_id"
 
-          call -X PATCH --data-binary @"$RUNNER_TEMP/listing.json" "$api/edits/$edit_id/listings/$LISTING_LANGUAGE" \
-            | jq -r '"Patched \(.language): full description \(.fullDescription | length) characters, short description \(.shortDescription | length)"'
+          # The default language is patched, keeping its title; another is put whole, which also adds it (ID-1048).
+          for body in "$RUNNER_TEMP"/listings/*.json; do
+            language="$(basename "$body" .json)"
+            method=PUT
+            if [ "$language" = "$LISTING_LANGUAGE" ]; then method=PATCH; fi
+            call -X "$method" --data-binary @"$body" "$api/edits/$edit_id/listings/$language" \
+              | jq -r '"Wrote \(.language): full description \(.fullDescription | length) characters, short description \(.shortDescription | length)"'
+          done
 
           # ID-519: the screenshots, in the same edit, so text and images go live together. Each type's set
           # is replaced whole: every old image deleted, then play-store/screenshots/<dir>/*.png uploaded in
@@ -144,4 +150,4 @@ jobs:
 
           call -X POST "$api/edits/$edit_id:commit" | jq -r '"Committed edit \(.id)"'
           edit_id=""
-          echo "::notice::The $LISTING_LANGUAGE store listing now carries play-store/description.md, play-store/description_short.md and play-store/screenshots/."
+          echo "::notice::Every store listing language now carries its play-store descriptions; $LISTING_LANGUAGE also carries play-store/screenshots/."

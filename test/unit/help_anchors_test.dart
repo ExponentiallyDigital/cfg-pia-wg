@@ -13,6 +13,35 @@ List<String> _readmeAnchors() => [
     ];
 
 void main() {
+  // A section added to README.md and not to the Spanish copy is found here (ID-1055).
+  test('README.es.md has the sections README.md has, level for level', () {
+    List<int> levels(String path) {
+      var fenced = false;
+      final found = <int>[];
+      for (final line in File(path).readAsLinesSync()) {
+        if (line.startsWith('```')) fenced = !fenced;
+        final heading = RegExp('^(#{1,6}) ').firstMatch(line);
+        if (!fenced && heading != null) found.add(heading.group(1)!.length);
+      }
+      return found;
+    }
+
+    expect(levels('README.es.md'), levels('README.md'));
+  });
+
+  // HELP opens the Spanish README at the same anchors (ID-1055).
+  test('README.es.md has every id README.md has, and each of its own links lands on one', () {
+    final spanish = File('README.es.md').readAsStringSync();
+    final ids = {for (final m in RegExp('<a id="([^"]+)"').allMatches(spanish)) m.group(1)};
+    final english = {for (final m in RegExp('<a id="([^"]+)"').allMatches(File('README.md').readAsStringSync())) m.group(1)};
+    expect(english.difference(ids), isEmpty);
+    expect({for (final m in RegExp(r'\]\(#([^)]+)\)').allMatches(spanish)) m.group(1)}.difference(ids), isEmpty);
+    for (final doc in ['QUICKSTART.es.md']) {
+      final linked = RegExp(r'README\.es\.md#([^)]+)\)').allMatches(File(doc).readAsStringSync()).map((m) => m.group(1));
+      expect(linked.toSet().difference(ids), isEmpty, reason: doc);
+    }
+  });
+
   test('every anchor in help_anchors.dart is an id in README.md, and no id is written twice', () {
     final all = _readmeAnchors();
     expect(all.toSet().length, all.length, reason: 'a duplicate id opens the first one');
@@ -95,6 +124,7 @@ void main() {
       'widgets/install_binaries_dialog.dart': {'kHelpBinaries'},
       'widgets/log_copy.dart': {'helpAnchor'},
       'widgets/paywall.dart': {'kHelpUnlock'},
+      'widgets/language_dialog.dart': {'kHelpSettings'},
       'widgets/quickstart_offer.dart': {'kHelpContents'},
       'widgets/region_picker_sheet.dart': {'widget.helpAnchor', 'helpAnchor'},
       'widgets/slot_modal.dart': {'_helpAnchor', 'kHelpManage', 'kHelpWatchdog', 'helpAnchor'},

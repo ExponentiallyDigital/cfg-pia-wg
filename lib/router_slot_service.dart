@@ -22,6 +22,7 @@
 import 'dart:async';
 import 'package:dartssh2/dartssh2.dart';
 import 'router_command.dart';
+import 'l10n.dart';
 import 'router_ops.dart';
 import 'router_service_queue.dart';
 import 'firmware.dart';
@@ -352,10 +353,8 @@ Map<String, List<int>> dnsSharedWithWatchdogs(String slotDns, Map<int, Set<Strin
 
 /// What the DNS field says under an address a watchdog also uses ([dnsSharedWithWatchdogs]).
 String dnsMatchesWatchdogNote(String address, List<int> slots) {
-  final one = slots.length == 1;
-  final whose = slots.map((s) => "wgc$s's").join(' and ');
-  return '$address: $whose ${one ? 'watchdog uses' : 'watchdogs use'} this address for ${one ? 'its' : 'their'} own encrypted '
-      'DNS. While this slot is running, those lookups travel through it - and stop if it stops answering.';
+  final whose = slots.map((s) => currentL10n.possessive('wgc$s')).reduce(currentL10n.listAnd);
+  return currentL10n.dnsWatchdogNote(slots.length, address, whose);
 }
 
 /// How recent a handshake has to be for a tunnel to count as answering (ID-123).
@@ -502,12 +501,10 @@ Future<void> recordFirstHostKey(RouterHostKeys keys, String id,
   if (recorded != null || presented == null) return;
   if (await keys.record(id, presented)) {
     // There is no prompt, as `ssh` has, so this line is the one sign the key was taken on trust.
-    (onRecorded ?? routerHostKeyNote)?.call("Router SSH key recorded ($presented). Later connections to $id are "
-        'checked against it, and refused before any password is sent if it changes.');
+    (onRecorded ?? routerHostKeyNote)?.call(currentL10n.hostKeyRecorded(presented, id));
     return;
   }
-  (onWarning ?? routerHostKeyWarning)?.call("The router's SSH key could not be recorded on this phone, so the "
-      'next connection will not be checked against it. Connecting again tries to record it again.');
+  (onWarning ?? routerHostKeyWarning)?.call(currentL10n.hostKeyNotRecorded);
 }
 
 // Per-slot summary shown in the slot modal.
@@ -634,7 +631,7 @@ class RouterSlotService {
   // exit, an SSH failure, or a stalled channel; the caller treats any of those as "not detected".
   Future<String> readFirmwareTag() async => _read('nvram get 3rd-party').timeout(
         const Duration(seconds: 5),
-        onTimeout: () => throw Exception('Timed out after 5s reading the router firmware type.'),
+        onTimeout: () => throw MsgException(Msg((l) => l.firmwareTimeout)),
       );
 
   // Which of the stock helper binaries are absent, in probe order. [needMailsend] is false on the
@@ -725,7 +722,8 @@ class RouterSlotService {
     // Read back before it is reported set (ID-338).
     final now = int.tryParse((await _read('nvram get vpnc_max_conn')).trim());
     if (now != count) {
-      throw Exception('The router still has its maximum active VPNs at ${now ?? 'an unreadable value'}, not $count. Try again.');
+      final read = now?.toString();
+      throw MsgException(Msg((l) => l.maxVpnsUnchanged(read ?? l.unreadableValue, count)));
     }
     await _logRouter('Maximum active VPNs set to $count');
   }
@@ -744,7 +742,7 @@ class RouterSlotService {
 
     await _logMovedToInternet(devicesSentTo(rules, slot));
     if (defaultRuleFor(rules, subnet)?.wgSlot == slot) {
-      onLog?.call('This VPN was the default connection; setting the default back to Internet...');
+      onLog?.call(currentL10n.resettingDefault);
       await _logRouter('default connection reset to Internet - wgc$slot was deleted');
     }
     await writeVpnDirectorRules(released, read: _read, run: (cmd) => _run(cmd));
@@ -754,7 +752,7 @@ class RouterSlotService {
     await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).ensure(quiet: true);
     final problems = merlinRuleProblems(released, subnet, await _read(kIpRuleCommand));
     if (problems.isNotEmpty) {
-      onLog?.call("The router's rules do not match yet: ${problems.join('; ')}. Look at DEVICES.", isWarning: true);
+      onLog?.call(currentL10n.rulesDontMatch(problems.join('; '), currentL10n.screenDevices), isWarning: true);
     }
   }
 
@@ -764,7 +762,7 @@ class RouterSlotService {
   Future<void> _logMovedToInternet(List<String> pinned) async {
     if (pinned.isEmpty) return;
     final names = deviceNamesByIp(parseDeviceSources(await _read(kDeviceSourcesCommand)));
-    onLog?.call('Moving ${pinned.length} device${pinned.length == 1 ? '' : 's'} to Internet:');
+    onLog?.call(currentL10n.movingDevices(pinned.length));
     for (final ip in pinned) {
       final name = names[ip];
       final label = name == null ? ip : '$name ($ip)';
@@ -841,7 +839,7 @@ class RouterSlotService {
     final current = int.tryParse((await _read('nvram get vpnc_default_wan')).trim()) ?? 0;
     if (current == 0 || current != stateIdx) return;
 
-    onLog?.call('This VPN was the default connection; setting the default back to Internet...');
+    onLog?.call(currentL10n.resettingDefault);
     await _logRouter('default WAN connection reset to Internet - wgc$slot was deleted');
     await _queuedService('restart_default_wan');
     for (var i = 0; i < verifyMaxAttempts; i++) {
@@ -852,7 +850,7 @@ class RouterSlotService {
     // `vpnc_unit` names - which here is the row of the slot being deleted, set by the stop above.
     // It restarted the tunnel this DELETE had just stopped, and left it running with no profile
     // once the row went (ID-209; the same fault as ID-172, found by the ID-206 model).
-    onLog?.call('Default connection is now Internet.', isSuccess: true);
+    onLog?.call(currentL10n.defaultIsInternet, isSuccess: true);
   }
 
   Future<void> _editVpncClientlist(List<VpncRecord> Function(List<VpncRecord>) edit) async {
@@ -920,9 +918,9 @@ class RouterSlotService {
     final unit = vpncUnitForSlot(parseVpncClientlist(await _read('nvram get vpnc_clientlist')), slot);
     if (unit == null) {
       if (required) {
-        throw Exception('wgc$slot has no vpnc_clientlist profile on the router. Create it with CREATE first.');
+        throw MsgException(Msg((l) => l.noProfileCreate(slot)));
       }
-      onLog?.call('wgc$slot has no vpnc_clientlist profile; nothing to stop.');
+      onLog?.call(currentL10n.noProfileNothing(slot));
       return false;
     }
     final msg = '${await _label(slot)} is vpnc_clientlist row $unit; nvram set vpnc_unit=$unit, service $serviceCmd';
@@ -946,7 +944,7 @@ class RouterSlotService {
 
   // ── Read ────────────────────────────────────────────────────────────────────────────
   Future<RouterSlots> fetchSlots() async {
-    onLog?.call('Reading router configuration...');
+    onLog?.call(currentL10n.readingConfig);
     final isMerlin = (await _read('nvram get 3rd-party')) == 'merlin';
     final ops = routerOps();
     // The region name, the kill switch and whether it is switched on are where each firmware keeps them.
@@ -991,9 +989,9 @@ class RouterSlotService {
     final maxActiveSlots = await ops.maxActiveSlots(this);
 
     if (slots.values.every((s) => s.isEmpty)) {
-      onLog?.call('All WireGuard slots are unconfigured.');
+      onLog?.call(currentL10n.allUnconfigured);
     }
-    onLog?.call('Successfully retrieved router config.', isSuccess: true);
+    onLog?.call(currentL10n.configRead, isSuccess: true);
     return RouterSlots(
         slots: slots,
         activeSlots: activeSlots,
@@ -1033,8 +1031,8 @@ class RouterSlotService {
     for (final slot in activeSlots.difference(answering)) {
       onLog?.call(
           ages.containsKey(slot)
-              ? 'wgc$slot is up but its server has not answered for over ${kAnsweringWithinSeconds ~/ 60} minutes.'
-              : 'wgc$slot is up but its server has not answered since the tunnel came up.',
+              ? currentL10n.upNotAnsweredFor(slot, kAnsweringWithinSeconds ~/ 60)
+              : currentL10n.upNeverAnswered(slot),
           isWarning: true);
     }
     return answering;
@@ -1083,7 +1081,7 @@ class RouterSlotService {
       backup = await _backupSlot(slot, keys, stock: stock);
 
       _labelCache[slot] = slotLabel(slot, desc); // later lines name the slot by its new region
-      onLog?.call('Writing NVRAM for ${_labelCache[slot]}...');
+      onLog?.call(currentL10n.writingNvram('${_labelCache[slot]}'));
       for (final key in keys) {
         await _run('nvram set wgc${slot}_$key=${values[key]}');
       }
@@ -1092,8 +1090,8 @@ class RouterSlotService {
         await _editVpncClientlist((recs) => upsertVpncRecord(recs, slot: slot, desc: desc, active: false));
       }
       await _run('nvram commit');
-      onLog?.call('NVRAM committed.', isSuccess: true);
-      onLog?.call('Config written to ${await _label(slot)} (disabled).', isSuccess: true);
+      onLog?.call(currentL10n.nvramCommitted, isSuccess: true);
+      onLog?.call(currentL10n.configWritten(await _label(slot)), isSuccess: true);
       await _logRouter('Created ${await _label(slot)} configuration');
       return wasRunning;
     } catch (e) {
@@ -1147,12 +1145,11 @@ class RouterSlotService {
   Future<bool> _stopBeforeReplacing(int slot, String oldLabel) async {
     final wasRunning = (await _read(kUpInterfacesCommand)).contains('wgc$slot');
     if (wasRunning) {
-      onLog?.call('$oldLabel is running; stopping it before its configuration is replaced.');
+      onLog?.call(currentL10n.stoppingBeforeReplace(oldLabel));
       // Used, not ignored (ID-336): a tunnel still up here keeps the old server running under the
       // new name - the 2026-09-14 fault above - so nothing is written until it is down.
       if (!await disableSlot(slot)) {
-        throw Exception('$oldLabel did not stop, so its configuration was not replaced: the old server would '
-            'have carried on under the new name. Nothing was changed. Try again in a minute.');
+        throw MsgException(Msg((l) => l.didNotStopNotReplaced(oldLabel)));
       }
     }
     return wasRunning;
@@ -1166,7 +1163,7 @@ class RouterSlotService {
     final existingVpnc = stock ? await _read('nvram get vpnc_clientlist') : '';
     final occupied = existingDesc.isNotEmpty || (stock && parseVpncClientlist(existingVpnc).any((r) => r.slot == slot));
     if (!occupied) return null;
-    onLog?.call('Backing up existing ${await _label(slot)} config...');
+    onLog?.call(currentL10n.backingUp(await _label(slot)));
     final backup = <String, String>{};
     for (final key in keys) {
       backup['wgc${slot}_$key'] = await _read('nvram get wgc${slot}_$key');
@@ -1176,7 +1173,7 @@ class RouterSlotService {
 
   /// A failed CREATE over an occupied slot: what was there, put back.
   Future<void> _restoreAfterFailedCreate(String oldLabel, ({Map<String, String> keys, String? vpnc}) backup) async {
-    onLog?.call('Create failed, restoring $oldLabel config...', isError: true);
+    onLog?.call(currentL10n.createFailedRestoring(oldLabel), isError: true);
     try {
       for (final entry in backup.keys.entries) {
         await _run('nvram set ${entry.key}=${shellSingleQuote(entry.value)}');
@@ -1185,9 +1182,9 @@ class RouterSlotService {
         await _run('nvram set vpnc_clientlist=${shellSingleQuote(backup.vpnc!)}');
       }
       await _run('nvram commit');
-      onLog?.call('$oldLabel config restored.', isSuccess: true);
+      onLog?.call(currentL10n.configRestored(oldLabel), isSuccess: true);
     } catch (_) {
-      onLog?.call('CRITICAL: could not restore $oldLabel. Check router manually.', isError: true);
+      onLog?.call(currentL10n.restoreCritical(oldLabel), isError: true);
     }
   }
 
@@ -1196,7 +1193,7 @@ class RouterSlotService {
   /// all 17 wgc5_* keys readable, no vpnc_clientlist row, so fetchSlots and the router web UI both
   /// showed the slot as unconfigured while the keys sat in RAM. Put back to genuinely empty.
   Future<void> _clearHalfWrittenSlot(int slot, List<String> keys, {required bool stock}) async {
-    onLog?.call('Create failed, clearing the half-written wgc$slot...', isError: true);
+    onLog?.call(currentL10n.createFailedClearing(slot), isError: true);
     try {
       for (final key in keys) {
         await _run('nvram unset wgc${slot}_$key', allowFailure: true);
@@ -1204,9 +1201,9 @@ class RouterSlotService {
       if (stock) await _editVpncClientlist((recs) => removeVpncRecord(recs, slot));
       await _run('nvram commit');
       _labelCache.remove(slot); // the region name never took; do not report it afterwards
-      onLog?.call('wgc$slot cleared.', isSuccess: true);
+      onLog?.call(currentL10n.slotCleared(slot), isSuccess: true);
     } catch (_) {
-      onLog?.call('CRITICAL: could not clear wgc$slot. Check router manually.', isError: true);
+      onLog?.call(currentL10n.clearCritical(slot), isError: true);
     }
   }
 
@@ -1215,7 +1212,7 @@ class RouterSlotService {
   // the slot interface (5s). Any failure reverts enable=0 and throws.
   Future<void> enableSlot(int slot, {required String primaryIp, required String secondaryIp}) async {
     final label = await _label(slot);
-    onLog?.call('Enabling $label...');
+    onLog?.call(currentL10n.enabling(label));
     await _logRouter('Enabling $label...');
     await _run('nvram set wgc${slot}_enable=1');
     await _setVpncActive(slot, true);
@@ -1227,8 +1224,7 @@ class RouterSlotService {
 
     if (!await _awaitInterfaceUp(slot, label)) {
       final stopped = await _revertEnable(slot);
-      throw Exception('$label did not come up - the configuration may have expired. Recreate it with CREATE, then ENABLE.'
-          '${_revertNote(label, stopped)}');
+      throw MsgException(Msg((l) => '${l.didNotComeUp(label)}${_revertNote(l, label, stopped)}'));
     }
 
     // The interface existing proves nothing: a PIA registration that has expired still produces a
@@ -1237,9 +1233,7 @@ class RouterSlotService {
     if (!await _awaitHandshake(slot, label)) {
       await _logRouter('$label came up but the peer never answered (no handshake)');
       final stopped = await _revertEnable(slot);
-      throw Exception('$label came up but the PIA server never answered it (no WireGuard handshake). '
-          'The configuration has most likely expired - DELETE the slot and CREATE it again.'
-          '${_revertNote(label, stopped)}');
+      throw MsgException(Msg((l) => '${l.neverAnswered(label)}${_revertNote(l, label, stopped)}'));
     }
 
     final primaryOk = await pingViaSlot(primaryIp, slot);
@@ -1251,19 +1245,19 @@ class RouterSlotService {
     // there the handshake above was the only gate and this was only logged (ID-339, ID-396).
     if (!primaryOk || !secondaryOk) {
       final stopped = await _revertEnable(slot);
-      throw Exception('Connectivity check failed via $label '
-          '(primary $primaryIp ${primaryOk ? 'OK' : 'FAIL'}, secondary $secondaryIp ${secondaryOk ? 'OK' : 'FAIL'}). '
-          'Slot left disabled.${_revertNote(label, stopped)}');
+      final primaryResult = primaryOk ? 'OK' : 'FAIL', secondaryResult = secondaryOk ? 'OK' : 'FAIL';
+      throw MsgException(Msg((l) =>
+          '${l.checkFailedVia(label, primaryIp, primaryResult, secondaryIp, secondaryResult)}${_revertNote(l, label, stopped)}'));
     }
     await _logRouter('Enabled $label');
     // What was checked, and no more (ID-339): the handshake, and both pings through the tunnel.
-    onLog?.call('$label enabled: up, its server has answered, and both check addresses answered through it.',
+    onLog?.call(currentL10n.enabledAll(label),
         isSuccess: true);
   }
 
   /// ENABLE's wait for [slot]'s interface to be up, each check said in both logs.
   Future<bool> _awaitInterfaceUp(int slot, String label) async {
-    onLog?.call('Verifying $label interface comes up...');
+    onLog?.call(currentL10n.verifyingUp(label));
     for (var retry = 0; retry < verifyMaxAttempts; retry++) {
       await Future.delayed(verifyPollInterval);
       // The interfaces that are UP, not the ones that exist. This loop is what decides the
@@ -1272,28 +1266,28 @@ class RouterSlotService {
       // as connecting and nothing passed. Measured 2026-09-09.
       final raw = await _read(kUpInterfacesCommand);
       final out = RegExp(r'wg[cs][0-9]').allMatches(raw).map((m) => m.group(0)!).join(' ');
-      onLog?.call('  interfaces up: ${out.isEmpty ? '(none)' : out}');
+      onLog?.call(currentL10n.interfacesUp(out.isEmpty ? currentL10n.none : out));
       await _logRouter('interfaces up: ${out.isEmpty ? '(none)' : out}');
       if (out.contains('wgc$slot')) {
-        onLog?.call('  Check ${retry + 1}/$verifyMaxAttempts: $label is active');
+        onLog?.call(currentL10n.checkActive(retry + 1, verifyMaxAttempts, label));
         return true;
       }
-      onLog?.call('  Check ${retry + 1}/$verifyMaxAttempts: $label not yet active');
+      onLog?.call(currentL10n.checkNotActive(retry + 1, verifyMaxAttempts, label));
     }
     return false;
   }
 
   /// ENABLE's wait for [slot]'s first handshake, the peer answering.
   Future<bool> _awaitHandshake(int slot, String label) async {
-    onLog?.call('Waiting for a WireGuard handshake on $label...');
+    onLog?.call(currentL10n.waitingHandshake(label));
     for (var retry = 0; retry < verifyMaxAttempts; retry++) {
       final age = await handshakeAge(slot);
       if (age != null) {
-        onLog?.call('  Handshake ${age}s ago.', isSuccess: true);
+        onLog?.call(currentL10n.handshakeAgo(age), isSuccess: true);
         await _logRouter('$label handshake ${age}s ago');
         return true;
       }
-      onLog?.call('  Check ${retry + 1}/$verifyMaxAttempts: no handshake yet');
+      onLog?.call(currentL10n.noHandshakeYet(retry + 1, verifyMaxAttempts));
       await Future.delayed(verifyPollInterval);
     }
     return false;
@@ -1301,14 +1295,11 @@ class RouterSlotService {
 
   /// What to add to a failed ENABLE's message when the revert could not stop the tunnel: without
   /// it the user is told the slot was left disabled while it is still running (ID-174).
-  static String _revertNote(String label, bool stopped) => stopped
-      ? ''
-      : ' $label was switched off again, but its tunnel is still up on the router. Reboot the router if it stays '
-          'that way.';
+  static String _revertNote(AppLocalizations l, String label, bool stopped) => stopped ? '' : l.revertStillUp(label);
 
   /// Returns false when the interface was still up after the stop, as [disableSlot] does.
   Future<bool> _revertEnable(int slot) async {
-    onLog?.call('Reverting ${await _label(slot)} to disabled...', isError: true);
+    onLog?.call(currentL10n.revertingToDisabled(await _label(slot)), isError: true);
     await _run('nvram set wgc${slot}_enable=0');
     await _setVpncActive(slot, false);
     await _run('nvram commit');
@@ -1330,19 +1321,18 @@ class RouterSlotService {
   /// what that means for anything pinned to it.
   Future<void> restartSlot(int slot) async {
     final label = await _label(slot);
-    onLog?.call('Restarting $label with the new settings...');
+    onLog?.call(currentL10n.restartingWithNew(label));
     await _logRouter('Restarting $label with the new settings');
     final start = int.tryParse((await _read('date +%s')).trim()) ?? 0;
     final peer = (await _read('nvram get wgc${slot}_ppub')).trim();
 
     await routerOps().restartSlot(this, slot);
     if (!await _restartTook(slot, peer)) {
-      onLog?.call('  The router did not restart $label; trying once more.', isWarning: true);
+      onLog?.call(currentL10n.restartSkipped(label), isWarning: true);
       await _logRouter('$label restart was skipped; trying once more');
       await routerOps().restartSlot(this, slot);
       if (!await _restartTook(slot, peer)) {
-        throw Exception('The new settings for $label are saved, but the router did not restart it, so it is '
-            'still running the old ones. Try SAVE again in a minute, or DISABLE and ENABLE it.');
+        throw MsgException(Msg((l) => l.savedNotRestarted(label)));
       }
     }
     await _awaitHandshakeSince(slot, label, start);
@@ -1363,23 +1353,21 @@ class RouterSlotService {
   /// Waits for a handshake on [slot] newer than [start], the router's clock when the restart began, and
   /// throws, saying what to do, when none comes.
   Future<void> _awaitHandshakeSince(int slot, String label, int start) async {
-    onLog?.call('Waiting for a WireGuard handshake on $label...');
+    onLog?.call(currentL10n.waitingHandshake(label));
     for (var retry = 0; retry < verifyMaxAttempts; retry++) {
       final age = await handshakeAge(slot);
       final now = int.tryParse((await _read('date +%s')).trim()) ?? 0;
       if (age != null && now - age >= start) {
-        onLog?.call('  Handshake ${age}s ago.', isSuccess: true);
+        onLog?.call(currentL10n.handshakeAgo(age), isSuccess: true);
         await _logRouter('Restarted $label with the new settings; handshake ${age}s ago');
-        onLog?.call('$label restarted with the new settings.', isSuccess: true);
+        onLog?.call(currentL10n.restartedWithNew(label), isSuccess: true);
         return;
       }
-      onLog?.call('  Check ${retry + 1}/$verifyMaxAttempts: no handshake yet');
+      onLog?.call(currentL10n.noHandshakeYet(retry + 1, verifyMaxAttempts));
       await Future.delayed(verifyPollInterval);
     }
     await _logRouter('$label restarted with the new settings but the peer never answered (no handshake)');
-    throw Exception('$label restarted with the new settings, but its server has not answered (no WireGuard '
-        'handshake). Anything pinned to it has no internet until it does. Check what you changed in EDIT, or '
-        'DISABLE it and assign its devices elsewhere.');
+    throw MsgException(Msg((l) => l.restartedNoAnswer(label)));
   }
 
   // ── Disable ─────────────────────────────────────────────────────────────────────────
@@ -1389,7 +1377,7 @@ class RouterSlotService {
   /// [onceHeld] runs after the guard is known to hold every pinned device and before the tunnel stops: pausing the slot's
   /// watchdog, which must stay running if the DISABLE doesn't go ahead (ID-931).
   Future<bool> disableSlot(int slot, {Future<void> Function()? onceHeld}) async {
-    onLog?.call('Disabling ${await _label(slot)}...');
+    onLog?.call(currentL10n.disabling(await _label(slot)));
     await _requireGuard(slot, 'DISABLE');
     await onceHeld?.call();
     await _run('nvram set wgc${slot}_enable=0');
@@ -1405,9 +1393,9 @@ class RouterSlotService {
     await _logRouter('Disabled ${await _label(slot)}${down ? '' : ' (its interface is still up)'}');
     // Said as it was found (ID-336): "disabled" was logged as a success with the interface still up.
     if (down) {
-      onLog?.call('${await _label(slot)} disabled.', isSuccess: true);
+      onLog?.call(currentL10n.disabledDone(await _label(slot)), isSuccess: true);
     } else {
-      onLog?.call('${await _label(slot)} was switched off, but its interface is still up. Check MANAGE in a minute.',
+      onLog?.call(currentL10n.offButUp(await _label(slot)),
           isWarning: true);
     }
     return down;
@@ -1428,12 +1416,14 @@ class RouterSlotService {
       held = await MerlinGuard(read: _read, run: (cmd) => _run(cmd), onLog: onLog).ensure(quiet: true);
     }
     if (held.complete) return;
-    final said = '$action stopped: ${held.shortfall}, so switching ${await _label(slot)} off could let '
-        '${held.held == null ? 'them' : 'the others'} out.';
-    onLog?.call(said, isError: true);
-    await _logRouter(said);
-    final names = held.unheld.isEmpty ? '' : ' Not held: ${held.unheld.join(', ')}.';
-    throw GuardIncompleteException('$said$names Nothing was changed. Try again in a minute.');
+    final label = await _label(slot);
+    final said = Msg((l) => held.held == null
+        ? l.stoppedOffThem(action, held.shortfallIn(l), label)
+        : l.stoppedOffOthers(action, held.shortfallIn(l), label));
+    onLog?.call(said.shown, isError: true);
+    await _logRouter(said.english);
+    final names = held.unheld.join(', ');
+    throw GuardIncompleteException(Msg((l) => names.isEmpty ? l.stoppedOffTail(said.text(l)) : l.stoppedOffTailNames(said.text(l), names)));
   }
 
   // ── Delete (clear the slot's WireGuard config) ──────────────────────────────────────
@@ -1442,7 +1432,7 @@ class RouterSlotService {
   Future<void> deleteSlot(int slot, {Future<void> Function()? onceHeld, bool requireGuard = true}) async {
     // Read the label before the description is unset, so the later lines can still name the slot.
     final label = await _label(slot);
-    onLog?.call('Deleting $label configuration...');
+    onLog?.call(currentL10n.deletingConfig(label));
     if (requireGuard) await _requireGuard(slot, 'DELETE');
     await onceHeld?.call();
     await _run('nvram set wgc${slot}_enable=0');
@@ -1470,11 +1460,10 @@ class RouterSlotService {
     final rowLeft = await ops.profileLeft(this, slot);
     if (keyLeft || rowLeft) {
       onLog?.call(
-          '$label was deleted, but the router still holds its ${keyLeft ? 'private key' : 'profile row'}. '
-          'Check it in the web interface, and DELETE again if it is still there.',
+          keyLeft ? currentL10n.deletedButKeyLeft(label) : currentL10n.deletedButRowLeft(label),
           isWarning: true);
     } else {
-      onLog?.call('$label configuration cleared.', isSuccess: true);
+      onLog?.call(currentL10n.configCleared(label), isSuccess: true);
     }
     await _refreshHold();
   }
@@ -1492,14 +1481,14 @@ class RouterSlotService {
       if (!(await _read(kUpInterfacesCommand)).contains('wgc$slot')) return true;
       await Future.delayed(verifyPollInterval);
     }
-    onLog?.call('${await _label(slot)} is still up after the stop.', isError: true);
+    onLog?.call(currentL10n.stillUpAfterStop(await _label(slot)), isError: true);
     return false;
   }
 
   // ── Edit: write the user-editable slot parameters back ──────────────────────────────
   // [params] keys are bare (e.g. 'addr', 'priv'). Values are shell-escaped.
   Future<void> writeSlotParams(int slot, Map<String, String> params) async {
-    onLog?.call('Saving ${await _label(slot)} parameters...');
+    onLog?.call(currentL10n.savingParams(await _label(slot)));
     final live = slotKeysFor(routerFirmware);
     for (final e in params.entries) {
       if (!live.contains(e.key)) continue; // stock has no enforce / fw / rip (ARCHITECTURE 5.1; ep_addr_r is on both)
@@ -1514,7 +1503,7 @@ class RouterSlotService {
       }
     }
     await _run('nvram commit');
-    onLog?.call('${await _label(slot)} parameters saved.', isSuccess: true);
+    onLog?.call(currentL10n.paramsSaved(await _label(slot)), isSuccess: true);
     await _refreshHold();
   }
 
@@ -1573,7 +1562,7 @@ class RouterSlotService {
     try {
       final out = (await _run(cmd)).trim();
       if (out == 'NOROUTE') {
-        onLog?.call('Could not aim the check ping at $ip through wgc$slot, so it was not sent.', isWarning: true);
+        onLog?.call(currentL10n.pingNotAimed(ip, slot), isWarning: true);
       }
       return out == 'OK';
     } catch (_) {

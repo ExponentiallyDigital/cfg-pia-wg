@@ -17,6 +17,7 @@
 // heading, one scrolling area, and COPY, REFRESH and HOME fixed below. Agreed from mockups on
 // 2026-09-27: the heading, notes and labels in teal, anything read from the router in white, and
 // every word selectable, with COPY still copying the whole window.
+import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,7 +47,7 @@ class DnsReportScreen extends StatefulWidget {
   /// DNS STATUS: is the router's DNS working, and the files behind it.
   factory DnsReportScreen.resolver({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
-        title: 'DNS STATUS',
+        title: currentL10n.dnsStatusName,
         headingColour: kDnsRowColours['dns_resolver_status']!,
         keyPrefix: 'resolver',
         client: client,
@@ -57,7 +58,7 @@ class DnsReportScreen extends StatefulWidget {
   /// DNS PATHS: where each lookup goes, and whether anyone can read it.
   factory DnsReportScreen.routing({Key? key, required SSHClient client, VoidCallback? onLoaded}) => DnsReportScreen(
         key: key,
-        title: 'DNS PATHS',
+        title: currentL10n.dnsPathsName,
         headingColour: kDnsRowColours['dns_routing']!,
         keyPrefix: 'dns_routing',
         client: client,
@@ -121,7 +122,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
       // Plain English on screen (ID-108), and in the log since ID-844: plainError keeps the host, the wait and the reason,
       // and drops only Dart's wrapper and the OS error number.
       _c.logEntry('${widget.title}: ${plainError(e)}', isError: true);
-      if (mounted) setState(() => _error = routerConnectMessage(e, _c.routerIp.trim()) ?? 'Could not read the router: ${plainError(e)}');
+      if (mounted) setState(() => _error = routerConnectMessage(e, _c.routerIp.trim()) ?? currentL10n.routerReadFailed(plainError(e)));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -132,7 +133,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
     if (blocks == null) return;
     // Not a secret: copying must not arm the 60s auto-clear, which would wipe what was just copied.
     await _c.copyToClipboard(dnsReportText(widget.title, blocks), armAutoClear: false);
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${widget.title} copied.')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(currentL10n.copiedTitle(widget.title))));
   }
 
   @override
@@ -187,16 +188,16 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: LogButtonRow(children: [
             logHelpButton(kHelpDns, keyValue: '${widget.keyPrefix}_help'),
-            LogButton(keyValue: '${widget.keyPrefix}_copy', label: 'COPY', onPressed: blocks == null ? null : _copy),
+            LogButton(keyValue: '${widget.keyPrefix}_copy', label: currentL10n.buttonCopy, onPressed: blocks == null ? null : _copy),
             LogButton(
               keyValue: '${widget.keyPrefix}_refresh',
-              label: 'REFRESH',
+              label: currentL10n.buttonRefresh,
               busy: _loading,
               onPressed: _loading ? null : _refresh,
             ),
             LogButton(
               keyValue: '${widget.keyPrefix}_home',
-              label: 'HOME',
+              label: currentL10n.buttonHome,
               onPressed: () => navigateToDestination(context, _c, AppDestination.menu),
             ),
           ]),
@@ -281,7 +282,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         Row(children: [
           Expanded(
               child: Text('${f.name} ', style: const TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w700))),
-          if (f.written != null) Text('written ${f.written}', style: const TextStyle(color: kHighlight, fontSize: 12)),
+          if (f.written != null) Text(currentL10n.dnsWritten(f.written!), style: const TextStyle(color: kHighlight, fontSize: 12)),
         ]),
         const SizedBox(height: 4),
         _withHeadings(f.role, _note),
@@ -296,9 +297,9 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
       ]);
 
   static SlotBadge _pill(DnsCheckState s) => switch (s) {
-        DnsCheckState.ok => const SlotBadge(label: 'OK', text: kHighlight, border: kHighlight, bg: kTagTunnelBg),
-        DnsCheckState.failed => const SlotBadge(label: 'FAILED', text: kError, border: kError, bg: kTagFailedBg),
-        DnsCheckState.notUsed => const SlotBadge(label: 'NOT USED', text: kMuted, border: kMuted, bg: kTagNeutralBg),
+        DnsCheckState.ok => SlotBadge(label: currentL10n.dnsOk, text: kHighlight, border: kHighlight, bg: kTagTunnelBg),
+        DnsCheckState.failed => SlotBadge(label: currentL10n.dnsFailedBadge, text: kError, border: kError, bg: kTagFailedBg),
+        DnsCheckState.notUsed => SlotBadge(label: currentL10n.dnsNotUsed, text: kMuted, border: kMuted, bg: kTagNeutralBg),
       };
 
   Widget _check(DnsCheck c) => Container(
@@ -307,11 +308,11 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             BoxDecoration(color: kField, border: Border.all(color: kBorder), borderRadius: BorderRadius.circular(8)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text.rich(TextSpan(style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5), children: [
-            const TextSpan(text: 'Live check: looks up '),
+            TextSpan(text: currentL10n.dnsLiveCheck),
             const TextSpan(text: 'example.com', style: TextStyle(color: kText)),
-            const TextSpan(text: " through the router's own resolvers, "),
+            TextSpan(text: currentL10n.dnsThroughResolvers),
             if (c.resolvers.isNotEmpty) ...[TextSpan(text: c.resolvers, style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
-            const TextSpan(text: 'the way your devices do.'),
+            TextSpan(text: currentL10n.dnsAsDevices),
           ])),
           for (final r in c.rows) ...[
             const SizedBox(height: 8),
@@ -340,7 +341,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
           if (r.running != null || r.ms != null)
             TextSpan(
               text: [
-                if (r.running != null) r.running! ? 'running' : 'not running',
+                if (r.running != null) r.running! ? currentL10n.dnsRunning : currentL10n.dnsNotRunning,
                 if (r.ms != null) '${r.ms} ms',
               ].join(' · '),
               style: TextStyle(color: r.running == false ? kError : kHighlight, fontSize: 12),

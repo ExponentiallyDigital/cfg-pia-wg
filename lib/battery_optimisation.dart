@@ -21,6 +21,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'l10n.dart';
 
 /// The channel MainActivity.kt registers in `configureFlutterEngine`.
 const MethodChannel batteryChannel = MethodChannel('com.exponentiallydigital.pia_wireguard_cfga/battery');
@@ -32,8 +33,7 @@ const String kIsBatteryOptimisedMethod = 'isBatteryOptimised';
 const String kOpenAppSettingsMethod = 'openAppSettings';
 
 /// Shown in HOME SCREEN WIDGET KEY while it is on.
-const String kBatteryOptimisedText = 'Battery optimisation is on for this app, so Android may only let the widget '
-    'refresh while the app is open. In the settings, tap Battery, then Unrestricted.';
+String get kBatteryOptimisedText => currentL10n.batteryNote;
 
 /// True only on Android, and only when it says the app is optimised. False wherever it cannot tell:
 /// a missing warning costs less than a wrong one.

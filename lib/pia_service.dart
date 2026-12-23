@@ -15,6 +15,7 @@
 //
 
 import 'dart:async';
+import 'l10n.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -68,9 +69,7 @@ class RegResponse {
 /// read: the watchdog's own alert for this was `exit 0, HTTP 403, body 66B: {`. The cause is
 /// nearly always that something other than the PIA account went into the field - the router login,
 /// or the email address the PIA account was bought with.
-const String kPiaCredentialsRejected =
-    'PIA rejected this username and password. The PIA username is the one PIA issued for the VPN '
-    '(it is not your email address, and not your router login).';
+String get kPiaCredentialsRejected => currentL10n.piaRejected;
 
 /// True for a token request PIA REFUSED, as opposed to one that never arrived. Only a refusal says
 /// anything about the credentials: a phone with no internet proves nothing about them.
@@ -81,24 +80,21 @@ const Duration kPiaTokenTimeout = Duration(seconds: 20);
 
 /// What to show when PIA's login service is down, rather than the login being wrong (ID-245).
 /// "Auth error: HTTP 504 - error code: 504" read as the app failing.
-String piaLoginUnavailable(String what) =>
-    "PIA's login service isn't answering ($what). This is at PIA's end, not the app or your router; "
-    'try again later.';
+String piaLoginUnavailable(String what) => currentL10n.piaLoginDown(what);
 
 /// What the app says when the server list fails PIA's signature check and there is no earlier list
 /// that passed to fall back on (ID-325).
-const String kServerListRefused =
-    "PIA's server list failed its signature check, so it isn't used: it might have been tampered with. "
-    "There's no earlier list on this phone that passed to fall back on. Try again later.";
+String get kServerListRefused => currentL10n.serverListRefused;
 
 /// A date as the server list messages give it, 2026-10-14, on the phone's own clock.
 String listDay(DateTime d) => d.toLocal().toIso8601String().substring(0, 10);
 
 /// What the screen says when the list in use is the last one that passed, not today's (ID-325).
-String serverListFallbackNotice(DateTime verifiedOn) =>
-    "PIA's server list failed its signature check, so it isn't used: a list that fails PIA's check might "
-    'have been tampered with.\n\nThe regions and servers offered are from the last list that passed, verified '
-    'on ${listDay(verifiedOn)}. PIA servers added or moved since then are not seen until a new list passes.';
+String serverListFallbackNotice(DateTime verifiedOn) => currentL10n.serverListFallback(listDay(verifiedOn));
+
+/// Whether [message], as `getToken` threw it, says PIA's login service is down: every way of saying so opens with the same
+/// words in a language.
+bool isPiaLoginDown(String message) => message.startsWith(currentL10n.piaLoginDown('').split('(').first);
 
 bool isPiaAuthRejection(Object error) {
   final text = error.toString();
@@ -157,20 +153,16 @@ class PiaService {
   /// of PIA's login being down (ID-245), and wrong on 2026-12-12, when the router's default connection was up and not
   /// answering and the request never reached PIA. So, from evidence: the default connection first, then this device's
   /// own lookup of [host]; only when both are fine is the fault at PIA's end.
-  Future<String> whyNoAnswer({required String what, required String host, required String detail}) async {
+  Future<String> whyNoAnswer(
+      {required String what, required String whatStart, required String host, required String detail}) async {
     final dflt = await defaultConnection?.call();
-    if (dflt?.problem != null) {
-      return "Couldn't reach $what ($detail): ${dflt!.problem}, which leaves every device not pinned to another tunnel "
-          'with no internet. This is not at PIA\'s end; try again once it answers.';
-    }
+    if (dflt?.problem != null) return currentL10n.noReachDefault(what, detail, dflt!.problem!);
     try {
       await (hostLookup ?? InternetAddress.lookup)(host).timeout(const Duration(seconds: 5));
     } catch (_) {
-      return "Couldn't reach $what ($detail): this device couldn't look up $host, as DNS didn't answer. This device may "
-          'have no internet connection right now; try again once it has.';
+      return currentL10n.noReachDns(what, detail, host);
     }
-    return "${what[0].toUpperCase()}${what.substring(1)} isn't answering ($detail). This is at PIA's end, not the app or "
-        'your router; try again later.';
+    return currentL10n.piaNotAnswering(whatStart, detail);
   }
 
   final HttpClient _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
@@ -190,21 +182,21 @@ class PiaService {
   // Fetch and map the system regions list. Only a list that carries PIA's signature is used; one
   // that fails gives way to the last list that passed, and [fallbackListDate] says so (ID-325).
   Future<List<Region>> fetchRegions({void Function(String)? onProgress}) async {
-    onProgress?.call('Fetching PIA server list...');
+    onProgress?.call(currentL10n.piaFetchingList);
     fallbackListDate = null;
     try {
       final body = await _httpGetBytes(_serverListUrl);
       var json = verifiedServerListJson(body);
       if (json != null) {
-        onProgress?.call("Server list verified: it carries PIA's signature.");
+        onProgress?.call(currentL10n.piaListVerified);
         await serverListStore.write(body);
       } else {
-        onProgress?.call("The server list failed PIA's signature check, so it isn't used: it might have been tampered with.");
+        onProgress?.call(currentL10n.piaListFailed);
         final saved = await serverListStore.read();
         json = saved == null ? null : verifiedServerListJson(saved.body);
         if (json == null) throw Exception(kServerListRefused);
         fallbackListDate = saved!.savedAt;
-        onProgress?.call('Using the last server list that passed, verified on ${listDay(saved.savedAt)}.');
+        onProgress?.call(currentL10n.piaListUsingSaved(listDay(saved.savedAt)));
       }
 
       final decoded = jsonDecode(utf8.decode(json)) as Map<String, dynamic>;
@@ -225,16 +217,20 @@ class PiaService {
     } catch (e) {
       // No answer is said with whose end it is at (ID-844); anything else, in plain words.
       if (isNetworkFailure(e)) {
-        throw Exception(await whyNoAnswer(what: "PIA's server list", host: Uri.parse(_serverListUrl).host, detail: plainError(e)));
+        throw Exception(await whyNoAnswer(
+            what: currentL10n.piaListName,
+            whatStart: currentL10n.piaListStart,
+            host: Uri.parse(_serverListUrl).host,
+            detail: plainError(e)));
       }
-      throw Exception('Server list error: ${plainError(e)}');
+      throw Exception(currentL10n.piaListError(plainError(e)));
     }
   }
 
   // Measures TCP latency concurrently to maximize execution speed
   Future<List<ProbeResult>> probeLatency(List<WgServer> servers,
       {required String regionId, void Function(String)? onProgress}) async {
-    onProgress?.call('Probing $regionId latency...');
+    onProgress?.call(currentL10n.piaProbing(regionId));
 
     final tasks = servers.map((server) async {
       try {
@@ -242,10 +238,10 @@ class PiaService {
         final socket = await Socket.connect(server.ip, probePort, timeout: const Duration(seconds: 2));
         final latency = DateTime.now().difference(start);
         await socket.close();
-        onProgress?.call(' ${server.ip} responded in ${latency.inMilliseconds}ms');
+        onProgress?.call(currentL10n.piaResponded(server.ip, latency.inMilliseconds));
         return ProbeResult(server: server, latency: latency);
       } catch (e) {
-        onProgress?.call('  ${server.ip} failed: $e');
+        onProgress?.call(currentL10n.piaProbeFailed(server.ip, plainError(e)));
         return ProbeResult(server: server);
       }
     });
@@ -265,7 +261,7 @@ class PiaService {
 
   // Request operational token via HTTP Basic Auth
   Future<String> getToken(String username, String password, {void Function(String)? onProgress}) async {
-    onProgress?.call('Authenticating with PIA...');
+    onProgress?.call(currentL10n.piaAuthenticating);
     try {
       final request = await _client.postUrl(Uri.parse(_tokenUrl));
       final credentials = base64Encode(utf8.encode('$username:$password'));
@@ -276,11 +272,11 @@ class PiaService {
         final response = await request.close();
         return (response.statusCode, await response.transform(utf8.decoder).join());
       }()
-          .timeout(tokenTimeout, onTimeout: () => throw _PiaUnavailable('no answer in ${tokenTimeout.inSeconds} s', answered: false));
+          .timeout(tokenTimeout, onTimeout: () => throw _PiaUnavailable(currentL10n.piaNoAnswerIn(tokenTimeout.inSeconds), answered: false));
       // A server error is PIA's service failing, not the login: say so, and keep what it sent in
       // the log for anyone who wants it.
       if (status >= 500) {
-        onProgress?.call('PIA login answered HTTP $status: ${body.trim()}');
+        onProgress?.call(currentL10n.piaAnsweredHttp(status, body.trim()));
         throw _PiaUnavailable('HTTP $status');
       }
       // A refused login says so in plain words, on every screen that asks: STANDALONE and MANAGE's
@@ -306,10 +302,10 @@ class PiaService {
 
       final token = (jsonDecode(body) as Map<String, dynamic>)['token'] as String? ?? '';
       if (token.isEmpty) {
-        throw Exception('Empty token received');
+        throw Exception(currentL10n.piaEmptyToken);
       }
 
-      onProgress?.call('Authentication successful.');
+      onProgress?.call(currentL10n.piaAuthOk);
       return token;
     } catch (e) {
       throw await _tokenFailure(e);
@@ -319,14 +315,13 @@ class PiaService {
   /// What a failed login says. PIA answering with a server error is its end, said so; no answer at all, or no
   /// connection, is found out from evidence (ID-844); a refusal names the account.
   Future<String> _tokenFailure(Object e) async {
-    const what = "PIA's login service";
     final host = Uri.parse(_tokenUrl).host;
-    if (e is _PiaUnavailable) {
-      return e.answered ? piaLoginUnavailable(e.what) : whyNoAnswer(what: what, host: host, detail: e.what);
-    }
+    Future<String> noAnswer(String detail) => whyNoAnswer(
+        what: currentL10n.piaLoginServiceName, whatStart: currentL10n.piaLoginServiceStart, host: host, detail: detail);
+    if (e is _PiaUnavailable) return e.answered ? piaLoginUnavailable(e.what) : noAnswer(e.what);
     if (e is _PiaRejected) return '$kPiaCredentialsRejected (HTTP ${e.status})';
-    if (isNetworkFailure(e)) return whyNoAnswer(what: what, host: host, detail: plainError(e));
-    return 'Auth error: ${plainError(e)}';
+    if (isNetworkFailure(e)) return noAnswer(plainError(e));
+    return currentL10n.piaAuthError(plainError(e));
   }
 
   // Generates WireGuard keypair using secure random bytes and scalar clamping
@@ -348,7 +343,7 @@ class PiaService {
   /// named the server was accepted (claims audit #3). There is no callback now, and no fallback.
   Future<RegResponse> registerKey(WgServer server, String token, String publicKeyB64, {void Function(String)? onProgress}) async {
     final caCertPem = await caCertLoader?.call() ?? kPiaCaPem;
-    onProgress?.call('Registering key with ${server.ip}...');
+    onProgress?.call(currentL10n.piaRegistering(server.ip));
 
     final secCtx = SecurityContext(withTrustedRoots: false)..setTrustedCertificatesBytes(utf8.encode(caCertPem));
     final localClient = HttpClient(context: secCtx)
@@ -378,10 +373,10 @@ class PiaService {
 
       final reg = RegResponse.fromJson(jsonDecode(body));
       if (reg.status != 'OK') {
-        throw Exception('Status: "${reg.status}"');
+        throw Exception(currentL10n.piaStatus(reg.status));
       }
 
-      onProgress?.call('Key registered. Peer IP: ${reg.peerIP}');
+      onProgress?.call(currentL10n.piaKeyRegistered(reg.peerIP));
       return reg;
     } finally {
       localClient.close(force: true);
@@ -423,26 +418,26 @@ class PiaService {
     } else {
       final regions = await fetchRegions(onProgress: onProgress);
       resolved = regions.firstWhere((r) => r.id == region, orElse: () {
-        throw Exception('Region "$region" not found.');
+        throw Exception(currentL10n.piaRegionNotFound(region));
       });
     }
     if (resolved.wgServers.isEmpty) {
-      throw Exception('No WG servers in region.');
+      throw Exception(currentL10n.piaNoServers);
     }
 
     final probeResults = await probeLatency(resolved.wgServers, regionId: region, onProgress: onProgress);
     final responding = probeResults.where((r) => !r.failed).toList();
     if (responding.isEmpty) {
-      throw Exception('All latency probes failed.');
+      throw Exception(currentL10n.piaAllProbesFailed);
     }
 
     final bestServer = responding.first.server;
     final bestLatency = responding.first.latency?.inMilliseconds ?? 0;
-    onProgress?.call('Selected ${bestServer.ip} ${bestServer.cn.toLowerCase()} ${bestLatency}ms');
+    onProgress?.call(currentL10n.piaSelected(bestServer.ip, bestServer.cn.toLowerCase(), bestLatency));
 
     final token = await getToken(username, password, onProgress: onProgress);
 
-    onProgress?.call('Generating WireGuard keypair...');
+    onProgress?.call(currentL10n.piaGeneratingKeys);
     final (privateKey, publicKey) = generateWgKeypair();
     final reg = await registerKey(bestServer, token, publicKey, onProgress: onProgress);
 

@@ -19,6 +19,7 @@
 // up first, applied the way the router's own DNS page applies it, and tested with a lookup; if the lookup fails the
 // previous settings are put back. A setting the router does not have is not shown.
 
+import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
@@ -38,11 +39,11 @@ import 'router_dns_screen.dart' show DnsReportScreen;
 
 /// The end of the amber note about a tunnel that lists the router's DNS addresses: both firmwares have the card that chooses who carries
 /// the router's lookups below it (ID-753; stock had none, and the note named WATCHDOG and MANAGE, ID-763).
-const String kSharedDnsAdvice = 'Choose what carries them below to make it certain.';
+String get kSharedDnsAdvice => currentL10n.dnsChooseCarrier;
 
 /// What the DNS-over-TLS switch says on stock (ID-786): the router's own programs ask the DNS Server setting directly, as plain DNS, and stubby, which
 /// does DNS-over-TLS, is for the lookups devices send to the router (ID-774, measured 2026-11-29).
-const String kStockEncryptionHelp = "Encrypts your devices' lookups to the resolver. The router's own lookups use plain DNS on this router.";
+String kStockEncryptionHelp = currentL10n.dnsPlainOnRouter;
 
 class DnsOptionsScreen extends StatefulWidget {
   const DnsOptionsScreen({super.key, required this.client, this.onLoaded});
@@ -212,8 +213,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         child: Text.rich(
           key: const Key('dns_lead'),
           TextSpan(style: const TextStyle(color: kText, fontSize: 13, height: 1.45), children: [
-            const TextSpan(text: 'To see where DNS lookups go, and who can see them, open '),
-            TextSpan(text: 'DNS PATHS', recognizer: _pathsLink, style: const TextStyle(color: kHighlight, decoration: TextDecoration.underline)),
+            TextSpan(text: currentL10n.dnsSeeWhere),
+            TextSpan(text: currentL10n.dnsPathsName, recognizer: _pathsLink, style: const TextStyle(color: kHighlight, decoration: TextDecoration.underline)),
             const TextSpan(text: '.'),
           ]),
         ),
@@ -240,24 +241,24 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     return Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: _valueBox(text, key: const Key('dns_resolver_host'))));
   }
 
-  Widget _directorCard(DnsSettings s) => _card('DNS DIRECTOR (ON)', [
-        Text('Global filter mode: ${s.dnsDirectorMode}.', style: const TextStyle(color: kText, fontSize: 13)),
-        if (s.rules > 0) _note('${s.rules} device${s.rules == 1 ? ' has' : 's have'} a filter of ${s.rules == 1 ? 'its' : 'their'} own.', colour: kText),
-        _note("DNS Director overrides the resolver below for the devices it filters.", colour: kWarn),
+  Widget _directorCard(DnsSettings s) => _card(currentL10n.dnsDirectorOn, [
+        Text(currentL10n.dnsDirectorMode(s.dnsDirectorMode), style: const TextStyle(color: kText, fontSize: 13)),
+        if (s.rules > 0) _note(currentL10n.dnsDirectorRules(s.rules), colour: kText),
+        _note(currentL10n.dnsDirectorOverrides, colour: kWarn),
       ], key: const Key('dns_card_director'));
 
   Widget _resolverCard(DnsSettings s, DnsEdit e) {
     final preset = kDnsPresets.where((p) => p.label == e.resolver).firstOrNull;
     final editable = e.resolver == kDnsOther || (e.resolver == kDnsCustom && e.keepList == null);
     final sharing = slotsSharing(s, e.servers);
-    return _card('RESOLVER', [
+    return _card(currentL10n.dnsResolver, [
       _PickerBox(key: const Key('dns_resolver_box'), child: DropdownButton<String>(
         key: const Key('dns_resolver'),
         isExpanded: true,
         style: _text(13),
         dropdownColor: kSurface,
         value: e.resolver.isEmpty ? null : e.resolver,
-        hint: const Text('Choose a resolver'),
+        hint: Text(currentL10n.dnsChooseResolver),
         items: _resolverItems(s, e),
         onChanged: _saving
             ? null
@@ -271,20 +272,19 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
               },
       )),
       if (e.resolver == kDnsIsp) _ispNote(),
-      if (preset != null) _note(preset.blurb),
+      if (preset != null) _note(dnsPresetText(preset.blurb)),
       _hostLine(s, e),
-      if (e.resolver == kDnsCustom) _note(e.keepList != null ? 'Custom: the router\'s own list is kept as it is.' : 'Custom: change the addresses below.'),
-      if (e.resolver == kDnsOther) _note("Type the resolver's addresses and the name on its certificate."),
+      if (e.resolver == kDnsCustom) _note(e.keepList != null ? currentL10n.dnsCustomKept : currentL10n.dnsCustomChange),
+      if (e.resolver == kDnsOther) _note(currentL10n.dnsTypeAddresses),
       if (e.resolver != kDnsIsp) ...[
         const SizedBox(height: 10),
-        _field('dns_primary', 'Primary', _primary, enabled: editable),
+        _field('dns_primary', currentL10n.dnsPrimary, _primary, enabled: editable),
         const SizedBox(height: 8),
-        _field('dns_secondary', 'Secondary', _secondary, enabled: editable),
+        _field('dns_secondary', currentL10n.dnsSecondary, _secondary, enabled: editable),
       ],
       for (final n in sharing)
         _note(
-            '${_slotName(s, n)} lists ${e.servers.firstWhere(s.slotDns(n).contains)} as its DNS as well, so the firmware may send the router\'s '
-            'own lookups through it. $kSharedDnsAdvice',
+            currentL10n.dnsSlotListsToo(_slotName(s, n), e.servers.firstWhere(s.slotDns(n).contains), kSharedDnsAdvice),
             colour: kWarn),
     ], key: const Key('dns_card_resolver'));
   }
@@ -297,33 +297,33 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   /// The end of the ISP confirmation and its note: the tunnel released (Merlin, ID-768), and what stock does with devices' lookups (ID-774).
   String get _ispExtra => '${_releasesCarrier ? ' $_kReleaseNote' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}';
 
-  static const String _kReleaseNote = "Saving also sets what carries the router's lookups to 'Let the router choose', as your provider's resolver doesn't answer from a tunnel.";
+  static String get _kReleaseNote => currentL10n.dnsReleaseNote;
 
   /// The note under the resolver when your ISP's DNS is chosen, kept out of [_resolverCard], which is at the complexity limit.
   Widget _ispNote() => _note(
-      "Your internet provider's resolver is used, plain, over the internet.$_ispExtra",
+      '${currentL10n.dnsIspNote}$_ispExtra',
       colour: kWarn);
 
 
   List<DropdownMenuItem<String>> _resolverItems(DnsSettings s, DnsEdit e) {
     final items = <DropdownMenuItem<String>>[
-      const DropdownMenuItem(value: kDnsIsp, child: Text("Your ISP's DNS - plain, over the internet", style: TextStyle(color: kWarn))),
+      DropdownMenuItem(value: kDnsIsp, child: Text(currentL10n.dnsIspChoice, style: const TextStyle(color: kWarn))),
     ];
     for (final offer in DnsOffer.values) {
       items.add(DropdownMenuItem(
         enabled: false,
         value: '#${offer.name}',
-        child: Text(offer.title.toUpperCase(), style: const TextStyle(color: kHighlight, fontSize: 11, letterSpacing: 1.2)),
+        child: Text(dnsPresetText(offer.title).toUpperCase(), style: const TextStyle(color: kHighlight, fontSize: 11, letterSpacing: 1.2)),
       ));
       for (final p in kDnsPresets.where((p) => p.offer == offer)) {
-        items.add(DropdownMenuItem(value: p.label, child: Text(p.label)));
+        items.add(DropdownMenuItem(value: p.label, child: Text(p.shown)));
       }
     }
     if (s.resolverId == kDnsCustom) {
       final n = s.dotServers.length;
-      items.add(DropdownMenuItem(value: kDnsCustom, child: Text('Custom ($n ${n == 1 ? 'entry' : 'entries'})')));
+      items.add(DropdownMenuItem(value: kDnsCustom, child: Text(currentL10n.dnsCustomEntries(n))));
     }
-    items.add(const DropdownMenuItem(value: kDnsOther, child: Text('Other (type your own)')));
+    items.add(DropdownMenuItem(value: kDnsOther, child: Text(currentL10n.dnsOtherChoice)));
     return items;
   }
 
@@ -343,56 +343,56 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         ),
       );
 
-  Widget _protectionsCard(DnsSettings s, DnsEdit e) => _card('PROTECTION', [
+  Widget _protectionsCard(DnsSettings s, DnsEdit e) => _card(currentL10n.dnsProtection, [
         if (s.has('dns_fwd_local'))
-          _switchRow('dns_fwd_local', 'Forward local domain queries upstream',
-              e.forwardLocal ? 'On - lookups for local hostnames eg. nas.lan go out to the resolver.' : 'Off - lookups for local hostnames eg. nas.lan stay inside your network.',
+          _switchRow('dns_fwd_local', currentL10n.dnsForwardLocal,
+              e.forwardLocal ? currentL10n.dnsForwardOn : currentL10n.dnsForwardOff,
               e.forwardLocal, (v) => setState(() => _edit.forwardLocal = v)),
         if (s.has('dns_norebind'))
-          _switchRow('dns_norebind', 'DNS rebind protection',
-              "On - stops malicious websites from reaching your router's admin page or other devices on your LAN through your browser.",
+          _switchRow('dns_norebind', currentL10n.dnsRebind,
+              currentL10n.dnsRebindNote,
               e.rebind, (v) => setState(() => _edit.rebind = v)),
         if (s.has('dnssec_enable'))
-          _switchRow('dnssec_enable', 'DNSSEC support', 'Rejects forged or poisoned answers.', e.dnssec, (v) => setState(() => _edit.dnssec = v)),
+          _switchRow('dnssec_enable', currentL10n.dnsDnssec, currentL10n.dnsDnssecNote, e.dnssec, (v) => setState(() => _edit.dnssec = v)),
         if (s.has('dnssec_check_unsigned_x'))
-          _switchRow('dnssec_unsigned', 'Validate unsigned DNSSEC replies', 'Stops attacks that strip the signatures.',
+          _switchRow('dnssec_unsigned', currentL10n.dnsDnssecUnsigned, currentL10n.dnsDnssecUnsignedNote,
               e.dnssecUnsigned, (v) => setState(() => _edit.dnssecUnsigned = v)),
         if (s.has('dns_priv_override')) ...[
           Row(children: [
-            const Expanded(child: Text('Prevent client auto DoH', style: TextStyle(color: kText, fontSize: 13))),
+            Expanded(child: Text(currentL10n.dnsPreventDoh, style: const TextStyle(color: kText, fontSize: 13))),
             _PickerBox(child: DropdownButton<String>(
               key: const Key('dns_auto_doh'),
               style: _text(13),
               dropdownColor: kSurface,
               value: e.autoDoh,
-              items: const [
-                DropdownMenuItem(value: '0', child: Text('Auto')),
-                DropdownMenuItem(value: '1', child: Text('Yes')),
-                DropdownMenuItem(value: '2', child: Text('No')),
+              items: [
+                DropdownMenuItem(value: '0', child: Text(currentL10n.dnsAuto)),
+                DropdownMenuItem(value: '1', child: Text(currentL10n.dnsYes)),
+                DropdownMenuItem(value: '2', child: Text(currentL10n.dnsNo)),
               ],
               onChanged: _saving ? null : (v) => setState(() => _edit.autoDoh = v ?? '0'),
             )),
           ]),
-          _note('Recommended: Auto. Browsers like Firefox and Chrome keep using the router, so its filtering and DNSSEC checks still apply to them.'),
+          _note(currentL10n.dnsDohRecommended),
         ],
       ], key: const Key('dns_card_protections'));
 
   Widget _encryptionCard(DnsSettings s, DnsEdit e) {
     final warning = _edit.hostnameWarning;
-    return _card('ENCRYPTION', [
-      _switchRow('dns_dot', 'DNS-over-TLS', isStockFirmware ? kStockEncryptionHelp : 'Encrypts lookups to the resolver.', e.dotOn, (v) => setState(() => _edit.dotOn = v)),
+    return _card(currentL10n.dnsEncryption, [
+      _switchRow('dns_dot', currentL10n.dnsDot, isStockFirmware ? kStockEncryptionHelp : currentL10n.dnsDotNote, e.dotOn, (v) => setState(() => _edit.dotOn = v)),
       if (e.dotOn) ...[
         ..._profileControls(s, e),
         const SizedBox(height: 10),
         _hostnamePicker(e),
-        if (_typedHost) ...[const SizedBox(height: 8), _field('dns_hostname_typed', 'TLS hostname', _hostname)],
+        if (_typedHost) ...[const SizedBox(height: 8), _field('dns_hostname_typed', currentL10n.dnsTlsHostname, _hostname)],
         _hostnameHelp(),
         if (warning != null) _note(warning, colour: kWarn),
         const SizedBox(height: 10),
-        _field('dns_port', 'Port', _port),
+        _field('dns_port', currentL10n.dnsPort, _port),
         const SizedBox(height: 8),
-        _field('dns_spki', 'SPKI fingerprint (optional)', _spki),
-        _note("Pins the resolver's key. Leave empty unless the provider publishes one."),
+        _field('dns_spki', currentL10n.dnsSpki, _spki),
+        _note(currentL10n.dnsSpkiNote),
       ],
     ], key: const Key('dns_card_encryption'));
   }
@@ -403,11 +403,11 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
           SegmentedButton<bool>(
             key: const Key('dns_profile'),
             style: SegmentedButton.styleFrom(textStyle: _text(12)),
-            segments: const [ButtonSegment(value: true, label: Text('Strict')), ButtonSegment(value: false, label: Text('Opportunistic'))],
+            segments: [ButtonSegment(value: true, label: Text(currentL10n.dnsStrict)), ButtonSegment(value: false, label: Text(currentL10n.dnsOpportunistic))],
             selected: {e.strict},
             onSelectionChanged: _saving ? null : (v) => setState(() => _edit.strict = v.first),
           ),
-          _note('Strict never falls back to plain DNS. Lookups stop if port 853 is blocked.'),
+          _note(currentL10n.dnsStrictNote),
         ],
       ];
 
@@ -423,10 +423,10 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       style: _text(13),
       dropdownColor: kSurface,
       value: selected,
-      hint: const Text('TLS hostname'),
+      hint: Text(currentL10n.dnsTlsHostname),
       items: [
         for (final h in hosts) DropdownMenuItem(value: h, child: Text(h)),
-        const DropdownMenuItem(value: kDnsOther, child: Text('Other (type your own)')),
+        DropdownMenuItem(value: kDnsOther, child: Text(currentL10n.dnsOtherChoice)),
       ],
       onChanged: _saving ? null : (v) => setState(() => _pickHostname(v)),
     ));
@@ -443,28 +443,26 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     }
   }
 
-  Widget _hostnameHelp() => const Padding(
-        padding: EdgeInsets.only(top: 6),
-        child: Text.rich(TextSpan(style: TextStyle(color: kMuted, fontSize: 12, height: 1.4), children: [
-          TextSpan(text: "The name on the resolver's certificate. The router checks this to ensure that it is talking to the real resolver. It must match the servers listed in "),
-          TextSpan(text: 'RESOLVER', style: TextStyle(color: kHighlight, fontWeight: FontWeight.w700)),
-          TextSpan(text: ' above.'),
+  Widget _hostnameHelp() => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text.rich(TextSpan(style: const TextStyle(color: kMuted, fontSize: 12, height: 1.4), children: [
+          TextSpan(text: currentL10n.dnsCertNameHelp),
+          TextSpan(text: currentL10n.dnsResolver, style: const TextStyle(color: kHighlight, fontWeight: FontWeight.w700)),
+          TextSpan(text: currentL10n.dnsAbove),
         ])),
       );
 
-  Widget _ipv6Card(DnsSettings s, DnsEdit e) => _card('IPV6', [
-        _switchRow('dns_ipv6_auto', 'DNS servers from your provider', e.ipv6Auto ? 'On - your provider chooses them.' : 'Off - the three below are used.',
+  Widget _ipv6Card(DnsSettings s, DnsEdit e) => _card(currentL10n.dnsIpv6, [
+        _switchRow('dns_ipv6_auto', currentL10n.dnsFromProvider, e.ipv6Auto ? currentL10n.dnsProviderOn : currentL10n.dnsProviderOff,
             e.ipv6Auto, (v) => setState(() => _edit.ipv6Auto = v)),
         if (!e.ipv6Auto) ...[
           for (var i = 0; i < 3; i++) ...[
             if (i > 0) const SizedBox(height: 8),
-            _field('dns_ipv6_dns${i + 1}', 'DNS ${i + 1}', _v6[i]),
+            _field('dns_ipv6_dns${i + 1}', currentL10n.dnsNumber(i + 1), _v6[i]),
           ],
-          _note("If your IPv6 lookups should be filtered like the rest, use the resolver's IPv6 addresses, for example Cloudflare's "
-              '2606:4700:4700::1112 and 2606:4700:4700::1002.'),
+          _note(currentL10n.dnsIpv6Hint),
         ],
-        _note("Saved to the router and used the next time it restarts its network, for example at a reboot. The app does not restart it "
-            'for you: that drops every tunnel for a minute.'),
+        _note(currentL10n.dnsSavedLater),
       ], key: const Key('dns_card_ipv6'));
 
   Widget _carrierCard(DnsSettings s, DnsEdit e) {
@@ -474,12 +472,12 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     Widget option(String value, String label, {String help = '', String? looked, bool inUse = false}) =>
         _carrierOption(current, value, label, help: help, looked: looked, inUse: inUse);
     final today = _carrierToday(s);
-    return _card("WHAT CARRIES THE ROUTER'S LOOKUPS", [
-      _note("Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and your devices' DNS-over-TLS."),
+    return _card(currentL10n.dnsCarrierTitle, [
+      _note(currentL10n.dnsCarrierNote),
       for (final n in slots) option('wgc$n', _slotName(s, n), inUse: s.carrierChoice == 'wgc$n'),
-      option('wan', 'Your internet connection', inUse: s.carrierChoice == 'wan'),
-      option('', 'Let the router choose',
-          help: '${firmwareChoiceText(stock: stock)}${today == null ? '' : ' Today that is '}', looked: today, inUse: s.carrierChoice.isEmpty),
+      option('wan', currentL10n.dnsYourConnection, inUse: s.carrierChoice == 'wan'),
+      option('', currentL10n.dnsRouterChooses,
+          help: '${firmwareChoiceText(stock: stock)}${today == null ? '' : currentL10n.dnsTodayThatIs}', looked: today, inUse: s.carrierChoice.isEmpty),
       _note(kCarrierDownNote, colour: kWarn),
     ], key: const Key('dns_card_carrier'));
   }
@@ -500,7 +498,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(color: kTagTunnelBg, borderRadius: BorderRadius.circular(4)),
-                        child: const Text('In use now', style: TextStyle(color: kHighlight, fontSize: 10, fontWeight: FontWeight.w600)),
+                        child: Text(currentL10n.dnsInUse, style: const TextStyle(color: kHighlight, fontSize: 10, fontWeight: FontWeight.w600)),
                       ),
                   ]),
                   if (help.isNotEmpty)
@@ -518,7 +516,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   String? _carrierToday(DnsSettings s) {
     final c = s.carrier;
     if (c.slot != null) return _slotName(s, c.slot!);
-    return c.known ? 'your internet connection' : null;
+    return c.known ? currentL10n.dnsConnection : null;
   }
 
   // ── saving ─────────────────────────────────────────────────────────────────────────────────
@@ -538,7 +536,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         title: Text(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(body, style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpDns, [
-          AppButton(label: 'CANCEL', role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
+          AppButton(label: currentL10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
           AppButton(label: action, role: ButtonRole.destructive, onPressed: () => Navigator.pop(ctx, true)),
         ]),
       ),
@@ -552,7 +550,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
           backgroundColor: kSurface,
           title: Text(title, style: const TextStyle(color: kText, fontSize: 15)),
           content: Text(body, style: const TextStyle(color: kMuted, fontSize: 13)),
-          actions: dialogActions(kHelpDns, [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))]),
+          actions: dialogActions(kHelpDns, [AppButton(label: currentL10n.buttonOk, onPressed: () => Navigator.pop(ctx))]),
         ),
       );
 
@@ -561,32 +559,33 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     final s = _s!, e = _edit;
     if (!await _paid() || !mounted) return;
     if (e.resolver == kDnsIsp &&
-        !await _confirm("Use your ISP's DNS?",
-            'The router will ask your internet provider for every name, plain, over the internet. '
-            'Your provider can see every name your router looks up.${_releasesCarrier ? ' The tunnel that carries the router\'s lookups is released.' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}',
-            'USE ISP DNS')) {
+        !await _confirm(currentL10n.dnsUseIspTitle,
+            '${currentL10n.dnsUseIspBody}'
+            '${_releasesCarrier ? ' ${currentL10n.dnsTunnelReleased}' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}',
+            currentL10n.dnsUseIspButton)) {
       return;
     }
     setState(() => _saving = true);
     (String, String)? notice;
     try {
       final changes = e.changesFrom(s);
-      c.logEntry('DNS SETTINGS: saving ${changes.keys.join(', ')}${e.carrierChanged(s) ? ' and the carrier of the router\'s lookups' : ''}.');
+      final keys = changes.keys.join(', ');
+      c.logEntry(e.carrierChanged(s) ? currentL10n.dnsSavingCarrier(keys) : currentL10n.dnsSaving(keys));
       final out = await _applyChanges(c, changes, s, e);
       if (lookupWorked(out)) {
-        c.logEntry('DNS SETTINGS: saved, and a lookup from the router worked.', isSuccess: true);
+        c.logEntry(currentL10n.dnsSaved, isSuccess: true);
         notice = _carrierNotice(c, out);
       } else {
-        c.logEntry('DNS SETTINGS: a lookup failed with the new settings, so the previous ones are being put back.', isWarning: true);
+        c.logEntry(currentL10n.dnsRevertingLog, isWarning: true);
         _carrierNotice(c, await _run(dnsRestoreCommand(s.unit)));
         notice = (
-          'Previous settings put back',
-          'A lookup from the router failed with the new settings, so they were undone. Check the resolver, the TLS hostname and the port, and that port 853 is not blocked.'
+          currentL10n.dnsRevertedTitle,
+          currentL10n.dnsRevertedBody
         );
       }
     } catch (err) {
-      c.logEntry('DNS SETTINGS: the save did not complete: $err', isError: true);
-      notice = ('The save did not complete', plainError(err));
+      c.logEntry(currentL10n.dnsSaveFailedLog('$err'), isError: true);
+      notice = (currentL10n.dnsSaveFailedTitle, plainError(err));
     }
     await _finish(notice);
   }
@@ -597,12 +596,12 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     final held = carrierReadBack(out);
     if (held == null) return null;
     if (held.missing == 0) {
-      c.logEntry("DNS SETTINGS: the router's lookups to ${held.servers} server(s) are kept in ${held.tunnel}.", isSuccess: true);
+      c.logEntry(currentL10n.dnsKeptInTunnel(held.servers, held.tunnel), isSuccess: true);
       return null;
     }
-    final said = "${held.missing} of the router's ${held.servers} DNS servers have no rule keeping them in ${held.tunnel}";
-    c.logEntry('DNS SETTINGS: $said.', isError: true);
-    return ('Lookups are not all in the tunnel', '$said, so lookups to them can leave by the internet connection. Save again, or restart the router.');
+    final said = currentL10n.dnsNotKept(held.missing, held.servers, held.tunnel);
+    c.logEntry(currentL10n.dnsSettingsSaid(said), isError: true);
+    return (currentL10n.dnsNotAllTitle, currentL10n.dnsNotAllBody(said));
   }
 
   /// Stops the spinner, then says what happened if it needs saying, and reads the router again.
@@ -615,8 +614,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   Future<void> _restore() async {
     final c = SessionScope.of(context);
     if (!await _paid() || !mounted) return;
-    if (!await _confirm('Restore the previous settings?',
-        'The DNS settings saved before the app\'s last change (${backupTime(_s!.backup)}) are put back, and the router tests a lookup.', 'RESTORE')) {
+    if (!await _confirm(currentL10n.dnsRestoreTitle,
+        currentL10n.dnsRestoreBody(backupTime(_s!.backup)), currentL10n.dnsRestoreButton)) {
       return;
     }
     setState(() => _saving = true);
@@ -624,17 +623,17 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     try {
       final out = await _run(dnsRestoreCommand(_s!.unit));
       notice = _carrierNotice(c, out);
-      c.logEntry(noBackup(out) ? 'DNS SETTINGS: there was no backup to restore.' : 'DNS SETTINGS: the previous settings were put back.',
+      c.logEntry(noBackup(out) ? currentL10n.dnsNoBackup : currentL10n.dnsRestored,
           isWarning: noBackup(out));
     } catch (err) {
-      c.logEntry('DNS SETTINGS: the restore did not complete: $err', isError: true);
-      notice = ('The restore did not complete', plainError(err));
+      c.logEntry(currentL10n.dnsRestoreFailedLog('$err'), isError: true);
+      notice = (currentL10n.dnsRestoreFailedTitle, plainError(err));
     }
     await _finish(notice);
   }
 
   Future<void> _cancel() async {
-    if (_s != null && _dirty && !await _confirm('Discard changes?', 'What you changed here has not been saved.', 'DISCARD')) return;
+    if (_s != null && _dirty && !await _confirm(currentL10n.dnsDiscardTitle, currentL10n.dnsDiscardBody, currentL10n.dnsDiscardButton)) return;
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -647,9 +646,9 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     return AppScaffold(
       // The window's own title and no other, in its button's colour, as the two reports have; everything else is the house teal.
       // It is the scaffold's header, so it stays put while the cards scroll under it (ID-787).
-      header: const ScreenHeading('DNS SETTINGS', colour: kDnsOptionsColour, key: Key('dns_options_heading')),
+      header: ScreenHeading(currentL10n.dnsSettingsName, colour: kDnsOptionsColour, key: const Key('dns_options_heading')),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_error != null) _card('COULD NOT READ THE ROUTER', [Text(_error!, style: const TextStyle(color: kError))], key: const Key('dns_error')),
+        if (_error != null) _card(currentL10n.dnsReadFailedTitle, [Text(_error!, style: const TextStyle(color: kError))], key: const Key('dns_error')),
         if (s == null && _error == null)
           const Padding(padding: EdgeInsets.only(top: 24), child: Center(child: CircularProgressIndicator(color: kHighlight))),
         if (s != null && e != null) ..._cards(s, e),
@@ -687,9 +686,9 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     }
     final VoidCallback? save = _canSave ? _save : null;
     return Row(children: [
-      Expanded(child: AppButton(keyValue: 'dns_cancel', label: 'CANCEL', role: ButtonRole.dismiss, fullWidth: true, onPressed: _cancel)),
+      Expanded(child: AppButton(keyValue: 'dns_cancel', label: currentL10n.buttonCancel, role: ButtonRole.dismiss, fullWidth: true, onPressed: _cancel)),
       const SizedBox(width: 10),
-      Expanded(child: AppButton(keyValue: 'dns_save', label: 'SAVE', fullWidth: true, onPressed: save)),
+      Expanded(child: AppButton(keyValue: 'dns_save', label: currentL10n.buttonSave, fullWidth: true, onPressed: save)),
     ]);
   }
 
@@ -699,7 +698,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
           child: InkWell(
             key: const Key('dns_restore'),
             onTap: _restore,
-            child: Text('Restore the settings saved before the app\'s last change (${backupTime(s.backup)})',
+            child: Text(currentL10n.dnsRestoreLink(backupTime(s.backup)),
                 textAlign: TextAlign.center, style: const TextStyle(color: kHighlight, fontSize: 12, decoration: TextDecoration.underline)),
           ),
         ),

@@ -15,6 +15,7 @@
 // Copyright (C) 2026 Andrew Newbury.
 
 import 'firmware.dart' show kMakeRouterAppDir;
+import 'l10n.dart';
 
 /// The router directory the app keeps its own files in, and the backup of the DNS settings before the last change.
 const String kDnsBackupFile = '/jffs/cfg-pia-wg/dns-backup';
@@ -43,6 +44,49 @@ enum DnsOffer {
   final String title;
 }
 
+/// [english], a preset's name or blurb, in the app's language. A provider's own name stays as it is.
+String dnsPresetText(String english) => switch (english) {
+      'Malware blocking' => currentL10n.preset00,
+      'No filtering' => currentL10n.preset01,
+      'Family friendly' => currentL10n.preset02,
+      'Ad and tracker blocking' => currentL10n.preset03,
+      'Refuses known malware, phishing and command-and-control domains.' => currentL10n.preset04,
+      'Blocks domains that threat feeds list as dangerous. Non-profit.' => currentL10n.preset05,
+      'Malware blocking, with location hint' => currentL10n.preset06,
+      'As Quad9, and it tells the provider roughly where you are, for nearer answers.' => currentL10n.preset07,
+      'Standard' => currentL10n.preset08,
+      "Cisco's resolver, which blocks phishing sites." => currentL10n.preset09,
+      'Security filter' => currentL10n.preset10,
+      'Blocks malware and phishing and nothing else.' => currentL10n.preset11,
+      'Block malware' => currentL10n.preset12,
+      'Blocks malware and phishing.' => currentL10n.preset13,
+      'Family' => currentL10n.preset14,
+      _malwareAndAdult => currentL10n.preset15,
+      'Family protection' => currentL10n.preset16,
+      'Blocks ads, trackers, adult content and forces safe search.' => currentL10n.preset17,
+      'Blocks adult content and phishing sites.' => currentL10n.preset18,
+      'Family filter' => currentL10n.preset19,
+      'Blocks adult content, proxies and mixed-content sites.' => currentL10n.preset20,
+      'Adult filter' => currentL10n.preset21,
+      'Blocks adult content only.' => currentL10n.preset22,
+      'Default' => currentL10n.preset23,
+      'Blocks ads, trackers and phishing.' => currentL10n.preset24,
+      'Block malware and ads' => currentL10n.preset25,
+      'Blocks malware, phishing and ads.' => currentL10n.preset26,
+      'Block malware, ads and social' => currentL10n.preset27,
+      'Blocks malware, phishing, ads and social networks.' => currentL10n.preset28,
+      'Fast and private, and blocks nothing.' => currentL10n.preset29,
+      'Public DNS' => currentL10n.preset30,
+      'Fast and reliable, and blocks nothing. Google keeps logs.' => currentL10n.preset31,
+      'Unfiltered' => currentL10n.preset32,
+      'Quad9 without any blocking.' => currentL10n.preset33,
+      'Non-filtering' => currentL10n.preset34,
+      'AdGuard without any blocking.' => currentL10n.preset35,
+      'Does not block anything.' => currentL10n.preset36,
+      'No logs, and blocks nothing.' => currentL10n.preset37,
+      _ => english,
+    };
+
 /// One resolver of the drop-down. [servers] are its addresses in order and [hostname] the name on their certificate,
 /// both read from the certificates on port 443 on 2026-11-29 (`.claude/testing/2026-11-29_preset-certificates-443.txt`);
 /// [alsoAccepts] are the other names those certificates carry. Port 853 is confirmed from the router (ID-751).
@@ -52,8 +96,11 @@ class DnsPreset {
   final String provider, name, blurb, hostname;
   final List<String> servers, alsoAccepts;
 
-  /// What the drop-down shows.
+  /// The preset's id, in English whatever the language.
   String get label => '$provider - $name';
+
+  /// What the drop-down shows.
+  String get shown => '$provider - ${dnsPresetText(name)}';
 
   /// Every name the certificate of these addresses carries.
   List<String> get acceptedHostnames => [hostname, ...alsoAccepts];
@@ -62,6 +109,7 @@ class DnsPreset {
 /// ControlD's DNS-over-TLS addresses, which are not the plain-DNS ones it publishes (76.76.2.0 to 76.76.2.4 refuse port 853, measured
 /// from the router 2026-11-29): every one of its DoT names, `p0` to `p3` and `family`, resolves to these, and the name picks the filter.
 const _controlDDot = ['76.76.2.11', '76.76.10.11'];
+const _malwareAndAdult = 'Blocks malware and adult content.';
 const _quad9Names = ['dns.quad9.net', 'dns10.quad9.net', 'dns11.quad9.net'];
 const _adguardNames = ['dns.adguard-dns.com', 'family.adguard-dns.com', 'unfiltered.adguard-dns.com'];
 
@@ -80,9 +128,9 @@ const List<DnsPreset> kDnsPresets = [
       ['185.228.168.9', '185.228.169.9'], 'security-filter-dns.cleanbrowsing.org'),
   DnsPreset(DnsOffer.malware, 'ControlD', 'Block malware', 'Blocks malware and phishing.',
       _controlDDot, 'p1.freedns.controld.com'),
-  DnsPreset(DnsOffer.family, 'ControlD', 'Family', 'Blocks malware and adult content.',
+  DnsPreset(DnsOffer.family, 'ControlD', 'Family', _malwareAndAdult,
       _controlDDot, 'family.freedns.controld.com'),
-  DnsPreset(DnsOffer.family, _cloudflare, 'Family', 'Blocks malware and adult content.',
+  DnsPreset(DnsOffer.family, _cloudflare, 'Family', _malwareAndAdult,
       ['1.1.1.3', '1.0.0.3'], 'family.cloudflare-dns.com'),
   DnsPreset(DnsOffer.family, 'AdGuard', 'Family protection', 'Blocks ads, trackers, adult content and forces safe search.',
       ['94.140.14.15', '94.140.15.16'], 'family.adguard-dns.com', alsoAccepts: _adguardNames),
@@ -239,12 +287,12 @@ class DnsSettings {
   /// What DNS Director's global mode is, in words, as far as the app knows.
   String get dnsDirectorMode {
     final m = int.tryParse(_get('dnsfilter_mode')) ?? -1;
-    if (m == 1) return 'Router';
+    if (m == 1) return currentL10n.dnsModeRouter;
     if (m >= 11 && m <= 13) {
       final custom = _get('dnsfilter_custom${m - 10}');
-      return 'Custom ${m - 10}${custom.isEmpty ? '' : ' ($custom)'}';
+      return custom.isEmpty ? currentL10n.dnsModeCustom(m - 10) : currentL10n.dnsModeCustomAt(m - 10, custom);
     }
-    return m < 0 ? 'unknown' : 'mode $m';
+    return m < 0 ? currentL10n.dnsModeUnknown : currentL10n.dnsModeNumber(m);
   }
 
   /// The tunnels' DNS servers, by slot 1 to 5, and their names.
@@ -401,26 +449,26 @@ class DnsEdit {
   String? _ipv6Problem() {
     if (ipv6Auto) return null;
     for (final a in [ipv6Dns1, ipv6Dns2, ipv6Dns3]) {
-      if (a.trim().isNotEmpty && !isIpv6Address(a.trim())) return '"${a.trim()}" is not an IPv6 address.';
+      if (a.trim().isNotEmpty && !isIpv6Address(a.trim())) return currentL10n.dnsNotIpv6(a.trim());
     }
     return null;
   }
 
   String? _addressProblem() {
-    if (servers.isEmpty) return 'Enter at least one resolver address.';
+    if (servers.isEmpty) return currentL10n.dnsNeedAddress;
     for (final s in servers) {
-      if (!isIpAddress(s)) return '"$s" is not an IP address.';
+      if (!isIpAddress(s)) return currentL10n.dnsNotIp(s);
     }
     return null;
   }
 
   String? _tlsProblem() {
     if (!RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$').hasMatch(hostname.trim())) {
-      return 'Enter the TLS hostname, the name on the resolver\'s certificate.';
+      return currentL10n.dnsNeedHostname;
     }
     final n = int.tryParse(port.trim());
-    if (n == null || n < 1 || n > 65535) return 'The port is a number from 1 to 65535.';
-    if (spki.isNotEmpty && !RegExp(r'^[A-Za-z0-9+/=_-]+$').hasMatch(spki)) return 'The fingerprint has characters it cannot have.';
+    if (n == null || n < 1 || n > 65535) return currentL10n.dnsPortRange;
+    if (spki.isNotEmpty && !RegExp(r'^[A-Za-z0-9+/=_-]+$').hasMatch(spki)) return currentL10n.dnsBadFingerprint;
     return null;
   }
 
@@ -429,8 +477,7 @@ class DnsEdit {
     if (!dotOn || resolver == kDnsIsp || keepList != null || hostname.trim().isEmpty) return null;
     final accepted = acceptedHostnamesFor(servers);
     if (accepted.isEmpty || accepted.contains(hostname.trim())) return null;
-    return '${hostname.trim()} is not a name the certificate of ${servers.first} carries. '
-        'With Strict, the router will refuse the connection and lookups will stop.';
+    return currentL10n.dnsWrongName(hostname.trim(), servers.first);
   }
 
   /// The settings this edit decides for the router in WAN unit [unit], as `key -> value`.
@@ -656,15 +703,13 @@ String backupTime(String line) => line.startsWith('#') ? line.substring(1).trim(
 /// The amber note under WHAT CARRIES THE ROUTER'S LOOKUPS (ID-786), for both firmwares: lookups through the tunnel are refused while it is
 /// down, and the tunnel itself is not (on stock the rules at 1010 and 1011 catch every connection the router makes to its DNS Server
 /// addresses, which includes the DNS-over-TLS it sends for devices when that list uses the same addresses: ID-753).
-const String kCarrierDownNote = 'If the chosen tunnel is down, DNS lookups through it are refused. The tunnel itself can still be rebuilt.';
+String get kCarrierDownNote => currentL10n.dnsCarrierDown;
 
 /// What stock does with your ISP's DNS while a tunnel is the default connection (ID-774, measured on stock 3.0.0.4.388_24386 on
 /// 2026-11-29): the router's own programs ask the provider, but dnsmasq, which devices use, is given the default tunnel's DNS
 /// servers by VPN Fusion and sends their lookups there, through the highest-numbered tunnel that lists them (2026-11-29, with the
 /// default on wgc1 and wgc5 listing the same addresses, they left through wgc5: ID-776).
-const String kStockIspTunnelNote =
-    "When a tunnel is the default connection, the router sends your devices' lookups to that tunnel's DNS servers, and not to your provider. "
-    'They leave through the highest-numbered tunnel that lists those servers, which is the default tunnel unless a higher one shares them.';
+String get kStockIspTunnelNote => currentL10n.dnsStockIspTunnel;
 
 /// A tunnel as the screens name it: `wgc5:pia-aus_melbourne`, or `wgc5` when it has no name.
 String slotName(DnsSettings s, int slot) => s.slotDesc(slot).isEmpty ? 'wgc$slot' : 'wgc$slot:${s.slotDesc(slot)}';
@@ -677,5 +722,5 @@ List<int> slotsSharing(DnsSettings s, List<String> servers) =>
 /// What "the firmware's choice" is on this router, in words: on Merlin the first tunnel to start that lists the router's DNS
 /// addresses, and on stock the highest-numbered; the internet connection when none does.
 String firmwareChoiceText({required bool stock}) => stock
-    ? "The highest-numbered tunnel that lists the router's DNS addresses. If none does, your internet connection."
-    : "The first tunnel to start that lists the router's DNS addresses, usually wgc1 after a boot. If none does, your internet connection.";
+    ? currentL10n.dnsChoiceStock
+    : currentL10n.dnsChoiceMerlin;

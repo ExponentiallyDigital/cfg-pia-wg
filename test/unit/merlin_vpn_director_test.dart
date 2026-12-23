@@ -113,7 +113,7 @@ void main() {
 
     test("names what's missing: a device's rule, its hold, and the default's", () {
       expect(merlinRuleProblems(rules, _subnet, '11210: from 192.168.1.55 lookup wgc1'), [
-        '192.168.1.55 is not held to its tunnel',
+        '192.168.1.55 is not limited to its tunnel',
         '192.168.1.94 has no VPN Director rule',
         'the default connection has no rule',
       ]);

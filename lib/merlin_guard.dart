@@ -34,11 +34,13 @@
 //    tunnel's own endpoint.
 
 import 'fail_closed_guard.dart' show GuardResult, countPinned, kCarrierSyncFunctions, kStockGuardRules, runGuardScript;
+import 'l10n.dart';
 import 'firmware.dart' show appVersionLabel, kMakeRouterAppDir, kRouterAppDir, kRouterScriptMode, kServicesStartPath;
 import 'merlin_vpn_director.dart'
     show VpnDirectorRule, kMerlinRouterExemptPriority, kVpnDirectorRulelistPath, merlinGuardPriority, serialiseVpnDirectorRules;
 import 'router_script_integrity.dart' show logGuardReplaced, writeRouterFile;
 import 'router_watchdog.dart' show shellSingleQuote;
+import 'plain_error.dart';
 
 const String kMerlinGuardScriptPath = '$kRouterAppDir/merlin-guard.sh';
 
@@ -454,8 +456,7 @@ Future<void> writeVpnDirectorRules(
   await run("mkdir -p -m 700 /jffs/openvpn && printf '%s' ${shellSingleQuote(body)} > '$path.cfgtmp' && "
       "chmod 660 '$path.cfgtmp' && mv '$path.cfgtmp' '$path'");
   if ((await read("cat '$path' 2>/dev/null")).trim() != body) {
-    throw Exception("VPN Director's rules file didn't read back as written. Check VPN > VPN Director in the router's "
-        'web interface before trying again.');
+    throw MsgException(Msg((l) => l.merlinRulesNotWritten));
   }
 }
 
@@ -481,18 +482,16 @@ class MerlinGuard {
       if (total == null) return GuardResult.notRun(await countPinned(run, kMerlinPinnedDevicesShell));
       if (!result.complete) {
         onLog?.call(
-          'The app holds only $held of $total pinned devices to their tunnel. Until it holds the rest, '
-          "switching a tunnel off lets its devices out by another route.",
+          currentL10n.merlinPartial(held ?? 0, total),
           isWarning: true,
         );
       } else if (!quiet && held != null && held > 0) {
-        onLog?.call('$held pinned device${held == 1 ? '' : 's'} held to their tunnel or nothing.');
+        onLog?.call(currentL10n.merlinHeld(held));
       }
       return result;
     } catch (e) {
       onLog?.call(
-        "The app's rules beside VPN Director couldn't be put in place ($e). Until they are, a device sent to a "
-        'tunnel that is switched off can reach the internet another way.',
+        currentL10n.merlinNotPlaced(plainError(e)),
         isWarning: true,
       );
       return GuardResult.notRun(await countPinned(run, kMerlinPinnedDevicesShell));

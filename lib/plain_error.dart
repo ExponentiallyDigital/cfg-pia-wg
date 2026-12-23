@@ -22,6 +22,8 @@
 // not the type, so a failure wrapped in another message ("Server list error: …", http's ClientException around a
 // SocketException) is put in words as well.
 
+import 'l10n.dart';
+
 /// The text Dart prefixes to an [Exception]'s message.
 const String kExceptionPrefix = 'Exception: ';
 
@@ -52,20 +54,26 @@ bool isNetworkFailure(Object error) => isTimeout(error) || isLookupFailure(error
 /// "no answer within 10 seconds", from a [Duration]'s `h:mm:ss` text.
 String _noAnswerWithin(Match m) {
   final s = int.parse(m.group(1)!) * 3600 + int.parse(m.group(2)!) * 60 + int.parse(m.group(3)!);
-  return 'no answer within ${s == 1 ? '1 second' : '$s seconds'}';
+  return currentL10n.noAnswerWithin(s);
+}
+
+String _cannotConnect(Match m) {
+  final why = m.group(1)!.trim();
+  if (why.isEmpty) return currentL10n.connectFailed;
+  final reason = '${why[0].toLowerCase()}${why.substring(1)}';
+  final address = m.group(2);
+  return address == null ? currentL10n.connectFailedWhy(reason) : currentL10n.connectFailedTo(address, reason);
 }
 
 /// [error]'s message without the "Exception: " Dart puts in front of it, wherever it appears, and with a timeout, a
 /// failed name lookup or a refused connection said in words.
 /// The network texts go first: "Exception: " is also the end of "SocketException: ".
-String plainError(Object error) => error
-    .toString()
-    .replaceAllMapped(_timeout, _noAnswerWithin)
-    .replaceAllMapped(_connectTimeout, (m) => '${_noAnswerWithin(m)} from ${m.group(4)}')
-    .replaceAllMapped(_hostLookup, (m) => "couldn't look up ${m.group(1)}: DNS didn't answer")
-    .replaceAllMapped(_socket, (m) {
-      final why = m.group(1)!.trim();
-      if (why.isEmpty) return "couldn't connect";
-      return "couldn't connect${m.group(2) == null ? '' : ' to ${m.group(2)}'}: ${why[0].toLowerCase()}${why.substring(1)}";
-    })
-    .replaceAll(kExceptionPrefix, '');
+String plainError(Object error) => error is MsgException
+    ? error.msg.shown
+    : error
+        .toString()
+        .replaceAllMapped(_timeout, _noAnswerWithin)
+        .replaceAllMapped(_connectTimeout, (m) => currentL10n.noAnswerFrom(_noAnswerWithin(m), m.group(4)!))
+        .replaceAllMapped(_hostLookup, (m) => currentL10n.lookupFailed(m.group(1)!))
+        .replaceAllMapped(_socket, _cannotConnect)
+        .replaceAll(kExceptionPrefix, '');

@@ -21,6 +21,8 @@
 // (plan_network-tunnel-status.md). It is aimed through the tunnel as NETWORK's lookup is, so a request is
 // never sent by the WAN and counted as the tunnel's.
 
+import 'l10n.dart';
+
 /// The marker that starts each tunnel's part of [tunnelStatusCommand]'s output.
 const String kTunnelStatusMarker = '@@STATUS wgc';
 
@@ -115,10 +117,10 @@ String _plainEndpoint(String text) => RegExp(r'^[0-9a-fA-F.:\[\]]+:\d{1,5}$').ha
 
 /// "42 s ago", "5 min ago", "3 h ago", "2 days ago": how long since a handshake.
 String formatAge(int seconds) {
-  if (seconds < 120) return '$seconds s ago';
-  if (seconds < 7200) return '${seconds ~/ 60} min ago';
-  if (seconds < 172800) return '${seconds ~/ 3600} h ago';
-  return '${seconds ~/ 86400} days ago';
+  if (seconds < 120) return currentL10n.ageSeconds(seconds);
+  if (seconds < 7200) return currentL10n.ageMinutes(seconds ~/ 60);
+  if (seconds < 172800) return currentL10n.ageHours(seconds ~/ 3600);
+  return currentL10n.ageDays(seconds ~/ 86400);
 }
 
 /// "310 B", "1.2 KB", "310 MB", "1.2 GB": bytes in powers of 1000, as a speed is.
@@ -171,9 +173,9 @@ const SpeedService kSpeedService = SpeedService();
 
 /// What the confirmation says about the data used, which depends on the speed: a test is a time, not an
 /// amount. Cloudflare's own test in a browser is the same, and takes about 40 seconds.
-String speedTestDataUse({String carrier = 'tunnel'}) =>
-    'as much as the $carrier can carry in $kSpeedSeconds seconds each way, about ${formatBytes(125000 * kSpeedSeconds)} '
-    'for each 1 Mbps, so a 100 Mbps $carrier uses about ${formatBytes(12500000 * kSpeedSeconds)} each way';
+String speedTestDataUse({bool connection = false}) =>
+    currentL10n.speedDataUse(connection ? currentL10n.carrierConnection : currentL10n.carrierTunnel, kSpeedSeconds,
+        formatBytes(125000 * kSpeedSeconds), formatBytes(12500000 * kSpeedSeconds));
 
 /// The marker that starts the speed test's reply for one tunnel.
 const String kSpeedMarker = '@@SPEED wgc';
@@ -394,15 +396,17 @@ class SpeedProgress {
 
   /// What the screen says while the test runs.
   String get text => switch (phase) {
-        SpeedPhase.starting => 'Starting...',
-        SpeedPhase.contacting => 'Contacting ${kSpeedService.name}...',
-        SpeedPhase.latency => 'Measuring latency...',
-        SpeedPhase.download => _transfer('Download'),
-        SpeedPhase.upload => _transfer('Upload'),
+        SpeedPhase.starting => currentL10n.speedStarting,
+        SpeedPhase.contacting => currentL10n.speedContacting(kSpeedService.name),
+        SpeedPhase.latency => currentL10n.speedLatency,
+        SpeedPhase.download => _transfer(currentL10n.speedDownload),
+        SpeedPhase.upload => _transfer(currentL10n.speedUpload),
       };
 
   String _transfer(String direction) =>
-      '$direction: $second of $kSpeedSeconds s${mbit == null ? '' : ', ${formatMbit(mbit!)} now'}';
+      mbit == null
+          ? currentL10n.speedTransfer(direction, second, kSpeedSeconds)
+          : currentL10n.speedTransferNow(direction, second, kSpeedSeconds, formatMbit(mbit!));
 }
 
 /// [raw] is [kSpeedProgressFile]'s text so far. Nothing printed yet is "starting"; the status answer is "contacting";
@@ -650,19 +654,19 @@ double _median(List<double> values) {
 /// asked for in its `Retry-After`: "429, test limit exceeded, try again after about 33 minutes". Cloudflare's
 /// body is empty, so there is no message of its own to quote.
 String speedRefusedText(SpeedResult r) {
-  const reasons = {403: 'forbidden', 429: 'test limit exceeded', 503: 'service unavailable'};
+  final reasons = {403: currentL10n.speedForbidden, 429: currentL10n.speedLimit, 503: currentL10n.speedUnavailable};
   final code = r.httpStatus ?? 0;
-  final reason = reasons[code] ?? (code >= 500 ? 'server error' : '');
+  final reason = reasons[code] ?? (code >= 500 ? currentL10n.speedServerError : '');
   final wait = r.retryAfterSeconds;
   return '$code${reason.isEmpty ? '' : ', $reason'}, '
-      '${wait == null ? 'try again later' : 'try again after ${formatWait(wait)}'}';
+      '${wait == null ? currentL10n.tryLater : currentL10n.tryAfter(formatWait(wait))}';
 }
 
 /// "40 seconds", "about 33 minutes", "about 3 hours": a wait to read, not to the second.
 String formatWait(int seconds) {
-  if (seconds < 90) return '$seconds seconds';
-  if (seconds < 5400) return 'about ${(seconds / 60).round()} minutes';
-  return 'about ${(seconds / 3600).round()} hours';
+  if (seconds < 90) return currentL10n.waitSeconds(seconds);
+  if (seconds < 5400) return currentL10n.waitMinutes((seconds / 60).round());
+  return currentL10n.waitHours((seconds / 3600).round());
 }
 
 /// "18 ms", or "2.3 ms" under 10.

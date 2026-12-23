@@ -14,10 +14,11 @@
 // Copyright (C) 2026 Andrew Newbury.
 
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 import '../help_anchors.dart';
+import '../widgets/help_button.dart';
 import '../review_service.dart';
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart';
@@ -34,7 +35,7 @@ const double _kReviewGap = 10.8;
 const double _kReviewPadding = 8;
 
 /// The README at its table of contents, where HELP on the main menu opens it (ID-739, Andrew, 2026-11-29).
-final String kHelpUrl = helpUrl(kHelpContents);
+String get kHelpUrl => helpUrl(kHelpContents);
 
 /// How wide the menu grows before it stops and centres (ID-031). A phone is narrower than this, so there the rows
 /// use the full width; on a tablet they would otherwise stretch into bars with a long gap between label and chevron.
@@ -42,13 +43,6 @@ const double kMenuMaxWidth = 520;
 
 /// Indents the two footer links so their 16px icons sit in the same column as the 20px icons in the
 /// menu rows above (ID-109): the rows pad by 18, and the extra 2 accounts for the smaller glyph.
-
-Future<void> _launchExternalUrl(String urlStr) async {
-  final url = Uri.parse(urlStr);
-  if (await canLaunchUrl(url)) {
-    await launchUrl(url, mode: LaunchMode.platformDefault);
-  }
-}
 
 class MainMenuScreen extends StatelessWidget {
   const MainMenuScreen({super.key});
@@ -97,10 +91,10 @@ class MainMenuScreen extends StatelessWidget {
             _MenuRow(
               keyValue: 'menu_help',
               icon: Icons.help_outline,
-              label: 'HELP',
+              label: context.l10n.buttonHelp,
               colour: kHelpColour,
               opensScreen: false,
-              onTap: () => _launchExternalUrl(kHelpUrl),
+              onTap: () => openHelp(kHelpContents),
             ),
             const SizedBox(height: _kRowGap),
             _MenuRow(
@@ -157,7 +151,7 @@ class _ScriptProblemBanner extends StatelessWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    '${problems.join(' ')} Tap to open ABOUT and update it.',
+                    context.l10n.menuScriptProblemTap(problems.join(' '), AppDestination.about.titleIn(context.l10n)),
                     style: const TextStyle(fontSize: 13),
                   ),
                 ),
@@ -270,7 +264,7 @@ class _ReviewLink extends StatelessWidget {
                 alignment: PlaceholderAlignment.middle,
                 child: Icon(Icons.star_outline, size: 16, color: kLinkIconColour),
               ),
-              TextSpan(text: ' add ${reviewsGoToAppStore() ? 'an' : 'a'} ${reviewStoreName()} app review'),
+              TextSpan(text: context.l10n.reviewLink(reviewsGoToAppStore() ? 'apple' : 'google')),
             ],
           ),
         ),

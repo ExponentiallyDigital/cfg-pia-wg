@@ -38,6 +38,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'l10n.dart';
 
 /// The app's App Store listing: its App Store Connect record, Apple ID 6824823717 (ID-427). The page
 /// is live once the first submission is approved (ID-436); an iOS build reaches nobody before then.
@@ -61,8 +62,8 @@ enum ReviewOpen { opened, failed, noListingYet }
 
 /// What the app log says when a review tap opened nothing.
 String reviewNotOpenedMessage(ReviewOpen result) => result == ReviewOpen.noListingYet
-    ? "cfg-pia-wg isn't on the App Store yet, so there's no listing to review it on."
-    : 'Could not open the ${reviewStoreName()} listing on this device.';
+    ? currentL10n.reviewNotListed
+    : currentL10n.reviewOpenFailed(reviewStoreName());
 
 /// The app's Play Store listing. The id is the Play application id, which never changes
 /// (`android/app/build.gradle.kts` marks it as tied to the Play Store), so it is written out rather

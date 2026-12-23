@@ -25,6 +25,7 @@
 // use the internet connection: only a tunnel that is up and not answering leaves them with no internet.
 
 import 'dart:async';
+import 'l10n.dart';
 
 import 'package:dartssh2/dartssh2.dart';
 
@@ -69,7 +70,7 @@ class DefaultTunnel {
   bool get deadEnd => up && !answering;
 
   /// "wgc5:pia-aus_melbourne, the router's default connection, isn't answering", when [deadEnd]; null otherwise.
-  String? get problem => deadEnd ? "$label, the router's default connection, isn't answering" : null;
+  String? get problem => deadEnd ? currentL10n.defaultDeadEnd(label) : null;
 }
 
 /// The slot of the default connection from its parts, or null for the internet connection or when it can't be read.

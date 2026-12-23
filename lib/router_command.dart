@@ -43,6 +43,8 @@ import 'dart:convert';
 
 import 'package:dartssh2/dartssh2.dart';
 
+import 'l10n.dart';
+
 /// A router command's separated output and exit status.
 class RouterResult {
   const RouterResult({required this.stdout, required this.stderr, required this.exitCode});
@@ -107,14 +109,15 @@ String redactCommand(String command, {int maxLength = 120}) {
 /// Thrown when a command that was expected to succeed did not.
 ///
 /// Carries the redacted command so a report is actionable without leaking credentials.
-class RouterCommandException implements Exception {
-  RouterCommandException(this.command, this.result);
+class RouterCommandException extends MsgException {
+  RouterCommandException(this.command, this.result)
+      : super(Msg((l) => l.routerCommandFailed(result.failureDetail, redactCommand(command))));
 
   final String command;
   final RouterResult result;
 
   @override
-  String toString() => 'router command failed (${result.failureDetail}): ${redactCommand(command)}';
+  String toString() => msg.english;
 }
 
 /// Runs [cmd] and separates stdout, stderr and the exit code.
@@ -138,7 +141,7 @@ Future<RouterResult> runRouterCommand(
   // Logged whether or not it is fatal. The command is redacted: the app log is shown on screen and
   // pasted into bug reports, and plenty of these carry a PIA or SMTP password.
   onLog?.call(
-    'router command failed (${result.failureDetail}): ${redactCommand(cmd)}',
+    currentL10n.routerCommandFailed(result.failureDetail, redactCommand(cmd)),
     isError: !allowFailure,
   );
   if (allowFailure) return result;
