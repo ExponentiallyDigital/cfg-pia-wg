@@ -26,6 +26,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: a store shows a note only once a build carrying it is released.
   - DoD: a Spanish and a French listing show the release note in their language on Google Play and the App Store, and TestFlight does too.
 
+- ID-1121 SEC: CodeQL's one alert on pull request #118, `py/weak-sensitive-data-hashing` in `scripts/app_store_connect.py`, is dealt with.
+  - Known: alert 140 was already open on the released v0.8.257. The SHA-1 identifies an Apple certificate against the keychain's list, and the failing `CodeQL` check is not one `main` requires.
+  - DoD: the `CodeQL` check passes on a pull request, by a change to the code or by Andrew dismissing the alert.
+
 ## 2. Blocked - waiting on something
 
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.

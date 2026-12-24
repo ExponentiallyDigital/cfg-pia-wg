@@ -2838,8 +2838,9 @@ nv_guard() {
   done
 }
 trap 'exit 1' TERM
-# Detached from this shell, so nothing that waits for the run's own children waits for it.
-( nv_guard < /dev/null > /dev/null 2>&1 & )
+# Detached from this shell, so nothing that waits for the run's own children waits for it. The redirect is exec'd
+# inside it: put on the call, the shell keeps a copy of the run's output open until the guard ends (ID-1120).
+( { exec < /dev/null > /dev/null 2>&1; nv_guard; } & )
 
 # Errors left by runs that have finished: this watchdog's own, and the guard's and the boot script's,
 # which the first watchdog to see them claims with a rename. A run still going is left alone.

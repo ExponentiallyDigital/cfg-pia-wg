@@ -11,6 +11,36 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-24 v0.8.259 build 629 - the app in French, and a watchdog run that no longer holds its output open
+
+```play
+• French: the app, its widgets, alert emails, HELP and the quick start. SETTINGS > LANGUAGE picks it.
+• A watchdog check the router stops answering now ends after a minute and says so in the router log.
+• DNS STATUS shows the file your router's DNS forwarder is really using.
+• The guides show the app in your language.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-es
+• Francés: la app, sus widgets, correos de aviso, AYUDA y guía rápida. Se elige en AJUSTES > IDIOMA.
+• Una revisión del vigilante que el router deja sin respuesta termina tras un minuto y lo anota en su registro.
+• ESTADO DNS muestra el archivo que usa de verdad el reenviador DNS del router.
+• Las guías muestran la app en tu idioma.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-fr
+• En français : l'appli, ses widgets, e-mails d'alerte, AIDE et démarrage rapide. RÉGLAGES > LANGUE.
+• Une vérification du chien de garde que le routeur laisse sans réponse s'arrête après une minute, et le journal du routeur le dit.
+• ÉTAT DNS montre le fichier réellement utilisé par le relais DNS du routeur.
+• Les guides montrent l'appli dans votre langue.
+• Journal des changements https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1120 FIX: a watchdog run no longer keeps its output open while its `nvram` guard sleeps.
+  - Known: build 628's guard (ID-1095) held it up to 15 seconds, which took the pull request's tests past the job's 30 minutes. Timed on stock on 2026-12-24: a reader waited 5 seconds for a 5 second sleep before the change and none after.
+  - Closed 2026-12-24: the new test in `watchdog_nvram_hang_test.dart` waited 20 seconds on the old code and passes on the new.
+
 2026-12-24 v0.8.258 build 628 - the app, its alert emails and guides in French
 
 ```play

@@ -40,6 +40,18 @@ void main() {
     }, skip: skip);
   }
 
+  // The guard outlives the run by one step of its sleep. It must not keep the run's output open while it does, or
+  // whatever reads the run waits for it (ID-1120). Through a pipe inside the shell, as WSL's own exit would hide it.
+  test('a run read through a pipe does not wait for the guard to finish', () async {
+    h.environment['CFG_NVRAM_WAIT'] = '80';
+    File('${h.root.path}/watchdog_wgc1.sh').writeAsStringSync(h.script(null));
+    final r = await h.runSnippet('s=\$(date +%s)\n'
+        'sh "\$(dirname "\$0")/watchdog_wgc1.sh" foreground 2>&1 | cat > /dev/null\n'
+        'echo "took \$((\$(date +%s) - s))"\n');
+    final took = int.parse(RegExp(r'took (\d+)').firstMatch('${r.stdout}')!.group(1)!);
+    expect(took, lessThan(15), reason: 'the guard sleeps 20 seconds a step here: ${r.stdout}${r.stderr}');
+  }, skip: skip);
+
   test('a run that is answered says nothing of it', () async {
     final r = await h.run();
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
