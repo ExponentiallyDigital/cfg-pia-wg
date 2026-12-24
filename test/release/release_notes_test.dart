@@ -172,6 +172,45 @@ void main() {
     expect(notes.errors, isEmpty);
   });
 
+  // ID-1097: the Spanish listing showed the English note.
+  group('the note in each listed language', () {
+    String block(String fences) =>
+        '## 1. Implemented - chronological change history\n\n2026-12-24 v0.8.77 build 447 - x\n\n$fences\n- ID-1 ADD: y.\n';
+    ReleaseNotes build(String fences) =>
+        buildReleaseNotes(changelog: block(fences), targetTag: 'v0.8.77', tags: const [], languages: const ['es']);
+
+    test('is taken from its own fence, and kept out of the English note and the GitHub body', () {
+      final notes = build('```play\nIn English.\n```\n\n```play-es\nEn castellano.\n```\n');
+      expect(notes.errors, isEmpty);
+      expect(notes.play, 'In English.');
+      expect(notes.translated, {'es': 'En castellano.'});
+      expect(notes.github, isNot(contains('castellano')));
+    });
+
+    test('missing or over 500 characters stops the release', () {
+      expect(build('```play\nIn English.\n```\n').errors.single, contains('no ```play-es note'));
+      expect(build('```play\nIn English.\n```\n```play-es\n${'a' * 501}\n```\n').errors.single, contains('501 characters'));
+      expect(build('```play\nIn English.\n```\n```play-es\n${'a' * 500}\n```\n').errors, isEmpty);
+    });
+
+    test('the languages come from languages.json, English not being one of the others', () {
+      final languages = storeLanguages(File(kLanguagesPath).readAsStringSync());
+      expect([for (final l in languages) l.code], isNot(contains('en')));
+      expect(languages.firstWhere((l) => l.code == 'es').playLocales, ['es-419', 'es-ES']);
+    });
+
+    // Before a commit, so a note is never first found missing at a tag.
+    test('the newest CHANGELOG block has one in every language once it has its summary', () {
+      final newest = parseHistory(File('CHANGELOG.md').readAsStringSync()).first;
+      if (newest.header.endsWith(' - in progress')) return;
+      for (final l in storeLanguages(File(kLanguagesPath).readAsStringSync())) {
+        final note = (newest.translated[l.code] ?? const []).join('\n').trim();
+        expect(note, isNotEmpty, reason: '${newest.version} has no ```play-${l.code} note');
+        expect(note.runes.length, lessThanOrEqualTo(kPlayNoteLimit), reason: l.code);
+      }
+    });
+  });
+
   // The Play note is written into play-store/, beside the listing text and screenshots, and release.yml
   // hands that folder to r0adkll/upload-google-play. The action keeps only the names its filter matches
   // (src/whatsnew.ts at the pinned commit), so the note must match and nothing else in the folder may.
@@ -181,8 +220,9 @@ void main() {
 
     test("release.yml gives the upload action the note's own folder, and nothing names the old one", () {
       final workflow = File('.github/workflows/release.yml').readAsStringSync();
-      // The job that uploads has no checkout (ID-921), so the note travels with the bundle, under the name the action reads.
-      expect(workflow, contains('cp github_release_notes.txt $kPlayNotePath "\$RUNNER_TEMP/android/"'));
+      // The job that uploads has no checkout (ID-921), so the notes travel with the bundle, under the names the action
+      // reads, one for each listed language (ID-1097).
+      expect(workflow, contains('cp github_release_notes.txt ${folder}whatsnew-* "\$RUNNER_TEMP/android/"'));
       expect(workflow, contains(r'whatsNewDirectory: ${{ runner.temp }}/android/'));
       expect(workflow, isNot(contains('distribution/')));
     });

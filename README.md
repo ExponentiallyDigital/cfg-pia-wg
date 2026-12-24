@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-**English** | [Español](README.es.md)
+**English** | [Español](README.es.md) | [Français](README.fr.md)
 
 ---
 
@@ -163,7 +163,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - static analysis of the app's Android and iOS source code, checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
   - [zizmor](https://github.com/zizmorcore/zizmor) - static analysis of the GitHub Actions workflows, which hold the signing keys and store credentials;
-  - Testing: across 47018 lines of code and 64737 lines of tests, and as at build 627 (24 December 2026), 3952 automated tests run on every build against a line-coverage target of 80%, actual 97.49, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.6% (5027 of 5546 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 47464 lines of code and 65227 lines of tests, and as at build 630 (25 December 2026), 4099 automated tests run on every build against a line-coverage target of 80%, actual 97.52, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (5036 of 5551 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -539,7 +539,7 @@ The fields:
 - **SMTP username:** usually your full email address.
 - **SMTP password:** your **app** password, not your normal one.
 - **Subject:** filled in for you. Change it if you like.
-- **Email language:** English or Spanish. A new watchdog starts on your phone's language. It changes the subject's result word too (FAILED becomes FALLO), so change any mail rule that looks for the English word.
+- **Email language:** English, Spanish or French. A new watchdog starts on your phone's language. It changes the subject's result word too (FAILED becomes FALLO in Spanish and ÉCHEC in French), so change any mail rule that looks for the English word.
 
 Tap **TEST EMAIL** before **SAVE & DEPLOY**. If the test fails, **APP LOG** says why.
 
@@ -949,7 +949,7 @@ All those things that you won't need until you do need them, and all in one plac
   - **MAX ACTIVE VPNS** - allows you to run more than two concurrent VPN clients on your router. Absolutely unsupported. You did read the license agreement didn't you? If not that's in ABOUT, because we all love reading legal documents.
   - **RESTORE PURCHASE** - if you install to a different device, this resurrects your Google Play Store entitlement for your one-off, lifetime purchase of `pia-cfg-wg`, you did do that didn't you? Help suppport independent open-source software development. If nothing matches, based on your device's current Play Store logged in account, you'll be told too. This button is only shown when you've installed the official Play Store release.
   - **UNINSTALL FEATURES DEPLOYED TO ROUTER** - completely removes any watchdogs, their helper apps, and all app configuration deployed to your router; configured WireGuard VPNs are retained. See [What does the app do to my router?](#7-what-does-the-app-do-to-my-router). It asks twice. The "Irish" approach, alive and well. Everything really is removed, nothing's left behind, no stray filaments to clog up your device's storage. That's good software practice, I wish more folks did that.
-  - **LANGUAGE** - the app's language: your phone's, English or Spanish. The router's own log stays in English; each watchdog's alert emails are in the language picked on its form.
+  - **LANGUAGE** - the app's language: your phone's, English, Spanish or French. The router's own log stays in English; each watchdog's alert emails are in the language picked on its form.
 
 <a id="help-about"></a>
 

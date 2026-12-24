@@ -241,21 +241,37 @@ const String kResolvDnsmasq = '/tmp/resolv.dnsmasq';
 /// The router's own resolver list.
 const String kResolvConf = '/etc/resolv.conf';
 
+/// Where stubby's configuration is on the firmware measured. What DNS STATUS shows is the file the running stubby was
+/// started with, and this only when none is running (ID-1115).
+const String kStubbyConf = '/etc/stubby/stubby.yml';
+
+/// The router's own names file.
+const String kHostsFile = '/etc/hosts';
+
 /// The resolver files, in the order a device's lookup travels through them, then the router's own.
 const List<String> kResolverFiles = [
   kDnsmasqConf,
-  '/etc/hosts',
+  kHostsFile,
   kResolvDnsmasq,
-  '/etc/stubby/stubby.yml',
+  kStubbyConf,
   kResolvConf,
 ];
 
 /// Each file under a marker line carrying its path and when it was last written. `date -r` follows
 /// the /etc/resolv.conf link to the file it points at, whose time means something; the link's own
-/// is 1970 (measured 2026-09-27).
+/// is 1970 (measured 2026-09-27). The forwarder's file is the one named by `-C` on the running stubby's own command
+/// line: a tester's DNS STATUS showed [kStubbyConf] as not present while stubby was answering (ID-1115).
 String resolverFilesCommand([List<String> paths = kResolverFiles]) => [
-      for (final p in paths) 'echo "@@FILE $p \$(date -r $p \'+%H:%M\' 2>/dev/null)"; cat $p 2>/dev/null',
+      for (final p in paths)
+        if (p == kStubbyConf) '$_findStubbyConf; ${_fileCommand(r'"$SC"')}' else _fileCommand(p),
     ].join('; ');
+
+String _fileCommand(String p) => 'echo "@@FILE "$p" \$(date -r $p \'+%H:%M\' 2>/dev/null)"; cat $p 2>/dev/null';
+
+/// Sets SC to the running stubby's configuration file, or to [kStubbyConf].
+const String _findStubbyConf = r'''SP="$(pidof stubby)"; SC="$(tr '\0' '\n' 2>/dev/null < "/proc/${SP%% *}/cmdline" | '''
+    r'''awk 'f{print;exit} $0=="-C"{f=1}')"; [ -n "$SC" ] || SC='''
+    '$kStubbyConf';
 
 /// Whether each resolver is running, then the DNS settings the files are built from.
 const String kResolverFactsCommand = 'echo "@@dnsmasq \$(pidof dnsmasq)"; echo "@@stubby \$(pidof stubby)"; '
@@ -463,12 +479,19 @@ List<String> parseDotAddresses(String rulelist) => [
 
 String _role(String path, DnsWording wording) => switch (path) {
       kDnsmasqConf => currentL10n.dnsRoleDnsmasq(wording.askedLookups),
-      '/etc/hosts' => currentL10n.dnsRoleHosts,
+      kHostsFile => currentL10n.dnsRoleHosts,
       kResolvDnsmasq => currentL10n.dnsRoleResolv(wording.askedLookups),
-      '/etc/stubby/stubby.yml' => currentL10n.dnsRoleStubby,
       kResolvConf => currentL10n.dnsRoleResolvConf,
-      _ => '',
+      // Any other path is the forwarder's, wherever the running one keeps it (ID-1115).
+      _ => currentL10n.dnsRoleStubby,
     };
+
+/// What a file's box holds: its text, or why there is none (ID-1115).
+String _shown(ResolverFile file, bool stubbyRunning) {
+  if (file.content.isNotEmpty) return file.content;
+  final forwarders = !const [kDnsmasqConf, kHostsFile, kResolvDnsmasq, kResolvConf].contains(file.path);
+  return forwarders && stubbyRunning ? currentL10n.dnsForwarderNoFile : currentL10n.dnsNotPresent;
+}
 
 String _group(String path, DnsWording wording) =>
     path == kResolvConf ? currentL10n.dnsOwnFilesHeading : wording.resolverGroup;
@@ -670,7 +693,7 @@ List<DnsBlock> buildResolverStatus({
       name: file.path,
       written: file.written,
       role: _role(file.path, wording),
-      content: file.content.isEmpty ? currentL10n.dnsNotPresent : file.content,
+      content: _shown(file, stubbyRunning),
       caution: file.path == kDnsmasqConf && file.content.contains('dhcp-host=')
           ? currentL10n.dnsFileCaution
           : null,

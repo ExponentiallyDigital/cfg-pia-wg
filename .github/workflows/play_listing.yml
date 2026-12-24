@@ -86,7 +86,7 @@ jobs:
         run: |
           # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
           python3 -m venv "$RUNNER_TEMP/auth"
-          "$RUNNER_TEMP/auth/bin/pip" install --quiet --disable-pip-version-check google-auth==2.58.0 requests==2.34.2
+          "$RUNNER_TEMP/auth/bin/pip" install --quiet --disable-pip-version-check google-auth==2.63.7 requests==2.34.2
 
       # ------------------------------------------------------------
       # Step D: One edit - open it, write every language's listing, commit it

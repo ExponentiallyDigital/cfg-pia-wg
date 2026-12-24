@@ -812,3 +812,56 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,Quality & static analysis,success,11.1
 51320922918,2026-12-23T11:28:12Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
 51317962589,2026-12-23T11:53:53Z,Quality & security,pull_request,iOS simulator build,success,18.2
+51358043475,2026-12-23T14:37:19Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
+51358043475,2026-12-23T14:37:20Z,Quality & security,pull_request,Did iOS change,success,0.3
+51358043475,2026-12-23T14:37:21Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+51358133567,2026-12-23T14:37:47Z,Update Play listing,workflow_dispatch,Update the store listings,success,0.6
+51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,Build debug APK,success,2.8
+51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,CodeQL (python),success,0.8
+51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,MobSF security scan,success,0.7
+51358043475,2026-12-23T14:37:58Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+51358043475,2026-12-23T14:37:58Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.5
+51358043475,2026-12-23T14:37:58Z,Quality & security,pull_request,Quality & static analysis,success,11.1
+51358043475,2026-12-23T14:37:59Z,Quality & security,pull_request,Build release bundle,success,5.8
+51361347536,2026-12-23T14:53:03Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51358043475,2026-12-23T15:13:55Z,Quality & security,pull_request,iOS simulator build,success,13.7
+51369149902,2026-12-23T15:29:13Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
+51369206000,2026-12-23T15:29:30Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+51369206000,2026-12-23T15:29:58Z,Build and release,push,Were the checks already passed for this tree,success,0.2
+51369206000,2026-12-23T15:30:17Z,Build and release,push,Quality & security checks / Did iOS change,success,0.2
+51369206000,2026-12-23T15:30:17Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+51369206000,2026-12-23T15:30:18Z,Build and release,push,Quality & security checks / zizmor workflow scan,success,0.4
+51369206000,2026-12-23T15:30:19Z,Build and release,push,Build the Android release,success,8.1
+51369206000,2026-12-23T15:30:51Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.6
+51369206000,2026-12-23T15:30:51Z,Build and release,push,Quality & security checks / Quality & static analysis,success,9.1
+51369206000,2026-12-23T15:30:52Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.7
+51369206000,2026-12-23T15:30:52Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.9
+51369206000,2026-12-23T15:38:33Z,Build and release,push,Publish the Android release,success,2.9
+51369206000,2026-12-23T15:40:01Z,Build and release,push,Record the passed checks for this tree,success,0.1
+51372653547,2026-12-23T15:45:30Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51369206000,2026-12-23T15:45:56Z,Build and release,push,Signed iOS build,success,22.1
+51377604826,2026-12-23T16:08:42Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,3.8
+51378512762,2026-12-23T16:12:55Z,Update Play listing,workflow_dispatch,Update the store listings,success,4.1
+51379531166,2026-12-23T16:17:32Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+51379531166,2026-12-23T16:17:42Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51379531166,2026-12-23T16:17:43Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+51379723951,2026-12-23T16:18:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+51379723951,2026-12-23T16:18:37Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51379723951,2026-12-23T16:18:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+51379915997,2026-12-23T16:19:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+51379915997,2026-12-23T16:19:41Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
+51379915997,2026-12-23T16:19:42Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51468745425,2026-12-24T00:00:17Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+51582394249,2026-12-24T12:12:12Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
+51582394249,2026-12-24T12:12:13Z,Quality & security,pull_request,Did iOS change,success,0.2
+51582394249,2026-12-24T12:12:13Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.6
+51582394249,2026-12-24T12:12:52Z,Quality & security,pull_request,CodeQL (java-kotlin),success,6.4
+51582394249,2026-12-24T12:12:52Z,Quality & security,pull_request,CodeQL (python),success,0.7
+51582394249,2026-12-24T12:12:52Z,Quality & security,pull_request,Quality & static analysis,cancelled,30.3
+51582394249,2026-12-24T12:12:53Z,Quality & security,pull_request,CodeQL (actions),success,0.8
+51582394249,2026-12-24T12:12:54Z,Quality & security,pull_request,Build debug APK,success,6.7
+51582394249,2026-12-24T12:13:06Z,Quality & security,pull_request,Build release bundle,success,7.2
+51582394249,2026-12-24T12:13:08Z,Quality & security,pull_request,MobSF security scan,success,0.6
+51582394249,2026-12-24T12:22:49Z,Quality & security,pull_request,iOS simulator build,success,14.4
+51587454948,2026-12-24T12:43:19Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51592655466,2026-12-24T13:15:25Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1

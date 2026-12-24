@@ -72,6 +72,17 @@ elif [ "$chars" -gt 500 ]; then
 else
   ok "the play note is $chars characters, under Play's 500"
 fi
+# And one in every other listed language (ID-1097).
+for code in $(git show "$REF:lib/l10n/languages.json" 2>/dev/null | store_languages); do
+  chars=$(printf '%s\n' "$block" | play_fence_chars "-$code")
+  if [ "$chars" = "-1" ]; then
+    fail "the newest CHANGELOG block has no \`\`\`play-$code fence, and that language has a store listing"
+  elif [ "$chars" -gt 500 ]; then
+    fail "the $code play note is $chars characters; Play takes 500"
+  else
+    ok "the $code play note is $chars characters"
+  fi
+done
 
 # 5. SonarCloud on the pull request
 if [ -z "$PR" ]; then

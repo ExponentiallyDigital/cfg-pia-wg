@@ -77,9 +77,26 @@ String _result(String command, String output) => jsonEncode({
 
 String _pre(Directory repo, String command) => _run(repo, 'pre', stdin: _command(command));
 
-/// Records the full tests as passed, as the `post` hook does.
+/// Runs scripts/full-test.sh in [repo] with a stand-in `flutter`, whose `test` prints [output] and ends with [code],
+/// after running the shell line [during] as something done while the tests run.
+ProcessResult _fullTest(Directory repo,
+    {List<String> args = const [], String output = '00:12 +2600: All tests passed!', int code = 0, String during = ':'}) {
+  final bin = Directory.systemTemp.createTempSync('stand_in_flutter_');
+  try {
+    File('${bin.path}/flutter').writeAsStringSync('#!/bin/sh\n[ "\$1" = test ] || exit 0\n$during\necho \'$output\'\nexit $code\n');
+    final script = File('scripts/full-test.sh').absolute.path.replaceAll(r'\', '/');
+    final path = bin.path.replaceAll(r'\', '/');
+    const run = r'chmod +x "$1/flutter"; d=$(cd "$1" && pwd); s=$2; shift 2; PATH="$d:$PATH" sh "$s" "$@"';
+    return Process.runSync('sh', ['-c', run, 'x', path, script, ...args], workingDirectory: repo.path, stdoutEncoding: utf8);
+  } finally {
+    bin.deleteSync(recursive: true);
+  }
+}
+
+/// Records the full tests as passed, as a run of scripts/full-test.sh does.
 void _recordTestsOnly(Directory repo) {
-  _run(repo, 'post', stdin: _result('flutter test --coverage > out.txt 2>&1; tail -3 out.txt', '00:12 +2600: All tests passed!'));
+  final r = _fullTest(repo);
+  expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
 }
 
 /// Records the whole project's `flutter analyze --fatal-infos` as clean, as the `post` hook does.
@@ -198,6 +215,17 @@ void main() {
       expect(_pre(repo, 'gh workflow run release.yml --ref dev'), contains(kDeny));
     }, skip: skip);
 
+    test('a file edited inside a new folder makes them stale too', () async {
+      File('${repo.path}/new/folder/b.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('b');
+      _recordTestsPassed(repo);
+      expect(_pre(repo, 'git commit -m "$kSubject"'), isEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      File('${repo.path}/new/folder/b.txt').writeAsStringSync('edited');
+      expect(_pre(repo, 'git commit -m "$kSubject"'), allOf(contains(kDeny), contains('full flutter test')));
+    }, skip: skip);
+
     test('a change under .claude/ does not, since the tests do not read it', () async {
       _recordTestsPassed(repo);
       await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -214,53 +242,59 @@ void main() {
       expect(_pre(repo, 'gh workflow run promote.yml --ref main -f build=591'), isEmpty);
     }, skip: skip);
 
-    test('a partial test run does not count, and a failed one does not', () {
-      _run(repo, 'post', stdin: _result('flutter test test/unit/a_test.dart', 'All tests passed!'));
-      expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'one file is not the full run');
-      _run(repo, 'post', stdin: _result('flutter test test/unit/a_test.dart 2>&1 | tail -2', 'All tests passed!'));
-      expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'a redirect does not make one file the full run');
-      _run(repo, 'post', stdin: _result('flutter test --coverage', '+2598 -2: Some tests failed.'));
-      expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse);
-      _run(repo, 'post', stdin: _result('flutter analyze', 'All tests passed!'));
-      expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: 'only flutter test counts');
-    }, skip: skip);
-
-    test('a full run too large to hand over whole is read from the file it was saved to (ID-1035)', () {
-      // As the harness gives it: the first part of the output in stdout, and the whole of it in a file.
+    // ID-1107: a run moved to the background on 2026-12-24 passed and was not counted, and the suite was run again.
+    test('a passed run records itself, so it counts with no hook seeing it, as in the background', () {
       final marker = File('${repo.path}/.claude/full-test-passed');
-      final saved = File('${repo.parent.path}/${repo.uri.pathSegments.where((s) => s.isNotEmpty).last}.saved');
-      addTearDown(() {
-        if (saved.existsSync()) saved.deleteSync();
-      });
-      String response(String end, String path) {
-        saved.writeAsStringSync('00:00 +0: loading\n${'00:01 +1: a test\n' * 3000}$end\n');
-        return jsonEncode({
-          'tool_input': {'command': 'flutter test'},
-          'tool_response': {'stdout': '00:00 +0: loading\n00:01 +1: a test', 'stderr': '', 'persistedOutputPath': path},
-        });
-      }
-
-      _run(repo, 'post', stdin: response('04:00 +3000 -1: Some tests failed.', saved.path));
-      expect(marker.existsSync(), isFalse, reason: 'a failure beyond the preview is a failure');
-      _run(repo, 'post', stdin: response('04:00 +3000: All tests passed!', '${saved.path}.gone'));
-      expect(marker.existsSync(), isFalse, reason: 'a file that is not there proves nothing');
-      _run(repo, 'post', stdin: response('04:00 +3000: All tests passed!', saved.path));
+      final r = _fullTest(repo, args: ['--coverage']);
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
       expect(marker.existsSync(), isTrue);
+      _recordAnalyzePassed(repo);
+      expect(_pre(repo, 'git commit -m "$kSubject"'), isEmpty);
     }, skip: skip);
 
-    test('a full run that passes is recorded, with or without flags and redirection', () {
-      // ID-820: `2>&1` straight after the command was not recorded, and three passing runs were lost on 2026-12-03.
-      for (final cmd in [
-        'flutter test',
-        'flutter test --coverage',
-        'flutter test --coverage > out.txt 2>&1; tail -2 out.txt',
-        'flutter test 2>&1 | tail -2',
-        'flutter test --coverage 2>&1 | tail -5',
+    test('a file changed after the run started makes it stale, even though the run then passed', () {
+      _recordAnalyzePassed(repo);
+      final r = _fullTest(repo, during: 'sleep 2; echo "// edited mid-run" >> lib/a.dart');
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      _recordAnalyzePassed(repo);
+      expect(_pre(repo, 'git commit -m "$kSubject"'), allOf(contains(kDeny), contains('full flutter test')));
+    }, skip: skip);
+
+    test('a run of only some tests is refused, and leaves no record', () {
+      final marker = File('${repo.path}/.claude/full-test-passed');
+      for (final args in [
+        ['test/unit/a_test.dart'],
+        ['--name=one'],
+        ['--plain-name', 'one'],
+        ['--tags=slow'],
+        ['--coverage', 'test/unit'],
       ]) {
-        final marker = File('${repo.path}/.claude/full-test-passed');
-        if (marker.existsSync()) marker.deleteSync();
+        final r = _fullTest(repo, args: args);
+        expect(r.exitCode, 2, reason: '$args');
+        expect(marker.existsSync(), isFalse, reason: '$args');
+      }
+    }, skip: skip);
+
+    test('a failed run and an unfinished one leave no record, and take away the one before', () {
+      final marker = File('${repo.path}/.claude/full-test-passed');
+      final cases = <String, ProcessResult Function()>{
+        'failed': () => _fullTest(repo, output: '00:12 +2598 -2: Some tests failed.', code: 1),
+        'an error line beside a passing last line': () => _fullTest(repo, output: '00:01 +1 -1: a test [E]\n00:12 +2600: All tests passed!'),
+        'ended without the passing line': () => _fullTest(repo, output: '00:09 +1900: a test'),
+        'stopped part way': () => _fullTest(repo, during: r'kill $$'),
+      };
+      cases.forEach((name, run) {
+        _recordTestsOnly(repo);
+        expect(marker.existsSync(), isTrue);
+        expect(run().exitCode, isNot(0), reason: name);
+        expect(marker.existsSync(), isFalse, reason: name);
+      });
+    }, skip: skip);
+
+    test('the output of a flutter test command records nothing: only the script does', () {
+      for (final cmd in ['flutter test', 'flutter test --coverage 2>&1 | tail -5', 'flutter test --name=one']) {
         _run(repo, 'post', stdin: _result(cmd, '01:08 +2606: All tests passed!'));
-        expect(marker.existsSync(), isTrue, reason: cmd);
+        expect(File('${repo.path}/.claude/full-test-passed').existsSync(), isFalse, reason: cmd);
       }
     }, skip: skip);
   });
@@ -348,6 +382,29 @@ void main() {
       expect(marker.existsSync(), isFalse, reason: 'dart analyze on files is what missed it');
     }, skip: skip);
 
+    test('a clean run too large to hand over whole is read from the file it was saved to (ID-1035)', () {
+      // As the harness gives it: the first part of the output in stdout, and the whole of it in a file.
+      final marker = File('${repo.path}/.claude/analyze-passed');
+      final saved = File('${repo.parent.path}/${repo.uri.pathSegments.where((s) => s.isNotEmpty).last}.saved');
+      addTearDown(() {
+        if (saved.existsSync()) saved.deleteSync();
+      });
+      String response(String end, String path) {
+        saved.writeAsStringSync('Analyzing cfg-pia-wg...\n${'   info - a line\n' * 3000}$end\n');
+        return jsonEncode({
+          'tool_input': {'command': 'flutter analyze --fatal-infos'},
+          'tool_response': {'stdout': 'Analyzing cfg-pia-wg...', 'stderr': '', 'persistedOutputPath': path},
+        });
+      }
+
+      _run(repo, 'post', stdin: response('3000 issues found.', saved.path));
+      expect(marker.existsSync(), isFalse, reason: 'an issue beyond the preview is an issue');
+      _run(repo, 'post', stdin: response('No issues found! (ran in 4.8s)', '${saved.path}.gone'));
+      expect(marker.existsSync(), isFalse, reason: 'a file that is not there proves nothing');
+      _run(repo, 'post', stdin: response('No issues found! (ran in 4.8s)', saved.path));
+      expect(marker.existsSync(), isTrue);
+    }, skip: skip);
+
     test('a clean run is recorded, with or without other flags and redirection', () {
       for (final cmd in [
         'flutter analyze --fatal-infos',
@@ -410,6 +467,67 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-1106: build 627 was committed with an iPhone change and no Simulator run.
+  group('the iPhone tests before a commit that changes ios/', () {
+    void write(String path, String text) => (File('${repo.path}/$path')..createSync(recursive: true)).writeAsStringSync(text);
+
+    /// Runs scripts/ios-tests.sh in [repo] with a stand-in `ssh`, whose run on the Mac prints [mac].
+    ProcessResult iosTests({List<String> args = const [], String mac = 'IOS-TESTS-PASSED 4 tests', int code = 0}) {
+      final bin = Directory.systemTemp.createTempSync('stand_in_ssh_');
+      try {
+        File('${bin.path}/ssh').writeAsStringSync(
+            '#!/bin/sh\ncase "\$2" in *ios-tests-mac.sh*) printf \'%b\\n\' \'$mac\'; exit $code ;; esac\ncat > /dev/null\n');
+        final script = File('scripts/ios-tests.sh').absolute.path.replaceAll(r'\', '/');
+        const run = r'chmod +x "$1/ssh"; d=$(cd "$1" && pwd); s=$2; shift 2; PATH="$d:$PATH" sh "$s" "$@"';
+        return Process.runSync('sh', ['-c', run, 'x', bin.path.replaceAll(r'\', '/'), script, ...args],
+            workingDirectory: repo.path, stdoutEncoding: utf8);
+      } finally {
+        bin.deleteSync(recursive: true);
+      }
+    }
+
+    String commit() {
+      _recordTestsPassed(repo);
+      return _pre(repo, 'git commit -m "$kSubject"');
+    }
+
+    test('with no record the commit is refused, and allowed once the tests are recorded for those files', () {
+      write('ios/Runner/a.swift', '// a\n');
+      expect(commit(), allOf(contains(kDeny), contains('ios-tests.sh')));
+      final r = iosTests();
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      expect(commit(), isEmpty);
+      write('ios/Runner/a.swift', '// changed\n');
+      expect(commit(), allOf(contains(kDeny), contains('ios-tests.sh')), reason: 'the record is of the files as they were');
+    }, skip: skip);
+
+    test('a failed run records nothing', () {
+      write('ios/Runner/a.swift', '// a\n');
+      expect(iosTests(mac: 'FAILED: xcodebuild test', code: 1).exitCode, isNot(0));
+      expect(iosTests(mac: 'ended with nothing said').exitCode, isNot(0));
+      expect(commit(), contains(kDeny));
+    }, skip: skip);
+
+    test('a screen or widget change in it needs a Simulator run as well', () {
+      write('ios/Runner/a.swift', '// a\n');
+      write('lib/screens/a.dart', '// a\n');
+      expect(iosTests().exitCode, 0);
+      expect(commit(), allOf(contains(kDeny), contains('--simulator')));
+      expect(iosTests(args: ['--simulator']).exitCode, isNot(0), reason: 'the Mac never said the Simulator run passed');
+      expect(commit(), contains(kDeny));
+      final r = iosTests(args: ['--simulator'], mac: r'IOS-SIMULATOR-PASSED x\nIOS-TESTS-PASSED 4 tests');
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      expect(commit(), isEmpty);
+      write('lib/screens/a.dart', '// changed\n');
+      expect(commit(), contains(kDeny));
+    }, skip: skip);
+
+    test('a commit that leaves ios/ alone needs neither', () {
+      write('lib/screens/a.dart', '// a\n');
+      expect(commit(), isEmpty);
+    }, skip: skip);
+  });
+
   group('the rules no machine can see', () {
     test('each request carries them: restate, root cause first, look before asking, follow the rules', () {
       final out = _run(repo, 'prompt');
@@ -423,6 +541,12 @@ void main() {
         'quotes the line it rests on',
         // ID-856: "nothing needed" was said on 2026-12-12 while a step waited on Andrew's login.
         'name who must act',
+        // ID-1100: Merlin emails were spoken of as his on 2026-12-23, with the rule already in CONTEXT.md.
+        'The test router runs stock',
+        // ID-1101 and ID-1102: held only by private memory notes until build 628.
+        'English only',
+        'without evidence',
+        'what it is, why, and that what he relies on still works',
       ]) {
         expect(out, contains(phrase), reason: phrase);
       }
@@ -474,5 +598,9 @@ void main() {
   test('the marker the hook writes is not committed', () {
     expect(File('.gitignore').readAsStringSync(), contains('.claude/full-test-passed'));
     expect(File('.gitignore').readAsStringSync(), contains('.claude/analyze-passed'));
+    expect(File('.gitignore').readAsStringSync(), contains('.claude/full-test-started.*'));
+    expect(File('.gitignore').readAsStringSync(), contains('.claude/full-test.log'));
+    expect(File('.gitignore').readAsStringSync(), contains('.claude/ios-tests-passed'));
+    expect(File('.gitignore').readAsStringSync(), contains('.claude/ios-simulator-passed'));
   });
 }

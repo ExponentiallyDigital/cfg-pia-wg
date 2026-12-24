@@ -454,11 +454,30 @@ def cmd_testers(args):
     print(f'  {email} added to the internal group')
 
 
+def notes_by_locale(path):
+    """The release's note for each App Store language (ID-1097): the English file at [path], and beside it the one
+    tool/release_notes.dart wrote for each other language under its Google Play locale."""
+    def text(file):
+        if not os.path.isfile(file):
+            die(f'{file} is not there: tool/release_notes.dart writes it')
+        with open(file, encoding='utf-8') as f:
+            found = f.read().strip()
+        if not found:
+            die(f'{file} is empty')
+        return found
+
+    notes = {LOCALE: text(path)}
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        languages = json.load(f).values()
+    for language in languages:
+        if language['storeFolder']:
+            own = text(os.path.join(os.path.dirname(path), 'whatsnew-' + language['googlePlay'][0]))
+            notes.update({locale: own for locale in language['appStore']})
+    return notes
+
+
 def cmd_whats_new(args):
-    with open(args.notes, encoding='utf-8') as f:
-        notes = f.read().strip()
-    if not notes:
-        die(f'{args.notes} is empty')
+    notes = notes_by_locale(args.notes)
     api = Api()
     app = app_id(api)
     # Apple takes some minutes to process an upload before the build can carry notes.
@@ -476,15 +495,14 @@ def cmd_whats_new(args):
     a = build['attributes']
     # ID-430: Info.plist answers the encryption question, so a processed build carries the answer.
     print(f'  build {args.build}: usesNonExemptEncryption = {a.get("usesNonExemptEncryption")}')
-    loc = None
-    for l in api.get(f'/v1/builds/{build["id"]}/betaBuildLocalizations')['data']:
-        if l['attributes'].get('locale') == LOCALE:
-            loc = l['id']
-    if loc:
-        api.patch('betaBuildLocalizations', loc, {'whatsNew': notes})
-    else:
-        api.post('betaBuildLocalizations', {'locale': LOCALE, 'whatsNew': notes}, {'build': rel('builds', build['id'])})
-    print(f'  build {args.build}: TestFlight notes set ({len(notes)} characters)')
+    there = {l['attributes'].get('locale'): l['id']
+             for l in api.get(f'/v1/builds/{build["id"]}/betaBuildLocalizations')['data']}
+    for locale, note in notes.items():
+        if locale in there:
+            api.patch('betaBuildLocalizations', there[locale], {'whatsNew': note})
+        else:
+            api.post('betaBuildLocalizations', {'locale': locale, 'whatsNew': note}, {'build': rel('builds', build['id'])})
+        print(f'  build {args.build}: TestFlight notes set for {locale} ({len(note)} characters)')
 
 
 def cmd_attach_build(args):
@@ -585,11 +603,16 @@ def submit_for_review(api, app, version):
 
 
 def build_notes(api, build_id):
-    """The build's en-AU TestFlight notes, set by whats-new from the release's Play note."""
-    for l in api.get(f'/v1/builds/{build_id}/betaBuildLocalizations')['data']:
-        if l['attributes'].get('locale') == LOCALE:
-            return (l['attributes'].get('whatsNew') or '').strip()
-    return ''
+    """The build's TestFlight notes by language, set by whats-new from the release's Play notes. Read from App Store
+    Connect, not from files: a promotion checks out this script alone (ID-1092). Empty without the en-AU one."""
+    notes = {l['attributes'].get('locale'): (l['attributes'].get('whatsNew') or '').strip()
+             for l in api.get(f'/v1/builds/{build_id}/betaBuildLocalizations')['data']}
+    return notes if notes.get(LOCALE) else {}
+
+
+def note_for(notes, localization):
+    """The note a version's [localization] takes: its own language's, else the English (ID-1097)."""
+    return notes.get(localization.get('attributes', {}).get('locale')) or notes[LOCALE]
 
 
 def promote_testflight(api, app, build, number, dry_run):
@@ -628,16 +651,17 @@ def set_whats_new(api, version, build, number, dry_run):
     notes = build_notes(api, build['id'])
     if not notes:
         die(f"build {number} has no TestFlight notes to set the App Store version's \"What's New\" from")
-    stale = [l for l in locs if (l['attributes'].get('whatsNew') or '').strip() != notes]
+    stale = [l for l in locs if (l['attributes'].get('whatsNew') or '').strip() != note_for(notes, l)]
     if locs and not stale:
         return None
     carried = any((l['attributes'].get('whatsNew') or '').strip() for l in stale)
     replaced = ' in place of the one it had, carried over from an earlier version' if carried else ''
     if dry_run:
         return f"\"What's New\" differs: would set it from build {number}'s TestFlight notes{replaced}."
-    ids = [l['id'] for l in stale] or [localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})]
-    for vloc in ids:
-        api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
+    wanted = [(l['id'], note_for(notes, l)) for l in stale] or [
+        (localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {}), notes[LOCALE])]
+    for vloc, note in wanted:
+        api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': note})
     return f"\"What's New\" set from build {number}'s TestFlight notes{replaced}."
 
 
@@ -659,10 +683,10 @@ def promote_production(api, app, build, number, build_version, dry_run):
         api.patch('appStoreVersions', version, {'versionString': build_version})
         # Apple copies the last version's languages into the new one, and each one's note with it.
         path = f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations'
-        ids = [l['id'] for l in api.get(path)['data']] or [
-            localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {})]
-        for vloc in ids:
-            api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': notes})
+        wanted = [(l['id'], note_for(notes, l)) for l in api.get(path)['data']] or [
+            (localization(api, path, 'appStoreVersionLocalizations', 'appStoreVersion', version, {}), notes[LOCALE])]
+        for vloc, note in wanted:
+            api.patch('appStoreVersionLocalizations', vloc, {'whatsNew': note})
         lines.append(f'App Store version {build_version} made, with "What\'s New" from the TestFlight notes.')
     else:
         version = found[0]['id']

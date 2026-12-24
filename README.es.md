@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-**Español** | [English](README.md)
+**Español** | [English](README.md) | [Français](README.fr.md)
 
 ---
 
@@ -301,7 +301,7 @@ Tabla completa de compatibilidad y el porqué de cada una de esas limitaciones: 
 
 <br>
 <p align="center">
-  <img src="./images/install-helper-programs.png" alt="Instalar los programas auxiliares" width="300">
+  <img src="./images/es/install-helper-programs.png" alt="Instalar los programas auxiliares" width="300">
   <br>
   Instalar los programas auxiliares
 </p><br>
@@ -354,7 +354,7 @@ Ajustes recomendados:
 La app se abre con grupos de funciones por temas:
 
 <p align="center">
-  <img src="./images/00.0-main-menu.png" alt="Menú principal" width="300">
+  <img src="./images/es/00.0-main-menu.png" alt="Menú principal" width="300">
   <br>
   Menú principal
 </p>
@@ -376,7 +376,7 @@ En todas las demás pantallas hay un botón **AYUDA** justo encima de INICIO, y 
 5. La configuración WireGuard generada aparece en un área de texto que se puede seleccionar pero no editar.
 
 <p align="center">
-  <img src="./images/01.0-standalone-config.png" alt="Generar una configuración independiente" width="300">
+  <img src="./images/es/01.0-standalone-config.png" alt="Generar una configuración independiente" width="300">
   <br>
   Generar una configuración independiente
 </p>
@@ -400,7 +400,7 @@ Permite gestionar por completo las ranuras WireGuard.
 3. Elige una ranura y una de sus acciones:
 <br>
 <p align="center">
-  <img src="./images/02.0-router-slot-management.png" alt="Gestión de las ranuras del router" width="300">
+  <img src="./images/es/02.0-router-slot-management.png" alt="Gestión de las ranuras del router" width="300">
   <br>
   Gestión de las ranuras del router
 </p><br>
@@ -409,7 +409,7 @@ Permite gestionar por completo las ranuras WireGuard.
   - Primero, elige una región:
   <br>
   <p align="center">
-    <img src="./images/02.01-region-selection.png" alt="Elegir región" width="250">
+    <img src="./images/es/02.01-region-selection.png" alt="Elegir región" width="250">
     <br>
     Elegir región
   </p><br>
@@ -417,7 +417,7 @@ Permite gestionar por completo las ranuras WireGuard.
   - Después escribe las credenciales de PIA y las direcciones de los servidores DNS que prefieras. En el firmware de fábrica, los dispositivos asignados usan solo el **primer** servidor DNS:
   <br>
   <p align="center">
-    <img src="./images/02.02-pia-creds.png" alt="Escribir credenciales y DNS" width="250">
+    <img src="./images/es/02.02-pia-creds.png" alt="Escribir credenciales y DNS" width="250">
     <br>
     Escribir credenciales y DNS
   </p><br>
@@ -425,7 +425,7 @@ Permite gestionar por completo las ranuras WireGuard.
   - Entonces se crea y se guarda la configuración de la ranura, pero _**no**_ se activa. Si estás sobrescribiendo una ranura de otra región, primero se detiene; si algo sale mal, se restaura la configuración anterior.
   <br>
   <p align="center">
-    <img src="./images/02.03-slot-created.png" alt="Ranura creada" width="250">
+    <img src="./images/es/02.03-slot-created.png" alt="Ranura creada" width="250">
     <br>
     Ranura creada
   </p><br>
@@ -435,14 +435,14 @@ Permite gestionar por completo las ranuras WireGuard.
   - `1.1.1.1` o `1.0.0.1` (DNS primario y secundario de Cloudflare)
 
 <p align="center">
-  <img src="./images/02.04-ping-targets.png" alt="Destinos de ping" width="250">
+  <img src="./images/es/02.04-ping-targets.png" alt="Destinos de ping" width="250">
   <br>
   Destinos de ping
 </p><br>
 
 - **EDITAR:** permite cambiar los parámetros de la ranura WireGuard y los guarda en la NVRAM del router. Un túnel en marcha solo toma los ajustes nuevos al reiniciarse, así que GUARDAR en una ranura en marcha pregunta primero ("Al guardar se reinicia wgcN. Todo lo que lo usa se corta unos segundos."), luego la reinicia y la comprueba.
 <p align="center">
-  <img src="./images/02.05-slot-edit.png" alt="Editar una ranura" width="300">
+  <img src="./images/es/02.05-slot-edit.png" alt="Editar una ranura" width="300">
   <br>
   Editar una ranura
 </p><br>
@@ -513,7 +513,7 @@ Gestiona un vigilante que se repara solo. Cuando tus configuraciones WireGuard c
 2. Si te lo pide, escribe la IP del router, el usuario SSH y la contraseña SSH y toca **CONECTAR CON EL ROUTER**.
 <br>
 <p align="center">
-  <img src="./images/03.0-watchdog-configuration.png" alt="Configuración del vigilante" width="300">
+  <img src="./images/es/03.0-watchdog-configuration.png" alt="Configuración del vigilante" width="300">
   <br>
   Configuración del vigilante
 </p><br>
@@ -529,7 +529,7 @@ Gestiona un vigilante que se repara solo. Cuando tus configuraciones WireGuard c
      - Los ajustes de correo, más abajo, y **PROBAR CORREO**.
 <br>
 <p align="center">
-  <img src="./images/03.01-watchdog-editing.png" alt="Configurar un vigilante" width="300">
+  <img src="./images/es/03.01-watchdog-editing.png" alt="Configurar un vigilante" width="300">
   <br>
   Configurar un vigilante
 </p><br>
@@ -543,7 +543,7 @@ Gestiona un vigilante que se repara solo. Cuando tus configuraciones WireGuard c
      - **"Router resolver OK" o "Router resolver FAILED".** Cada comprobación pregunta además a las propias consultas de nombres del router (dnsmasq) si funcionan, y anota la respuesta. En el de fábrica, y en Merlin cuando la conexión predeterminada es internet, dnsmasq es lo que usan tus dispositivos sin asignar, así que una línea FAILED significa que los dispositivos no asignados no pueden buscar nombres. En Merlin con un túnel como conexión predeterminada, los dispositivos sin asignar usan los servidores DNS de esa ranura (5.2.2), así que allí una línea FAILED afecta a las consultas del propio router y no a esos dispositivos. Está ahí para que lo sepas y nunca es motivo para reconstruir el túnel: es un problema del router, no de la VPN. ESTADO DEL DNS, en AJUSTES, muestra el detalle.
 
 <p align="center">
-  <img src="./images/03.02-watchdog-log.png" alt="Registro del vigilante" width="300">
+  <img src="./images/es/03.02-watchdog-log.png" alt="Registro del vigilante" width="300">
   <br>
   Registro del vigilante
 </p>
@@ -556,7 +556,7 @@ Gestiona un vigilante que se repara solo. Cuando tus configuraciones WireGuard c
 
 <br>
 <p align="center">
-  <img src="./images/03.03-watchdog-editing.png" alt="Avisos por correo" width="300">
+  <img src="./images/es/03.03-watchdog-editing.png" alt="Avisos por correo" width="300">
   <br>
   Avisos por correo
 </p><br>
@@ -575,7 +575,7 @@ Los campos:
 - **Usuario SMTP:** normalmente tu dirección de correo completa.
 - **Contraseña SMTP:** tu contraseña de **aplicación**, no la normal.
 - **Asunto:** ya viene rellenado. Cámbialo si quieres.
-- **Idioma del correo:** inglés o español. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO), así que cambia cualquier regla de correo que busque la palabra en inglés.
+- **Idioma del correo:** inglés, español o francés. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO en español y ÉCHEC en francés), así que cambia cualquier regla de correo que busque la palabra en inglés.
 
 Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **REGISTRO DE LA APP** dice por qué.
 
@@ -593,7 +593,7 @@ Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó
 
 <br>
 <p align="center">
-  <img src="./images/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
+  <img src="./images/es/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
   <br>
   Un correo SUCCESS, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
@@ -602,7 +602,7 @@ Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó
 
 <br>
 <p align="center">
-  <img src="./images/alert-email-failed.png" alt="El correo FAILED, con la causa probable, qué hacer y el final del registro del router" width="600">
+  <img src="./images/es/alert-email-failed.png" alt="El correo FAILED, con la causa probable, qué hacer y el final del registro del router" width="600">
   <br>
   Un correo FAILED, con la causa probable, los pasos a seguir y el final del registro del router
 </p><br>
@@ -611,7 +611,7 @@ Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó
 
 <br>
 <p align="center">
-  <img src="./images/alert-email-recovered.png" alt="El correo RECOVERED, que dice cuánto estuvo caído el túnel y cuántas reconstrucciones fallaron" width="600">
+  <img src="./images/es/alert-email-recovered.png" alt="El correo RECOVERED, que dice cuánto estuvo caído el túnel y cuántas reconstrucciones fallaron" width="600">
   <br>
   Un correo RECOVERED
 </p><br>
@@ -632,7 +632,7 @@ El primer correo que recibirás será el de la propia instalación (`Event: watc
 
 <br>
 <p align="center">
-  <img src="./images/alert-email-deployed.png" alt="El correo que se envía al instalar un vigilante, con el servidor del túnel, la nota de la conexión predeterminada y los datos del router" width="600">
+  <img src="./images/es/alert-email-deployed.png" alt="El correo que se envía al instalar un vigilante, con el servidor del túnel, la nota de la conexión predeterminada y los datos del router" width="600">
   <br>
   El correo que se envía al instalar un vigilante. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
@@ -663,7 +663,7 @@ DISPOSITIVOS te da una lista de todos tus dispositivos y te deja decidir a qué 
 
 <br>
 <p align="center">
-  <img src="./images/04.0-device-assignment.png" alt="Asignación de dispositivos" width="300">
+  <img src="./images/es/04.0-device-assignment.png" alt="Asignación de dispositivos" width="300">
   <br>
   Asignación de dispositivos
 </p><br>
@@ -703,15 +703,15 @@ En Merlin ocurre algo parecido, por otra razón. La página VPN Director de Merl
 
 <br>
 <p align="center">
-  <img src="./images/04.03-assign-stopped-tunnel.png" alt="Elegir un túnel parado para un dispositivo" width="300">
-  <img src="./images/04.031-assign-stopped-tunnel.png" alt="APLICAR avisa de que el dispositivo no tendrá internet" width="300">
+  <img src="./images/es/04.03-assign-stopped-tunnel.png" alt="Elegir un túnel parado para un dispositivo" width="300">
+  <img src="./images/es/04.031-assign-stopped-tunnel.png" alt="APLICAR avisa de que el dispositivo no tendrá internet" width="300">
   <br>
   Asignar TABLET a wgc3, que no está en marcha: APLICAR dice que no tendrá internet hasta que se active wgc3, en lugar de dejarlo salir por otro lado
 </p><br>
 
 <br>
 <p align="center">
-  <img src="./images/05.02-router-log-guard.png" alt="REGISTRO DEL ROUTER con la protección de fallo cerrado" width="300">
+  <img src="./images/es/05.02-router-log-guard.png" alt="REGISTRO DEL ROUTER con la protección de fallo cerrado" width="300">
   <br>
   TABLET y LAPTOP asignados a wgc1 y protegidos, y el vigilante reconstruyendo wgc1 durante la noche
 </p><br>
@@ -720,7 +720,7 @@ Y el correo que envió esa reconstrucción:
 
 <br>
 <p align="center">
-  <img src="./images/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
+  <img src="./images/es/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
   <br>
   Un correo SUCCESS, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
@@ -755,7 +755,7 @@ Para los curiosos técnicos, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happens-
 
 <br>
 <p align="center">
-  <img src="./images/04.02-assign-device.png" alt="Detalle de la asignación de un dispositivo" width="300">
+  <img src="./images/es/04.02-assign-device.png" alt="Detalle de la asignación de un dispositivo" width="300">
   <br>
   Asignar un dispositivo
 </p><br>
@@ -772,7 +772,7 @@ Asignar es tan sencillo como tocar un dispositivo en el menú anterior y decidir
 
 <br>
 <p align="center">
-  <img src="./images/04.01-default-connection.png" alt="Selector de la conexión predeterminada" width="300">
+  <img src="./images/es/04.01-default-connection.png" alt="Selector de la conexión predeterminada" width="300">
   <br>
   Conexión predeterminada
 </p><br>
@@ -849,7 +849,7 @@ Tres cosas que saber:
 #### 5.4.7. Otras reglas de VPN Director (Merlin)
 
 <p align="center">
-  <img src="./images/04.8-other-vpn-director-rules.png" alt="Otras reglas de VPN Director, en un router con Merlin" width="300">
+  <img src="./images/es/04.8-other-vpn-director-rules.png" alt="Otras reglas de VPN Director, en un router con Merlin" width="300">
   <br>
   Otras reglas de VPN Director, en un router con Merlin
 </p><br>
@@ -867,7 +867,7 @@ Encender o apagar, eliminar y **Eliminar reglas desactivadas** quedan pendientes
 #### 5.4.8. Eliminar un dispositivo antiguo (firmware de fábrica)
 
 <p align="center">
-  <img src="./images/04.9-delete-stale-device.png" alt="ELIMINAR en un dispositivo desconectado que tiene una reserva DHCP, con la ventana que lo dice" width="300">
+  <img src="./images/es/04.9-delete-stale-device.png" alt="ELIMINAR en un dispositivo desconectado que tiene una reserva DHCP, con la ventana que lo dice" width="300">
   <br>
   ELIMINAR en un dispositivo desconectado que tiene una reserva DHCP: el dispositivo, su dirección y su MAC son inventados. Un dispositivo con una asignación o desactivado muestra la misma ventana, nombrando eso.
 </p><br>
@@ -889,7 +889,7 @@ Encender o apagar, eliminar y **Eliminar reglas desactivadas** quedan pendientes
 ¿Por dónde sale de verdad cada túnel? RED lo responde en cuanto la abres: la dirección pública del teléfono o tableta que tienes en la mano y la de cada túnel activo, cada una con su ciudad, país y proveedor de internet. **ACTUALIZAR** vuelve a preguntar.
 
 <p align="center">
-  <img src="./images/04.5-network.png" alt="RED" width="300">
+  <img src="./images/es/04.5-network.png" alt="RED" width="300">
   <br>
   RED: las direcciones y los proveedores de aquí son inventados.
 </p>
@@ -912,7 +912,7 @@ Encender o apagar, eliminar y **Eliminar reglas desactivadas** quedan pendientes
 Tu router busca nombres para todos los dispositivos de la red, y a dónde van esas consultas, por un túnel o directas, cifradas o no, es la parte que casi nadie ve. DNS lo pone en un solo sitio y te permite configurar todas las opciones de DNS del router desde la app, así que nunca necesitas la web del router para ello. Mirar es gratis; guardar no (ver más abajo).
 
 <p align="center">
-  <img src="./images/04.6-dns.png" alt="DNS" width="300">
+  <img src="./images/es/04.6-dns.png" alt="DNS" width="300">
   <br>
   DNS
 </p>
@@ -929,7 +929,7 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
 
 <br>
 <p align="center">
-  <img src="./images/04.7-dns-options.png" alt="Ajustes de DNS" width="300">
+  <img src="./images/es/04.7-dns-options.png" alt="Ajustes de DNS" width="300">
   <br>
   Ajustes de DNS
 </p><br>
@@ -938,8 +938,8 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
 
 <br>
 <p align="center">
-  <img src="./images/06.03-router-resolver-status.png" alt="comprobación en vivo" width="250">
-  <img src="./images/06.04-router-resolver-files.png" alt="caminos de la resolución de nombres" width="250">
+  <img src="./images/es/06.03-router-resolver-status.png" alt="comprobación en vivo" width="250">
+  <img src="./images/es/06.04-router-resolver-files.png" alt="caminos de la resolución de nombres" width="250">
   <br>
   Comprobación en vivo y caminos de la resolución de nombres
 </p><br>
@@ -948,7 +948,7 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
 
 <br>
 <p align="center">
-  <img src="./images/06.05-router-dns-routing.png" alt="Comprobar a dónde van las consultas" width="250">
+  <img src="./images/es/06.05-router-dns-routing.png" alt="Comprobar a dónde van las consultas" width="250">
   <br>
   Comprobar a dónde van las consultas
 </p><br>
@@ -964,7 +964,7 @@ El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En 
 ¿Vas a compartir tu registro para que te ayuden? **COPIAR** quita lo que no querrías publicar: contraseñas, claves y cabeceras de autorización, direcciones MAC, direcciones IP públicas, direcciones de correo, el nombre DNS dinámico de tu router y los nombres de tus dispositivos. Cada uno se sustituye por una etiqueta, como `<mac-1>` o `<device-2>`, y la misma cosa recibe siempre la misma etiqueta, así que quien te ayuda puede seguirlo. Las direcciones de tu red y los nombres de los servidores de PIA se quedan, porque son lo que hace útil un registro y no señalan a nadie. La app te dice cuántos sustituyó. Una pega: esto es solo para COPIAR. Una captura de pantalla no se filtra, ni el texto que seleccionas y copias tú. Léelo antes de publicarlo.
 <br>
 <p align="center">
-  <img src="./images/05.01-router-log.png" alt="Registro del router" width="300">
+  <img src="./images/es/05.01-router-log.png" alt="Registro del router" width="300">
   <br>
   Registro del router
 </p><br>
@@ -978,7 +978,7 @@ El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En 
 `cfg-pia-wg` anota todo lo que hace. Al autor le encanta la "observabilidad": poder ver qué ha estado pasando. Las entradas van con códigos de color para que se vea de un vistazo. En cualquiera de las vistas de registro (APP, ROUTER, VIGILANTE) puedes seleccionar texto y copiarlo al portapapeles, o usar **COPIAR** para llevártelo todo. El REGISTRO DE LA APP y el del vigilante se pueden vaciar con **BORRAR**. El REGISTRO DEL ROUTER y el del vigilante tienen **ACTUALIZAR**, para volver a leer el router.
 <br>
 <p align="center">
-  <img src="./images/06.0-app-log.png" alt="Registro de la app" width="300">
+  <img src="./images/es/06.0-app-log.png" alt="Registro de la app" width="300">
   <br>
   Registro de la app
 </p><br>
@@ -992,14 +992,14 @@ El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En 
 Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
 
 <p align="center">
-  <img src="./images/06.01-settings.png" alt="Ajustes" width="300">
+  <img src="./images/es/06.01-settings.png" alt="Ajustes" width="300">
   <br>
   Ajustes
 </p>
 
   - **REINICIAR EL ROUTER**: sorprendentemente, hace exactamente lo que dice. Reinicia tu router, tras pedir confirmación. Con una cuenta atrás. Una cosa sobre los teléfonos: mientras el router se reinicia, su Wi-Fi no tiene internet, así que un teléfono puede pasar a datos móviles y seguir usándolos cuando vuelva el Wi-Fi. La app no llega al router así, y la cuenta atrás termina con "El router no ha respondido" aunque el router haya vuelto. Apaga los datos móviles, vuelve a conectarte al Wi-Fi y abre la app otra vez. Vi justo eso en mi teléfono.
   <p align="center">
-  <img src="./images/06.02-reboot-countdown.png" alt="Reiniciar el router" width="300">
+  <img src="./images/es/06.02-reboot-countdown.png" alt="Reiniciar el router" width="300">
   <br>
   Reiniciar el router
 </p><br>
@@ -1012,7 +1012,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
   - **MÁXIMO DE VPN ACTIVAS**: permite tener más de dos clientes VPN simultáneos en tu router. Sin ningún soporte. Leíste el acuerdo de licencia, ¿verdad? Si no, está en ACERCA DE, porque a todos nos encanta leer documentos legales.
   - **RESTAURAR COMPRA**: si instalas en otro dispositivo, recupera en Google Play tu derecho de la compra única de por vida de `pia-cfg-wg`; la hiciste, ¿no? Ayuda a apoyar el desarrollo de software libre independiente. Si no hay nada que coincida con la cuenta de Play Store con la sesión iniciada, también te lo dirá. Este botón solo aparece si instalaste la versión oficial de Play Store.
   - **DESINSTALAR LO INSTALADO EN EL ROUTER**: quita por completo los vigilantes, sus programas auxiliares y toda la configuración que la app puso en tu router; las VPN WireGuard configuradas se conservan. Consulta [¿Qué hace la app en mi router?](#7-what-does-the-app-do-to-my-router). Pregunta dos veces. De verdad se quita todo, no queda nada atrás ni restos sueltos que llenen el almacenamiento. Es buena práctica de software, ojalá la siguiera más gente.
-  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés o español. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
+  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, español o francés. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
 
 <a id="help-about"></a>
 
@@ -1023,7 +1023,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
 Todos los detalles de qué versión tienes, quién la construyó y un montón de cosas que encantan a los frikis, yo incluido.
 <br>
 <p align="center">
-  <img src="./images/07.01-about.png" alt="Acerca de" width="300">
+  <img src="./images/es/07.01-about.png" alt="Acerca de" width="300">
   <br>
   Acerca de
 </p><br>
@@ -1038,7 +1038,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
 
 <br>
 <p align="center">
-  <img src="./images/07.02-about-update-watchdog.png" alt="Actualizar los scripts del vigilante" width="300">
+  <img src="./images/es/07.02-about-update-watchdog.png" alt="Actualizar los scripts del vigilante" width="300">
   <br>
   Actualiza fácilmente los scripts de vigilante instalados
 </p><br>
@@ -1063,7 +1063,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
 Puedes saltar entre funciones con el menú de hamburguesa, siempre en la <span style="color: green; font-weight: bold;">esquina superior izquierda</span> de cada pantalla, y usar el botón atrás del teléfono para volver donde estabas:
 
 <p align="center">
-  <img src="./images/99.01-hamburger-off-main.png" alt="Acceso del menú de hamburguesa" width="300">
+  <img src="./images/es/99.01-hamburger-off-main.png" alt="Acceso del menú de hamburguesa" width="300">
 <br>
 Acceso del menú de hamburguesa
 </p>
@@ -1072,7 +1072,7 @@ Acceso del menú de hamburguesa
 Es muy útil para mirar el registro de la app durante las operaciones sin perder tu sitio: usa después el botón atrás y vuelves donde estabas.
 
 <p align="center">
-  <img src="./images/99.02-hamburger-menu.png" alt="Menú de hamburguesa" width="300">
+  <img src="./images/es/99.02-hamburger-menu.png" alt="Menú de hamburguesa" width="300">
   <br>
   Menú de hamburguesa
 </p>
@@ -1106,7 +1106,7 @@ Mantén pulsada una zona vacía de la pantalla de inicio hasta que las apps se m
 * **Pequeño:** solo la etiqueta y una línea de resumen.
 
 <p align="center">
-  <img src="./images/home-screen-widgets.png" alt="Los widgets pequeño y grande, ambos con dos túneles activos y protegidos" width="300">
+  <img src="./images/es/home-screen-widgets.png" alt="Los widgets pequeño y grande, ambos con dos túneles activos y protegidos" width="300">
   <br>
   Toca el widget para abrir la app.
 </p>

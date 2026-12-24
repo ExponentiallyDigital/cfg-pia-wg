@@ -74,8 +74,9 @@ while :; do
       if [ "${bad:-1}" = "0" ]; then say "pull request $PR: every check passed"; exit 0; fi
       ;;
     completed\|*)
+      if rerun_started "$rid"; then sleep "$INTERVAL"; continue; fi
       log=$(login_gh run view "$rid" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
-      if [ -z "$log" ] && no_runner "$rid" && rerun_for_runner "$rid"; then sleep "$INTERVAL"; continue; fi
+      if [ -z "$log" ] && { { no_runner "$rid" && rerun_for_runner "$rid"; } || rerun_started "$rid"; }; then sleep "$INTERVAL"; continue; fi
       if [ "$rerun_done" -eq 0 ] && printf '%s\n' "$log" | grep -Eqi "$CAUSES"; then
         say "run $rid failed on a cause worth one re-run: re-running its failed jobs once"
         login_gh run rerun "$rid" --repo "$REPO" --failed || stop "the re-run of run $rid could not be started"

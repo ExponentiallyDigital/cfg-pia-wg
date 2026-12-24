@@ -5,8 +5,10 @@ No key and no network: the API is a fake that answers from a table and records w
 import base64
 import hashlib
 import io
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -471,6 +473,41 @@ class WhatsNewOnAVersionMadeElsewhere(Quiet):
             asc.editable_version = real
         written = [s for s in api.sent if s[1] == 'appStoreVersionLocalizations']
         self.assertEqual(written, [('PATCH', 'appStoreVersionLocalizations', {'whatsNew': 'Notes.'})] * 3)
+
+    def test_each_language_gets_its_own_note_and_one_without_gets_the_english(self):
+        """ID-1097."""
+        api = FakeApi({
+            '/v1/appStoreVersions/v1/appStoreVersionLocalizations': {'data': [
+                {'id': 'en', 'attributes': {'locale': 'en-AU', 'whatsNew': 'Old.'}},
+                {'id': 'es', 'attributes': {'locale': 'es-ES', 'whatsNew': 'Old.'}},
+                {'id': 'mx', 'attributes': {'locale': 'es-MX', 'whatsNew': 'Nuevo.'}},
+                {'id': 'de', 'attributes': {'locale': 'de-DE', 'whatsNew': 'Old.'}}]},
+            '/v1/builds/b534/betaBuildLocalizations': {'data': [
+                {'attributes': {'locale': 'en-AU', 'whatsNew': 'New.'}},
+                {'attributes': {'locale': 'es-ES', 'whatsNew': 'Nuevo.'}},
+                {'attributes': {'locale': 'es-MX', 'whatsNew': 'Nuevo.'}}]},
+        })
+        asc.set_whats_new(api, 'v1', {'id': 'b534'}, '534', False)
+        self.assertEqual([s[2]['whatsNew'] for s in api.sent], ['New.', 'Nuevo.', 'New.'], 'es-MX already matched')
+
+    def test_the_note_files_are_read_one_for_each_listed_language(self):
+        with tempfile.TemporaryDirectory() as d:
+            english = os.path.join(d, 'whatsnew-en-AU')
+            with open(english, 'w', encoding='utf-8') as f:
+                f.write('New.\n')
+            with self.assertRaises(SystemExit):
+                asc.notes_by_locale(english)  # no file for the other languages
+            # Every language with a listing, so adding one needs no edit here (ID-1122).
+            with open(os.path.join(asc.ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+                listed = [(code, language) for code, language in json.load(f).items() if language['storeFolder']]
+            for code, language in listed:
+                with open(os.path.join(d, 'whatsnew-' + language['googlePlay'][0]), 'w', encoding='utf-8') as f:
+                    f.write(f'New in {code}.\n')
+            found = asc.notes_by_locale(english)
+        expected = {'en-AU': 'New.'}
+        for code, language in listed:
+            expected.update({locale: f'New in {code}.' for locale in language['appStore']})
+        self.assertEqual(found, expected)
 
     def test_one_that_already_matches_is_not_written_again(self):
         api = self.run_it('• Fixed: something.', '• Fixed: something.')

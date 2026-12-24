@@ -6,12 +6,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/play_listing.dart' show readListings;
 
 // Not drawn by the test: the reboot countdown is a crop with no header, and 99.01 is cut from 00.0 by readme-crops.py.
-const _notDrawn = {'images/06.02-reboot-countdown.png', 'images/99.01-hamburger-off-main.png'};
+const _notDrawn = {'99.01-hamburger-off-main.png'};
 
 /// What is wrong with [builds], a picture's path to the build it was drawn at, against the [pictures] there are.
 List<String> problems(Map<String, String> builds, Iterable<String> pictures) => [
@@ -28,18 +29,23 @@ void main() {
     final builds = Map<String, String>.from(jsonDecode(File('test/release/picture_builds.json').readAsStringSync()) as Map);
     final numbered = RegExp(r'^\d\d\.\d+-.*\.png$');
     final pictures = [
-      for (final f in Directory('images').listSync().whereType<File>())
-        if (numbered.hasMatch(f.uri.pathSegments.last) || f.uri.pathSegments.last.startsWith('alert-email-')) 'images/${f.uri.pathSegments.last}',
+      // The README's, and each other language's copies of them (ID-1119).
+      for (final dir in ['images', for (final code in kAppLanguages.keys.where((c) => c != 'en')) 'images/$code'])
+        for (final f in Directory(dir).listSync().whereType<File>())
+          if (numbered.hasMatch(f.uri.pathSegments.last) ||
+              f.uri.pathSegments.last.startsWith('alert-email-') ||
+              f.uri.pathSegments.last == 'install-helper-programs.png')
+            '$dir/${f.uri.pathSegments.last}',
       // The store screens, and each other language's copies of them (ID-1080).
       for (final dir in [
         'play-store/screenshots/tablet-source',
-        for (final folder in readListings().values.toSet()..remove('play-store')) ...['$folder/screenshots/tablet-source', '$folder/screenshots/phone-source'],
+        for (final folder in readListings().values.toSet()..remove('play-store')) '$folder/screenshots/tablet-source',
       ])
         for (final f in Directory(dir).listSync().whereType<File>())
           if (f.path.endsWith('.png')) '$dir/${f.uri.pathSegments.last}',
-    ].where((p) => !_notDrawn.contains(p)).toList();
+    ].where((p) => !_notDrawn.contains(p.split('/').last)).toList();
     expect(pictures.length, greaterThan(30), reason: 'the pictures were not found');
-    expect(pictures.where((p) => p.contains('alert-email-')), hasLength(4), reason: 'the emails are in the set too (ID-950)');
+    expect(pictures.where((p) => p.contains('alert-email-')), hasLength(4 * kAppLanguages.length), reason: 'the emails are in the set too (ID-950)');
     expect(problems(builds, pictures), isEmpty, reason: 'redraw the whole set: python scripts/redraw-pictures.py');
   });
 

@@ -17,8 +17,8 @@ final RegExp _releaseResult = RegExp(r'^- REL: v\d+\.\d+\.\d+ \(\d+\) ');
 final RegExp _auditLine = RegExp(r'^- CHG: (WIP|1\.1|BACKLOG) ');
 final RegExp _blockHeader = RegExp(r'^\d{4}-\d\d-\d\d v\d+\.\d+\.\d+ build (\d+) - ');
 
-/// The BACKLOG.md sections whose items are checked: the two release sections.
-bool isCheckedBacklogHeading(String line) => line.startsWith('## 1. Current Release') || line.startsWith('## 2. Next Release');
+/// The BACKLOG.md sections whose items are checked, by name whatever their number: the release sections and Blocked.
+bool isCheckedBacklogHeading(String line) => RegExp(r'^## \d+\. (Current Release|Blocked|Next Release)').hasMatch(line);
 
 /// Each top-level bullet in [text] that is neither an item with an ID nor an exempt record, with its line number:
 /// those in a checked BACKLOG.md section, and those in a release block from [kFirstCheckedBuild] on.
@@ -47,7 +47,7 @@ void main() {
   test('every item in BACKLOG.md Current Release and Next Release has an ID', () {
     final text = File('BACKLOG.md').readAsStringSync();
     expect(text, contains('## 1. Current Release'), reason: 'the section is found');
-    expect(text, contains('## 2. Next Release'), reason: 'and so is the next one');
+    expect(text.split('\n').where(isCheckedBacklogHeading), hasLength(3), reason: 'and so are Blocked and the next one');
     final found = itemsWithoutId(text);
     expect(found, isEmpty, reason: found.join('\n'));
   });

@@ -120,7 +120,7 @@ void main() {
   test('the App Store listing workflow checks first, pins its packages, and keeps the key out of the log', () {
     final yaml = File('.github/workflows/app_store_listing.yml').readAsStringSync();
     expect(yaml, contains('scripts/app_store_connect.py listing --check'));
-    expect(yaml, contains('PyJWT==2.10.1 cryptography==44.0.2 requests==2.34.2'));
+    expect(yaml, contains('PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2'));
     final publish = yaml.substring(yaml.indexOf('- name: Publish the listing'));
     expect(publish.split('\n')[1], contains(r'if: ${{ !inputs.check_only }}'));
     expect(yaml.indexOf('listing --check'), lessThan(yaml.indexOf('- name: Publish the listing')));

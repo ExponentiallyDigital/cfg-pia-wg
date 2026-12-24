@@ -54,7 +54,7 @@ case "$args" in
   "run view "*"--log-failed"*) cat "$STATE/failedlog_$3" 2>/dev/null || cat "$STATE/failedlog" 2>/dev/null ;;
   "run view "*"--log"*) cat "$STATE/log_$3" 2>/dev/null || cat "$STATE/log" 2>/dev/null ;;
   "run view "*"--json attempt"*) next "attempt_$3" || echo 1 ;;
-  "run view "*"--json status --jq"*) echo in_progress ;;
+  "run view "*"--json status --jq"*) next "now_$3" || echo completed ;;
   "run view "*"--repo owner/repo") cat "$STATE/annotations_$3" 2>/dev/null ;;
   "run rerun "*) bump reruns ;;
   "api -X POST"*)
@@ -277,6 +277,22 @@ echo "exit=\$?"
         expect(out, isNot(contains('FAIL')));
       });
 
+      test('a listed language with no note, or one over 500, fails it (ID-1097)', () async {
+        const languages = '{\n  "en": {"storeFolder": ""},\n  "es": {"storeFolder": "es"}\n}\n';
+        File('${root.path}/work/lib/l10n/languages.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(languages);
+        await commitRelease();
+        expect(await check(), contains('no ```play-es fence'));
+        String withSpanish(int length) => _changelog.replaceFirst('- ID-1', '```play-es\n${'a' * length}\n```\n\n- ID-1');
+        await commitRelease(changelog: withSpanish(501));
+        expect(await check(), contains('the es play note is 501 characters'));
+        await commitRelease(changelog: withSpanish(500));
+        final out = await check();
+        expect(out, contains('the es play note is 500 characters'), reason: out);
+        expect(out, contains('PREFLIGHT PASSED'), reason: out);
+      });
+
       test('the note is counted in characters, not bytes: 400 bullets are 400, though they are 1,200 bytes', () async {
         await commitRelease(changelog: _changelog.replaceFirst('• One thing a user will notice\n• Full changelog https://example.invalid/CHANGELOG.md', '•' * 400));
         final out = await check();
@@ -488,6 +504,22 @@ echo "exit=\$?"
         expect(out, contains("STOP: run 700 ended 'failure'"));
       });
 
+      // ID-1098, as GitHub answered on 2026-12-24: the run read as failed, its own re-run had started by the next look, and that
+      // look had no log and no annotation.
+      test('a re-run GitHub has already started is watched on, not stopped on', () async {
+        for (final now in ['queued\n', 'completed\nqueued\n']) {
+          for (final f in ['status_700', 'status_700.n', 'now_700', 'now_700.n']) {
+            if (File(state(f)).existsSync()) File(state(f)).deleteSync();
+          }
+          setState('status_700', 'completed|failure\ncompleted|success\n');
+          setState('now_700', now);
+          final out = await watch();
+          expect(out, contains('a re-run has already started'), reason: out);
+          expect(out, contains('every check passed'), reason: out);
+          expect(count('reruns'), 0, reason: 'no second re-run is asked for');
+        }
+      });
+
       test('a run that passed while another check of the pull request has not does not end it as passed', () async {
         setState('status_700', 'completed|success\n');
         setState('pr_checks_bad', '1\n');
@@ -601,6 +633,15 @@ echo "exit=\$?"
         final out = await drive();
         expect(count('reruns'), 2, reason: out);
         expect(out, contains('RELEASE DONE'));
+      });
+
+      test('a release run whose re-run GitHub has already started is watched on (ID-1098)', () async {
+        await mergeRelease();
+        setState('status_900', 'completed|failure\ncompleted|success\n');
+        setState('now_900', 'queued\n');
+        final out = await drive();
+        expect(count('reruns'), 0, reason: out);
+        expect(out, contains('RELEASE DONE'), reason: out);
       });
 
       test('a release run that fails on anything else stops the script with the log, and nothing more is started', () async {

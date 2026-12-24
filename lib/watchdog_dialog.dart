@@ -28,6 +28,7 @@ import 'widgets/applying_panel.dart';
 
 import 'app_colors.dart';
 import 'app_language.dart' show kAppLanguages, resolveLanguage;
+import 'widgets/language_dialog.dart' show languageCodesByName;
 import 'l10n.dart';
 import 'firmware.dart';
 import 'default_connection.dart' show defaultConnectionOf;
@@ -924,7 +925,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
           dropdownColor: kSurface,
           style: const TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto'),
           decoration: InputDecoration(labelText: context.l10n.emailLanguage),
-          items: [for (final l in kAppLanguages.entries) DropdownMenuItem(value: l.key, child: Text(l.value))],
+          items: [for (final c in languageCodesByName()) DropdownMenuItem(value: c, child: Text(kAppLanguages[c]!))],
           onChanged: (value) => setState(() => _emailLanguage = value ?? _emailLanguage),
         ),
       );

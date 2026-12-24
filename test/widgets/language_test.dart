@@ -20,12 +20,19 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
+  // Andrew, 2026-12-24: alphabetical by their own names, with the phone's language first.
+  test('the languages are listed by their own names, in alphabetical order', () {
+    expect(languageCodesByName({'en': 'English', 'es': 'Español', 'fr': 'Français', 'de': 'Deutsch'}), ['de', 'en', 'es', 'fr']);
+    expect(languageCodesByName(), [...kAppLanguages.keys]..sort((a, b) => kAppLanguages[a]!.compareTo(kAppLanguages[b]!)));
+  });
+
   test("a pick wins, then the first of the phone's languages the app has, then English", () {
-    const french = Locale('fr', 'FR'), spanish = Locale('es', 'MX'), english = Locale('en', 'AU');
+    const french = Locale('fr', 'FR'), spanish = Locale('es', 'MX'), english = Locale('en', 'AU'), german = Locale('de');
     expect(resolveLanguage('es', [english]).languageCode, 'es');
     expect(resolveLanguage('en', [spanish]).languageCode, 'en');
-    expect(resolveLanguage('', [french, spanish, english]).languageCode, 'es');
-    expect(resolveLanguage('', [french]).languageCode, 'en');
+    expect(resolveLanguage('', [french, spanish, english]).languageCode, 'fr');
+    expect(resolveLanguage('', [german, spanish]).languageCode, 'es');
+    expect(resolveLanguage('', [german]).languageCode, 'en');
     expect(resolveLanguage('xx', []).languageCode, 'en');
   });
 

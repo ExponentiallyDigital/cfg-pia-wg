@@ -67,7 +67,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`plugin_platform_interface`](https://pub.dev/packages/plugin_platform_interface) | 2.1.8 | [BSD-3-Clause](https://pub.dev/packages/plugin_platform_interface/license) | transitive |
 | [`pointycastle`](https://pub.dev/packages/pointycastle) | 4.0.0 | [MIT](https://pub.dev/packages/pointycastle/license) | direct |
 | [`pub_semver`](https://pub.dev/packages/pub_semver) | 2.2.1 | [BSD-3-Clause](https://pub.dev/packages/pub_semver/license) | transitive |
-| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.5.0 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
+| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.6.0 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
 | [`record_use`](https://pub.dev/packages/record_use) | 1.1.1 | [BSD-3-Clause](https://pub.dev/packages/record_use/license) | transitive |
 | [`share_plus`](https://pub.dev/packages/share_plus) | 13.3.1 | [BSD-3-Clause](https://pub.dev/packages/share_plus/license) | direct |
 | [`share_plus_platform_interface`](https://pub.dev/packages/share_plus_platform_interface) | 7.2.0 | [BSD-3-Clause](https://pub.dev/packages/share_plus_platform_interface/license) | transitive |
@@ -87,9 +87,9 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`vector_math`](https://pub.dev/packages/vector_math) | 2.4.4 | [BSD-3-Clause](https://pub.dev/packages/vector_math/license) | transitive |
 | [`web`](https://pub.dev/packages/web) | 1.1.2 | [BSD-3-Clause](https://pub.dev/packages/web/license) | transitive |
 | [`win32`](https://pub.dev/packages/win32) | 6.4.0 | [BSD-3-Clause](https://pub.dev/packages/win32/license) | transitive |
-| [`workmanager`](https://pub.dev/packages/workmanager) | 0.10.10 | [MIT](https://pub.dev/packages/workmanager/license) | direct |
-| [`workmanager_android`](https://pub.dev/packages/workmanager_android) | 0.10.9 | [MIT](https://pub.dev/packages/workmanager_android/license) | transitive |
-| [`workmanager_apple`](https://pub.dev/packages/workmanager_apple) | 0.9.11 | [MIT](https://pub.dev/packages/workmanager_apple/license) | transitive |
+| [`workmanager`](https://pub.dev/packages/workmanager) | 0.10.11 | [MIT](https://pub.dev/packages/workmanager/license) | direct |
+| [`workmanager_android`](https://pub.dev/packages/workmanager_android) | 0.10.10 | [MIT](https://pub.dev/packages/workmanager_android/license) | transitive |
+| [`workmanager_apple`](https://pub.dev/packages/workmanager_apple) | 0.9.12 | [MIT](https://pub.dev/packages/workmanager_apple/license) | transitive |
 | [`workmanager_linux`](https://pub.dev/packages/workmanager_linux) | 0.1.1+1 | [MIT](https://pub.dev/packages/workmanager_linux/license) | transitive |
 | [`workmanager_platform_interface`](https://pub.dev/packages/workmanager_platform_interface) | 0.10.5 | [MIT](https://pub.dev/packages/workmanager_platform_interface/license) | transitive |
 | [`workmanager_web`](https://pub.dev/packages/workmanager_web) | 0.2.0 | [MIT](https://pub.dev/packages/workmanager_web/license) | transitive |
@@ -170,8 +170,8 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `androidx.window.extensions.core:core` | 1.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `androidx.window:window` | 1.2.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `androidx.window:window-java` | 1.2.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
-| `androidx.work:work-runtime` | 2.11.2 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
-| `androidx.work:work-runtime-ktx` | 2.11.2 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| `androidx.work:work-runtime` | 2.12.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| `androidx.work:work-runtime-ktx` | 2.12.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.amazon.device:amazon-appstore-sdk` | 3.0.5 | [Program Materials License](https://developer.amazon.com/support/legal/pml) |
 | `com.android.billingclient:billing` | 9.1.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms.html) |
 | `com.getkeepsafe.relinker:relinker` | 1.4.5 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
@@ -194,7 +194,8 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `com.google.firebase:firebase-encoders-proto` | 16.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.guava:listenablefuture` | 1.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.revenuecat.purchases:purchases` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-hybrid-common` | 21.12.0 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common` | 22.2.0 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common-store-amazon` | 22.2.0 | [MIT](http://opensource.org/licenses/MIT) |
 | `com.revenuecat.purchases:purchases-store-amazon` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
 | `dev.drewhamilton.poko:poko-annotations` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `dev.drewhamilton.poko:poko-annotations-jvm` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
@@ -233,7 +234,7 @@ The dev dependencies in `pubspec.yaml`, used to build and test the project and n
 
 ## Flutter SDK components
 
-The app also includes components of the Flutter SDK 3.50.3: `flutter`, `flutter_localizations`, `flutter_web_plugins`, `sky_engine`. They are licensed under [the Flutter SDK's licence](https://github.com/flutter/flutter/blob/main/LICENSE). The engine (`sky_engine`) bundles third-party code of its own, whose licences are listed in full on the app's licence page.
+The app also includes components of the Flutter SDK 3.50.4: `flutter`, `flutter_localizations`, `flutter_web_plugins`, `sky_engine`. They are licensed under [the Flutter SDK's licence](https://github.com/flutter/flutter/blob/main/LICENSE). The engine (`sky_engine`) bundles third-party code of its own, whose licences are listed in full on the app's licence page.
 
 ## Maintenance
 

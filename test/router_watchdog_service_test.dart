@@ -1448,7 +1448,7 @@ void main() {
   });
 
   test('a saved language the app does not know reads as English', () {
-    expect(WatchdogConfig.fromNvram(2, const {'wgc2_wd_email_lang': 'fr', 'wgc2_wd_check_interval': '5'}).emailLanguage, 'en');
+    expect(WatchdogConfig.fromNvram(2, const {'wgc2_wd_email_lang': 'xx', 'wgc2_wd_check_interval': '5'}).emailLanguage, 'en');
   });
 
   test('the default subject is translated, a watchdog\'s language is saved and read back, and unsaved reads by whether one exists', () {

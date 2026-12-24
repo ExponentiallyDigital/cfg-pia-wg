@@ -43,7 +43,7 @@ List<String> fragmentLines(List<String> lines, int start, int end) {
 }
 
 /// The names of the BACKLOG.md sections held to the form, as they are headed.
-const List<String> kCheckedSections = ['Current Release', 'Next Release'];
+const List<String> kCheckedSections = ['Current Release', 'Blocked', 'Next Release'];
 
 /// The name of the checked section [line] opens, or null.
 String? _checkedSection(String line) {

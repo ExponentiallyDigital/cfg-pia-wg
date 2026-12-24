@@ -1862,6 +1862,8 @@ The **backoff** is what stops a genuinely broken tunnel hammering PIA. It climbs
 
 The **WAN check** is last before the expensive path, and it exits SILENTLY. If the router has no internet, a tunnel being down is neither surprising nor something an email can help with.
 
+A run is ended when the router stops answering it. On stock, `nvram get wgc1_dns` in a run of build 626 (2026-12-23) had not returned 11 hours later (seen once), and nothing was logged or emailed. Stock's BusyBox has no `timeout`, so each run starts a second, detached process that looks every quarter of a minute for an `nvram get` belonging to that run. One that has waited 60 seconds is killed, the run exits, and an `ERROR` line in the router log and the watchdog's log says so (ID-1095). The next run checks as usual. It was seen to work on stock with a stand-in `nvram` that never answers (2026-12-24). It starts below the part that reports a damaged script, which has to stay short (7.9), so a run that is emailing a fault isn't covered.
+
 ### 7.3. <a name='what-a-reconfigure-does'></a>What a reconfigure does
 
 Reached only when everything above has failed. Every step can abort, and an abort sends the failure alert and increments the failure counter.

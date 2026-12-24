@@ -73,7 +73,7 @@ void main() {
 
   // The files as they stand, ready to upload, in every language (ID-1048).
   test('the real listing files pass', () {
-    expect(readListings(), {'en-AU': 'play-store', 'es-419': 'play-store/es', 'es-ES': 'play-store/es'});
+    expect(readListings(), {'en-AU': 'play-store', 'es-419': 'play-store/es', 'es-ES': 'play-store/es', 'fr-FR': 'play-store/fr', 'fr-CA': 'play-store/fr'});
     for (final folder in readListings().values.toSet()) {
       final full = listingText(File('$folder/description.md').readAsStringSync());
       final short = listingText(File('$folder/description_short.md').readAsStringSync());

@@ -18,8 +18,9 @@ import '../watchdog_test_utils.dart';
 
 /// A router answering each command the two windows send with the captured output.
 String _router(String cmd) {
-  if (cmd.contains('pidof')) return kFactsFixture;
+  // The files command asks pidof too, so its marker is looked for first.
   if (cmd.contains('@@FILE')) return kFilesFixture;
+  if (cmd.contains('pidof')) return kFactsFixture;
   if (cmd.contains('nslookup')) return '@@CHECK a\n$kNslookupOkFixture\n@@CHECK b\n$kNslookupOkFixture';
   if (cmd.contains('@@RESOLV')) return kRoutingFixture;
   if (cmd == kDeviceSourcesCommand) return '';

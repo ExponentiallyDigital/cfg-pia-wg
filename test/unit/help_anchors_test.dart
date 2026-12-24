@@ -2,6 +2,7 @@
 // (ID-739). The outcome: a user gets help for what they are doing, from the documentation that already exists.
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/help_anchors.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +14,9 @@ List<String> _readmeAnchors() => [
     ];
 
 void main() {
-  // A section added to README.md and not to the Spanish copy is found here (ID-1055).
-  test('README.es.md has the sections README.md has, level for level', () {
+  // A section added to README.md and not to a translated copy is found here (ID-1055, ID-443).
+  for (final code in kAppLanguages.keys.where((c) => c != 'en')) {
+  test('README.$code.md has the sections README.md has, level for level', () {
     List<int> levels(String path) {
       var fenced = false;
       final found = <int>[];
@@ -26,21 +28,22 @@ void main() {
       return found;
     }
 
-    expect(levels('README.es.md'), levels('README.md'));
+    expect(levels('README.$code.md'), levels('README.md'));
   });
 
-  // HELP opens the Spanish README at the same anchors (ID-1055).
-  test('README.es.md has every id README.md has, and each of its own links lands on one', () {
-    final spanish = File('README.es.md').readAsStringSync();
-    final ids = {for (final m in RegExp('<a id="([^"]+)"').allMatches(spanish)) m.group(1)};
+  // HELP opens the translated README at the same anchors (ID-1055).
+  test('README.$code.md has every id README.md has, and each of its own links lands on one', () {
+    final theirs = File('README.$code.md').readAsStringSync();
+    final ids = {for (final m in RegExp('<a id="([^"]+)"').allMatches(theirs)) m.group(1)};
     final english = {for (final m in RegExp('<a id="([^"]+)"').allMatches(File('README.md').readAsStringSync())) m.group(1)};
     expect(english.difference(ids), isEmpty);
-    expect({for (final m in RegExp(r'\]\(#([^)]+)\)').allMatches(spanish)) m.group(1)}.difference(ids), isEmpty);
-    for (final doc in ['QUICKSTART.es.md']) {
-      final linked = RegExp(r'README\.es\.md#([^)]+)\)').allMatches(File(doc).readAsStringSync()).map((m) => m.group(1));
+    expect({for (final m in RegExp(r'\]\(#([^)]+)\)').allMatches(theirs)) m.group(1)}.difference(ids), isEmpty);
+    for (final doc in ['QUICKSTART.$code.md']) {
+      final linked = RegExp('README\\.$code\\.md#([^)]+)\\)').allMatches(File(doc).readAsStringSync()).map((m) => m.group(1));
       expect(linked.toSet().difference(ids), isEmpty, reason: doc);
     }
   });
+  }
 
   test('every anchor in help_anchors.dart is an id in README.md, and no id is written twice', () {
     final all = _readmeAnchors();

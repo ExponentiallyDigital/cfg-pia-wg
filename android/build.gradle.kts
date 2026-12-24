@@ -58,12 +58,12 @@ subprojects {
     // versions instead. Remove a line here once the plugin's own lint tool carries that version or newer.
     configurations.matching { it.name == "androidLintTool" }.configureEach {
         resolutionStrategy.force(
-            "com.google.guava:guava:33.7.2-jre",
-            "org.apache.commons:commons-lang3:3.21.0",
+            "com.google.guava:guava:33.8.0-jre",
+            "org.apache.commons:commons-lang3:3.22.0",
             "org.apache.httpcomponents:httpclient:4.5.14",
-            "org.bouncycastle:bcprov-jdk18on:1.86",
-            "org.bouncycastle:bcpkix-jdk18on:1.86",
-            "org.bouncycastle:bcutil-jdk18on:1.86",
+            "org.bouncycastle:bcprov-jdk18on:1.87",
+            "org.bouncycastle:bcpkix-jdk18on:1.87",
+            "org.bouncycastle:bcutil-jdk18on:1.87",
         )
     }
     // ID-217: a plugin module that still compiles its Java at source and target 8 made javac print three "value 8 is

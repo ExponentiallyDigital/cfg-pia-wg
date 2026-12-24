@@ -27,7 +27,7 @@ Found a security problem? Please don't open a public issue. [SECURITY.md](SECURI
 You need:
 
 - the Flutter version pinned as `flutter:` under `environment` in [pubspec.yaml](pubspec.yaml);
-- JDK 21, and Android Studio with the Android SDK command-line tools; and
+- JDK 25, and Android Studio with the Android SDK command-line tools; and
 - for iOS only, a Mac with Xcode.
 
 [BUILDING.md](BUILDING.md) has each step, and how to check them. Then:

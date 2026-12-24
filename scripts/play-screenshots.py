@@ -72,6 +72,15 @@ CAPTIONS = {'es': [
     'Mira exactamente por dónde va tu DNS',
     'Cada revisión queda registrada: míralo funcionar',
     'Configuraciones WireGuard para cualquier dispositivo',
+], 'fr': [
+    'Chaque appareil, son propre VPN',
+    'Touchez un appareil. Choisissez un VPN. C’est fait.',
+    'Coupe-circuit pour le\nfirmware d’usine ASUS :\nsans tunnel, pas d’Internet',
+    'Tunnels tombés refaits, et un e-mail pour le dire',
+    'Toutes les options DNS du routeur,\ndepuis votre téléphone',
+    'Voyez exactement par où passe votre DNS',
+    'Chaque vérification journalisée : voyez-la marcher',
+    'Des configurations WireGuard pour tout appareil',
 ]}
 
 
@@ -88,7 +97,7 @@ def store_folder(store, language):
 # Each language: its folder, where its phone and tablet screens come from, and its captions.
 LANGUAGES = [
     ('', os.path.join(ROOT, 'images'), os.path.join(OUT, 'tablet-source'), [caption for _, _, caption in SHOTS]),
-    *((folder, *(os.path.join(store_folder('play-store', folder), source) for source in ('phone-source', 'tablet-source')),
+    *((folder, os.path.join(ROOT, 'images', folder), os.path.join(store_folder('play-store', folder), 'tablet-source'),
        CAPTIONS[folder]) for folder in other_folders()),
 ]
 
