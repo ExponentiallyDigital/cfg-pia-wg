@@ -30,7 +30,7 @@ const String kLanguageFile = 'language.txt';
 const String kShownLanguageFile = 'language_shown.txt';
 
 /// Each language the app has, by code, named in its own language, in alphabetical order.
-const Map<String, String> kAppLanguages = {'en': 'English', 'es': 'Español'};
+const Map<String, String> kAppLanguages = {'en': 'English', 'es': 'Español', 'fr': 'Français'};
 
 /// [code] when the app has that language, and English otherwise: a language saved by a newer app, or none.
 String knownLanguage(String code) => kAppLanguages.containsKey(code) ? code : kEnglish.languageCode;

@@ -2,7 +2,9 @@
 """Cuts the README's cropped screenshots out of the full screens test/release/readme_screenshots_test.dart
 draws (ID-517), the size and framing the originals had, so the README's layout doesn't move.
 
-Usage:  python scripts/readme-crops.py   (after the README test, which writes build/readme_crops.json)
+Usage:  python scripts/readme-crops.py [language]   (after the README test, which writes build/readme_crops.json)
+
+With a language, the copies under images/<language>/ are cut, from build/readme_crops_<language>.json (ID-1119).
 
 Each crop keeps the original's size and puts its anchor (the dialog's title, or ABOUT's heading) where the
 original had it. 99.01 is the main menu's header with the original's hand-drawn arrow copied back on.
@@ -10,11 +12,13 @@ Needs Pillow.
 """
 import json
 import os
+import sys
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMAGES = os.path.join(ROOT, 'images')
+LANGUAGE = sys.argv[1] if len(sys.argv) > 1 else ''
+IMAGES = os.path.join(ROOT, 'images', LANGUAGE)
 
 # name: (width, height, how far below the crop's top the anchor's top sat in the original)
 CROPS = {
@@ -33,7 +37,7 @@ TO_BOTTOM = {
 }
 
 # Cut exactly to the anchor's rectangle: 02.02, the PIA login's card.
-RECTS = ['02.02-pia-creds.png']
+RECTS = ['02.02-pia-creds.png', '06.02-reboot-countdown.png', 'install-helper-programs.png']
 
 # 99.01: the header, as the original's 596 pixels, and where its arrow is.
 HEADER_HEIGHT = 596
@@ -41,7 +45,8 @@ ARROW_BOX = (20, 280, 170, 565)
 
 
 def crop_all():
-    with open(os.path.join(ROOT, 'build', 'readme_crops.json'), encoding='utf-8') as f:
+    crops = f'readme_crops_{LANGUAGE}.json' if LANGUAGE else 'readme_crops.json'
+    with open(os.path.join(ROOT, 'build', crops), encoding='utf-8') as f:
         anchors = json.load(f)
     for name, (width, height, above) in CROPS.items():
         path = os.path.join(IMAGES, name)
@@ -74,7 +79,8 @@ def crop_all():
 
 def header_with_arrow():
     path = os.path.join(IMAGES, '99.01-hamburger-off-main.png')
-    original = Image.open(path).convert('RGBA')
+    # The arrow was drawn by hand on the English one, so a translated copy takes it from there.
+    original = Image.open(os.path.join(ROOT, 'images', '99.01-hamburger-off-main.png')).convert('RGBA')
     header = Image.open(os.path.join(IMAGES, '00.0-main-menu.png')).convert('RGBA').crop((0, 0, 1440, HEADER_HEIGHT))
     header.paste(original.crop(ARROW_BOX), ARROW_BOX[:2])
     header.convert('RGB').save(path)

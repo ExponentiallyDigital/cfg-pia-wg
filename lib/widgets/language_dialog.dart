@@ -29,6 +29,10 @@ String languageChoiceName(String code) =>
     kAppLanguages[code] ??
     currentL10n.languagePhone(kAppLanguages[resolveLanguage('', PlatformDispatcher.instance.locales).languageCode]!);
 
+/// The languages' codes in the order of their own names, which is the order they are listed in.
+List<String> languageCodesByName([Map<String, String> languages = kAppLanguages]) =>
+    languages.keys.toList()..sort((a, b) => languages[a]!.toLowerCase().compareTo(languages[b]!.toLowerCase()));
+
 /// The picked code, '' for the phone's language, or null when the box was closed. A tap applies; there is no SAVE.
 Future<String?> showLanguageDialog(BuildContext context, String current) => showDialog<String>(
       context: context,
@@ -41,7 +45,7 @@ Future<String?> showLanguageDialog(BuildContext context, String current) => show
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final code in ['', ...kAppLanguages.keys])
+              for (final code in ['', ...languageCodesByName()])
                 ListTile(
                   key: Key('language_$code'),
                   contentPadding: EdgeInsets.zero,

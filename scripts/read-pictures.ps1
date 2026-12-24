@@ -28,8 +28,8 @@ function Wait-Operation($Operation, $Type) {
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) { throw 'Windows has no text recognition for your language.' }
 $root = Split-Path $PSScriptRoot -Parent
-foreach ($f in Get-ChildItem "$root\images\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png",
-        "$root\play-store\es\screenshots\*\*.png", "$root\app-store\es\screenshots\*\*.png") {
+foreach ($f in Get-ChildItem "$root\images\*.png", "$root\images\??\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png",
+        "$root\play-store\??\screenshots\*\*.png", "$root\app-store\??\screenshots\*\*.png") {
     $file = Wait-Operation ([Windows.Storage.StorageFile]::GetFileFromPathAsync($f.FullName)) ([Windows.Storage.StorageFile])
     $stream = Wait-Operation ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     $decoder = Wait-Operation ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])

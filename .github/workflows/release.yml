@@ -211,7 +211,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: "zulu"
-          java-version: "21"
+          java-version: "25"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -339,7 +339,8 @@ jobs:
           GH_RELEASE_NAME="v${CLEAN_VER} (build ${VERSION_CODE})"
           echo "gh_release_name=$GH_RELEASE_NAME" >> $GITHUB_OUTPUT
 
-          # The note itself is written by the next step, out of CHANGELOG.md, to play-store/whatsnew-en-AU.
+          # The note itself is written by the next step, out of CHANGELOG.md, to a play-store/whatsnew-<locale> for each
+          # listed language (ID-1097).
 
       # ------------------------------------------------------------
       # Both release notes, out of every CHANGELOG block since the previous tag
@@ -351,8 +352,8 @@ jobs:
         run: |
           # tool/release_notes.dart explains both notes, and why a release covers every block since the
           # previous tag rather than only its own (ID-044). The checkout's fetch-depth: 0 is what gives it
-          # the tags. It writes github_release_notes.txt and play-store/whatsnew-en-AU, and
-          # fails the run when the Play note is over Google's 500-character limit.
+          # the tags. It writes github_release_notes.txt and the play-store/whatsnew-<locale> files, and
+          # fails the run when a language's note is missing or over Google's 500-character limit.
           dart run tool/release_notes.dart --tag "$TARGET_TAG"
 
       # ------------------------------------------------------------
@@ -512,7 +513,7 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.val }}
         run: |
-          cp github_release_notes.txt play-store/whatsnew-en-AU "$RUNNER_TEMP/android/"
+          cp github_release_notes.txt play-store/whatsnew-* "$RUNNER_TEMP/android/"
           SHA="$(sha256sum "$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_google-play-store.aab" | cut -d' ' -f1)"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           ls -l "$RUNNER_TEMP/android"
@@ -621,7 +622,7 @@ jobs:
 
       - name: Upload release assets to GitHub
         if: ${{ inputs.dry_run != true }}
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ needs.android-build.outputs.tag }}
           name: ${{ needs.android-build.outputs.gh_release_name }}
@@ -755,7 +756,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/asc"
           "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
-            PyJWT==2.10.1 cryptography==44.0.2 requests==2.34.2
+            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
           "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py note-certificates --to "$RUNNER_TEMP/certificates-before.txt"
 
       # ID-685: Apple checks the recorded .ipa here, before anything is published. If it passes, the build, the

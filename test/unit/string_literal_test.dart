@@ -68,6 +68,12 @@ Map<String, int> repeatedLiterals(String path, String source) {
   };
 }
 
+/// The Dart under lib/ that is committed, which is what SonarCloud reads: not the generated translations.
+Iterable<File> _committedDart() => Directory('lib')
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((f) => f.path.endsWith('.dart') && !f.path.replaceAll(r'\', '/').contains('l10n/generated/'));
+
 void main() {
   group('the check itself', () {
     test('a literal with a space or a symbol used three times fails, twice passes', () {
@@ -86,7 +92,7 @@ void main() {
 
   test('no literal in a lib/ file is used $kLiteralThreshold or more times', () {
     final found = <String, int>{};
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+    for (final f in _committedDart()) {
       found.addAll(repeatedLiterals(f.path.replaceAll(r'\', '/'), f.readAsStringSync()));
     }
     final over = {
@@ -98,7 +104,7 @@ void main() {
 
   test('each literal marked false positive is still there, or its line goes', () {
     final found = <String>{};
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+    for (final f in _committedDart()) {
       found.addAll(repeatedLiterals(f.path.replaceAll(r'\', '/'), f.readAsStringSync()).keys);
     }
     expect(kMarkedFalsePositive.difference(found), isEmpty);

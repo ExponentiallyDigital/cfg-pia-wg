@@ -44,7 +44,7 @@ jobs:
           # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
           python3 -m venv "$RUNNER_TEMP/asc"
           "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
-            PyJWT==2.10.1 cryptography==44.0.2 requests==2.34.2
+            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
 
       # scripts/app_store_connect.py reads listing.md, description.md, review_notes.md and the
       # screenshots, and stops naming the file at the first one that is wrong, before anything is sent.

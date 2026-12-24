@@ -36,12 +36,13 @@ CODE_SCRIPTS = {
     'scripts/S50asuslighttpd-TEMPLATE.sh', 'scripts/S50downloadmaster-TEMPLATE.sh', 'scripts/app-store-screenshots.py',
     'scripts/app_store_connect.py', 'scripts/build-optimisation.sh', 'scripts/build.ps1', 'scripts/build.sh',
     'scripts/check-bash-rules.sh', 'scripts/check-changelog-current.sh', 'scripts/clear-cfg-pia-wg.sh', 'scripts/clearall.sh',
-    'scripts/coverage-html.sh',
+    'scripts/coverage-html.sh', 'scripts/full-test.sh', 'scripts/ios-record-lib.sh', 'scripts/ios-tests.sh',
+    'scripts/ios-tests-mac.sh',
     'scripts/count-lines.py', 'scripts/extract-with-context.ps1', 'scripts/find-recorded-build.sh', 'scripts/get-latest-tag.sh',
     'scripts/network-traffic-logical.py', 'scripts/network-traffic-representative.py',
     'scripts/pin-actions-latest.ps1', 'scripts/pin-actions-latest.sh', 'scripts/play-screenshots.py',
     'scripts/play_promote.py', 'scripts/read-vpnc_clientlist.sh', 'scripts/readme-crops.py', 'scripts/showall.sh',
-    'scripts/svg-dark-variant.py', 'scripts/wait-for-checks.sh', 'scripts/wait-for-release.sh', 'scripts/xcode-storekit.sh',
+    'scripts/svg-dark-variant.py', 'scripts/widget-pictures.py', 'scripts/wait-for-checks.sh', 'scripts/wait-for-release.sh', 'scripts/xcode-storekit.sh',
 }
 
 

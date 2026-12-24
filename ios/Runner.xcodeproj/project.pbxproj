@@ -65,7 +65,9 @@
 
 /* Begin PBXFileReference section */
 		D1A0000100000000000000E2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000E4 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1A0000100000000000000D2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000D4 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -272,6 +274,7 @@
 			knownRegions = (
 				en,
 				es,
+				fr,
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
@@ -415,6 +418,7 @@
 			isa = PBXVariantGroup;
 			children = (
 				D1A0000100000000000000E2 /* es */,
+				D1A0000100000000000000E4 /* fr */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -423,6 +427,7 @@
 			isa = PBXVariantGroup;
 			children = (
 				D1A0000100000000000000D2 /* es */,
+				D1A0000100000000000000D4 /* fr */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

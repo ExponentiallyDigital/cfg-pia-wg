@@ -75,7 +75,8 @@ List<String> _newestBlock(String changelog) {
 List<String> _currentRelease(String backlog) {
   final lines = backlog.split(RegExp(r'\r?\n'));
   final start = lines.indexWhere((l) => l.startsWith('## 1. Current Release'));
-  final end = lines.indexWhere((l) => l.startsWith('## '), start + 1);
+  // Blocked items are still this release's, so they are read too.
+  final end = lines.indexWhere((l) => l.startsWith('## ') && !l.contains('Blocked'), start + 1);
   return lines.sublist(start + 1, end < 0 ? lines.length : end);
 }
 

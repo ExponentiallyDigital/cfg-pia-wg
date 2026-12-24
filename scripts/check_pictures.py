@@ -32,22 +32,27 @@ BUILD = re.compile(r'build\s*(\d{3})', re.I)
 SERVER = re.compile(r'\b(' + '|'.join(CITY_REGION) + r')\d{3}\b', re.I)
 
 
+def english(path):
+    """[path] without a language folder: images/fr/x.png is the French copy of images/x.png (ID-1119)."""
+    return re.sub(r'^images/[a-z]{2}/', 'images/', path)
+
+
 def is_app(path):
     """Whether [path] is a picture of the app, rather than of the router's own pages or an email."""
-    return re.match(r'images/\d\d\.\d+-', path) is not None or path.startswith(('play-store/', 'app-store/'))
+    return re.match(r'images/\d\d\.\d+-', english(path)) is not None or path.startswith(('play-store/', 'app-store/'))
 
 
 def problems(path, text, patch, build):
     """What is wrong with the picture at [path], which says [text], for a release whose patch and build are these."""
     found = []
-    allowed = {(patch, build)} | ({(patch - 1, build - 1)} if path in SHOWS_BUILD_BEFORE else set())
+    allowed = {(patch, build)} | ({(patch - 1, build - 1)} if english(path) in SHOWS_BUILD_BEFORE else set())
     patches = {int(n) for n in PATCH.findall(text)}
     builds = {int(n) for n in BUILD.findall(text)}
     if wrong := patches - {p for p, _ in allowed}:
         found.append(f'{path}: shows version 0.8.{min(wrong)}, not 0.8.{patch}')
     if wrong := builds - {b for _, b in allowed}:
         found.append(f'{path}: shows build {min(wrong)}, not {build}')
-    if is_app(path) and path not in NO_HEADER and patch not in patches:
+    if is_app(path) and english(path) not in NO_HEADER and patch not in patches:
         found.append(f'{path}: its header shows no version')
     if 'alert-email-' in path and build not in builds:
         found.append(f'{path}: names no build')

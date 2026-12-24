@@ -28,13 +28,16 @@ def main():
     steps = [
         [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true'],
         [sys.executable, 'scripts/readme-crops.py'],
-        # The store screenshots' screens again, in each other language (ID-1080).
-        *([flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true',
-           f'--dart-define=STORE_LANGUAGE={code}'] for code in others),
+        # Every screen again in each other language, for its README and its store listings (ID-1080, ID-1119).
+        *(step for code in others for step in (
+            [flutter, 'test', 'test/release/readme_screenshots_test.dart', '--update-goldens', '--dart-define=README_SHOT=true',
+             f'--dart-define=STORE_LANGUAGE={code}'],
+            [sys.executable, 'scripts/readme-crops.py', code])),
         [sys.executable, 'scripts/play-screenshots.py'],
         [sys.executable, 'scripts/app-store-screenshots.py'],
         [flutter, 'test', 'test/release/email_pictures_test.dart', '--dart-define=README_SHOT=true'],
         [sys.executable, 'scripts/email-pictures.py'],
+        [sys.executable, 'scripts/widget-pictures.py'],
     ]
     if sys.platform == 'win32':
         steps.append([sys.executable, 'scripts/check_pictures.py'])

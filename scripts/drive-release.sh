@@ -79,9 +79,10 @@ settle() {
   while :; do
     watch_run "$s_id" "$s_label"
     if [ "$WATCH_CONCLUSION" = "success" ]; then say "$s_label: passed"; return 0; fi
+    if rerun_started "$s_id"; then sleep "$INTERVAL"; continue; fi
     s_log=$(login_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
     # A run with no log at all and a job no runner took is re-run up to four times (ID-1083).
-    if [ -z "$s_log" ] && no_runner "$s_id" && rerun_for_runner "$s_id"; then sleep "$INTERVAL"; continue; fi
+    if [ -z "$s_log" ] && { { no_runner "$s_id" && rerun_for_runner "$s_id"; } || rerun_started "$s_id"; }; then sleep "$INTERVAL"; continue; fi
     if [ "$s_rerun" -eq 0 ] && printf '%s\n' "$s_log" | grep -Eqi "$s_causes"; then
       say "$s_label failed on a cause worth one re-run (a download error, a 429, an unresolved host, or Apple's 401): re-running its failed jobs once"
       login_gh run rerun "$s_id" --repo "$REPO" --failed || stop "the re-run of $s_label could not be started"

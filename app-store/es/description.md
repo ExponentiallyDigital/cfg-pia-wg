@@ -31,7 +31,7 @@ Sin rastreo, sin identificador publicitario, sin anuncios. Tus accesos se quedan
 
 Necesitas
 
-Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso y los registros del router están en inglés.
+Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso llegan en español o en inglés, y los registros del router están en inglés.
 
 Esta app configura el cliente VPN de tu propio router. No ofrece un servicio de VPN, y nada de tu iPhone pasa por una VPN.
 

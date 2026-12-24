@@ -12,13 +12,15 @@
 #             - is `git commit` while CHANGELOG's top block still reads "in progress", has no ```play fence, or
 #               differs from the commit subject (CHANGE-PROCESS.md section 8, steps 1 and 2);
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
-#               since the last full `flutter test` passed, or since `flutter analyze --fatal-infos` over the whole
+#               since the last full test run that passed started (scripts/full-test.sh records it), or since `flutter analyze --fatal-infos` over the whole
 #               project last showed no issue, which is what CI runs (build 602's pull request failed on one info).
+#             - is `git commit` with a change under ios/ that the iPhone tests have not been recorded for, or with a
+#               screen or widget change in it and no recorded Simulator run (scripts/ios-tests.sh, ID-1106);
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
-#   post    PostToolUse on Bash. Records `.claude/full-test-passed` when a full `flutter test` (no test path)
-#           prints "All tests passed!", and `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
-#           prints "No issues found!", which is what `pre` compares file times with.
+#   post    PostToolUse on Bash. Records `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
+#           prints "No issues found!", which is what `pre` compares file times with. The tests' record is not made
+#           here: output doesn't say when a run started, and a background run's is never seen (ID-1107).
 #   prompt  UserPromptSubmit. Puts the rules that no machine can see in front of Claude with every request.
 #
 # Output is the hook's JSON on stdout, or nothing. It always exits 0, so a fault here never stops work:
@@ -34,14 +36,14 @@ deny() {
   exit 0
 }
 
-# Whether the full tests have passed since the last change: exit 0 when they have. A change is a file git
+# Whether a check has passed since the last change: exit 0 when they have. A change is a file git
 # reports as changed (the working tree and the index), or one in a commit not yet pushed to origin/dev,
 # outside .claude/.
 fresh_since() {
   marker="$1"
   [ -f "$marker" ] || return 1
   {
-    git status --porcelain 2> /dev/null | cut -c4- | sed 's/^.* -> //' | tr -d '"'
+    git status --porcelain --untracked-files=all 2> /dev/null | cut -c4- | sed 's/^.* -> //' | tr -d '"'
     git diff --name-only origin/dev..HEAD 2> /dev/null
   } | while IFS= read -r f; do
     case "$f" in
@@ -54,6 +56,14 @@ fresh_since() {
     fi
   done | grep -q . && return 1
   return 0
+}
+
+# Whether anything under the given paths is changed or not yet pushed.
+changed_under() {
+  {
+    git status --porcelain -- "$@" 2> /dev/null
+    git diff --name-only origin/dev..HEAD -- "$@" 2> /dev/null
+  } | grep -q .
 }
 
 tests_fresh() { fresh_since .claude/full-test-passed; }
@@ -81,6 +91,8 @@ case "$mode" in
   pre)
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2> /dev/null)
     [ -n "$cmd" ] || exit 0
+    # Found before the directory changes, since this script may have been started by a relative path.
+    lib=$(cd "$(dirname "$0")" && pwd)/ios-record-lib.sh
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
     cd "$root" || exit 0
 
@@ -163,14 +175,22 @@ case "$mode" in
               *' - in progress') deny "CHANGE-PROCESS.md section 8 step 1: the top CHANGELOG block still reads 'in progress'. Replace it with a short summary of what the block contains, and commit with the subject 'vN.N.NN build NNN - <that summary>', word for word." ;;
               *) ;;
             esac
-            fence=$(awk -v h="$header" 'BEGIN{f=0} $0==h{f=1; next} f && /^[0-9]{4}-[0-9]{2}-[0-9]{2} v[0-9]/{exit} f && /^```play/{print "yes"; exit}' CHANGELOG.md)
+            fence=$(awk -v h="$header" 'BEGIN{f=0} $0==h{f=1; next} f && /^[0-9]{4}-[0-9]{2}-[0-9]{2} v[0-9]/{exit} f && /^```play[ \t]*$/{print "yes"; exit}' CHANGELOG.md)
             [ "$fence" = "yes" ] || deny "CHANGE-PROCESS.md section 8 step 2: the top CHANGELOG block has no \`\`\`play fence under its header. Write one: at most 500 characters, a bullet for each thing a user will notice in order of importance, and the Full changelog link last."
             expected=$(printf '%s' "$header" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2} //')
             if [ -n "$subject" ] && [ "$subject" != "$expected" ]; then
               deny "CHANGE-PROCESS.md section 8 step 1: the commit subject must be the block header word for word: '$expected'. The subject given was: '$subject'."
             fi
           fi
-          tests_fresh || deny "CLAUDE.md: run the full flutter test before committing: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+          if changed_under ios && . "$lib"; then
+            [ "$(cat "$IOS_TESTS_RECORD" 2> /dev/null)" = "$(ios_tests_digest)" ] ||
+              deny "ID-1106: this commit changes ios/, and the iPhone tests are not recorded for those files as they are now. Run sh scripts/ios-tests.sh (add --simulator for a screen or widget change)."
+            if changed_under ios/CfgPiaWgWidget lib/screens lib/widgets; then
+              [ "$(cat "$IOS_SIMULATOR_RECORD" 2> /dev/null)" = "$(ios_simulator_digest)" ] ||
+                deny "ID-1106: this commit changes ios/ and a screen or widget, and no signed Simulator run is recorded for those files as they are now. Run sh scripts/ios-tests.sh --simulator."
+            fi
+          fi
+          tests_fresh || deny "CLAUDE.md: run the full flutter test before committing: a file has changed since the last full run that passed started, or none has run. Run it with sh scripts/full-test.sh, in the foreground or the background (ID-1107). (Andrew, 2026-11-23)"
           analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before committing, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
           ;;
       esac
@@ -179,7 +199,7 @@ case "$mode" in
     # A branch push. A tag, or a deletion, carries no new code.
     if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)' &&
       ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
-      tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+      tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run that passed started, or none has run. Run it with sh scripts/full-test.sh, in the foreground or the background (ID-1107). (Andrew, 2026-11-23)"
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
       # A command that commits everything first leaves nothing behind.
       if ! { printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+commit' &&
@@ -191,7 +211,7 @@ case "$mode" in
 
     # A trial build: release.yml's signed builds, publishing nothing.
     if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
-      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a trial build, which costs 10 minutes or more: a file has changed since the last full run passed, or none has run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-23)"
+      tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a trial build, which costs 10 minutes or more: a file has changed since the last full run that passed started, or none has run. Run it with sh scripts/full-test.sh, in the foreground or the background (ID-1107). (Andrew, 2026-11-23)"
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a trial build, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
     ;;
@@ -204,17 +224,10 @@ case "$mode" in
     saved=$(printf '%s' "$input" | jq -r '.tool_response.persistedOutputPath? // empty' 2> /dev/null | tr -d '\r')
     if [ -n "$saved" ]; then
       [ -f "$saved" ] || exit 0
-      out=$(grep -ohE 'Some tests failed|All tests passed!|No issues found!' "$saved")
+      out=$(grep -ohE 'No issues found!' "$saved")
     fi
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+test([[:space:]]+--[A-Za-z-]+(=[^[:space:]]+)?)*[[:space:]]*($|[0-9]?[>|;&])'; then
-      case "$out" in
-        *'Some tests failed'*) exit 0 ;;
-        *'All tests passed!'*) ;;
-        *) exit 0 ;;
-      esac
-      mkdir -p "$root/.claude" && : > "$root/.claude/full-test-passed"
-    elif printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+analyze([[:space:]]+--[A-Za-z-]+)*[[:space:]]*($|[0-9]?[>|;&])' &&
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])flutter[[:space:]]+analyze([[:space:]]+--[A-Za-z-]+)*[[:space:]]*($|[0-9]?[>|;&])' &&
       printf '%s' "$cmd" | grep -q -- '--fatal-infos'; then
       case "$out" in
         *'No issues found!'*) mkdir -p "$root/.claude" && : > "$root/.claude/analyze-passed" ;;
@@ -223,7 +236,7 @@ case "$mode" in
     fi
     ;;
   prompt)
-    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for. A statement about the router, the emulator or what Andrew did quotes the line it rests on; anything more is marked inferred (ID-822, ID-843). Before saying nothing is needed from Andrew, walk every remaining step and name who must act for it: a debug install logs the emulator out of the router, and only Andrew logs in (ID-856)."}}'
+    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for. A statement about the router, the emulator or what Andrew did quotes the line it rests on; anything more is marked inferred (ID-822, ID-843). Before saying nothing is needed from Andrew, walk every remaining step and name who must act for it: a debug install logs the emulator out of the router, and only Andrew logs in (ID-856). The test router runs stock, so nothing about Merlin is put to Andrew as something he can see or send (ID-1100). Reply in English only, and never put a fault down to his side without evidence (ID-1101). A question asking him to approve something says what it is, why, and that what he relies on still works (ID-1102)."}}'
     ;;
   *) ;;
 esac

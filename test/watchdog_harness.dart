@@ -49,7 +49,8 @@ String? findShell() {
 const String _nvram = r'''#!/bin/sh
 D="$STATE/nv"; mkdir -p "$D"
 case "$1" in
-  get) cat "$D/$2" 2>/dev/null; exit 0 ;;
+  # A key named in $STATE/nvram_hang never answers, as `nvram get wgc1_dns` did on stock on 2026-12-23 (ID-1095).
+  get) [ "$(cat "$STATE/nvram_hang" 2>/dev/null)" = "$2" ] && kill -STOP $$; cat "$D/$2" 2>/dev/null; exit 0 ;;
   set) k="${2%%=*}"; v="${2#*=}"; printf '%s' "$v" > "$D/$k"; echo "set $2" >> "$STATE/nvram_writes"; exit 0 ;;
   unset) rm -f "$D/$2"; exit 0 ;;
   commit) echo commit >> "$STATE/nvram_writes"; exit 0 ;;
@@ -663,12 +664,16 @@ exit 0
     return startSh(shell, ['-c', _unixToolsFirst, 'sh', path, mode], environment: _env);
   }
 
+  /// More variables for the runs, over the harness's own.
+  final Map<String, String> environment = {};
+
   Map<String, String> get _env {
     final sep = Platform.isWindows ? ';' : ':';
     return {
       'PATH': '${root.path}/bin$sep${Platform.environment['PATH']}',
       'STATE': state.path,
       'REALSLEEP': 'sleep',
+      ...environment,
     };
   }
 

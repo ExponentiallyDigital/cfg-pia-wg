@@ -1,0 +1,5 @@
+/* The widget gallery's names in French (ID-443). Each key is the English in CfgPiaWgWidget.swift. */
+"Tunnels" = "Tunnels";
+"Each tunnel's state, where it exits, and the guard" = "L'état de chaque tunnel, sa sortie et la protection";
+"Summary" = "Résumé";
+"A one-line summary of the tunnels" = "Un résumé des tunnels en une ligne";

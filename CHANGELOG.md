@@ -11,6 +11,143 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-24 v0.8.258 build 628 - the app, its alert emails and guides in French
+
+```play
+• French: the app, its widgets, alert emails, HELP and the quick start. SETTINGS > LANGUAGE picks it.
+• A watchdog check the router stops answering now ends after a minute and says so in the router log.
+• DNS STATUS shows the file your router's DNS forwarder is really using.
+• The guides show the app in your language.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-es
+• Francés: la app, sus widgets, correos de aviso, AYUDA y guía rápida. Se elige en AJUSTES > IDIOMA.
+• Una revisión del vigilante que el router deja sin respuesta termina tras un minuto y lo anota en su registro.
+• ESTADO DNS muestra el archivo que usa de verdad el reenviador DNS del router.
+• Las guías muestran la app en tu idioma.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-fr
+• En français : l'appli, ses widgets, e-mails d'alerte, AIDE et démarrage rapide. RÉGLAGES > LANGUE.
+• Une vérification du chien de garde que le routeur laisse sans réponse s'arrête après une minute, et le journal du routeur le dit.
+• ÉTAT DNS montre le fichier réellement utilisé par le relais DNS du routeur.
+• Les guides montrent l'appli dans votre langue.
+• Journal des changements https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1096 BLD: continues ID-1092: SonarCloud passes pull request 117.
+  - Known: build 626 failed it on 270 duplicated lines, all in a file build 627 deletes; SonarCloud reads only what is pushed.
+  - DoD: the scan of build 627 shows no new issue and 0 new duplicated lines.
+  - Closed 2026-12-24: SonarCloud's scan of commit 8b47d41 on pull request 117 showed 0 new issues and 0 new duplicated lines.
+
+- ID-1078 TST: continues ID-909: the iOS test step is seen to pass three times in a row on `xcode-27` since it stopped testing on a copy of the simulator.
+  - Known: the change can only be tried once it is on GitHub.
+  - DoD: three runs in a row pass with no log naming a "Clone", and none stalls.
+  - Closed 2026-12-24: runs 51307066635, 51317962589 and 51358043475 passed in a row, each log showing its tests and no "Clone".
+
+- ID-1071 BLD: continues ID-1063: a release is seen to leave no App Store language with an older note.
+  - Known: test_app_store_connect.py covers both ways the note is written; only a release shows Apple's answer.
+  - DoD: after the promotion, each language of the App Store version shows that release's note.
+  - Closed 2026-12-24: App Store Connect showed build 627's note under English (Australia), Spanish (Mexico) and Spanish (Spain) for version 0.8.257.
+
+- ID-1099 BLD: the document checks and CHANGE-PROCESS.md follow BACKLOG.md's new section headings, with Blocked as a section of its own.
+  - Known: Andrew renumbered the sections on 2026-12-24; changelog_ids_test.dart then failed, and Blocked was no longer read by the checks.
+  - DoD: the document tests pass, and Blocked's items are still checked.
+  - Closed 2026-12-24: changelog_ids_test.dart failed on the new headings, and the document tests pass with Blocked added to the sections they read.
+
+- ID-1108 DOC: anything that cost a repeat or a wait and would happen again is recorded as a lesson, whether or not anyone corrected it.
+  - Known: CONTEXT.md section 1.1 listed corrections, withdrawn claims and faults only, so the refused commit behind ID-1107 went unrecorded until Andrew asked.
+  - DoD: section 1.1's "Capture when" line says so.
+  - Closed 2026-12-24: the line names such cases, with Andrew's words and the date.
+
+- ID-1072 ADD: continues ID-1064: the Spanish listings are seen in both stores, and the unlock has its Spanish name and description.
+  - Known: the release publishes the listings by itself now; the unlock's name and description are entered by hand in each store.
+  - DoD: both stores show the Spanish listing, its Spanish screenshots and the unlock's Spanish name.
+  - Closed 2026-12-24: Apple approved the unlock's Spanish entries at 14:19 AEDT and its Mexico and Spain pages read "Funciones del router". Andrew saw the Spanish screenshots in both stores and said they are correct.
+
+- ID-1109 BLD: every dependency and pin with a newer release we can take moves to it, before the rest of this release is built. That is the Dart and iPhone packages, androidx.work, the lint libraries, the store scripts' Python libraries, two GitHub Actions, Flutter 3.50.4 and Java 25.
+  - Known: trial copies on 2026-12-24 passed analysis, a debug build, Android's release lint and the store script tests, with one test failing until the iPhone pins move; ID-411, ID-576 and ID-840 are the earlier records. Held back: pinenacl 0.7.0 (dartssh2 requires 0.6) and Kotlin 2.5.0 (ID-899).
+  - DoD: the full tests, analysis, the Android build and the iPhone tests pass with the new versions, the lockfiles and THIRD-PARTY-NOTICES.md are regenerated, and a purchase check on the emulator shows the unlock still reads correctly.
+  - Partly done 2026-12-24: the versions are moved, the PC passed all tests, analysis and a debug build, and the MacBook passed analysis, the Android and iOS builds and the iPhone tests with Flutter 3.50.4. Remainder: ID-1110.
+
+- ID-1107 BLD: a full test run that passed counts before a commit wherever it ran, including one moved to the background.
+  - Known: on 2026-12-24 a message from Andrew moved the run to the background, the hook in scripts/check-bash-rules.sh refused the commit, and the whole suite was run again.
+  - DoD: the test run records its own pass, dated from when it started, and bash_rules_hook_test.dart sees a passed background run accepted. It sees these refused: a file changed after the run started, a run of only some tests, and a failed or unfinished run.
+  - Closed 2026-12-24: the run is scripts/full-test.sh, which records its own pass from when it started. bash_rules_hook_test.dart sees one accepted with no hook having seen it, and sees a mid-run change, a partial, failed or unfinished run refused.
+
+- ID-1100 BLD: the reminder shown with every request says the test router runs stock, so nothing about Merlin is put to Andrew as something he can see or send.
+  - Known: CONTEXT.md section 1 already says stock is primary, and it was broken on 2026-12-23, when Merlin emails were spoken of as his. A rule broken again moves up to the per-request reminder in scripts/check-bash-rules.sh (section 1.1).
+  - DoD: the reminder carries the line, and bash_rules_hook_test.dart fails without it.
+  - Closed 2026-12-24: the reminder carries the line, and bash_rules_hook_test.dart looks for it.
+
+- ID-1101 BLD: the same reminder says replies are in English only, and that a fault is never put down to Andrew's side without evidence.
+  - Known: on 2026-12-23 part of a reply was in Spanish, and the first explanations blamed his side; only a private memory note holds the rule.
+  - DoD: the reminder carries the line, bash_rules_hook_test.dart fails without it, and the memory note is removed.
+  - Closed 2026-12-24: the reminder carries the line, bash_rules_hook_test.dart looks for it, and the memory note is removed.
+
+- ID-1102 BLD: the same reminder says a question for approval states what it is, why, and that what Andrew relies on still works.
+  - Known: on 2026-12-23 he couldn't answer a question about a GitHub setting without that context; only a private memory note holds the rule.
+  - DoD: the reminder carries the line, bash_rules_hook_test.dart fails without it, and the memory note is removed.
+  - Closed 2026-12-24: the reminder carries the line, bash_rules_hook_test.dart looks for it, and the memory note is removed.
+
+- ID-1103 DOC: when something Andrew reports doesn't match what Claude can see, Claude asks before changing a record.
+  - Known: on 2026-12-24 his iPhone was read as the simulator, and his TestFlight time was then removed on Claude's own reading of a web page.
+  - DoD: CHANGE-PROCESS.md section 8 step 6 says so.
+  - Closed 2026-12-24: CHANGE-PROCESS.md section 8 step 6 says so.
+
+- ID-1104 DOC: before Andrew is asked to do a test step, the request says what result it will show, checked against how his device is set up.
+  - Known: CONTEXT.md section 1 says this of a check used as evidence, not of a step asked of him. On 2026-12-23 a test needed the screen off, which locks his phone.
+  - DoD: that rule in CONTEXT.md names steps asked of Andrew too.
+  - Closed 2026-12-24: CONTEXT.md section 1's rule on checks names a step asked of him.
+
+- ID-1105 DOC: a plan for something that will be repeated, such as another language or the other firmware, says what adding the next one takes.
+  - Known: build 626 patched phrases into the finished English script though more languages were always intended; SonarCloud failed it and build 627 replaced it.
+  - DoD: CHANGE-PROCESS.md section 3 requires the line in such a plan.
+  - Closed 2026-12-24: CHANGE-PROCESS.md section 3 requires it.
+
+- ID-1098 BUG: scripts/watch-pr.sh and drive-release.sh race the automatic re-run when no Mac runner takes a job: on 2026-12-24 watch-pr.sh stopped with an empty log while the re-run was already starting.
+  - Known: read 2026-12-24, rerun_for_runner in scripts/release-lib.sh already accepts a re-run that has started, but both scripts first call no_runner. That it then answers no and the empty log stops the script is inferred.
+  - DoD: both scripts carry on when the automatic re-run has already started, seen in a test with a stand-in gh that answers as GitHub did.
+  - Closed 2026-12-24: both scripts ask whether the run is running again before judging its log or its note. release_scripts_test.dart sees each carry on, with a stand-in gh answering with an empty log, no note and a queued run.
+
+- ID-1106 BLD: a commit that changes ios/ is refused until the iPhone tests, and for a screen or widget a signed Simulator run, are recorded for those files.
+  - Known: CHANGE-PROCESS.md section 8 step 6 asks for both (ID-1089), build 627 was committed without the Simulator run, and scripts/check-bash-rules.sh has the pattern to follow. This build changes ios/ (ID-1109's package pins), so its own commit needs the iPhone tests recorded.
+  - DoD: the hook refuses such a commit with no record or a stale one, and allows it once the run is recorded, both seen in bash_rules_hook_test.dart.
+  - Closed 2026-12-24: the run is scripts/ios-tests.sh, and bash_rules_hook_test.dart sees the commit refused with no or a stale record and allowed with one. The script passed on the MacBook the same day.
+
+- ID-1095 BUG: a watchdog run on stock can wait forever when the router's own `nvram get` never answers, so that run checks nothing and stays in memory.
+  - Known: seen once, 2026-12-24: the 14:05 run of 2026-12-23 on build 626 was still waiting on `nvram get wgc1_dns` 11 hours later. The runs after it carried on, and nothing was logged or emailed.
+  - DoD: a run that gets no answer ends within a set time and says so in the router log, checked with an `nvram` that never answers.
+  - Closed 2026-12-24: the run is ended after 60 seconds and says so in the router log, checked with an nvram that never answers in watchdog_nvram_hang_test.dart and on the test router. A run that is emailing a fault is not covered.
+
+- ID-1097 ADD: the release note reads in each listing's language on Google Play, the App Store and TestFlight, not English everywhere.
+  - Known: release.yml writes one English note, `whatsnew-en-AU`, from CHANGELOG.md's `play` fence, and app_store_connect.py gives that note to every App Store language.
+  - DoD: a Spanish listing shows the release note in Spanish in both stores, a release with a language's note missing or too long fails before the tag, and Andrew approves each translation from its back-translation.
+  - Partly done 2026-12-24: each listed language has its own play fence, note file and App Store note, and a missing or over-long one fails the release preflight and a unit test. Remainder: ID-1116.
+
+- ID-1115 BUG: DNS STATUS shows `/etc/stubby/stubby.yml` as "(not present)" while the forwarder is running and answering.
+  - Known: a tester's DNS STATUS of 2026-12-23, on stock, showed it with DNS-over-TLS on, after DNS SETTINGS was saved. ROUTER-DNS.md names that path; where this firmware keeps the file is not known.
+  - DoD: the cause is shown by a reading on the test router, and DNS STATUS shows the file the forwarder uses, or says plainly why it can show none.
+  - Partly done 2026-12-24: DNS STATUS reads the file the running forwarder was started with, and says "Forwarder active with no local config file" when there is none to read; on the test router it is at the usual path. Remainder: ID-1117.
+
+- ID-443 ADD: the app, its emails, widget, README and both listings in French.
+  - Known: the languages are ordered by number of speakers among those ASUS and PIA both support (the plan's section 1).
+  - DoD: as ID-444, ID-446, ID-1051 and ID-1055, for French. Andrew confirms the key terms, with their literal English, before the translating starts.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-24: the French was read back against the English, and Andrew approved the safety wording and store texts and said the test email is OK. The translation, label, help anchor and screen fit tests pass.
+
+- ID-1118 FIX: the Spanish App Store description says the alert emails can be in Spanish.
+  - Known: it still said they are in English, though they have been in Spanish since build 626.
+  - DoD: it says Spanish or English, as the Google Play one does.
+  - Closed 2026-12-24: the line is changed; it reaches the store at the next listing update.
+
+- ID-1119 DOC: each translated README shows the app, its emails and its widget in its own language.
+  - Known: the Spanish README shows English screens; Andrew asked on 2026-12-24 for each in its own language, the router log excepted.
+  - DoD: every app picture in README.es.md and README.fr.md is in that language, drawn at the same build as the English.
+  - Closed 2026-12-24: every picture was drawn in all three languages at build 628 and read back as text by `check_pictures.py`. Andrew looked at them and said all are OK.
+
 2026-12-23 v0.8.257 build 627 - Spanish app and router emails, every word from the language files
 
 ```play
@@ -20,6 +157,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 • Clearer English on the purchase screen, and more room in the buttons at the foot of the log screens.
 • Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
 ```
+
+- REL: v0.8.257 (627) passed 2026-12-24 (run 51369206000): in production on Google Play and sent to App Review. The pull request was #117, both listings were published first, and the promotions were runs 51379531166, 51379723951 and 51379915997. TestFlight offered it at 03:07 and Google Play approved it at 03:40 that morning, and Andrew saw the widget in Spanish and English on build 627 on an iPhone.
 
 - ID-1092 ARC: every word of a router email comes from the language files the screens use, so a new language needs no new code.
   - Known: ID-1051 swapped phrases in the finished English script, and SonarCloud failed pull request 117 on that list, 270 duplicated lines. The plan's section 4.1 lists what in the script depends on the English.

@@ -16,9 +16,12 @@
 // edges. Roboto is Flutter's own copy, Android's font; Menlo on a Mac, Droid Sans Mono on Windows,
 // stands in for Android's monospace. The README's crops of a single dialog that no colour reaches (the
 // region list, the PIA login, the email settings, the reboot countdown) are left as they were taken.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cfg_pia_wg/widgets/install_binaries_dialog.dart';
+import 'package:cfg_pia_wg/firmware.dart' show kStockJqPath, kStockMailsendPath;
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/app_shell.dart';
 import 'package:cfg_pia_wg/build_info_service.dart' show buildInfoChannel;
@@ -60,22 +63,18 @@ const _wanted = bool.fromEnvironment('README_SHOT');
 /// `flutter test --dart-define=README_SHOT=true --dart-define=FIT_LANGUAGE=es test/release/readme_screenshots_test.dart`
 const _fitLanguage = String.fromEnvironment('FIT_LANGUAGE');
 
-/// Draws only the screens the store screenshots are made from, in another language, under play-store/es/screenshots/ (ID-1080):
+/// Draws every screen in another language: the README's under images/es/, which its Spanish copy shows and the store
+/// screenshots are made from (ID-1080, ID-1119), and the tablet's under play-store/es/screenshots/.
 /// `flutter test --dart-define=README_SHOT=true --dart-define=STORE_LANGUAGE=es --update-goldens test/release/readme_screenshots_test.dart`
 const _storeLanguage = String.fromEnvironment('STORE_LANGUAGE');
 
 /// The language the screens are built in; English when neither is asked for.
 const _language = _fitLanguage != '' ? _fitLanguage : _storeLanguage;
 
-/// Where [path]'s copy in [_storeLanguage] goes, or null when no store screenshot is made from it. The phone shots are those
-/// scripts/play-screenshots.py names, so the list is written once.
-String? _translatedSource(String path) {
-  if (path.startsWith('play-store/screenshots/tablet-source/')) return path.replaceFirst('play-store/', 'play-store/$_storeLanguage/');
-  final phone = RegExp(r"\('([\w.\-]+\.png)', '\d\d\.png'")
-      .allMatches(File('scripts/play-screenshots.py').readAsStringSync())
-      .map((m) => 'images/${m[1]}');
-  return phone.contains(path) ? 'play-store/$_storeLanguage/screenshots/phone-source/${path.split('/').last}' : null;
-}
+/// Where [path]'s copy in [_storeLanguage] goes.
+String _translated(String path) => path.startsWith('play-store/')
+    ? path.replaceFirst('play-store/', 'play-store/$_storeLanguage/')
+    : path.replaceFirst('images/', 'images/$_storeLanguage/');
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
@@ -87,11 +86,7 @@ var _realShot = 'images/02.0-router-slot-management.png';
 Future<void> _draw(String path) async {
   if (_language != '') expect(currentL10n.localeName, _language, reason: '$path was not built in it');
   if (_fitLanguage != '') return;
-  if (_storeLanguage != '') {
-    final copy = _translatedSource(path);
-    if (copy == null) return;
-    path = copy;
-  }
+  if (_storeLanguage != '') path = _translated(path);
   await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));
   if (!autoUpdateGoldenFiles) return;
   recordPicture(path);
@@ -212,10 +207,44 @@ class _ShotPia extends PiaService {
 /// Every screenshot is of stock firmware unless its test says otherwise, as 04.8 does (ID-762). Set before each test, not
 /// left to the tests before it: the firmware is global and its default is Merlin, so a shot run alone came out as Merlin.
 /// Outside main, where `setUp` is flutter_test's and not main's own helper of that name.
+/// The box a popup draws, not the whole screen its Dialog is laid out in.
+Finder _dialogBox() => find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first;
+
 void _stockBeforeEachShot() => setUp(() {
       useStock();
       if (_language != '') TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [Locale(_language)];
     });
+
+/// The lines APP LOG's picture shows, in each language it is drawn in.
+const _appLog = <String, List<String>>{
+  '': [
+    'Connected to the router at 192.168.1.1, stock firmware.',
+    'wgc5:pia-aus_melbourne enabled. Traffic confirmed through the tunnel.',
+    'Watchdog for wgc5:pia-aus_melbourne deployed, checking every 5 minutes.',
+    'wgc1:pia-uk: the PIA server took 4 seconds to answer.',
+    'Devices: TABLET default -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Fail-closed guard on for 2 devices on wgc1.',
+    'wgc3:pia-sg did not come up within 10 seconds, so it was turned off again.',
+  ],
+  'es': [
+    'Conectado al router en 192.168.1.1, firmware de fábrica.',
+    'wgc5:pia-aus_melbourne activado. Tráfico confirmado por el túnel.',
+    'Vigilante de wgc5:pia-aus_melbourne instalado, revisa cada 5 minutos.',
+    'wgc1:pia-uk: el servidor de PIA tardó 4 segundos en responder.',
+    'Dispositivos: TABLET predeterminada -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Protección de fallo cerrado activa para 2 dispositivos en wgc1.',
+    'wgc3:pia-sg no arrancó en 10 segundos, así que se volvió a apagar.',
+  ],
+  'fr': [
+    'Connecté au routeur à 192.168.1.1, firmware d\'usine.',
+    'wgc5:pia-aus_melbourne activé. Trafic confirmé par le tunnel.',
+    'Chien de garde de wgc5:pia-aus_melbourne déployé, vérification toutes les 5 minutes.',
+    'wgc1:pia-uk : le serveur PIA a mis 4 secondes à répondre.',
+    'Appareils : TABLET par défaut -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Protection bloquante en place pour 2 appareils sur wgc1.',
+    'wgc3:pia-sg ne s\'est pas monté en 10 secondes, il a donc été désactivé.',
+  ],
+};
 
 void main() {
   _stockBeforeEachShot();
@@ -636,8 +665,9 @@ void main() {
   String dnsRouter(String cmd) {
     if (cmd.startsWith('U=0;') || cmd.startsWith('STOCK=1')) return kDnsOptionsFixture;
     if (cmd == kDeviceSourcesCommand) return deviceSources;
-    if (cmd.contains('pidof')) return kFactsFixture;
+    // The files command asks pidof too, so its marker is looked for first.
     if (cmd.contains('@@FILE')) return kFilesFixture;
+    if (cmd.contains('pidof')) return kFactsFixture;
     if (cmd.contains('nslookup')) return '@@CHECK a\n$kNslookupOkFixture\n@@CHECK b\n$kNslookupOkFixture';
     if (cmd.contains('@@RESOLV')) return readmeRouting;
     return '';
@@ -681,16 +711,10 @@ void main() {
 
   testWidgets('06.0-app-log.png', (tester) async {
     final c = connected();
-    for (final (m, ok, warn, err) in const [
-      ('Connected to the router at 192.168.1.1, stock firmware.', false, false, false),
-      ('wgc5:pia-aus_melbourne enabled. Traffic confirmed through the tunnel.', true, false, false),
-      ('Watchdog for wgc5:pia-aus_melbourne deployed, checking every 5 minutes.', true, false, false),
-      ('wgc1:pia-uk: the PIA server took 4 seconds to answer.', false, true, false),
-      ('Devices: TABLET default -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.', false, false, false),
-      ('Fail-closed guard on for 2 devices on wgc1.', true, false, false),
-      ('wgc3:pia-sg did not come up within 10 seconds, so it was turned off again.', false, false, true),
-    ]) {
-      c.logEntry(m, isSuccess: ok, isWarning: warn, isError: err);
+    final lines = _appLog[_language] ?? _appLog['']!;
+    for (final (i, m) in lines.indexed) {
+      // The fourth is a warning and the last an error; the second, third and sixth went well.
+      c.logEntry(m, isSuccess: const [1, 2, 5].contains(i), isWarning: i == 3, isError: i == 6);
     }
     await shoot(tester, '06.0-app-log.png', const LogScreen(), controller: c, route: AppDestination.log.routeName);
   }, skip: !_wanted || !fontsThere);
@@ -747,15 +771,43 @@ void main() {
   // original was cut.
   // Merged into what is there, so a shot drawn on its own keeps the others' rectangles.
   void cropAround(WidgetTester tester, String name, Finder anchor) {
-    if (_language != '') return; // the README's crops are cut from the English screens alone
+    if (_fitLanguage != '') return;
     final r = tester.getRect(anchor.first);
-    final file = File('build/readme_crops.json');
+    final file = File(_language == '' ? 'build/readme_crops.json' : 'build/readme_crops_$_language.json');
     final crops = file.existsSync() ? Map<String, dynamic>.from(jsonDecode(file.readAsStringSync()) as Map) : <String, dynamic>{};
     crops[name] = [r.left * _dpr, r.top * _dpr, r.right * _dpr, r.bottom * _dpr];
     file
       ..createSync(recursive: true)
       ..writeAsStringSync(jsonEncode(crops));
   }
+
+  // The countdown after REBOOT ROUTER, part way, cut to its box by scripts/readme-crops.py (ID-1119).
+  testWidgets('06.02-reboot-countdown.png', (tester) async {
+    await settingsShot(tester, '06.02-reboot-countdown.png', () async {
+      await tester.ensureVisible(find.byKey(const Key('settings_reboot_router')));
+      await tester.tap(find.byKey(const Key('settings_reboot_router')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings_reboot_confirm')));
+      for (var second = 0; second < 23; second++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      cropAround(tester, '06.02-reboot-countdown.png', _dialogBox());
+    });
+  }, skip: !_wanted || !fontsThere);
+
+  // The popup that offers the helper programs, over the main menu (ID-1119).
+  testWidgets('install-helper-programs.png', (tester) async {
+    final real = await setUp(tester);
+    final c = connected();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await settle(tester, real);
+    unawaited(showInstallBinariesDialog(tester.element(find.byType(Navigator).last), c, [kStockJqPath, kStockMailsendPath]));
+    await tester.pumpAndSettle();
+    cropAround(tester, 'install-helper-programs.png', _dialogBox());
+    await _draw('images/install-helper-programs.png');
+    await tester.pumpWidget(const SizedBox());
+  }, skip: !_wanted || !fontsThere);
 
   const slotValues = {
     'addr': '10.13.128.2', 'alive': '25', 'dns': '10.0.0.243', 'enable': '1', 'ep_addr': '203.0.113.45',
@@ -848,16 +900,13 @@ void main() {
         context: tester.element(find.byType(SlotModal)),
         builder: (ctx) => AlertDialog(
           backgroundColor: kSurface,
-          title: const SlotText('Slot created', style: TextStyle(color: kHighlight, fontSize: 15)),
-          content: const SlotText(
-              'wgc2 has been created. Its old tunnel was stopped, so the slot is disabled. Remember to ENABLE it via '
-              'the ENABLE button.',
-              style: TextStyle(color: kText, fontSize: 13)),
+          title: SlotText(currentL10n.slotCreatedTitle, style: const TextStyle(color: kHighlight, fontSize: 15)),
+          content: SlotText(currentL10n.slotCreatedStopped(2), style: const TextStyle(color: kText, fontSize: 13)),
           actions: [AppButton(label: 'OK', onPressed: () => Navigator.pop(ctx))],
         ),
       );
       await tester.pumpAndSettle();
-      cropAround(tester, createdShot, find.text('Slot created'));
+      cropAround(tester, createdShot, find.text(currentL10n.slotCreatedTitle));
     });
   }, skip: !_wanted || !fontsThere);
 

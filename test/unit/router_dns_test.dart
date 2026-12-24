@@ -62,6 +62,32 @@ void main() {
       expect(blocks.whereType<DnsGroup>().map((g) => g.title), ["FILES BEHIND YOUR DEVICES' LOOKUPS", "FILES BEHIND THE ROUTER'S OWN LOOKUPS", 'SETTINGS']);
     });
 
+    // ID-1115: a tester's DNS STATUS showed stubby's file as not present while stubby was answering.
+    group("the forwarder's file", () {
+      DnsFile forwarder(String files, {String facts = kFactsFixture}) =>
+          buildResolverStatus(facts: facts, checks: '@@CHECK a\n$kNslookupOkFixture', files: files, checkedAt: 'x')
+              .whereType<DnsFile>()
+              .singleWhere((f) => f.name.contains('stubby'));
+      // The stubby file elsewhere, and nothing read from it.
+      final empty = kFilesFixture.replaceFirst(
+          RegExp(r'@@FILE /etc/stubby/stubby\.yml[^\n]*\n[\s\S]*?(?=@@FILE)'), '@@FILE /tmp/x/stubby.yml \n');
+
+      test('is shown where the running forwarder keeps it, with its own note', () {
+        final f = forwarder(kFilesFixture.replaceFirst('@@FILE /etc/stubby/stubby.yml', '@@FILE /tmp/x/stubby.yml'));
+        expect(f.name, '/tmp/x/stubby.yml');
+        expect(f.role, startsWith("The router's encrypted forwarder (stubby)"));
+        expect(f.content, isNot(contains('not present')));
+      });
+
+      test('with nothing to read, a running forwarder is said to have no local config file', () {
+        expect(forwarder(empty).content, 'Forwarder active with no local config file');
+      });
+
+      test('with nothing to read and no forwarder running, it is not present', () {
+        expect(forwarder(empty, facts: kFactsFixture.replaceFirst('@@stubby 4750', '@@stubby ')).content, '(not present)');
+      });
+    });
+
     test('dnsmasq.conf warns before it is shared, because it lists every reservation', () {
       final conf = build().whereType<DnsFile>().first;
       expect(conf.caution, "Lists every reserved device's MAC and address: review before sharing.");

@@ -421,7 +421,8 @@ void main() {
   // English; the list names each language in its own words, and is there only with email alerts on.
   for (final (name, phone, nvram, shown) in [
     ('a new watchdog on a Spanish phone', const Locale('es', 'MX'), const <String, String>{}, 'Español'),
-    ('a new watchdog on a French phone', const Locale('fr'), const <String, String>{}, 'English'),
+    ('a new watchdog on a French phone', const Locale('fr'), const <String, String>{}, 'Français'),
+    ('a new watchdog on a German phone', const Locale('de'), const <String, String>{}, 'English'),
     ('one saved before there was a language', const Locale('es'), const {'wgc1_wd_check_interval': '5'}, 'English'),
     ('one saved in Spanish', const Locale('en'), const {'wgc1_wd_check_interval': '5', 'wgc1_wd_email_lang': 'es'}, 'Español'),
   ]) {
@@ -443,8 +444,8 @@ void main() {
       await tester.pumpAndSettle();
       final picker = tester.widget<DropdownButton<String>>(
           find.descendant(of: find.byKey(const Key('wd_email_language')), matching: find.byType(DropdownButton<String>)));
-      expect({'en': 'English', 'es': 'Español'}[picker.value], shown);
-      expect([for (final i in picker.items!) (i.child as Text).data], ['English', 'Español'], reason: 'each in its own name');
+      expect({'en': 'English', 'es': 'Español', 'fr': 'Français'}[picker.value], shown);
+      expect([for (final i in picker.items!) (i.child as Text).data], ['English', 'Español', 'Français'], reason: 'each in its own name');
     });
   }
 

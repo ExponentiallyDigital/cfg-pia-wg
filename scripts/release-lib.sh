@@ -14,6 +14,15 @@ login_gh() { env -u GITHUB_TOKEN -u GH_TOKEN -u AI_AGENT -u CLAUDECODE gh "$@"; 
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
+# Whether run $1, read as ended, is running again: rerun_unacquired.yml, or a person, started a re-run between two looks. Every
+# later look then shows the new attempt, with no log and none of the old one's annotations, so this is asked before either is
+# judged (ID-1098: on 2026-12-24 watch-pr.sh stopped with an empty log while the re-run was starting).
+rerun_started() {
+  now=$(login_gh run view "$1" --repo "$REPO" --json status --jq .status 2>/dev/null)
+  [ -n "$now" ] && [ "$now" != "completed" ] || return 1
+  say "run $1: a re-run has already started, so watching on"
+}
+
 # Whether run $1 has a job that no runner took. GitHub says so only in an annotation: the job never started, so it has no log,
 # and a search of the failed jobs' log never found it (ID-1083).
 no_runner() { login_gh run view "$1" --repo "$REPO" 2>/dev/null | grep -q 'was not acquired by Runner'; }
@@ -44,14 +53,21 @@ pubspec_version() {
 }
 
 # The characters (not the bytes) in the ```play fence of the release block on stdin, as Play counts them: the fence's lines joined by
-# newlines. -1 when the block has no fence. A character is a byte that is not a UTF-8 continuation byte.
+# newlines. -1 when the block has no fence. A character is a byte that is not a UTF-8 continuation byte. $1 is "-es" and the like
+# for another language's fence (ID-1097), nothing for the English one.
 play_fence_chars() {
   block=$(cat)
-  if ! printf '%s\n' "$block" | grep -q '^```play'; then echo -1; return; fi
-  fence=$(printf '%s\n' "$block" | awk '/^```play[ \t]*$/ { f = 1; next } /^```[ \t]*$/ { if (f) exit } f')
+  opens="^\`\`\`play${1:-}[ \t]*\$"
+  if ! printf '%s\n' "$block" | grep -q "^\`\`\`play${1:-}[[:space:]]*\$"; then echo -1; return; fi
+  fence=$(printf '%s\n' "$block" | awk -v opens="$opens" '$0 ~ opens { f = 1; next } /^```[ \t]*$/ { if (f) exit } f')
   bytes=$(printf '%s' "$fence" | wc -c | tr -d ' ')
   cont=$(printf '%s' "$fence" | LC_ALL=C tr -cd '\200-\277' | wc -c | tr -d ' ')
   echo $((bytes - cont))
+}
+
+# The codes of the languages other than English that have a store listing, one a line, from languages.json on stdin.
+store_languages() {
+  sed -n -E 's/^ *"([a-z]+)": *\{ *"storeFolder": *"[^"]+".*/\1/p'
 }
 
 # The highest version tag.

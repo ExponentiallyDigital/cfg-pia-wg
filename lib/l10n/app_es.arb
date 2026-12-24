@@ -1237,6 +1237,7 @@
   "dnsReadAt": "leído a las {time}",
   "dnsDotOff": "DNS-over-TLS está desactivado",
   "dnsNotPresent": "(no existe)",
+  "dnsForwarderNoFile": "Reenviador activo sin archivo de configuración local",
   "dnsFileCaution": "Contiene la MAC y la dirección de cada dispositivo reservado: revísalo antes de compartirlo.",
   "dnsSettingsGroup": "AJUSTES",
   "dnsActiveSettings": "Ajustes DNS activos (nvram)",

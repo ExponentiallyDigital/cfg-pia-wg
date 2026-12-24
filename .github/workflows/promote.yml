@@ -114,7 +114,7 @@ jobs:
         run: |
           # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
           python3 -m venv "$RUNNER_TEMP/promote"
-          "$RUNNER_TEMP/promote/bin/pip" install --quiet --disable-pip-version-check google-auth==2.58.0 requests==2.34.2
+          "$RUNNER_TEMP/promote/bin/pip" install --quiet --disable-pip-version-check google-auth==2.63.7 requests==2.34.2
           "$RUNNER_TEMP/promote/bin/python" scripts/play_promote.py
 
   # ------------------------------------------------------------
@@ -148,7 +148,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/asc"
           "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
-            PyJWT==2.10.1 cryptography==44.0.2 requests==2.34.2
+            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
           flag=""
           [ "$DRY_RUN" = "true" ] && flag="--dry-run"
           "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py promote --build "$BUILD" --to "$TO_TRACK" $flag

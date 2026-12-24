@@ -5,6 +5,7 @@ Usage:  python scripts/email-pictures.py   (run by scripts/redraw-pictures.py, a
 
 Chrome draws each page 640 pixels wide, and the empty foot below the email is cut off. Needs Chrome and Pillow.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -39,11 +40,17 @@ def foot_of(image):
     sys.exit('Chrome drew an empty page')
 
 
+def languages():
+    """'' for English, then each other listed language's code (ID-1119)."""
+    with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+        return ['', *(code for code, l in json.load(f).items() if l['storeFolder'])]
+
+
 def main():
     chrome = find_chrome()
-    for name in NAMES:
-        page = os.path.join(PAGES, f'{name}.html')
-        raw = os.path.join(PAGES, f'{name}.png')
+    for language, name in ((language, name) for language in languages() for name in NAMES):
+        page = os.path.join(PAGES, language, f'{name}.html')
+        raw = os.path.join(PAGES, language, f'{name}.png')
         if os.path.exists(raw):
             os.remove(raw)
         subprocess.run([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
@@ -53,9 +60,10 @@ def main():
         foot = foot_of(image)
         if foot >= HEIGHT - 1:
             sys.exit(f'{name}: the email is longer than {HEIGHT} pixels, so its foot would be lost')
-        target = os.path.join(ROOT, 'images', f'alert-email-{name}.png')
+        os.makedirs(os.path.join(ROOT, 'images', language), exist_ok=True)
+        target = os.path.join(ROOT, 'images', language, f'alert-email-{name}.png')
         image.crop((0, 0, WIDTH, min(HEIGHT, foot + FOOT))).save(target, optimize=True)
-        print(f'  alert-email-{name}.png: {WIDTH} x {min(HEIGHT, foot + FOOT)}')
+        print(f'  {language or "en"} alert-email-{name}.png: {WIDTH} x {min(HEIGHT, foot + FOOT)}')
 
 
 if __name__ == '__main__':

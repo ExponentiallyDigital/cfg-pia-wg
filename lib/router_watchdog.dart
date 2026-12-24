@@ -2804,6 +2804,43 @@ fault_slots() {
   done
 }
 
+# A run whose `nvram get` never answers is ended, and says so (ID-1095): on stock one was still waiting on
+# `nvram get wgc1_dns` 11 hours later (build 626, 2026-12-23). Stock's BusyBox has no `timeout`, so a second
+# process looks for an `nvram get` of this run's that has waited NVWAIT seconds. The run's kill is queued before
+# that child is ended, so the run exits rather than act on the empty answer. Started below the part that reports a
+# damaged script, which has to stay short (ID-484); nothing above here asks nvram unless there is a fault to email.
+NVWAIT="${CFG_NVRAM_WAIT:-60}"
+nv_waiting() {
+  for D in /proc/[0-9]*; do
+    case "$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" in *"nvram get "*) ;; *) continue ;; esac
+    A="${D#/proc/}"
+    while [ "${A:-0}" -gt 1 ]; do
+      A="$(awk '/^PPid:/{print $2}' "/proc/$A/status" 2>/dev/null)"
+      [ "$A" = "$$" ] && { echo "${D#/proc/}"; return; }
+    done
+  done
+}
+nv_guard() {
+  cd /
+  NVSTEP=$((NVWAIT / 4)); [ "$NVSTEP" -gt 0 ] || NVSTEP=1
+  NVHUNG=""; NVFOR=0
+  while /bin/sleep "$NVSTEP" && kill -0 $$ 2>/dev/null; do
+    NVP="$(nv_waiting)"
+    if [ -z "$NVP" ] || [ "$NVP" != "$NVHUNG" ]; then NVHUNG="$NVP"; NVFOR=0; continue; fi
+    NVFOR=$((NVFOR + NVSTEP))
+    [ "$NVFOR" -ge "$NVWAIT" ] || continue
+    NVMSG="ERROR: the router did not answer 'nvram get' within $NVWAIT seconds, so this run was ended; the next run checks again"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $NVMSG" >> "$LOGFILE"
+    logger -t "$LOGTAG" "$IFACE: $NVMSG"
+    kill $$ 2>/dev/null
+    kill -9 "$NVP" 2>/dev/null
+    NVHUNG=""; NVFOR=0
+  done
+}
+trap 'exit 1' TERM
+# Detached from this shell, so nothing that waits for the run's own children waits for it.
+( nv_guard < /dev/null > /dev/null 2>&1 & )
+
 # Errors left by runs that have finished: this watchdog's own, and the guard's and the boot script's,
 # which the first watchdog to see them claims with a rename. A run still going is left alone.
 FAULTED=0

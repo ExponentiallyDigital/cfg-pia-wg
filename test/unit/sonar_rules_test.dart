@@ -66,7 +66,11 @@ Set<String> _enabledLints() {
   };
 }
 
-Iterable<File> _libFiles() => Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
+// Without lib/l10n/generated: git-ignored, so SonarCloud never reads it.
+Iterable<File> _libFiles() => Directory('lib')
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((f) => f.path.endsWith('.dart') && !f.path.replaceAll(r'\', '/').contains('l10n/generated/'));
 
 void main() {
   group('the map of SonarCloud rules', () {

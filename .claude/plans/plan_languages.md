@@ -367,6 +367,12 @@ The other states:
 
 **Before a language is translated, Andrew confirms each key term of the glossary,** with its literal English beside it (ID-1066).
 
+French terms, from 2026-12-24: the English "slot" is Andrew's shorthand for a profile, so French says "profil" (not "emplacement"). Andrew confirmed all the other terms offered that day. In SETTINGS > LANGUAGE the languages are listed alphabetically by their own names, with "Phone's language" always first. DNS STATUS (ID-1115), when the forwarder is running and there is no file to read, says "Forwarder active with no local config file".
+
+### Adding the next language (as French was added, 2026-12-24)
+
+New files: `lib/l10n/app_<code>.arb` and `source_<code>.json`, the glossary's column, `android/.../values-<code>/strings.xml`, `ios/Runner/<code>.lproj/InfoPlist.strings`, `ios/CfgPiaWgWidget/<code>.lproj/Localizable.strings`, `play-store/<code>/` and `app-store/<code>/` (description and short fields), `README.<code>.md`, `QUICKSTART.<code>.md`, and a `play-<code>` fence in each release block. Lines to add: `kAppLanguages` in `lib/app_language.dart`, `lib/l10n/languages.json`, `locales_config.xml`, both `Info.plist` files, `project.pbxproj`, the captions in `scripts/play-screenshots.py`, the APP LOG lines in `test/release/readme_screenshots_test.dart`, and the language links at the top of the other READMEs and quick starts. `scripts/widget-pictures.py` repaints the widget picture from the English one with the new words. Nothing else should need editing: the pictures, emails, release notes and tests follow `languages.json` and `kAppLanguages`.
+
 ## 5. Store listings
 
 People who don't read English find the app through its listing or not at all.
