@@ -30,6 +30,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: alert 140 was already open on the released v0.8.257. The SHA-1 identifies an Apple certificate against the keychain's list, and the failing `CodeQL` check is not one `main` requires.
   - DoD: the `CodeQL` check passes on a pull request, by a change to the code or by Andrew dismissing the alert.
 
+- ID-1123 BLD: the run that counts before a commit also runs the release scripts' Python tests.
+  - Known: only CI runs them, and on pull request #118 their failure was first seen on GitHub (ID-1122).
+  - DoD: `scripts/full-test.sh` records no pass while a Python script test fails.
+
 ## 2. Blocked - waiting on something
 
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.

@@ -5,6 +5,7 @@ No key and no network: the API is a fake that answers from a table and records w
 import base64
 import hashlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -495,11 +496,18 @@ class WhatsNewOnAVersionMadeElsewhere(Quiet):
             with open(english, 'w', encoding='utf-8') as f:
                 f.write('New.\n')
             with self.assertRaises(SystemExit):
-                asc.notes_by_locale(english)  # no Spanish file
-            with open(os.path.join(d, 'whatsnew-es-419'), 'w', encoding='utf-8') as f:
-                f.write('Nuevo.\n')
+                asc.notes_by_locale(english)  # no file for the other languages
+            # Every language with a listing, so adding one needs no edit here (ID-1122).
+            with open(os.path.join(asc.ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
+                listed = [(code, language) for code, language in json.load(f).items() if language['storeFolder']]
+            for code, language in listed:
+                with open(os.path.join(d, 'whatsnew-' + language['googlePlay'][0]), 'w', encoding='utf-8') as f:
+                    f.write(f'New in {code}.\n')
             found = asc.notes_by_locale(english)
-        self.assertEqual((found['en-AU'], found['es-ES'], found['es-MX']), ('New.', 'Nuevo.', 'Nuevo.'))
+        expected = {'en-AU': 'New.'}
+        for code, language in listed:
+            expected.update({locale: f'New in {code}.' for locale in language['appStore']})
+        self.assertEqual(found, expected)
 
     def test_one_that_already_matches_is_not_written_again(self):
         api = self.run_it('• Fixed: something.', '• Fixed: something.')

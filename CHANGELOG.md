@@ -11,6 +11,36 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-25 v0.8.260 build 630 - the app in French, ready for release
+
+```play
+• French: the app, its widgets, alert emails, HELP and the quick start. SETTINGS > LANGUAGE picks it.
+• A watchdog check the router stops answering now ends after a minute and says so in the router log.
+• DNS STATUS shows the file your router's DNS forwarder is really using.
+• The guides show the app in your language.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-es
+• Francés: la app, sus widgets, correos de aviso, AYUDA y guía rápida. Se elige en AJUSTES > IDIOMA.
+• Una revisión del vigilante que el router deja sin respuesta termina tras un minuto y lo anota en su registro.
+• ESTADO DNS muestra el archivo que usa de verdad el reenviador DNS del router.
+• Las guías muestran la app en tu idioma.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-fr
+• En français : l'appli, ses widgets, e-mails d'alerte, AIDE et démarrage rapide. RÉGLAGES > LANGUE.
+• Une vérification du chien de garde que le routeur laisse sans réponse s'arrête après une minute, et le journal du routeur le dit.
+• ÉTAT DNS montre le fichier réellement utilisé par le relais DNS du routeur.
+• Les guides montrent l'appli dans votre langue.
+• Journal des changements https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1122 TST: the release script test writes a note file for every listed language, so a new language needs no edit to it.
+  - Known: it wrote Spanish only, and failed on pull request #118 once French was listed. The script itself was right.
+  - Closed 2026-12-25: all 48 Python script tests pass on Windows and on Linux.
+
 2026-12-24 v0.8.259 build 629 - the app in French, and a watchdog run that no longer holds its output open
 
 ```play
