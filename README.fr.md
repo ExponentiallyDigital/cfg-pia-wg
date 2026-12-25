@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-**Français** | [English](README.md) | [Español](README.es.md)
+**Français** | [English](README.md) | [Español](README.es.md) | [简体中文](README.zh.md)
 
 ---
 
@@ -169,7 +169,7 @@ Passer à WireGuard réduit la charge et permet à votre matériel de s'approche
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - analyse statique du code Android et iOS de l'appli, à la recherche de vulnérabilités propres à chaque plateforme ;
   - [CodeQL](https://github.com/github/codeql-action) - analyse statique de la structure du code pour détecter les lacunes sémantiques et les risques d'injection ;
   - [zizmor](https://github.com/zizmorcore/zizmor) - analyse statique des workflows GitHub Actions, qui détiennent les clés de signature et les identifiants des boutiques ;
-  - Tests : sur 47464 lignes de code et 65227 lignes de tests, et à la version 630 (25 décembre 2026), 4099 tests automatiques s'exécutent à chaque version avec un objectif de couverture des lignes de 80 %, réel 97,52, le code de traduction généré exclu (le badge Coverage ci-dessus se met à jour et donne le chiffre du jour), une couverture des branches, sans objectif pour l'instant, de 90,7 % (5036 branches sur 5551, d'après `scripts/coverage-html.sh`, voir BUILDING.md), et 209 tests manuels de bout en bout, dont 205 sur un vrai routeur et 4 dans le simulateur iOS - 24 d'entre eux avec un script sur le routeur qui fait la vérification, et 13 nécessitant une version distribuée par Play. 27 autres, autrefois manuels, sont maintenant automatisés, et TESTING.md dit quel test couvre chacun. La feuille de tests manuels est publique, vous voyez donc exactement ce qui est testé à la main : [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md) ; et
+  - Tests : sur 47677 lignes de code et 65622 lignes de tests, et à la version 631 (26 décembre 2026), 4200 tests automatiques s'exécutent à chaque version avec un objectif de couverture des lignes de 80 %, réel 97,53, le code de traduction généré exclu (le badge Coverage ci-dessus se met à jour et donne le chiffre du jour), une couverture des branches, sans objectif pour l'instant, de 90,7 % (5044 branches sur 5559, d'après `scripts/coverage-html.sh`, voir BUILDING.md), et 209 tests manuels de bout en bout, dont 205 sur un vrai routeur et 4 dans le simulateur iOS - 24 d'entre eux avec un script sur le routeur qui fait la vérification, et 13 nécessitant une version distribuée par Play. 27 autres, autrefois manuels, sont maintenant automatisés, et TESTING.md dit quel test couvre chacun. La feuille de tests manuels est publique, vous voyez donc exactement ce qui est testé à la main : [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md) ; et
   - des empreintes épinglées pour les GitHub Actions dans [chaque workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) garantissent des constructions automatiques avec des versions d'outils précises et vérifiées.
 
 ---
@@ -576,7 +576,7 @@ Les champs :
 - **Nom d'utilisateur SMTP :** en général votre adresse e-mail complète.
 - **Mot de passe SMTP :** votre mot de passe **d'application**, pas le normal.
 - **Objet :** rempli pour vous. Changez-le si vous voulez.
-- **Langue des e-mails :** français, anglais ou espagnol. Un nouveau chien de garde commence dans la langue de votre téléphone. Elle change aussi le mot de résultat dans l'objet (FAILED devient ÉCHEC), changez donc toute règle de messagerie qui cherche le mot anglais.
+- **Langue des e-mails :** français, anglais, espagnol ou chinois simplifié. Un nouveau chien de garde commence dans la langue de votre téléphone. Elle change aussi le mot de résultat dans l'objet (FAILED devient ÉCHEC), changez donc toute règle de messagerie qui cherche le mot anglais.
 
 Touchez **TESTER L'E-MAIL** avant **ENREGISTRER ET DÉPLOYER**. Si le test échoue, **JOURNAL APPLI** dit pourquoi.
 
@@ -750,7 +750,7 @@ Pour les curieux, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happens-when-the-tu
 5. Touchez le **nom** d'un appareil pour le changer : tapez le nouveau et appuyez sur Entrée. Il devient ambre jusqu'à APPLIQUER.
 6. **APPLIQUER** montre chaque changement sous la forme `de -> vers` et demande avant de toucher à quoi que ce soit. **ABANDONNER LES CHANGEMENTS** les annule tous. Si un tunnel vers lequel vous déplacez des appareils ne fonctionne pas, ou que son serveur n'a pas répondu depuis quelques minutes, APPLIQUER le dit avant votre confirmation.
 
-**Que signifie « recevra aussi une adresse fixe » ?** Une attribution suit l'adresse IP de l'appareil, pas l'appareil lui-même. Votre routeur distribue les adresses et peut plus tard en donner une à un autre appareil, ce qui déplacerait l'attribution sur le mauvais. Quand vous appliquez un appareil qui n'a pas encore de réservation, l'appli demande donc au routeur de continuer à lui donner l'adresse qu'il a : une réservation DHCP. La réservation reste ensuite sur le routeur.
+**Que signifie « recevra aussi une adresse fixe » ?** L'appli fixe l'adresse de l'appareil pour que l'attribution reste avec cet appareil. L'attribution est liée à l'adresse IP, et sans cela rien ne garantirait qu'elle suive l'appareil. Votre routeur distribue les adresses et peut plus tard en donner une à un autre appareil, ce qui déplacerait l'attribution sur le mauvais. Quand vous appliquez un appareil qui n'a pas encore de réservation, l'appli demande donc au routeur de continuer à lui donner l'adresse qu'il a : une réservation DHCP. La réservation reste ensuite sur le routeur.
 
 **Pourquoi demande-t-elle pour les adresses fixes quand je retire un appareil d'un tunnel ?** Une réservation ne compte que tant qu'un appareil est sur un tunnel. Quand un APPLIQUER déplace un ou plusieurs appareils qui en ont une vers la connexion par défaut ou vers Internet, l'appli les liste, chacun avec une case à cocher, et retire les cochées en appliquant. Celles que l'appli a créées commencent cochées ; une que vous avez créée dans la page web du routeur a généralement un nom et commence décochée : un NAS ou une imprimante à adresse fixe la garde. ANNULER annule tout l'APPLIQUER. Un appareil garde son adresse jusqu'au renouvellement de son bail.
 
@@ -935,7 +935,7 @@ Votre routeur résout les noms pour chaque appareil de votre réseau, et où von
   Réglages DNS
 </p><br>
 
-  - **ÉTAT DNS** - votre routeur répond-il aux requêtes de noms ? Lancez un test en direct, par les deux résolveurs du routeur lui-même : son DNS (dnsmasq), et son relais DNS chiffré (stubby) quand DNS-over-TLS est activé. Vous voyez chaque adresse revenue et le temps pris, et si quelque chose n'a pas répondu, ce que cela signifie pour votre réseau. Dessous, les fichiers qui décident du chemin d'une requête, chacun avec l'heure de la dernière écriture de cette configuration par le routeur, et les réglages DNS dont ils sont tirés. Tout le texte est sélectionnable, et COPIER le met dans le presse-papiers. **ACTUALISER** redemande au routeur, par exemple après un changement de réglage DNS. `dnsmasq.conf` liste l'adresse MAC et l'adresse de chaque appareil réservé : relisez-le avant de partager une copie. Lecture seule, rien n'est changé, faites-le dans l'interface web, en SSH, etc. Une foule d'informations détaillées, pas pour les âmes sensibles !
+  - **ÉTAT DNS** - votre routeur répond-il aux requêtes de noms ? Lancez un test en direct, par les deux résolveurs du routeur lui-même : son DNS (dnsmasq), et son relais DNS chiffré (stubby) quand DNS-over-TLS est activé. Vous voyez chaque adresse revenue et le temps pris, et si quelque chose n'a pas répondu, ce que cela signifie pour votre réseau. Sous la première phrase, il indique par où passent les requêtes du routeur lui-même : par un tunnel, par votre connexion Internet, ou les deux. Dessous, les fichiers qui décident du chemin d'une requête, chacun avec l'heure de la dernière écriture de cette configuration par le routeur, et les réglages DNS dont ils sont tirés. Tout le texte est sélectionnable, et COPIER le met dans le presse-papiers. **ACTUALISER** redemande au routeur, par exemple après un changement de réglage DNS. `dnsmasq.conf` liste l'adresse MAC et l'adresse de chaque appareil réservé : relisez-le avant de partager une copie. Lecture seule, rien n'est changé, faites-le dans l'interface web, en SSH, etc. Une foule d'informations détaillées, pas pour les âmes sensibles !
 
 <br>
 <p align="center">
@@ -1014,7 +1014,7 @@ Toutes ces choses dont vous n'aurez besoin que le jour où il le faudra, au mêm
   - **VPN ACTIFS MAX** - permet de faire fonctionner plus de deux clients VPN à la fois sur votre routeur. Absolument non pris en charge. Vous avez lu le contrat de licence, non ? Sinon il est dans À PROPOS, car nous aimons tous lire des documents juridiques.
   - **RESTAURER L'ACHAT** - si vous installez sur un autre appareil, ceci ressuscite votre droit Google Play pour votre achat unique à vie de `pia-cfg-wg`, vous l'avez fait, n'est-ce pas ? Soutenez le développement de logiciels libres indépendants. Si rien ne correspond, d'après le compte Play Store connecté sur votre appareil, on vous le dit aussi. Ce bouton n'apparaît que si vous avez installé la version officielle du Play Store.
   - **DÉSINSTALLER LES FONCTIONS DÉPLOYÉES SUR LE ROUTEUR** - retire complètement les chiens de garde, leurs programmes auxiliaires et toute la configuration de l'appli déployée sur votre routeur ; les VPN WireGuard configurés sont conservés. Voir [Que fait l'appli à mon routeur ?](#7-what-does-the-app-do-to-my-router). Elle demande deux fois. L'approche « irlandaise », bien vivante. Tout est vraiment retiré, rien ne reste, aucun filament égaré pour encombrer le stockage de votre appareil. Une bonne pratique logicielle ; j'aimerais que plus de gens fassent cela.
-  - **LANGUE** - la langue de l'appli : celle de votre téléphone, anglais, espagnol ou français. Le journal du routeur reste en anglais ; les e-mails d'alerte de chaque chien de garde sont dans la langue choisie sur son formulaire.
+  - **LANGUE** - la langue de l'appli : celle de votre téléphone, anglais, espagnol, français ou chinois simplifié. Le journal du routeur reste en anglais ; les e-mails d'alerte de chaque chien de garde sont dans la langue choisie sur son formulaire.
 
 <a id="help-about"></a>
 
@@ -1048,7 +1048,7 @@ Tous les détails sur la version que vous avez, sa provenance et qui l'a compil�
 - **METTRE À JOUR LE CHIEN DE GARDE** - si la version du chien de garde sur votre routeur est plus ancienne que la version actuelle, touchez ici pour la mettre à niveau. Le bouton n'apparaît que si une différence de version est détectée.
 
 > [!TIP]
-> Depuis le 1er novembre 2026 (v0.8.185, version 555 (1er novembre 2026)), les scripts du chien de garde sont mis à jour automatiquement quand vous vous connectez au routeur.
+> Depuis le 1er novembre 2026 (v0.8.185, version 555 (1er novembre 2026)), les scripts du chien de garde sont mis à jour automatiquement quand vous vous connectez au routeur. Après une mise à jour de l'appli, connectez-vous une fois à votre routeur pour que ses scripts soient aussi mis à jour : d'ici là, le routeur exécute les anciens et envoie leurs e-mails.
 
 
 <a id="help-exit"></a>

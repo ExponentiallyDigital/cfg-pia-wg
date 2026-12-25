@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">每条隧道的状态、出口和防护</string>
+    <string name="widget_compact_description">上述内容的一行摘要</string>
+    <string name="widget_protected">受保护</string>
+    <string name="widget_not_checked">未检查</string>
+    <string name="widget_check_now">立即检查路由器</string>
+</resources>

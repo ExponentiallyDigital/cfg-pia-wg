@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-**English** | [Español](README.es.md) | [Français](README.fr.md)
+**English** | [Español](README.es.md) | [Français](README.fr.md) | [简体中文](README.zh.md)
 
 ---
 
@@ -163,7 +163,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - static analysis of the app's Android and iOS source code, checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
   - [zizmor](https://github.com/zizmorcore/zizmor) - static analysis of the GitHub Actions workflows, which hold the signing keys and store credentials;
-  - Testing: across 47464 lines of code and 65227 lines of tests, and as at build 630 (25 December 2026), 4099 automated tests run on every build against a line-coverage target of 80%, actual 97.52, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (5036 of 5551 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 47677 lines of code and 65622 lines of tests, and as at build 631 (26 December 2026), 4200 automated tests run on every build against a line-coverage target of 80%, actual 97.53, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (5044 of 5559 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -539,7 +539,7 @@ The fields:
 - **SMTP username:** usually your full email address.
 - **SMTP password:** your **app** password, not your normal one.
 - **Subject:** filled in for you. Change it if you like.
-- **Email language:** English, Spanish or French. A new watchdog starts on your phone's language. It changes the subject's result word too (FAILED becomes FALLO in Spanish and ÉCHEC in French), so change any mail rule that looks for the English word.
+- **Email language:** English, Spanish, French or Simplified Chinese. A new watchdog starts on your phone's language. It changes the subject's result word too (FAILED becomes FALLO in Spanish and ÉCHEC in French), so change any mail rule that looks for the English word.
 
 Tap **TEST EMAIL** before **SAVE & DEPLOY**. If the test fails, **APP LOG** says why.
 
@@ -707,7 +707,7 @@ For the technically inquisitive, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happ
 5. Tap a device's **name** to change it: type the new one and press Enter. It turns amber until you APPLY.
 6. **APPLY** shows every change as `from -> to` and asks before touching anything. **DISCARD CHANGES** puts them all back. If a tunnel you are moving devices onto is not running, or its server has not answered for a few minutes, APPLY says so before you confirm.
 
-**What does "will also be given a fixed address" mean?** A pin follows the device's IP address, not the device itself. Your router hands out addresses and can later give one to a different device, which would move the pin onto the wrong one. So when you APPLY a device that has no reservation yet, the app asks the router to keep giving it the address it has now: a DHCP reservation. The reservation stays on the router afterwards.
+**What does "will also be given a fixed address" mean?** The app fixes the device's address so that a pin stays with that device. A pin is held by IP address, and without this it would not be certain to follow the device. Your router hands out addresses and can later give one to a different device, which would move the pin onto the wrong one. So when you APPLY a device that has no reservation yet, the app asks the router to keep giving it the address it has now: a DHCP reservation. The reservation stays on the router afterwards.
 
 **Why does it ask about fixed addresses when I move a device off a tunnel?** A reservation only matters while a device is on a tunnel. When an APPLY moves one or more devices that hold one to the default connection or to Internet, the app lists them, each with a tick box, and removes the ticked ones as it applies. The ones the app made itself start ticked; one you made in the router's web page usually has a name, and starts unticked, so a NAS or printer you gave a fixed address keeps it. CANCEL cancels the whole APPLY. A device keeps its address until its lease renews.
 
@@ -876,7 +876,7 @@ Your router looks names up for every device on your network, and where those loo
   DNS settings
 </p><br>
 
-  - **DNS STATUS** - is your router answering name lookups? Run a live check, through both of your router's own resolvers: the router's DNS (dnsmasq), and its encrypted forwarder (stubby) when DNS-over-TLS is on. You see every address that came back and how long it took, and if something didn't answer, what that means for your network. Below that are the files that decide how a lookup travels, each with when the router last wrote that configuration, and the DNS settings they're built from. All on-screen text is selectable, and COPY takes a copy and stores it on the system clipboard. **REFRESH** asks the router again, for example after you have changed a DNS setting. `dnsmasq.conf` lists every reserved device's MAC and address, so review it before you share a copy. Informational read-only, no changes are made, do that in the WebUI or SSH etc. A wealth of detailed information is provided, not for the faint of heart!
+  - **DNS STATUS** - is your router answering name lookups? Run a live check, through both of your router's own resolvers: the router's DNS (dnsmasq), and its encrypted forwarder (stubby) when DNS-over-TLS is on. You see every address that came back and how long it took, and if something didn't answer, what that means for your network. Under the first sentence it says which way the router's own lookups go: through a tunnel, out your internet connection, or some of each. Below that are the files that decide how a lookup travels, each with when the router last wrote that configuration, and the DNS settings they're built from. All on-screen text is selectable, and COPY takes a copy and stores it on the system clipboard. **REFRESH** asks the router again, for example after you have changed a DNS setting. `dnsmasq.conf` lists every reserved device's MAC and address, so review it before you share a copy. Informational read-only, no changes are made, do that in the WebUI or SSH etc. A wealth of detailed information is provided, not for the faint of heart!
 
 <br>
 <p align="center">
@@ -949,7 +949,7 @@ All those things that you won't need until you do need them, and all in one plac
   - **MAX ACTIVE VPNS** - allows you to run more than two concurrent VPN clients on your router. Absolutely unsupported. You did read the license agreement didn't you? If not that's in ABOUT, because we all love reading legal documents.
   - **RESTORE PURCHASE** - if you install to a different device, this resurrects your Google Play Store entitlement for your one-off, lifetime purchase of `pia-cfg-wg`, you did do that didn't you? Help suppport independent open-source software development. If nothing matches, based on your device's current Play Store logged in account, you'll be told too. This button is only shown when you've installed the official Play Store release.
   - **UNINSTALL FEATURES DEPLOYED TO ROUTER** - completely removes any watchdogs, their helper apps, and all app configuration deployed to your router; configured WireGuard VPNs are retained. See [What does the app do to my router?](#7-what-does-the-app-do-to-my-router). It asks twice. The "Irish" approach, alive and well. Everything really is removed, nothing's left behind, no stray filaments to clog up your device's storage. That's good software practice, I wish more folks did that.
-  - **LANGUAGE** - the app's language: your phone's, English, Spanish or French. The router's own log stays in English; each watchdog's alert emails are in the language picked on its form.
+  - **LANGUAGE** - the app's language: your phone's, English, Spanish, French or Simplified Chinese. The router's own log stays in English; each watchdog's alert emails are in the language picked on its form.
 
 <a id="help-about"></a>
 
@@ -981,7 +981,7 @@ All the details of what version you have, the provenance of who built it, and a 
 - **Update watchdog version** - if your on-router watchdog version is older than the current release, simply upgrade by tapping here. Button only appears if a version mismatch is detected.
 
 > [!TIP]
-> As of 2026-11-01 (v0.8.185 build 555 (2026-11-01)), watchdog scripts are automatically updated when you connect to the router.
+> As of 2026-11-01 (v0.8.185 build 555 (2026-11-01)), watchdog scripts are automatically updated when you connect to the router. After you update the app, log in to your router once so that its scripts are updated too: until then the router runs the old ones, and their emails.
 
 
 <a id="help-exit"></a>

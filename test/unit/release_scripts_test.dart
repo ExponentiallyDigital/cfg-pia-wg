@@ -415,7 +415,7 @@ echo "exit=\$?"
         expect(out, contains('PREFLIGHT PASSED'), reason: out);
       });
 
-      test('the known list in the repository names files that exist, and holds the ten of the first pass', () {
+      test('the known list in the repository names files that exist, and holds eleven findings', () {
         final entries = File('scripts/snyk-known.txt')
             .readAsLinesSync()
             .where((l) => l.isNotEmpty && !l.startsWith('#'))
@@ -425,7 +425,7 @@ echo "exit=\$?"
           expect(File(e[2]).existsSync(), isTrue, reason: e[2]);
           expect(e, contains('#'), reason: 'each entry says why it is a false alarm: ${e[2]}');
         }
-        expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 10);
+        expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 11);
       });
     });
 

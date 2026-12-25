@@ -45,7 +45,8 @@ def main():
         print('NOT CHECKED: reading the pictures back needs Windows; run scripts/check_pictures.py there')
     for step in steps:
         print('==', ' '.join(step[1:]), flush=True)
-        if subprocess.run(step, cwd=ROOT).returncode:
+        # UTF-8 output, since the steps print captions and Windows' own encoding has no Chinese (ID-1124).
+        if subprocess.run(step, cwd=ROOT, env={**os.environ, 'PYTHONUTF8': '1'}).returncode:
             sys.exit('FAILED: the pictures are part drawn; fix it and run this again')
     print('Every picture is redrawn. Now look at them.')
 

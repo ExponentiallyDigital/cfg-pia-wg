@@ -11,6 +11,126 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-25 v0.8.261 build 631 - the app in Simplified Chinese, the router's DNS path and clearer emails
+
+```play
+• Simplified Chinese: the app, its widgets, alert emails and guides.
+• DNS STATUS now says which way your router's own lookups go: through a VPN, or your internet connection.
+• Alert emails show which device is which when two share a name.
+• Each email reminds you to log in once with the app after an update, so your router's scripts are current.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• Chino simplificado: la app, sus widgets, correos de aviso y guías.
+• ESTADO DNS indica por dónde salen las consultas del router: por una VPN o por tu conexión a internet.
+• Los correos de aviso distinguen los dispositivos que se llaman igual.
+• Cada correo te recuerda entrar una vez con la app tras actualizarla, para poner al día los scripts del router.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• En chinois simplifié : l'appli, ses widgets, e-mails d'alerte et guides.
+• ÉTAT DNS indique par où passent les requêtes du routeur : par un VPN ou par votre connexion Internet.
+• Les e-mails d'alerte distinguent les appareils qui portent le même nom.
+• Chaque e-mail rappelle de se connecter une fois avec l'appli après une mise à jour, pour actualiser les scripts du routeur.
+• Journal des changements https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 简体中文：应用、小组件、提醒邮件和指南。
+• “DNS 状态”现在会说明路由器自身的查询走哪条路：经由 VPN，还是您的互联网连接。
+• 当两台设备同名时，提醒邮件会标明各是哪一台。
+• 每封邮件都会提醒您在更新后用应用登录一次，让路由器上的脚本保持最新。
+• 更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1125 SEC: the pre-merge check passes over Snyk's path finding in `scripts/readme-crops.py`, read and found harmless.
+  - Known: the path is made from a language code on the command line of a local picture tool, which ships in nothing.
+  - Closed 2026-12-25: `release-preflight.sh` on pull request #118 passed with the line in `scripts/snyk-known.txt`.
+
+- ID-1121 SEC: GitHub's CodeQL check shows as failed on pull requests because of one warning about SHA-1 in `scripts/app_store_connect.py`; make the check pass.
+  - Known: it is a false alarm, since the SHA-1 only matches Apple's signing certificates to the ones on the build machine and protects nothing. The warning is older than build 628 and does not block a merge.
+  - DoD: the check passes on a pull request. Either Andrew dismisses alert 140 on GitHub as a false positive (recommended), or Claude changes the code if it can show CodeQL then accepts it.
+  - Closed 2026-12-25: alert 140 was dismissed on GitHub as a false positive with Andrew's agreement, and reads dismissed. A pull request's CodeQL check has not run since.
+
+- ID-1110 BLD: check on GitHub that the tools upgraded in build 628 work: Java 25, the OSV dependency scanner 2.8.1 and the action that publishes the GitHub release.
+  - Known: they run only on GitHub, so they could not be tested on the PC. Pull request #118 passed with Java 25 and the new scanner.
+  - DoD: build 630's release run passes and publishes its GitHub release. Nothing is to be built unless one of them fails.
+  - Closed 2026-12-25: build 630's release run 51603444298 passed on Java 25, and the new action published the GitHub release with its four files.
+
+- ID-1131 DOC: the lessons of the review after build 630 are written where they apply: CONTEXT.md, CHANGE-PROCESS.md and the language plan.
+  - Known: Andrew approved all eight on 2026-12-25; the four that need a script or test are ID-1126 to ID-1129.
+  - Closed 2026-12-25: each rule was read back from its file after writing.
+
+- ID-1116 REL: check that the "what's new" note shows in Spanish and in French on Google Play, the App Store and TestFlight.
+  - Known: build 630 is the first release that sends the note in French, and the first built to send it in Spanish too. It can be checked once Apple and Google have released it.
+  - DoD: each store's page viewed in Spanish and in French shows the note in that language, and TestFlight's notes for the build do too. Claude reads the public store pages and App Store Connect.
+  - Closed 2026-12-25: the public pages for fr-FR, fr-CA, es-ES and es-419 or es-MX on Google Play and the App Store show build 630's note in their language. The release run's log shows the TestFlight notes set for fr-FR, fr-CA, es-ES and es-MX.
+
+- ID-1132 DOC: BUILDING.md records how long App Review took for 0.8.260.
+  - Known: Andrew gave the approval time, 25 December 2026 at 09:10 AEDT.
+  - Closed 2026-12-25: the line was read back from BUILDING.md.
+
+- ID-1133 BUG: the unlock purchase cannot be bought on iPhone in France; put it on sale there.
+  - Known: on 2026-12-25 App Store Connect showed the purchase on sale in 174 of 175 countries with France unticked, while Google Play sells it there at EUR 6.99. ID-462 added France for the app on 2026-12-23, and the purchase has its own country list, which that record doesn't mention (inferred as the cause).
+  - DoD: once Andrew agrees, France is ticked under In-App Purchases > Router features > Availability, and the French App Store page lists the unlock with its price. BUILDING.md says that adding a country means both lists.
+  - Partly done 2026-12-25: with Andrew's agreement France was ticked and saved, App Store Connect reading all countries selected after a reload, and BUILDING.md says a new country takes both lists. Remainder: ID-1134.
+
+- ID-1134 BUG: check that the French App Store page lists the unlock with its price.
+  - Known: France was ticked for the purchase and saved on 2026-12-25 (ID-1133), and the public page did not list it yet at 23:21 AEDT that day.
+  - DoD: https://apps.apple.com/fr/app/id6824823717 lists "Fonctions du routeur" with a price in euros. If it still does not by 2026-12-27, find out why.
+  - Closed 2026-12-25: at 23:23 AEDT the French page listed "Fonctions du routeur" at 9,99 €, and a second read showed the same.
+
+- ID-1129 BLD: a Claude Code hook refuses a script that reports something as saved, written or updated without reading it back.
+  - Known: on 2026-12-24 a key was reported "saved" without reading the file, and several of that night's editing scripts printed "updated" or "done" the same way. A hook can check scripts, not what Claude says in a reply.
+  - DoD: a script that writes a file and reports success without reading it is refused, one that reads it back is allowed, and a test covers both.
+  - Closed 2026-12-25: `test/unit/read_back_hook_test.dart` passed, refusing a claim with no read and allowing the same script with one. The hook is `scripts/check-read-back.sh`, registered for Bash and PowerShell.
+
+- ID-1123 BLD: `sh scripts/full-test.sh`, the test run that must pass before a commit, also runs the release scripts' Python tests.
+  - Known: today only GitHub runs them (`python3 -m unittest discover -s scripts -p "test_*.py"`), so a failure is first seen after a push, as on pull request #118.
+  - DoD: with a Python test made to fail, the script reports it and records no pass.
+  - Closed 2026-12-26: a test plants a failing Python test and the script records no pass, then records one when it passes; it is in `test/unit/bash_rules_hook_test.dart`.
+
+- ID-1128 TST: the full test run fails when a file git does not know about, and does not ignore, sits in the repository root.
+  - Known: on 2026-12-24 a file named after the store key, holding the key file's path, sat there unnoticed. Its name must not be added to `.gitignore`.
+  - DoD: the check fails with a stray file planted in the root and passes without it.
+  - Closed 2026-12-26: `test/unit/no_stray_root_file_test.dart` passes on the repository and finds a file planted in the root of a throwaway one.
+
+- ID-1127 BLD: one script builds the app for the emulator with the store key and installs it, and stops if the key is missing.
+  - Known: on 2026-12-24 Andrew was asked to install and log in for a purchase check before the build had been checked for a key.
+  - DoD: with the key file absent the script installs nothing and says so; with it, ABOUT on the emulator shows the unlock. The key is never printed.
+  - Closed 2026-12-26: `sh scripts/emulator-app.sh` installed the app and ABOUT read License status: licensed. Its test sees nothing built or installed without the key, and the key never printed.
+
+- ID-1126 TST: `dart run tool/translations.dart reviewed <language> all` refuses unless it is given the back-translation file that was read.
+  - Known: on 2026-12-24 the French was recorded as reviewed before anything had been read against the English.
+  - DoD: without the file the command records nothing and says why, and with it records as now; a test covers both.
+  - Closed 2026-12-26: `test/unit/translations_test.dart` sees the command record nothing without a back-translation that names each string.
+
+- ID-1113 CHG: every email the router sends ends with `Log in to your router once via the app, to automatically update watchdog scripts to the current version`. Where two devices in an email have the same name, each also shows the last number of its address, as in `iPad (204), iPad (37)`.
+  - Known: a tester updated the app, had an email from the old scripts because the app had not yet logged in to replace them, and saw one device name listed twice with no way to tell which was which.
+  - DoD: each kind of email carries the line in every language, and a repeated name shows its number while a single one does not, both seen in tests. The README in every language says to log in once after updating.
+  - Closed 2026-12-26: tests see the line in the emails of every language and alert kind, and a shared name numbered while a single one is not; the three READMEs say to log in once. The shell line that numbers names was run on the router.
+
+- ID-1114 DOC: in README section 5.4.2, the paragraph on the fixed address opens by saying that the app fixes the address so that a pin stays with its device.
+  - Known: it now opens "A pin follows the device's IP address, not the device itself", which a tester read as meaning the pin could move to another device.
+  - DoD: the paragraph is reworded in the English, Spanish and French READMEs.
+  - Closed 2026-12-26: the paragraph in the English, Spanish and French READMEs now opens with why the address is fixed.
+
+- ID-1111 UI: DNS STATUS also says which way the router's own lookups go, such as through wgc5 or straight to your internet provider's connection.
+  - Known: a tester saved DNS SETTINGS, read only "The router is answering DNS lookups" and thought nothing had changed. The DNS PATHS screen already works out the path, so DNS STATUS can show the same answer.
+  - DoD: a mock-up of the screen is agreed first. After saving DNS SETTINGS, DNS STATUS names the path that was saved.
+  - Closed 2026-12-26: `test/unit/dns_status_path_test.dart` covers each way and the unknown. The line was worked out from the test router readings over SSH; the screen itself was not seen on the live router.
+
+- ID-1124 ADD: everything that is in French is also in Simplified Chinese: the app, its widgets, the router emails, README (create synthetic Chinese README images too) and QUICKSTART, both store listings and their screenshots, the release notes and the name and description of the unlock purchase.
+  - Known: the app's monospace font probably has no Chinese characters, so a font is needed first (inferred, not tested), and the stores reach little of mainland China. [plan_languages.md](.claude/plans/plan_languages.md) has both points and lists Chinese after Italian, so its order changes.
+  - DoD: Andrew confirms the key terms with their literal English before translating starts, and reads the safety warnings translated back. Every screen fits and no English is left, apart from the router log.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-26: Andrew approved the terms, warnings and store texts, and the unlock name is in both consoles. The tests pass in Chinese and every screen fits; no screen was seen on a device.
+
+- ID-1130 DOC: redraw the pictures, because the French ones show wording the app no longer has.
+  - Known: 24 French pictures in the Play and App Store listings and the French README were drawn before two lines were corrected: the note under the default connection on DEVICES, and a line about which lookups use a tunnel.
+  - DoD: the whole picture set is redrawn with `python scripts/redraw-pictures.py`, the old wording is in none, and both store listings are published again.
+  - Now: held until Andrew says to redraw; best done after the screen changes of ID-1111 so it is drawn once.
+  - Partly done 2026-12-26: the whole set was redrawn and the checker read 359 pictures at build 631. Remainder: ID-1135.
+
 2026-12-25 v0.8.260 build 630 - the app in French, ready for release
 
 ```play
@@ -40,6 +160,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1122 TST: the release script test writes a note file for every listed language, so a new language needs no edit to it.
   - Known: it wrote Spanish only, and failed on pull request #118 once French was listed. The script itself was right.
   - Closed 2026-12-25: all 48 Python script tests pass on Windows and on Linux.
+
+- REL: v0.8.260 (630) passed 2026-12-25 (run 51603444298): in production on Google Play and sent to App Review. The pull request was #118, the Play listing was published before the tag, the promotions were runs 51608639839, 51608787286 and 51608935144, and TestFlight offered it at 01:42 AEDT.
 
 2026-12-24 v0.8.259 build 629 - the app in French, and a watchdog run that no longer holds its output open
 

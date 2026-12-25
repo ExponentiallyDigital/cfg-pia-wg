@@ -144,6 +144,10 @@ String _docOpen(AlertEmail e, AppLocalizations l) => '<!DOCTYPE html>\n<html lan
     '  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${_c(kBg)}"'
     '${_st('width:100%;max-width:600px;background:${_c(kBg)};border:1px solid ${_c(kBorder)};border-radius:10px;font-family:$_sans;')}>\n';
 
+/// The last line of every email (ID-1113): a router whose app was updated runs the old scripts until the app logs in once.
+String _reminder(AppLocalizations l) => _row('      ${escapeHtml(l.mailLoginReminder)}',
+    pad: '0 24px 18px 24px', extra: 'font-size:12px;line-height:1.55;color:${_c(kMuted)};');
+
 String _docClose() => '  </table>\n</td></tr></table>\n</body></html>\n';
 
 /// The company, as a link, after the app's name.
@@ -376,6 +380,7 @@ String buildEmailHtml(AlertEmail e, AppLocalizations l) => [
       _ending(e, l),
       _signOff(l),
       _footer(e, l),
+      _reminder(l),
       _docClose(),
     ].join();
 
@@ -550,7 +555,7 @@ String emailShellFunctions(int slot, AppLocalizations l) {
         l),
     'h_signoff': _signOff(l),
     'h_footer': _footer(footer, l),
-    'h_close': _docClose(),
+    'h_close': _reminder(l) + _docClose(),
   };
   return emailShellHelpers() + _shellConstants(l) + fns.entries.map((e) => _shellFunction(e.key, e.value)).join();
 }

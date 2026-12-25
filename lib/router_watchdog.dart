@@ -758,7 +758,7 @@ for GIP in $(nvram get vpnc_dev_policy_list | tr '<' '\n' | awk -F'>' -v i="$MYI
 done
 DEVS="{{mailDeviceMany}}"
 [ "$PINNED" = "1" ] && DEVS="{{mailDeviceOne}}"
-# Named as DEVICES names them (ID-242).
+# Named as DEVICES names them (ID-242); a name two of them share also carries the address's last number (ID-1113).
 pinned_names() {
   SL="$(nvram get dhcp_staticlist | tr '<' '\n')"
   CL="$(nvram get custom_clientlist | tr '<' '\n')"
@@ -767,8 +767,8 @@ pinned_names() {
     D=""
     [ -n "$MAC" ] && D="$(echo "$CL" | awk -F'>' -v m="$MAC" 'toupper($2)==m && $1!="" && !f {print $1; f=1}')"
     [ -z "$D" ] && [ -n "$MAC" ] && D="$("$JQ" -r --arg m "$MAC" 'to_entries[] | select((.key|ascii_upcase)==$m) | .value.name // empty' 2>/dev/null < /jffs/nmp_cl_json.js | head -1)"
-    printf '%s, ' "${D:-$IP}"
-  done | sed 's/, $//'
+    printf '%s\t%s\n' "${D:-$IP}" "$IP"
+  done | awk -F'\t' '{n[NR] = $1; a[NR] = $2; c[$1]++} END {for (i = 1; i <= NR; i++) {s = n[i]; if (c[s] > 1) {m = split(a[i], o, "."); s = s " (" o[m] ")"} printf "%s%s", (i > 1 ? ", " : ""), s}}'
 }
 [ "$PINNED" = "0" ] || NAMES="$(pinned_names)"
 if [ "$PINNED" = "0" ]; then
@@ -844,8 +844,8 @@ pinned_names() {
     D=""
     [ -n "$MAC" ] && D="$(echo "$CL" | awk -F'>' -v m="$MAC" 'toupper($2)==m && $1!="" && !f {print $1; f=1}')"
     [ -z "$D" ] && [ -n "$MAC" ] && [ -r /jffs/nmp_cl_json.js ] && D="$("$JQ" -r --arg m "$MAC" 'to_entries[] | select((.key|ascii_upcase)==$m) | .value.name // empty' 2>/dev/null < /jffs/nmp_cl_json.js | head -1)"
-    printf '%s, ' "${D:-$IP}"
-  done | sed 's/, $//'
+    printf '%s\t%s\n' "${D:-$IP}" "$IP"
+  done | awk -F'\t' '{n[NR] = $1; a[NR] = $2; c[$1]++} END {for (i = 1; i <= NR; i++) {s = n[i]; if (c[s] > 1) {m = split(a[i], o, "."); s = s " (" o[m] ")"} printf "%s%s", (i > 1 ? ", " : ""), s}}'
 }
 if [ "$PINNED" != "0" ]; then
   DEVS="{{mailDeviceMany}}"
@@ -1143,6 +1143,8 @@ String watchdogScriptIn(AppLocalizations l, WatchdogConfig c, RouterFirmware fw)
       .replaceAll('__DNSTABLE__', stock ? r'$((10 - SLOT))' : 'wgc\$SLOT')
       .replaceAll('__DOHAWK__', kDohAnswerAwk)
       .replaceAll('__DOHURL__', doh?.url ?? '')
+      // Whether there is one, without its length: that line has to end within the first 7,940 bytes.
+      .replaceAll('__DOHFLAG__', doh == null ? '' : '1')
       .replaceAll('__DOHHOST__', doh?.host ?? '')
       .replaceAll('__DOHIPS__', doh?.addresses ?? '')
       .replaceAll('__DOHDESC__', doh == null ? '' : dohDescription(c.dohUrl, c.dohIp))
@@ -1168,8 +1170,16 @@ const String _kFaultsEnd = '# The slots whose devices the guard protects';
 /// [script] without the comments of its first part, which are for a reader of this file. That part has to end within the first
 /// 7,940 bytes, where an update once cut a script short (ID-484), in every language (ID-1092). The header and the headings stay.
 String _withoutEarlyComments(String script) {
-  final from = script.indexOf('\n\n'), to = script.indexOf(_kFaultsEnd);
-  final early = script.substring(from, to).replaceAll(RegExp(r'^ *# (?!-- ).*\n', multiLine: true), '');
+  // From just after the header's last line, whose own newline stays.
+  final from = script.indexOf('\n\n') + 1, to = script.indexOf(_kFaultsEnd);
+  // Nor its indentation or blank lines, which a Chinese fault email needs the room of (ID-1124); there is no
+  // here-document in it.
+  final early = script
+      .substring(from, to)
+      .replaceAll(RegExp(r'^ *# (?!-- ).*\n', multiLine: true), '')
+      .replaceAll(RegExp(r'^ +', multiLine: true), '')
+      .replaceAll(RegExp(r'^\n', multiLine: true), '')
+      .replaceAll(RegExp(r' -{4,}$', multiLine: true), '');
   return '${script.substring(0, from)}$early${script.substring(to)}';
 }
 
@@ -2748,7 +2758,7 @@ fault_mail() {
   TMPMAIL="/tmp/mail_fault_${IFACE}.txt"
   TMPERR="/tmp/mail_fault_${IFACE}.err"
   SMTPCONN="-connect $SMTP_HOST:$SMTP_PORT -servername $SMTP_HOST -verify_hostname $SMTP_HOST"
-  [ -z "__DOHURL__" ] || logger -t "$LOGTAG" "$IFACE: Looking up $SMTP_HOST in ordinary DNS for a fault email"
+  [ -z "__DOHFLAG__" ] || logger -t "$LOGTAG" "$IFACE: Looking up $SMTP_HOST in ordinary DNS for a fault email"
 __FAULTHDR__
   {
     echo "{{mailFaultOpening}}"
@@ -2763,6 +2773,8 @@ __FAULTHDR__
     echo "{{mailFaultWhatToDo}}"
     echo ""
     echo "{{mailFaultLater}}"
+    echo ""
+    echo "{{mailLoginReminder}}"
   } | u8 >> "$TMPMAIL"
 __FAULTCMD__
   FRC=$?

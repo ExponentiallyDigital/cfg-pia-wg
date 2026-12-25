@@ -168,7 +168,7 @@ void main() {
       await h.run(
           mode: 'detached',
           // The detached copy's redirect, the first of the two; the harness has already moved /tmp.
-          edit: (s) => brokenRun(s.replaceFirst(RegExp(r'  exec 2>>"[^"]*/watchdog_wgc1\.err\.\$\$"'), '  :')));
+          edit: (s) => brokenRun(s.replaceFirst(RegExp(r'exec 2>>"[^"]*/watchdog_wgc1\.err\.\$\$"'), ':')));
       expect(h.tmpFiles.where((f) => f.startsWith('watchdog_wgc1.err.')), isEmpty);
     }, skip: skip);
 

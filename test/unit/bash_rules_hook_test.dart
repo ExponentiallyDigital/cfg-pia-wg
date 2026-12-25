@@ -291,6 +291,23 @@ void main() {
       });
     }, skip: skip);
 
+    // ID-1123: a Python test failed on CI after every test here had passed.
+    test('a failing Python script test leaves no record, and a passing one is recorded', () {
+      final marker = File('${repo.path}/.claude/full-test-passed');
+      final py = File('${repo.path}/scripts/test_x.py')..createSync(recursive: true);
+      String suite(String check) => 'import unittest\n\n\nclass X(unittest.TestCase):\n    def test_x(self):\n        $check\n';
+
+      py.writeAsStringSync(suite('self.fail("planted")'));
+      final failed = _fullTest(repo);
+      expect(failed.exitCode, isNot(0), reason: '${failed.stdout}');
+      expect('${failed.stderr}', contains('Python tests'));
+      expect(marker.existsSync(), isFalse);
+
+      py.writeAsStringSync(suite('pass'));
+      _recordTestsOnly(repo);
+      expect(marker.existsSync(), isTrue);
+    }, skip: skip);
+
     test('the output of a flutter test command records nothing: only the script does', () {
       for (final cmd in ['flutter test', 'flutter test --coverage 2>&1 | tail -5', 'flutter test --name=one']) {
         _run(repo, 'post', stdin: _result(cmd, '01:08 +2606: All tests passed!'));

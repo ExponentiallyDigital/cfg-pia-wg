@@ -34,7 +34,8 @@ void main() {
       final list = RegExp(r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>', dotAll: true)
           .firstMatch(File(plist).readAsStringSync())!
           .group(1)!;
-      expect({for (final m in RegExp(r'<string>(\w+)</string>').allMatches(list)) m.group(1)}, codes, reason: plist);
+      // iOS names a script with its language: zh-Hans is the app's zh.
+      expect({for (final m in RegExp(r'<string>([\w-]+)</string>').allMatches(list)) m.group(1)!.split('-').first}, codes, reason: plist);
     }
   });
 
@@ -75,7 +76,8 @@ void main() {
 
   // Many strings are joined to others on screen: fourteen lost their space in Spanish (ID-1059).
   test("each translation keeps the space the English string has at its start and end", () {
-    for (final code in others) {
+    // Chinese is written without spaces between words, so a joined piece has none to keep (ID-1124).
+    for (final code in others.where((c) => c != 'zh')) {
       final theirs = _strings(code);
       final wrong = [
         for (final e in english.entries)
@@ -83,6 +85,19 @@ void main() {
             if (e.value.startsWith(' ') != t.startsWith(' ') || e.value.endsWith(' ') != t.endsWith(' ')) e.key,
       ];
       expect(wrong, isEmpty, reason: code);
+    }
+  });
+
+  // uninstallStepDidNothing reads an UNINSTALL line by how it starts: in Chinese three did not start as their prefix
+  // said, so a run that removed nothing would have asked for a restart (ID-1124).
+  test('in every language the UNINSTALL lines that did nothing start with their prefix, and no other line does', () {
+    final keys = english.keys.where((k) => RegExp(r'^un[A-Z]').hasMatch(k)).toList();
+    bool didNothing(Map<String, String> words, String key) =>
+        words[key]!.startsWith(words['uninstallNonePrefix']!) || words[key]!.startsWith(words['uninstallLeftPrefix']!);
+    expect(keys.where((k) => didNothing(english, k)), isNotEmpty);
+    for (final code in others) {
+      final theirs = _strings(code);
+      expect([for (final k in keys) if (didNothing(theirs, k) != didNothing(english, k)) k], isEmpty, reason: code);
     }
   });
 

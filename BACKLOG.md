@@ -18,21 +18,9 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
-- ID-1110 BLD: continues ID-1109: Java 25 and the two newer GitHub Actions are seen to run.
-  - Known: the unlock check passed on 2026-12-24 on the emulator (ABOUT and RESTORE PURCHASE) and on the iPhone with Xcode's local store. A workflow runs only on GitHub, and the release action only at a release.
-  - DoD: a GitHub run passes on Java 25 with osv-scanner 2.8.1, and the next release is published by the new release action.
-
-- ID-1116 REL: continues ID-1097: the Spanish and French release notes are seen in both stores.
-  - Known: a store shows a note only once a build carrying it is released.
-  - DoD: a Spanish and a French listing show the release note in their language on Google Play and the App Store, and TestFlight does too.
-
-- ID-1121 SEC: CodeQL's one alert on pull request #118, `py/weak-sensitive-data-hashing` in `scripts/app_store_connect.py`, is dealt with.
-  - Known: alert 140 was already open on the released v0.8.257. The SHA-1 identifies an Apple certificate against the keychain's list, and the failing `CodeQL` check is not one `main` requires.
-  - DoD: the `CodeQL` check passes on a pull request, by a change to the code or by Andrew dismissing the alert.
-
-- ID-1123 BLD: the run that counts before a commit also runs the release scripts' Python tests.
-  - Known: only CI runs them, and on pull request #118 their failure was first seen on GitHub (ID-1122).
-  - DoD: `scripts/full-test.sh` records no pass while a Python script test fails.
+- ID-1135 DOC: publish both store listings with the pictures redrawn at build 631, and check they arrived.
+  - Known: the pictures were redrawn for Simplified Chinese and stale French wording (ID-1130), and neither a tag nor a promotion sends them.
+  - DoD: the Update Play listing and Update App Store listing runs from `main` succeed for build 631.
 
 ## 2. Blocked - waiting on something
 
@@ -55,30 +43,14 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: each has a green run from `main` since build 623, one that writes where it can be provoked.
   - Now: the key check, re-run watcher and API reminder have; weekly updates runs next on Monday 2026-12-28.
 
-- ID-1117 BUG: continues ID-1115: why a tester's DNS STATUS showed the forwarder's file as "(not present)" is shown.
-  - Known: the test router keeps it at the usual path and shows it (read 2026-12-24); since build 628 the screen names the file the running forwarder was started with.
-  - DoD: the tester's DNS STATUS from this build or later is read, and the cause is recorded.
+- ID-1117 BUG: find out why a tester's DNS STATUS showed the forwarder's settings file as "(not present)".
+  - Known: our test router shows the file correctly, and since build 628 the screen looks for the file the router is really using. Nothing can be investigated until the tester reports from that build or later.
+  - DoD: Andrew asks the tester to update to build 630 and send what DNS STATUS shows (its COPY button), and the cause is recorded, or that the newer build shows the file.
+  - Now: waits on tester DP, who is needed to check that it is fixed: update to build 630 or later and send what DNS STATUS shows.
 
 ---
 
 ## 3. Next Release - sequenced planned work
-
-- ID-1049 ADD: the app, its emails, README and both listings in Portuguese, as written in Brazil. After ID-443.
-  - Known: as ID-443.
-  - DoD: as ID-443, for Portuguese. Andrew confirms the key terms before the translating starts.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-1111 UI: DNS STATUS says where the lookups go, such as through wgc5, not only that the router is answering.
-  - Known: a tester's report of 2026-12-23: after saving DNS SETTINGS he took "The router is answering DNS lookups" to mean nothing had changed.
-  - DoD: DNS STATUS names the path the router's lookups take, matching what DNS SETTINGS saved. A mock-up is agreed before it is built.
-
-- ID-1113 CHG: every router email ends with `Log in to your router once via the app, to automatically update watchdog scripts to the current version`, and README says the same. Devices that share a name in an email also show the last part of their address, as in `iPad (204), iPad (37)`.
-  - Known: a tester's report of 2026-12-23: an email after an app update came from the older scripts, and one email listed the same device name twice. The list names one device for each pin.
-  - DoD: each email the router sends carries the line in every language, a repeated name carries its address and a single one does not, both seen in email_script_test.dart, and both READMEs carry similar wording.
-
-- ID-1114 DOC: README says first that the app fixes a pinned device's address so the pin stays with it, and that an alert sent to yourself in Gmail may also show in the inbox.
-  - Known: a tester read "A pin follows the device's IP address, not the device itself" as a pin that could move to another device.
-  - DoD: README section 5.4.2 and the Gmail note are reworded in both languages.
 
 ### 3.1 Pending
 
@@ -123,8 +95,13 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 #### 4.2.1 Translations
 
-- ID-1052 FTR: decide on Russian, Turkish and Italian, and on Chinese, Japanese, Korean and Thai. After ID-1050.
-  - Known: the last five need font work, and installs before translation are too few to guide the choice.
+- ID-1049 ADD: the app, its emails, README and both listings in Portuguese, as written in Brazil. After ID-443.
+  - Known: as ID-443.
+  - DoD: as ID-443, for Portuguese. Andrew confirms the key terms before the translating starts.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+
+- ID-1052 FTR: decide on Russian, Turkish and Italian, and on Japanese, Korean and Thai. After ID-1050.
+  - Known: the last four need font work (just like Chinese), and installs before translation are too few to guide the choice.
   - DoD: decided from how the first four languages do, with an item for each language chosen.
   - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
@@ -183,4 +160,9 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ## 5. New work items
 
 Andrew adds new items here as he finds them, unsequenced, unprioritised, and often without an `ID-NNN`. They are triaged by the steps in [CHANGE-PROCESS.md section 5](CHANGE-PROCESS.md#5-triage).
+
+- BLD: replace flutter_launcher_icons, which is not actively maintained.
+  - Known: its last release and commit were 2025-06-10, and the one-line fix for the Xcode project damage (PR #549) has been open since 2024-03-11; ID-374 works around it and ID-375 waits on that fix.
+  - Plan: [plan_launcher-icons.md](.claude/plans/plan_launcher-icons.md)
+  - Now: not started; the choice between removing the generator, icons_launcher and hand-made icons is open.
 

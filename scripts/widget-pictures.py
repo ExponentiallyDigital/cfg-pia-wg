@@ -80,6 +80,8 @@ def paint(code, font_folder):
         background = colours[0][1]
         ink = max((c for n, c in colours if n > 8), key=lambda c: sum(abs(a - b) for a, b in zip(c, background)))
         face = os.path.join(font_folder, 'Roboto-Medium.ttf' if old == 'Protected' else 'Roboto-Regular.ttf')
+        if any('\u4e00' <= c <= '\u9fff' for c in new):
+            face = 'C:/Windows/Fonts/msyh.ttc'  # Roboto has no Chinese (ID-1124)
         # The size whose text is as wide as the English was, or as tall as the box for the line that was cut.
         size = 12
         while True:

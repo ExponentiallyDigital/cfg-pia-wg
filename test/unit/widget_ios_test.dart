@@ -9,6 +9,9 @@ import 'package:cfg_pia_wg/widget_bridge.dart';
 import 'package:cfg_pia_wg/widget_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The folder iOS keeps a language in: it names Chinese with its script.
+String _lproj(String code) => code == 'zh' ? 'zh-Hans' : code;
+
 void main() {
   final others = kAppLanguages.keys.where((c) => c != 'en');
 
@@ -19,11 +22,11 @@ void main() {
     expect(asked, isNotEmpty);
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     for (final code in others) {
-      final theirs = File('ios/Runner/$code.lproj/InfoPlist.strings').readAsStringSync();
+      final theirs = File('ios/Runner/${_lproj(code)}.lproj/InfoPlist.strings').readAsStringSync();
       for (final key in asked) {
         expect(theirs, contains('"$key" = "'), reason: code);
       }
-      expect(project, contains('path = $code.lproj/InfoPlist.strings'));
+      expect(project.replaceAll('"', ''), contains('path = ${_lproj(code)}.lproj/InfoPlist.strings'));
     }
     expect(project, contains('InfoPlist.strings in Resources */,'));
   });
@@ -36,9 +39,9 @@ void main() {
     expect(names, everyElement(matches(RegExp(r'^"[^"]+"$'))), reason: 'plain text, which iOS translates; anything else it shows as it is');
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     for (final code in others) {
-      final theirs = File('ios/CfgPiaWgWidget/$code.lproj/Localizable.strings').readAsStringSync();
+      final theirs = File('ios/CfgPiaWgWidget/${_lproj(code)}.lproj/Localizable.strings').readAsStringSync();
       expect([for (final m in RegExp(r'^(".*") = "[^"]+";$', multiLine: true).allMatches(theirs)) m[1]!], unorderedEquals(names), reason: code);
-      expect(project, contains('path = $code.lproj/Localizable.strings'));
+      expect(project.replaceAll('"', ''), contains('path = ${_lproj(code)}.lproj/Localizable.strings'));
     }
     expect(project, contains('Localizable.strings in Resources */,'));
   });
