@@ -5,7 +5,8 @@
 //
 //   dart run tool/translations.dart                      lists what is out of date in every language
 //   dart run tool/translations.dart reviewed es <name>…  records that those translations match the English as it is now
-//   dart run tool/translations.dart reviewed es all      the same for every string, as for a new language
+//   dart run tool/translations.dart reviewed es all <file>…   the same for every string, as for a new language; the files are
+//                                                        the back-translation that was read, naming each string (ID-1126)
 //
 // Record one only after reading the translation, translated back, against the English (CHANGE-PROCESS.md section 8 step 6).
 import 'dart:convert';
@@ -45,6 +46,18 @@ Map<String, String> recorded(Map<String, String> english, Map<String, String> so
         e.key: ?(keys.contains(e.key) ? scriptFingerprint(e.value) : sources[e.key]),
     };
 
+/// Why `reviewed <language> all` can't record [toRecord], or null when the back-translation in [files] names each of them.
+/// On 2026-12-24 the French was recorded as reviewed before anything had been read against the English.
+String? allRefusal(Set<String> toRecord, List<String> files) {
+  if (files.isEmpty) return 'give the back-translation file that was read: reviewed <language> all <file>...';
+  final missing = [for (final f in files) if (!File(f).existsSync()) f];
+  if (missing.isNotEmpty) return 'no such file: ${missing.join(', ')}';
+  final named = <String>{for (final f in files) ...RegExp(r'\w+').allMatches(File(f).readAsStringSync()).map((m) => m[0]!)};
+  final unread = toRecord.difference(named);
+  if (unread.isEmpty) return null;
+  return 'the back-translation does not name ${unread.length} of the strings, such as ${unread.take(5).join(', ')}';
+}
+
 void main(List<String> args) {
   final english = readStrings('en');
   if (args.isEmpty) {
@@ -61,7 +74,7 @@ void main(List<String> args) {
     return;
   }
   if (args.length < 3 || args.first != 'reviewed' || !translatedLanguages().contains(args[1])) {
-    stderr.writeln('usage: dart run tool/translations.dart [reviewed <language> <name>... | reviewed <language> all]');
+    stderr.writeln('usage: dart run tool/translations.dart [reviewed <language> <name>... | reviewed <language> all <back-translation file>...]');
     exitCode = 2;
     return;
   }
@@ -73,7 +86,16 @@ void main(List<String> args) {
     exitCode = 2;
     return;
   }
+  if (args[2] == 'all') {
+    final refusal = allRefusal(outOfDate(english, readSources(code)).toSet().intersection(keys), args.sublist(3));
+    if (refusal != null) {
+      stderr.writeln('nothing recorded: $refusal');
+      exitCode = 2;
+      return;
+    }
+  }
   final now = recorded(english, readSources(code), keys);
   sourceFile(code).writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(now)}\n');
-  stdout.writeln('${keys.length} recorded for $code.');
+  final held = readSources(code);
+  stdout.writeln('${keys.where((k) => held[k] == scriptFingerprint(english[k]!)).length} recorded for $code.');
 }

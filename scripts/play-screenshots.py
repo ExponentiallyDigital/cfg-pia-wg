@@ -81,6 +81,15 @@ CAPTIONS = {'es': [
     'Voyez exactement par où passe votre DNS',
     'Chaque vérification journalisée : voyez-la marcher',
     'Des configurations WireGuard pour tout appareil',
+], 'zh': [
+    '每台设备，各有自己的 VPN',
+    '点按设备。选择 VPN。完成。',
+    'ASUS 原厂固件的断网开关：\n没有隧道，就没有网络',
+    '失效的隧道自动重建，\n并发邮件告知',
+    '路由器的全部 DNS 选项，\n用手机即可设置',
+    '看清您的 DNS 究竟走哪条路',
+    '每次检查都有记录：\n看得见它在工作',
+    '适用于任何设备的\nWireGuard 配置',
 ]}
 
 
@@ -100,6 +109,23 @@ LANGUAGES = [
     *((folder, os.path.join(ROOT, 'images', folder), os.path.join(store_folder('play-store', folder), 'tablet-source'),
        CAPTIONS[folder]) for folder in other_folders()),
 ]
+
+
+# Noto Sans has no Chinese: captions with Chinese in them take a font that does (ID-1124).
+CJK_FONT_CANDIDATES = [
+    'C:/Windows/Fonts/msyhbd.ttc',
+    '/System/Library/Fonts/PingFang.ttc',
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+]
+
+
+def caption_font(caption, font_file):
+    if not any('\u4e00' <= c <= '\u9fff' for c in caption):
+        return font_file
+    for p in CJK_FONT_CANDIDATES:
+        if os.path.exists(p):
+            return p
+    sys.exit('No bold Chinese font found.')
 
 
 def font_path():
@@ -186,7 +212,7 @@ def build(src, caption, font_file, dst, W, H):
     # them, and the type shrinks until each line fits.
     size = round(76 * k)
     while True:
-        font = ImageFont.truetype(font_file, size)
+        font = ImageFont.truetype(caption_font(caption, font_file), size)
         if '\n' in caption:
             lines = caption.split('\n')
             if all(d.textlength(l, font=font) <= W - 150 * k for l in lines) or size <= round(52 * k):

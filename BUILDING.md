@@ -115,6 +115,8 @@ emulator -avd Pixel_7_Pro ## replace Pixel_7_Pro with your device name
 flutter devices           ## check it is installed
 ```
 
+A debug build made without the store key has everything unlocked, so it can't show the purchase. `sh scripts/emulator-app.sh` builds the debug app with the key in `secrets/revenuecat_android_key` and installs it on the running emulator, and does nothing without the key (ID-1127). ABOUT then reads "licensed" or "unlicenced" where a keyless build reads "homegrown". Installing restarts the app, so it is logged out of the router afterwards.
+
 #### 2.1.3. App signing & keystore configuration
 
 To ensure that both local release builds and GitHub Actions CI builds produce matching digital signatures, this project uses a unified keystore strategy. This allows Android devices to accept over-the-top APK installations (sideloading updates) without requiring a manual uninstall first.
@@ -270,10 +272,13 @@ A tag can't be made again for the same version, and a signed release build can f
    - App Store, 0.8.249: 10 hours 46 minutes. Submitted 19 December 2026 at 07:34 Pacific (15:34 UTC), available 20 December at 13:20 Melbourne time (02:20 UTC).
    - App Store, 0.8.252: 8 hours 41 minutes. Submitted 21 December 2026 at 03:59 Pacific (11:59 UTC), approved 22 December at 07:40 Melbourne time (21 December 20:40 UTC).
    - Google Play, 0.8.252: 24 minutes. Promoted to production 21 December 2026 at 11:59 UTC, live at 23:23 Melbourne time (12:23 UTC).
+   - App Store, 0.8.260: 7 hours 16 minutes. Submitted 24 December 2026 at 06:54 Pacific (14:54 UTC), approved 25 December at 09:10 Melbourne time (24 December 22:10 UTC).
    - TestFlight needs no line: 0.8.252 was there at 22:55 Melbourne time on 21 December, when its upload finished.
    - App Store, 0.8.253: 10 hours 32 minutes. Submitted 21 December 2026 at 21:32 Pacific (22 December 05:32 UTC), live 23 December at 03:04 Melbourne time (22 December 16:04 UTC).
    - Google Play, 0.8.253: 24 minutes. Promoted to production 22 December 2026 at 05:32 UTC, live at 16:56 Melbourne time (05:56 UTC).
    - TestFlight, 0.8.253: there at 16:28 Melbourne time on 22 December (05:28 UTC).
+
+**Adding a country to the App Store takes two lists.** The app's own availability does not carry to the unlock purchase: tick the country under Pricing and Availability for the app, and under In-App Purchases > Router features > Availability for the purchase. France was ticked for the app alone on 23 December 2026, and until 25 December the unlock could not be bought there (ID-1133).
 
 ---
 

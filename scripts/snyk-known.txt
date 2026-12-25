@@ -8,3 +8,4 @@
 1 python/PT scripts/network-traffic-logical.py  # output path typed by whoever runs it
 1 python/PT scripts/network-traffic-representative.py  # output path typed by whoever runs it
 1 python/PT scripts/svg-dark-variant.py  # input path typed by whoever runs it
+1 python/PT scripts/readme-crops.py  # the language folder named on the command line; a picture tool run by hand or by redraw-pictures.py

@@ -23,8 +23,6 @@
 // The script stays ASCII. An accented letter is written `~233~`, its code point between tildes, and the script turns it into an
 // entity in the HTML email (`hx`) or its UTF-8 bytes in the subject and the plain fault email (`u8`).
 
-import 'dart:convert' show utf8;
-
 import 'l10n.dart';
 
 /// Where [shellValue] moves shell code to while it is inside a string: Unicode's private use area, which no language uses.
@@ -53,17 +51,18 @@ String shellText(String text) {
   return out.toString();
 }
 
-/// The shell function that turns each `~233~` in what it reads into that letter's UTF-8 bytes, for the letters in [texts]. The
-/// bytes are written as printf escapes, so the script stays ASCII.
-String utf8ShellFunction(Iterable<String> texts) {
-  final letters = {for (final t in texts) ...t.runes.where((r) => r > 126 && (r < _kPrivate || r >= _kPrivate + 128))}.toList()..sort();
-  if (letters.isEmpty) return 'u8() { cat; }';
-  final swaps = letters.map((r) {
-    final bytes = utf8.encode(String.fromCharCode(r)).map((b) => '\\${b.toRadixString(8)}').join();
-    return 's/~$r~/\$(printf \'$bytes\')/g';
-  });
-  return 'u8() { sed "${swaps.join(';')}"; }';
-}
+/// Works out each letter's two or three bytes, so the function is one size however many letters a language has. Naming them
+/// one by one put a Chinese script's fault email past the 7,940th byte (ID-1124). `LC_ALL=C` makes `%c` write a byte in
+/// every awk; the router's was seen to on 2026-12-26.
+const String _kUtf8Awk = 'u8() { LC_ALL=C awk \'{o = ""; s = \$0; while (match(s, /~[0-9]+~/)) {c = substr(s, RSTART + 1, RLENGTH - 2) + 0; '
+    'if (c < 2048) b = sprintf("%c%c", 192 + int(c / 64), 128 + c % 64); '
+    'else b = sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + c % 64); '
+    'o = o substr(s, 1, RSTART - 1) b; s = substr(s, RSTART + RLENGTH)} print o s}\'; }';
+
+/// The shell function that turns each `~233~` in what it reads into that letter's UTF-8 bytes, so the script stays ASCII.
+/// With no such letter in [texts], it passes what it reads straight on.
+String utf8ShellFunction(Iterable<String> texts) =>
+    texts.any((t) => t.runes.any((r) => r > 126 && (r < _kPrivate || r >= _kPrivate + 128))) ? _kUtf8Awk : 'u8() { cat; }';
 
 final RegExp _marker = RegExp(r'\{\{(en:)?(\w+)\}\}');
 
@@ -138,6 +137,7 @@ Map<String, String> _faultWords(AppLocalizations l, {required bool log}) {
     'mailFaultOpening': l.mailFaultOpening,
     'mailFaultWhatToDo': l.mailFaultWhatToDo(l.aboutUpdateScript, about, l.screenRouterLog),
     'mailFaultLater': l.mailFaultLater,
+    'mailLoginReminder': l.mailLoginReminder,
     'mailRowRouter': l.mailRowRouter,
     'mailFaultWatchdog': l.mailFaultWatchdog(shellValue(r'watchdog_$IFACE.sh'), shellValue(r'$DAMBYTES'), about),
     'mailFaultGuard': l.mailFaultGuard('guard.sh', _detail, shellValue(r'$4'), about),

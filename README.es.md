@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-**Español** | [English](README.md) | [Français](README.fr.md)
+**Español** | [English](README.md) | [Français](README.fr.md) | [简体中文](README.zh.md)
 
 ---
 
@@ -575,7 +575,7 @@ Los campos:
 - **Usuario SMTP:** normalmente tu dirección de correo completa.
 - **Contraseña SMTP:** tu contraseña de **aplicación**, no la normal.
 - **Asunto:** ya viene rellenado. Cámbialo si quieres.
-- **Idioma del correo:** inglés, español o francés. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO en español y ÉCHEC en francés), así que cambia cualquier regla de correo que busque la palabra en inglés.
+- **Idioma del correo:** inglés, español, francés o chino simplificado. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO en español y ÉCHEC en francés), así que cambia cualquier regla de correo que busque la palabra en inglés.
 
 Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **REGISTRO DE LA APP** dice por qué.
 
@@ -749,7 +749,7 @@ Para los curiosos técnicos, [ARCHITECTURE 6.8.10](ARCHITECTURE.md#what-happens-
 5. Toca el **nombre** de un dispositivo para cambiarlo: escribe el nuevo y pulsa Intro. Se pone en ámbar hasta que APLIQUES.
 6. **APLICAR** muestra cada cambio como `antes -> después` y pregunta antes de tocar nada. **DESCARTAR CAMBIOS** los deshace todos. Si un túnel al que mueves dispositivos no está en marcha, o su servidor lleva unos minutos sin responder, APLICAR lo dice antes de que confirmes.
 
-**¿Qué significa que "también se le dará una dirección fija"?** Una asignación sigue la dirección IP del dispositivo, no el propio dispositivo. Tu router reparte direcciones y más tarde puede dar una a otro dispositivo, lo que pasaría la asignación al equivocado. Así que cuando APLICAS un dispositivo que aún no tiene reserva, la app pide al router que le siga dando la dirección que tiene ahora: una reserva DHCP. La reserva queda después en el router.
+**¿Qué significa que "también se le dará una dirección fija"?** La app fija la dirección del dispositivo para que la asignación se quede con ese dispositivo. La asignación va unida a la dirección IP, y sin esto no sería seguro que siguiera al dispositivo. Tu router reparte direcciones y más tarde puede dar una a otro dispositivo, lo que pasaría la asignación al equivocado. Así que cuando APLICAS un dispositivo que aún no tiene reserva, la app pide al router que le siga dando la dirección que tiene ahora: una reserva DHCP. La reserva queda después en el router.
 
 **¿Por qué pregunta por las direcciones fijas cuando saco un dispositivo de un túnel?** Una reserva solo importa mientras el dispositivo está en un túnel. Cuando un APLICAR mueve a la conexión predeterminada o a Internet uno o varios dispositivos que tienen una, la app los enumera, cada uno con una casilla, y al aplicar quita las marcadas. Las que creó la propia app empiezan marcadas; una que hiciste en la web del router suele tener nombre y empieza sin marcar, así que un NAS o una impresora a los que diste una dirección fija la conservan. CANCELAR cancela todo el APLICAR. Un dispositivo conserva su dirección hasta que se renueva su concesión.
 
@@ -934,7 +934,7 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
   Ajustes de DNS
 </p><br>
 
-  - **ESTADO DEL DNS**: ¿responde tu router a las consultas de nombres? Haz una comprobación en vivo, a través de los dos servidores propios del router: el DNS del router (dnsmasq) y su reenviador cifrado (stubby) cuando DNS sobre TLS está activado. Ves cada dirección que volvió y cuánto tardó y, si algo no respondió, qué significa para tu red. Debajo están los archivos que deciden cómo viaja una consulta, cada uno con la última vez que el router escribió esa configuración, y los ajustes de DNS con los que se construyen. Todo el texto de la pantalla se puede seleccionar, y COPIAR hace una copia y la guarda en el portapapeles. **ACTUALIZAR** vuelve a preguntar al router, por ejemplo después de cambiar un ajuste de DNS. `dnsmasq.conf` lista la MAC y la dirección de cada dispositivo con reserva, así que revísalo antes de compartir una copia. Es solo informativo, no cambia nada: para eso usa la web del router o SSH. Hay mucha información detallada, ¡no apta para cardíacos!
+  - **ESTADO DEL DNS**: ¿responde tu router a las consultas de nombres? Haz una comprobación en vivo, a través de los dos servidores propios del router: el DNS del router (dnsmasq) y su reenviador cifrado (stubby) cuando DNS sobre TLS está activado. Ves cada dirección que volvió y cuánto tardó y, si algo no respondió, qué significa para tu red. Bajo la primera frase dice por dónde salen las consultas del propio router: por un túnel, por tu conexión a internet o por ambos. Debajo están los archivos que deciden cómo viaja una consulta, cada uno con la última vez que el router escribió esa configuración, y los ajustes de DNS con los que se construyen. Todo el texto de la pantalla se puede seleccionar, y COPIAR hace una copia y la guarda en el portapapeles. **ACTUALIZAR** vuelve a preguntar al router, por ejemplo después de cambiar un ajuste de DNS. `dnsmasq.conf` lista la MAC y la dirección de cada dispositivo con reserva, así que revísalo antes de compartir una copia. Es solo informativo, no cambia nada: para eso usa la web del router o SSH. Hay mucha información detallada, ¡no apta para cardíacos!
 
 <br>
 <p align="center">
@@ -1012,7 +1012,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
   - **MÁXIMO DE VPN ACTIVAS**: permite tener más de dos clientes VPN simultáneos en tu router. Sin ningún soporte. Leíste el acuerdo de licencia, ¿verdad? Si no, está en ACERCA DE, porque a todos nos encanta leer documentos legales.
   - **RESTAURAR COMPRA**: si instalas en otro dispositivo, recupera en Google Play tu derecho de la compra única de por vida de `pia-cfg-wg`; la hiciste, ¿no? Ayuda a apoyar el desarrollo de software libre independiente. Si no hay nada que coincida con la cuenta de Play Store con la sesión iniciada, también te lo dirá. Este botón solo aparece si instalaste la versión oficial de Play Store.
   - **DESINSTALAR LO INSTALADO EN EL ROUTER**: quita por completo los vigilantes, sus programas auxiliares y toda la configuración que la app puso en tu router; las VPN WireGuard configuradas se conservan. Consulta [¿Qué hace la app en mi router?](#7-what-does-the-app-do-to-my-router). Pregunta dos veces. De verdad se quita todo, no queda nada atrás ni restos sueltos que llenen el almacenamiento. Es buena práctica de software, ojalá la siguiera más gente.
-  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, español o francés. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
+  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, español, francés o chino simplificado. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
 
 <a id="help-about"></a>
 
@@ -1046,7 +1046,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
 - **Actualizar la versión del vigilante**: si la versión del vigilante del router es más antigua que la actual, actualízala tocando aquí. El botón solo aparece cuando hay diferencia de versión.
 
 > [!TIP]
-> Desde el 2026-11-01 (v0.8.185 compilación 555 (2026-11-01)), los scripts del vigilante se actualizan solos cuando te conectas al router.
+> Desde el 2026-11-01 (v0.8.185 compilación 555 (2026-11-01)), los scripts del vigilante se actualizan solos cuando te conectas al router. Después de actualizar la app, entra una vez en tu router para que sus scripts también se actualicen: hasta entonces el router ejecuta los antiguos y envía sus correos.
 
 <a id="help-exit"></a>
 

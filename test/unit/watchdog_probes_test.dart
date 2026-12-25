@@ -115,6 +115,15 @@ void main() {
         expect(await names(), 'TABLET, 192.168.1.23');
       });
 
+      // ID-1113: a tester's email listed one name twice, with no way to tell which was which.
+      test('a name two devices share carries the last number of each address, and a single one does not', () async {
+        h
+          ..set('vpnc_dev_policy_list', '<1>192.168.1.204>>9><1>192.168.1.21>>9><1>192.168.1.37>>9>')
+          ..set('dhcp_staticlist', '<AA:BB:CC:00:00:04>192.168.1.204>><AA:BB:CC:00:00:21>192.168.1.21>><AA:BB:CC:00:00:37>192.168.1.37>>')
+          ..set('custom_clientlist', '<iPad>AA:BB:CC:00:00:04>0>0>>><PHONE>AA:BB:CC:00:00:21>0>0>>><iPad>AA:BB:CC:00:00:37>0>0>>>');
+        expect(await names(), 'iPad (204), PHONE, iPad (37)');
+      });
+
       test('a device with no name anywhere is named by its address', () async {
         h
           ..set('vpnc_dev_policy_list', '<1>192.168.1.30>>9>')

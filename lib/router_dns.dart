@@ -636,6 +636,32 @@ String _statusLead({required bool answering, required bool dnsmasqOk}) {
   return currentL10n.dnsNotAnswering;
 }
 
+/// Which way the router's own lookups go, as DNS STATUS says it (ID-1111), from the same reading as DNS PATHS: each
+/// address its resolvers send them to, and the route the kernel gives for it. Anything not read, or a road that is
+/// neither a tunnel nor the internet connection, is said to be unknown rather than guessed.
+String routerOwnPath(DnsRouting r) {
+  final tags = _ownRoads(r);
+  if (tags.isEmpty) return currentL10n.dnsStatusOwnUnknown;
+  final tunnels = {for (final t in tags) if (t.kind == DnsTagKind.tunnel) t.label}.toList()..sort();
+  if (tunnels.isEmpty) return currentL10n.dnsStatusOwnInternet;
+  final slots = _join(tunnels);
+  return tags.any((t) => t.kind == DnsTagKind.internet)
+      ? currentL10n.dnsStatusOwnMixed(slots)
+      : currentL10n.dnsStatusOwnTunnel(slots);
+}
+
+/// Where each address the router's own lookups are sent to goes: empty when any of it was not read, or goes neither
+/// through a tunnel nor out the internet connection.
+List<DnsTag> _ownRoads(DnsRouting r) {
+  final addresses = <String>{
+    for (final n in r.nameservers)
+      if (n == kStubbyAddress || n == kDnsmasqAddress) ...(r.dotOn ? r.dotServers : r.dnsmasqServers) else n,
+  };
+  if (!addresses.every(r.routes.containsKey)) return const [];
+  final tags = [for (final a in addresses) r.whereFor(a)];
+  return tags.every((t) => t.kind == DnsTagKind.tunnel || t.kind == DnsTagKind.internet) ? tags : const [];
+}
+
 /// The whole DNS STATUS screen, from the three commands' output.
 List<DnsBlock> buildResolverStatus({
   required String facts,
@@ -643,6 +669,7 @@ List<DnsBlock> buildResolverStatus({
   required String files,
   required String checkedAt,
   DnsWording wording = DnsWording.stock,
+  DnsRouting? routing,
 }) {
   final f = splitMarked(facts);
   // `pidof` prints nothing for a program that is not running, so the marker line stands alone.
@@ -663,7 +690,12 @@ List<DnsBlock> buildResolverStatus({
   // The answer first, as DNS PATHS gives its own, then when the router was read (ID-789).
   final answering = a.ok && (b == null || b.ok);
   final blocks = <DnsBlock>[
-    DnsVerdict(_statusLead(answering: answering, dnsmasqOk: a.ok), lead: true),
+    DnsVerdict(
+        [
+          _statusLead(answering: answering, dnsmasqOk: a.ok),
+          if (a.ok && routing != null) routerOwnPath(routing),
+        ].join('\n'),
+        lead: true),
     DnsStamp(currentL10n.dnsReadAt(checkedAt)),
     DnsCheck(
       rows: [
@@ -1309,8 +1341,10 @@ Future<List<DnsBlock>> loadResolverStatus(SSHClient client, {DateTime Function()
           parseResolverFiles(files).where((f) => f.path == kResolvDnsmasq).firstOrNull?.content ?? '')
       .contains(kStubbyAddress);
   final checks = await _read(client, dnsCheckCommand(withStubby: dotOn));
+  final routing = parseDnsRouting(await _read(client, kDnsRoutingCommand),
+      names: const {}, merlin: wording.firmware == RouterFirmware.merlin);
   return buildResolverStatus(
-      facts: facts, checks: checks, files: files, checkedAt: _clock((now ?? DateTime.now)()), wording: wording);
+      facts: facts, checks: checks, files: files, checkedAt: _clock((now ?? DateTime.now)()), wording: wording, routing: routing);
 }
 
 /// Reads the router and builds DNS PATHS. Only reads.

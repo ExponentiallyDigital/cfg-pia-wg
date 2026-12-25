@@ -444,8 +444,8 @@ void main() {
       await tester.pumpAndSettle();
       final picker = tester.widget<DropdownButton<String>>(
           find.descendant(of: find.byKey(const Key('wd_email_language')), matching: find.byType(DropdownButton<String>)));
-      expect({'en': 'English', 'es': 'Español', 'fr': 'Français'}[picker.value], shown);
-      expect([for (final i in picker.items!) (i.child as Text).data], ['English', 'Español', 'Français'], reason: 'each in its own name');
+      expect({'en': 'English', 'es': 'Español', 'fr': 'Français', 'zh': '简体中文'}[picker.value], shown);
+      expect([for (final i in picker.items!) (i.child as Text).data], ['English', 'Español', 'Français', '简体中文'], reason: 'each in its own name');
     });
   }
 

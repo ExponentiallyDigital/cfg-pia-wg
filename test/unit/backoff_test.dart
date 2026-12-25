@@ -98,7 +98,8 @@ backoff_for() {
       final s = script();
       expect(s, isNot(contains('COOLDOWN=120')));
       expect(s, isNot(contains(r'$COOLDOWN')));
-      expect(s, contains(buildBackoffCase()));
+      // Without its indentation: it sits in the part of the script that has to end within 7,940 bytes (ID-1124).
+      expect(s, contains(buildBackoffCase().replaceAll(RegExp(r'^ +', multiLine: true), '')));
     });
 
     test('the wait is looked up before the gate, and the gate compares against it', () {

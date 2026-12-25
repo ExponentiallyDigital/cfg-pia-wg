@@ -371,6 +371,10 @@ French terms, from 2026-12-24: the English "slot" is Andrew's shorthand for a pr
 
 ### Adding the next language (as French was added, 2026-12-24)
 
+**Simplified Chinese was built on 2026-12-26 (ID-1124), ahead of the order above.** It added what the list below names, plus a Chinese fallback font for the drawn pictures and captions, iOS folders named `zh-Hans`, and a letter converter in the router script that no longer grows with the alphabet.
+
+**Draw the pictures last.** The next language's screenshots are drawn only after its back-translation has been read and every wording fix is in. For French they were drawn first, and 24 published pictures show wording that changed afterwards (ID-1130).
+
 New files: `lib/l10n/app_<code>.arb` and `source_<code>.json`, the glossary's column, `android/.../values-<code>/strings.xml`, `ios/Runner/<code>.lproj/InfoPlist.strings`, `ios/CfgPiaWgWidget/<code>.lproj/Localizable.strings`, `play-store/<code>/` and `app-store/<code>/` (description and short fields), `README.<code>.md`, `QUICKSTART.<code>.md`, and a `play-<code>` fence in each release block. Lines to add: `kAppLanguages` in `lib/app_language.dart`, `lib/l10n/languages.json`, `locales_config.xml`, both `Info.plist` files, `project.pbxproj`, the captions in `scripts/play-screenshots.py`, the APP LOG lines in `test/release/readme_screenshots_test.dart`, and the language links at the top of the other READMEs and quick starts. `scripts/widget-pictures.py` repaints the widget picture from the English one with the new words. Nothing else should need editing: the pictures, emails, release notes and tests follow `languages.json` and `kAppLanguages`.
 
 ## 5. Store listings

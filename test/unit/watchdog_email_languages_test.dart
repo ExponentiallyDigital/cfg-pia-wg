@@ -149,8 +149,31 @@ void main() {
         // ID-484: an update once left a script cut short at 7,940 bytes. What reports that has to sit above the cut, email and all;
         // build 626's Spanish script had it end at about 17,000 (ID-1094). A language in another alphabet takes more of it, and
         // the made-up one, all Cyrillic, would not fit.
+        // Measured as a router gets it: a DoH server set, as the form starts, a long version and the fingerprint. Without
+        // them the Chinese script on Merlin passed here at 7,938 and was over once filled in (ID-1124).
         test('$name, ${fw.name}: the part that reports a damaged script ends in its first 7,940 bytes', () {
-          expect(script.indexOf('# The slots whose devices the guard protects'), inExclusiveRange(0, 7940));
+          final was = appVersionLabel;
+          appVersionLabel = 'v10.10.1000 build 10000';
+          addTearDown(() => appVersionLabel = was);
+          var doh = kDohResolvers.first;
+          for (final d in kDohResolvers) {
+            if (d.url.length > doh.url.length) doh = d;
+          }
+          final real = buildWatchdogScript(
+              WatchdogConfig(
+                  slotIndex: 5,
+                  cronIntervalMinutes: 59,
+                  primaryIp: '8.8.8.8',
+                  secondaryIp: '1.1.1.1',
+                  piaUsername: 'p123456789',
+                  piaPassword: 'secret',
+                  emailAlertsEnabled: true,
+                  dohUrl: doh.url,
+                  dohIp: doh.ip,
+                  emailLanguage: name),
+              firmware: fw);
+          final end = real.indexOf('# The slots whose devices the guard protects');
+          expect(end, inExclusiveRange(0, 7940));
         }, skip: kAppLanguages.containsKey(name) ? null : 'not a language the app has');
       }
     }
@@ -222,6 +245,19 @@ void main() {
     });
   });
 
+  // ID-1113: the test email the app sends is drawn here, and every alert the script sends goes through h_close.
+  test('every email ends with the login reminder, in every language', () {
+    for (final MapEntry(key: name, value: l) in _languages.entries) {
+      for (final status in EmailStatus.values) {
+        final html = buildEmailHtml(
+            AlertEmail(status: status, slotLabel: 'wgc1:pia-nz', opening: 'x', whatHappened: const [], router: const []), l);
+        final said = escapeHtml(l.mailLoginReminder);
+        expect(html, contains(said), reason: '$name, $status');
+        expect(html.substring(html.indexOf(said)), isNot(contains(escapeHtml(l.mailThanks))), reason: '$name: after the sign-off');
+      }
+    }
+  });
+
   group('run for real', () {
     late WatchdogHarness h;
     setUp(() {
@@ -263,6 +299,7 @@ void main() {
         expect(h.mails, hasLength(1), reason: '${r.stdout}${r.stderr}');
         expect('${r.stderr}'.trim(), isEmpty, reason: 'nothing the shell tripped on');
         expect(englishIn(h.mails.single, l), isEmpty);
+        expect(mailPlain(h.mails.single), contains(l.mailLoginReminder), reason: 'ID-1113');
         // The fault email is plain text, and names no language.
         if (h.mails.single.contains('<html')) expect(h.mails.single, contains('lang="xx"'));
       }, skip: skip);
@@ -308,6 +345,7 @@ void main() {
           expect(mail, isNot(contains('The English sentence')), reason: '$kind');
           expect(mail, isNot(contains('~')), reason: '$kind: an accent not turned into its letter');
           expect(mail, contains(kPunctuation), reason: '$kind: the punctuation came through as it was');
+          expect(mail, contains(l.mailLoginReminder), reason: '$kind: ID-1113');
           final event = const LineSplitter().convert(mail).firstWhere((line) => line.startsWith(l.mailRowEvent));
           expect(_englishWord.hasMatch(_withoutNames(event)), isFalse, reason: event);
         }
@@ -328,6 +366,7 @@ void main() {
           await run(h, l, edit: (s) => s.substring(0, 7940));
           expect(h.mails, hasLength(1));
           expect(h.mails.single, contains(l.mailFaultOpening));
+          expect(h.mails.single, contains(l.mailLoginReminder));
           expect(h.mails.single, contains('watchdog_wgc1.sh'));
           expect(h.mails.single, isNot(contains('~')));
         }, skip: skip);

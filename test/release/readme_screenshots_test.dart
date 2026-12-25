@@ -78,6 +78,8 @@ String _translated(String path) => path.startsWith('play-store/')
 final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
+final _cjk = Platform.isWindows ? 'C:/Windows/Fonts/msyh.ttc' : '/System/Library/Fonts/PingFang.ttc';
+const _fallback = ['SymbolsFallback', 'CjkFallback'];
 final _symbols = Platform.isWindows ? 'C:/Windows/Fonts/seguisym.ttf' : '/System/Library/Fonts/Apple Symbols.ttf';
 final _mono = Platform.isWindows ? '${Platform.environment['LOCALAPPDATA']}/Microsoft/Windows/Fonts/DroidSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
 var _realShot = 'images/02.0-router-slot-management.png';
@@ -244,6 +246,15 @@ const _appLog = <String, List<String>>{
     'Protection bloquante en place pour 2 appareils sur wgc1.',
     'wgc3:pia-sg ne s\'est pas monté en 10 secondes, il a donc été désactivé.',
   ],
+  'zh': [
+    '已连接到位于 192.168.1.1 的路由器，原厂固件。',
+    'wgc5:pia-aus_melbourne 已启用。已确认流量经过隧道。',
+    'wgc5:pia-aus_melbourne 的看门狗已部署，每 5 分钟检查一次。',
+    'wgc1:pia-uk：PIA 服务器用了 4 秒才响应。',
+    '设备：TABLET 默认 -> wgc1:pia-uk，LAPTOP 互联网 -> wgc1:pia-uk。',
+    '故障阻断防护已对 wgc1 上的 2 台设备生效。',
+    'wgc3:pia-sg 10 秒内没有建立起来，因此又关闭了。',
+  ],
 };
 
 void main() {
@@ -261,6 +272,8 @@ void main() {
     // Droid Sans Mono has no arrow or badge symbols (the arrows of DNS PATHS, the dot, diamond, envelope and flag of the slot badges), which a
     // phone takes from its own fallback fonts: Segoe UI Symbol here, Apple Symbols on a Mac.
     await _load('SymbolsFallback', [_symbols]);
+    // Chinese, which neither Roboto nor the monospace stand-in has and a phone takes from its own fonts (ID-1124).
+    if (_language == 'zh') await _load('CjkFallback', [_cjk]);
     await _load('MaterialIcons', ['$_flutterFonts/MaterialIcons-Regular.otf']);
     final version = RegExp(r'^version:\s*([\d.]+)\+(\d+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!;
     PackageInfo.setMockInitialValues(
@@ -283,7 +296,7 @@ void main() {
     final real = await setUp(tester);
     final c = SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: _fallback), real));
     await settle(tester, real);
     await _draw('images/00.0-main-menu.png');
     await tester.pumpWidget(const SizedBox());
@@ -299,7 +312,7 @@ void main() {
       ..sshPassword = 'x'
       ..routerConnected = true;
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: _fallback), real));
     await settle(tester, real);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
     navigator.push(MaterialPageRoute<void>(
@@ -360,7 +373,7 @@ void main() {
     final real = await setUp(tester);
     final c = controller ?? SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: _fallback), real));
     await settle(tester, real);
     tester.state<NavigatorState>(find.byType(Navigator).last).push(MaterialPageRoute<void>(
           settings: RouteSettings(name: route),
@@ -758,7 +771,7 @@ void main() {
     final real = await setUp(tester);
     final c = SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: _fallback), real));
     await settle(tester, real);
     await tester.tap(find.byIcon(Icons.menu).first);
     await tester.pumpAndSettle();
@@ -800,7 +813,7 @@ void main() {
     final real = await setUp(tester);
     final c = connected();
     addTearDown(c.dispose);
-    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: const ['SymbolsFallback']), real));
+    await tester.pumpWidget(_phone(PiaWgApp(controller: c, fontFamilyFallback: _fallback), real));
     await settle(tester, real);
     unawaited(showInstallBinariesDialog(tester.element(find.byType(Navigator).last), c, [kStockJqPath, kStockMailsendPath]));
     await tester.pumpAndSettle();

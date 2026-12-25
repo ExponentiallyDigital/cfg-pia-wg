@@ -15,6 +15,17 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-read-back.sh\" pre 2>/dev/null || true",
+            "timeout": 15,
+            "statusMessage": "Checking a claimed write is read back"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
