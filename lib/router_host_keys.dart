@@ -49,6 +49,17 @@ class RouterHostKeyChanged extends MsgException {
   String toString() => msg.english;
 }
 
+/// The saved fingerprint for [target] is there and can't be read (ID-1181). Taking that for "none saved" would trust
+/// whatever key answered next, and send it the password.
+class RouterHostKeyUnreadable extends MsgException {
+  RouterHostKeyUnreadable(this.target) : super(Msg((l) => l.hostKeyUnreadable(target)));
+
+  final String target;
+
+  @override
+  String toString() => msg.english;
+}
+
 /// The smallest RSA host key the app accepts (ID-1028): NIST's minimum through 2030.
 const int kMinRsaHostKeyBits = 2048;
 
@@ -124,36 +135,44 @@ class RouterHostKeys {
   RouterHostKeys({Future<Directory> Function()? directory})
       : _directory = directory ?? (Platform.environment.containsKey('FLUTTER_TEST') ? _inert : getApplicationSupportDirectory);
 
-  static Future<Directory> _inert() async =>
-      throw const FileSystemException('RouterHostKeys stores nothing under flutter test - pass `directory` to test it');
+  /// A folder that is never made, so nothing is read and nothing can be written.
+  static Future<Directory> _inert() async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-inert-never-made');
 
   final Future<Directory> Function() _directory;
 
   Future<File> _file() async => File('${(await _directory()).path}/$kRouterHostKeysFile');
 
-  Future<Map<String, String>> _all() async {
-    try {
-      final f = await _file();
-      if (!await f.exists()) return {};
-      return {
-        for (final line in await f.readAsLines())
-          if (line.split(' ').length == 2 && _target.hasMatch(line.split(' ')[0]) && _fingerprint.hasMatch(line.split(' ')[1]))
-            line.split(' ')[0]: line.split(' ')[1],
-      };
-    } catch (_) {
-      return {};
-    }
+  /// The file's lines, none when there is no file. Throws when there is one that can't be read.
+  Future<List<String>> _lines() async {
+    final f = await _file();
+    return await f.exists() ? f.readAsLines() : const [];
   }
 
-  /// The fingerprint recorded for [target] (`host:port`), or null if none is.
-  Future<String?> recorded(String target) async => (await _all())[target];
+  /// The fingerprint recorded for [target] (`host:port`), or null if none is. Throws [RouterHostKeyUnreadable] when the
+  /// record can't be read, or this router's line in it isn't a fingerprint.
+  Future<String?> recorded(String target) async {
+    final List<String> lines;
+    try {
+      lines = await _lines();
+    } catch (_) {
+      throw RouterHostKeyUnreadable(target);
+    }
+    for (final line in lines.reversed) {
+      final parts = line.split(' ');
+      if (parts.first != target) continue;
+      if (parts.length == 2 && _fingerprint.hasMatch(parts[1])) return parts[1];
+      throw RouterHostKeyUnreadable(target);
+    }
+    return null;
+  }
 
-  /// Records [fingerprint] for [target]. Returns false if it could not be stored.
+  /// Records [fingerprint] for [target], leaving every other router's line as it is. Returns false if it could not be
+  /// stored, which includes a file that can't be read: it is not written over.
   Future<bool> record(String target, String fingerprint) async {
     if (!_target.hasMatch(target) || !_fingerprint.hasMatch(fingerprint)) return false;
     try {
-      final all = await _all()..[target] = fingerprint;
-      await (await _file()).writeAsString(all.entries.map((e) => '${e.key} ${e.value}\n').join(), flush: true);
+      final kept = [for (final line in await _lines()) if (line.split(' ').first != target && line.trim().isNotEmpty) line];
+      await (await _file()).writeAsString([...kept, '$target $fingerprint'].map((line) => '$line\n').join(), flush: true);
       return true;
     } catch (_) {
       return false;

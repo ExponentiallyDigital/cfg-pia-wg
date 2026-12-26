@@ -71,6 +71,26 @@ def version_answers(state, attached):
     }
 
 
+class AgeRatingCommand(Quiet):
+    """The age-rating command (ID-695), on a declaration with the shape Apple's has and one question invented here."""
+
+    def test_every_question_is_printed_the_unknown_one_marked_and_nothing_sent(self):
+        api = FakeApi({
+            '/v1/apps': {'data': [{'id': 'app'}]},
+            '/v1/apps/app/appInfos': {'data': [{'id': 'i1', 'attributes': {'state': 'PREPARE_FOR_SUBMISSION'}}]},
+            '/v1/appInfos/i1/ageRatingDeclaration': {'data': {'id': 'r1', 'attributes': {
+                'gambling': False, 'contests': 'NONE', 'kidsAgeBand': None, 'aQuestionAppleAddedLater': None}}},
+        })
+        asc.cmd_age_rating(None, api=api)
+        self.assertEqual(self.printed.getvalue().splitlines(), [
+            'aQuestionAppleAddedLater: null   <- not answered by this script',
+            'contests: "NONE"',
+            'gambling: false',
+            'kidsAgeBand: null',
+        ])
+        self.assertEqual(api.sent, [])
+
+
 class ProductionStep(unittest.TestCase):
     def test_each_state(self):
         cases = [
@@ -108,6 +128,57 @@ class TestflightStep(unittest.TestCase):
         for state, step in cases:
             with self.subTest(state=state):
                 self.assertEqual(asc.testflight_step(state)[0], step)
+
+
+class IapLanguages(Quiet):
+    @staticmethod
+    def api(states):
+        return FakeApi({
+            '/v1/apps/app/inAppPurchasesV2': {'data': [{'id': 'p1'}]},
+            '/v2/inAppPurchases/p1/inAppPurchaseLocalizations': {
+                'data': [{'attributes': {'locale': locale, 'state': state}} for locale, state in states]},
+        })
+
+    def test_a_language_not_sent_or_refused_is_named(self):
+        api = self.api([('zh-Hans', 'PREPARE_FOR_SUBMISSION'), ('en-AU', 'APPROVED'), ('fr-FR', 'REJECTED'),
+                        ('es-ES', 'WAITING_FOR_REVIEW')])
+        self.assertEqual(asc.unsent_iap_languages(api, 'app'), ['fr-FR (REJECTED)', 'zh-Hans (PREPARE_FOR_SUBMISSION)'])
+        self.assertEqual(api.sent, [])
+
+    def test_an_unknown_state_and_a_missing_one_are_named_and_every_language_is_printed(self):
+        api = self.api([('de-DE', 'SOMETHING_NEW'), ('it', None), ('en-AU', 'APPROVED')])
+        self.assertEqual(asc.unsent_iap_languages(api, 'app'), ['de-DE (SOMETHING_NEW)', 'it (no state)'])
+        self.assertIn('en-AU APPROVED', self.printed.getvalue())
+
+    def test_no_languages_at_all_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            asc.unsent_iap_languages(self.api([]), 'app')
+        self.assertIn('returned no languages', self.printed.getvalue())
+
+    def promote(self, to, dry_run, states):
+        api = self.api(states)
+        keep = asc.Api, asc.app_id, asc.processed_build, asc.promote_production, asc.promote_testflight
+        summary = os.environ.pop('GITHUB_STEP_SUMMARY', None)
+        asc.Api, asc.app_id = lambda: api, lambda _: 'app'
+        asc.processed_build = lambda *_: (BUILD, '0.8.164')
+        asc.promote_production = asc.promote_testflight = lambda *_: ['promoted']
+        try:
+            asc.cmd_promote(type('Args', (), {'build': '534', 'to': to, 'dry_run': dry_run}))
+        finally:
+            asc.Api, asc.app_id, asc.processed_build, asc.promote_production, asc.promote_testflight = keep
+            if summary is not None:
+                os.environ['GITHUB_STEP_SUMMARY'] = summary
+
+    def test_production_fails_on_one_and_passes_when_all_are_with_apple(self):
+        with self.assertRaises(SystemExit):
+            self.promote('production', False, [('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
+        self.assertIn('zh-Hans (PREPARE_FOR_SUBMISSION)', self.printed.getvalue())
+        self.promote('production', False, [('zh-Hans', 'WAITING_FOR_REVIEW')])
+
+    def test_a_dry_run_only_says_so_and_a_test_track_does_not_look(self):
+        self.promote('production', True, [('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
+        self.assertIn('zh-Hans', self.printed.getvalue())
+        self.promote('alpha', False, [('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
 
 
 class PromoteProduction(Quiet):

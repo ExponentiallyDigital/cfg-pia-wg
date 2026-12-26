@@ -62,6 +62,8 @@ Build the first. Add the second if reading shows it's simple. Check: `GUARD-tun`
 
 ## ID-933: pins to OpenVPN, PPTP and L2TP profiles (F-04)
 
+**Superseded on 2026-12-26.** The app supports WireGuard only, and DEVICES already shows such a device as "not app managed". Andrew decided that README says the kill switch covers only devices pinned to a WireGuard tunnel, in all four languages, with no code and no measurement. The text below is the earlier design, kept as history and not to be built.
+
 ### What isn't known
 
 The guard takes WireGuard profiles only, and a test holds it to that. README says "tunnel or nothing" without saying which tunnels. What does stock do with a device pinned to an OpenVPN profile when that tunnel stops? Nobody has measured it. If it falls through to the internet connection, this is a Medium.
@@ -120,3 +122,7 @@ Test: one that collects every priority the two guard scripts use and fails when 
   - ID-929: a run waits up to 60 seconds for the lock, then asks for a run later and ends. A real run that changed the filter list took 1.4 seconds on the test router, and one that changed nothing 0.4; by the code it can wait 20 seconds more for a busy firewall.
   - ID-931: the DELETE that puts a slot back after a deploy has failed doesn't ask the guard first, since it is already putting things back.
   - ID-935: UNINSTALL uses both firmwares' lists whatever firmware it found, because it has to work when that couldn't be read. Its rule commands were run on the router (9 rules, 16 with seven added, 0 after, the user's two kept); a whole UNINSTALL was not, and stays END-1 in TESTING.md.
+
+## ID-932: read again on 2026-12-26
+
+The fault is as described. `KEEP=' dev (br|lo|wgs|tun)[0-9.]*( |$)'` in `lib/fail_closed_guard.dart` is used twice: to choose what is copied into the guard's table, and to choose what the clean-up leaves there. Both need the new rule, or a wide `tun` route already in the table stays.

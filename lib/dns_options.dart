@@ -614,6 +614,9 @@ carrier_after() {  # $1 the WAN unit: once the router uses them, run the guard, 
 /// could not take safely.
 String dnsApplyCommand(Map<String, String> changes, int unit, {required String time, String? carrier, bool stock = false}) {
   _refuseUnsafe(changes, carrier);
+  // A lost connection sends this whole command again, after the values are set: the backup is made once for each save,
+  // or the second run would record the new values as the old ones (ID-1181).
+  final save = '#save=${DateTime.now().microsecondsSinceEpoch}';
   final keys = changes.keys.toList();
   final backup = [
     for (final k in keys) 'echo "$k=\$(nvram get $k)"',
@@ -628,7 +631,7 @@ String dnsApplyCommand(Map<String, String> changes, int unit, {required String t
   final moves = stock && (carrier != null || services.any((s) => s.startsWith(_kRestartWanDns)));
   return '''${moves ? kStockCarrierSaveFunctions : ''}umask 077
 $kMakeRouterAppDir
-{ echo "# $time"; $backup; } > $kDnsBackupFile.new && mv $kDnsBackupFile.new $kDnsBackupFile
+grep -qxF '$save' $kDnsBackupFile 2>/dev/null || { { echo "# $time"; echo '$save'; $backup; } > $kDnsBackupFile.new && mv $kDnsBackupFile.new $kDnsBackupFile; }
 logger -t cfg-pia-wg "DNS SETTINGS: saving ${keys.join(' ')}${carrier == null ? '' : ' and the carrier of the router\'s lookups'}"
 $sets
 nvram commit

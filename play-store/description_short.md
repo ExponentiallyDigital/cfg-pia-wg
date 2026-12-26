@@ -1,1 +1,1 @@
-Always-on PIA WireGuard for ASUS routers, stock and Merlin, with a kill switch
+PIA WireGuard VPN on your ASUS router: set it up by phone, and it stays up

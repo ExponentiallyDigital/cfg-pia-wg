@@ -28,17 +28,17 @@ trap 'rm -f "$tmp"' EXIT
 
 # 1. the login can review deployments
 if [ -n "${GITHUB_TOKEN:-}${GH_TOKEN:-}" ]; then say "note: GITHUB_TOKEN or GH_TOKEN is set in this shell; the checks and the approval take it away and use the gh login"; fi
-run=$(login_gh run list --repo "$REPO" --workflow promote.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>"$tmp")
+run=$(read_gh run list --repo "$REPO" --workflow promote.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>"$tmp")
 if [ -z "$run" ]; then
   fail "could not find a promote.yml run to test the gh login on: $(head -c 160 "$tmp")"
-elif login_gh api "repos/$REPO/actions/runs/$run/pending_deployments" >/dev/null 2>"$tmp"; then
+elif read_gh api "repos/$REPO/actions/runs/$run/pending_deployments" >/dev/null 2>"$tmp"; then
   ok "the gh login can read pending deployments (run $run), so it can approve production"
 else
   fail "the gh login cannot read pending deployments of run $run, so it cannot approve production: $(head -c 160 "$tmp")"
 fi
 
 # 2. nothing else is releasing
-busy=$(login_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' 2>"$tmp")
+busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' 2>"$tmp")
 if [ "$busy" = "0" ]; then
   ok "no release.yml run is queued or running"
 elif [ -z "$busy" ]; then

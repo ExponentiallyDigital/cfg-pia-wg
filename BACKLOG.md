@@ -18,14 +18,43 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
-- ID-1135 DOC: publish both store listings with the pictures redrawn at build 631, and check they arrived.
-  - Known: the pictures were redrawn for Simplified Chinese and stale French wording (ID-1130), and neither a tag nor a promotion sends them.
-  - DoD: the Update Play listing and Update App Store listing runs from `main` succeed for build 631.
+- ID-1136 BUG: redraw the pictures, because many Chinese ones show boxes with a cross in place of characters.
+  - Known: seen by Andrew and measured by shape on 2026-12-26, in the first three pictures of the Chinese store sets and 13 of the Chinese README's. The font itself is fixed in ID-1158.
+  - DoD: the check finds no boxes, the same screens show none in Chinese on the emulator, and the redrawn set is published to both stores.
+  - Now: not started; the set is redrawn once, after all wording is final, and Andrew is content for the pictures to wait.
+  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+
+- ID-1166 TST: see whether SonarCloud accepts branch data, which continues ID-719.
+  - Known: the job strips the branch records before SonarCloud reads the file, and trying the full file needs a pushed branch.
+  - DoD: SonarCloud's answer to the full file on a throwaway run is recorded, and if it takes it the job passes it.
+  - Now: trying it with a draft pull request from `try/build-632`, closed without merging.
+
+- ID-1173 TST: see the release and weekly workflow changes work on GitHub, which continues ID-1170.
+  - Known: tests read the workflow files, and nothing has run them, jq's signature check and the signing after the build included.
+  - DoD: a trial build with the listing box only checks the files, a weekly run verifies jq, and a re-run release skips an upload Play already has.
+
+- ID-1142 BLD: see the App Store's new purchase-language check read Apple's real answer, which continues ID-1139.
+  - Known: it has only been run against a fake, and `promote.yml` can be run as a dry run from `dev` once pushed.
+  - DoD: a production dry run for the App Store only prints each of the purchase's languages with its state.
+
+- ID-1169 ADD: publish the approved search wording to both store listings, which continues ID-1033.
+  - Known: the wording is in the files, and Google Play's title is set by hand in its console because the listing workflow keeps the old one.
+  - DoD: both store pages show the new name, short description, subtitle and keywords.
+  - Now: the new name is in the files; it is published after the release.
+
+- ID-1165 ADD: see the links open the released app, from a real alert email too, which continues ID-882.
+  - Known: a debug build can't verify a link, and the fallback page has been live at all fourteen addresses since 2026-12-26.
+  - DoD: the page is live at each address, a released build opens its screens on Android and iPhone, and a link to WATCHDOG is seen to work from an email read in Gmail.
+  - Plan: [plan_deep-links.md](.claude/plans/plan_deep-links.md)
 
 ## 2. Blocked - waiting on something
 
+- ID-1180 OPS: mailsend-go publishes a signature or attestation, so its pin can be checked independently.
+  - Known: asked for on 2026-12-26 in https://github.com/muquit/mailsend-go/issues/79, and until then an update's pull request stays a draft.
+  - DoD: the weekly job verifies what they publish.
+
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
-  - Now: left open and watching (Andrew, 2026-12-12); a trial on 2026-12-24 showed workmanager_android 0.10.10 clears its warning, and ID-1109 takes it. home_widget still warns (#503 was open), and Flutter hasn't broken the build.
+  - Now: left open and watching (Andrew, 2026-12-12). `workmanager_android` 0.10.10, taken by ID-1109, cleared its warning, and build 631's release run warned about `home_widget` only (its issue #503 was open on 2026-12-26). Flutter hasn't broken the build.
 
 - ID-899 BLD: Kotlin moves from 2.4.21 to 2.5.0 once the CodeQL security check supports it. It was held back by ID-841, after CodeQL refused 2.5.0 in build 607's trial build.
   - Known: ID-841 and ID-842; read 2026-12-18, CodeQL's supported-compilers list for its latest CLI (v2.27.7) still says "Kotlin 1.8.0 to 2.4.2x", and 2.5.0 is the newest Kotlin on Maven, with 2.4.21 the newest 2.4.x.
@@ -36,23 +65,22 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: ID-991 reads Android's device name with no permission, and iOS gives "iPhone" until Apple grants an entitlement that the plan expects may be refused.
   - DoD: a key generated on the emulator or a phone, and on an iPhone, shows its name on the router; the privacy page on the website is updated; and Apple's answer to the entitlement request is recorded.
   - Plan: [plan_unlock-and-help.md](.claude/plans/plan_unlock-and-help.md)
-  - Now: on 2026-12-22 build 622 saved the device's name on Android and "iPhone" with the date on an iPhone, as expected without the entitlement; waits for Apple's answer to the request of 2026-12-21.
-
-- ID-1037 TST: the new job permissions of the PIA key check, weekly updates, target API reminder and re-run watcher are seen to work.
-  - Known: ID-1023 moved their write permissions into jobs, and none has run with a write since the change.
-  - DoD: each has a green run from `main` since build 623, one that writes where it can be provoked.
-  - Now: the key check, re-run watcher and API reminder have; weekly updates runs next on Monday 2026-12-28.
+  - Now: on 2026-12-22 build 622 saved the device's name on Android and "iPhone" with the date on an iPhone, as expected without the entitlement. Apple's automatic reply to the request of 2026-12-21 says it could take a couple of weeks.
 
 - ID-1117 BUG: find out why a tester's DNS STATUS showed the forwarder's settings file as "(not present)".
   - Known: our test router shows the file correctly, and since build 628 the screen looks for the file the router is really using. Nothing can be investigated until the tester reports from that build or later.
   - DoD: Andrew asks the tester to update to build 630 and send what DNS STATUS shows (its COPY button), and the cause is recorded, or that the newer build shows the file.
-  - Now: waits on tester DP, who is needed to check that it is fixed: update to build 630 or later and send what DNS STATUS shows.
+  - Now: waits on tester DP, who is away until January: update to build 630 or later and send what DNS STATUS shows.
 
 ---
 
 ## 3. Next Release - sequenced planned work
 
 ### 3.1 Pending
+
+- ID-1164 BLD: the iPhone package pins follow a new version of the purchases package, so its weekly pull request can be merged.
+  - Known: pull request 120 moves purchases_flutter to 12.6.1, which asks for bridge 22.2.1 where both `Package.resolved` files pin 22.2.0; `ios_package_versions_test.dart` failed on it.
+  - DoD: both files pin what the merged package asks for, and the iPhone build passes.
 
 - ID-1050 ADD: the app, its emails, README and both listings in German. After ID-1049.
   - Known: as ID-443.
@@ -62,30 +90,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ---
 
 ## 4. Backlog (sequenced)
-
-- ID-1033 FTR: the store listings' search wording brings more people to the app's page.
-  - Known: about 1,000 store page visits across both stores by 2026-12-21; posts are already made (`promotion/posts.md`), so no more promotion is wanted elsewhere.
-  - Now: not started.
-
-- ID-882 ADD: a link opens the app on a chosen screen, such as WATCHDOG or ROUTER LOG, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
-  - Known: the app can't receive a link on either platform, and iOS already has the Associated Domains capability for saved passwords; the findings are in the plan.
-  - DoD: `https://www.exponentiallydigital.com/app/watchdog` opens WATCHDOG in the app on Android and iPhone from a real email read in Gmail, and a function that maps a link to a screen is unit-tested.
-  - Plan: [plan_deep-links.md](.claude/plans/plan_deep-links.md)
-  - Now: not started; the HTML alert email goes first and carries no links into the app or the README until this is built.
-  
-- ID-883 DOC: README gains a "Watchdog troubleshooting" section, one sub-heading for each step the alert email's WHAT TO DO gives, so the email can link each step to its own answer. Raised 2026-12-18, when the HTML alert email's five README links all went to two sections that don't answer the steps and were dropped.
-  - Known: README 5.3 (`#help-watchdog`) covers setting the watchdog up and 9.1 covers checking its script yourself, and TESTING.md holds the email troubleshooting that README points to; none covers a PIA 403, wrong credentials or a suspended account.
-  - DoD: each WHAT TO DO step in the alert email has a README sub-heading that answers it, written from the script's real failure messages, and the email links each step to its own anchor.
-
-- ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
-  - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
-  - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
-
-- ID-933 SEC: a device pinned to an OpenVPN, PPTP or L2TP profile is guarded as a WireGuard one is, or DEVICES and README say it isn't (security review F-04, Low, Medium if the leak is measured).
-  - Known: the guard leaves these pins alone by design and DEVICES says nothing; what the firmware does with such a device when its tunnel stops has not been measured.
-  - DoD: the behaviour is measured on stock with an OpenVPN profile stopped, then a `check-claims.sh` check covers such a pin, or DEVICES warns on it and README names the limit.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
 
 ### 4.1. Unconfirmed BUGs
 
@@ -107,18 +111,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 #### 4.2.2 On hold
 
-- ID-127 FTR: contingency, not scheduled: ship our own `curl` if a firmware update breaks stock's two curl workarounds. Stock's `/usr/sbin/curl` refuses a caller with `crond` in its ancestry and any URL whose host is an IP address (ARCHITECTURE 2, rows 6 and 7); the script detaches from cron and uses hostnames with `--resolve`. Our own curl would make its TLS CVEs this project's job, outside the dependency scanning. Raised 2026-09-19.
-  - Trigger: a firmware update breaks row 6 or 7. Until then there is nothing to do.
-
-- ID-375 BLD: retire `tool/launcher_icons.dart` (ID-374) once a flutter_launcher_icons release changes only `ASSETCATALOG_COMPILER_APPICON_NAME`. The fix was proposed on [PR #549](https://github.com/fluttercommunity/flutter_launcher_icons/pull/549#issuecomment-6674977473), posted 2026-11-06.
-  - DoD: such a release is out, and the wrapper and its notes in the build scripts, workflows, BUILDING, CONTRIBUTING and `pubspec.yaml` are gone.
-
-- ID-695 FTR: `scripts/app_store_connect.py` gains a read-only `age-rating` command that prints every age rating question Apple's API returns with its current answer, and marks each one the script doesn't answer. Raised 2026-11-24, after two new questions (Shared Location, and Dating and Relationships) had to be found from a listing run's warning.
-  - DoD: the command lists every attribute of the declaration, flags those outside `AGE_NONE`, `AGE_NO` and `AGE_NOT_ASKED`, sends nothing, and has a test on a recorded declaration.
-
-- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
-  - Now: the CI branch report and its upload passed on pull request 117 on 2026-12-24 (run 51358043475). Still to do: give SonarCloud the unstripped file on a throwaway run, and set a branch figure for each guard and watchdog file with a check that fails below it.
-  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
+`<none>`
 
 #### 4.2.3 Requires Merlin firmware
 
@@ -126,11 +119,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: stock is read by ID-1070 and ID-1074; the Merlin script and its headers have not been run.
   - DoD: test, alert and fault emails read correctly, subject and body, and the app log and router log show the save.
   - Now: waits for a Merlin router to be loaded.
-
-- ID-755 FTR: on Merlin, the larger VPN Director rule manager that ID-596 left out: a BY RULE view in DEVICES grouped in the order VPN Director acts, with each tunnel's state and whether the guard holds the rule; OpenVPN rules listed read-only; one working copy of staged changes for both views; and adding and editing WireGuard and WAN rules, ranges and remote addresses included. Raised 2026-11-29, split from ID-596 by Andrew, because it is Merlin-only and the web page already adds and edits rules.
-  - Now: not started, and not scheduled: it starts only if users ask. Adding ranges needs the guard's `prohibit` for a range sent to a tunnel measured on the router first, and Andrew's decision on a pinned device's remote address (refused, or allowed with a warning).
-  - DoD: as the plan's "ID-755" sections say: the view, the editor, and a range sent to a tunnel failing closed with the tunnel stopped, through a reboot, seen to fail with its rule deleted by hand in `check-claims.sh`.
-  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
 
 - ID-790 TST: check DNS SETTINGS, DNS PATHS and DNS STATUS on a Merlin router the next time one is loaded, since their wording was measured on stock only. Raised 2026-11-30 by Andrew.
   - DoD: each line, tag, sentence and help text of the three screens is read against the Merlin router, including the ENCRYPTION help (Merlin's own lookups can go through dnsmasq and stubby), the lines for devices assigned under VPN Director, and WHAT CARRIES; every one that does not hold is fixed or filed as an item, and the result is added to the plan's dated log.
@@ -155,14 +143,12 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - DoD: on a Merlin router a DELETE of an offline record stays gone through the scanner's next write, the router starts the scanner again, and the app log and the router log each get a line.
   - Now: not started, and it waits for a Merlin router to be loaded; until then Merlin has no DELETE button.
 
+- ID-1186 TST: see the Merlin changes from the security review work on a Merlin router, which continues ID-1181.
+  - Known: the start-up hooks' permissions, the DNS hold's lift and the guard's install are tested against a stand-in only.
+  - DoD: on Merlin the hooks are root-only after a deploy, the router check passes, and a rebuild lifts and restores the hold.
+
 ---
 
 ## 5. New work items
 
 Andrew adds new items here as he finds them, unsequenced, unprioritised, and often without an `ID-NNN`. They are triaged by the steps in [CHANGE-PROCESS.md section 5](CHANGE-PROCESS.md#5-triage).
-
-- BLD: replace flutter_launcher_icons, which is not actively maintained.
-  - Known: its last release and commit were 2025-06-10, and the one-line fix for the Xcode project damage (PR #549) has been open since 2024-03-11; ID-374 works around it and ID-375 waits on that fix.
-  - Plan: [plan_launcher-icons.md](.claude/plans/plan_launcher-icons.md)
-  - Now: not started; the choice between removing the generator, icons_launcher and hand-made icons is open.
-

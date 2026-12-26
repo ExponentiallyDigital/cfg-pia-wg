@@ -22,9 +22,9 @@ What user information is the app collecting using VPN?
 None. The app collects no user information through a VPN. Nothing is sent to us, the developer. There are no analytics, crash reporting, advertising or tracking SDKs, and there is no account with us.
 
 What does the app handle, and where does it go?
-- The router's login: sent only to the user's own router, over SSH on the local network. It is held in memory and never stored on the device.
-- The PIA login: sent only to PIA over HTTPS, to get a WireGuard key for the user's own PIA account. It is held in memory and never stored on the device. If the user chooses to set up the optional "watchdog", the PIA login, and the user's own email login for alerts, are written to the user's own router so the router can renew the key on its own. They are not sent anywhere else, and they are removed when the watchdog is deleted.
-- Stored on the device: the router's local network address, its SSH host key fingerprint, and PIA's public server list. None of these is a credential, and none is sent anywhere.
+- The router's login: sent only to the user's own router, over SSH on the local network. The password is never stored; the home screen widget, if set up, keeps the login name in the Keychain.
+- The PIA login: sent only to PIA over HTTPS, to get a WireGuard key for the user's own PIA account. It is held in memory and never stored on the device. If the user chooses to set up the optional "watchdog", the PIA login, and the user's own email login for alerts, are written to the user's own router so the router can renew the key on its own. Deleting the last watchdog removes them.
+- Stored on the device: the router's address and host key fingerprint, PIA's server list and the language; with the widget, its key, last status and a short log. No passwords.
 - Purchases: RevenueCat processes the In-App Purchase receipt against an anonymous ID it creates. The ID is not linked to the user. This is declared in App Privacy as Purchase History.
 
 Will the data be shared with any third parties?

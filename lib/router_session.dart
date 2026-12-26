@@ -119,6 +119,12 @@ class RouterSession implements SSHClient {
   Future<SSHClient>? _opening;
   bool _closed = false;
 
+  /// Counts the closes, so a connection that was still opening when one came is closed, not kept (ID-1181).
+  int _closes = 0;
+
+  /// Set by [end]: the credentials this session holds have been wiped, and it opens nothing more.
+  bool _ended = false;
+
   /// [kConnectedHookLimit], unless a test needs less.
   final Duration connectedHookLimit;
 
@@ -137,7 +143,11 @@ class RouterSession implements SSHClient {
   /// The live client, opening one if there is none. Concurrent callers share a single open rather
   /// than racing to make two connections - the slot modal fires several actions off one tap.
   Future<SSHClient> client() {
+    if (_ended) return Future.error(SSHStateError('The session has ended'));
     _closed = false;
+    // Still opening, its checks included: everything waits for it, as [onConnected] says.
+    final opening = _opening;
+    if (opening != null) return opening;
     final existing = _client;
     if (existing != null) return Future.value(existing);
     return _opening ??= _open();
@@ -149,8 +159,17 @@ class RouterSession implements SSHClient {
     // the next action opened a fresh connection in silence, so the router's log showed a password
     // auth the app log could not account for (ID-084).
     final reopening = _connectCount > 0;
+    final closes = _closes;
     try {
       final c = await connect();
+      if (closes != _closes) {
+        try {
+          await c.close();
+        } catch (_) {
+          // Already gone; closing was only tidiness.
+        }
+        throw SSHStateError('The session was closed');
+      }
       _connectCount++;
       _client = c;
       if (reopening) onLog?.call(currentL10n.sessionBack);
@@ -265,9 +284,16 @@ class RouterSession implements SSHClient {
   /// Only `SessionController` should call this: on wipe, and when the app goes to the background
   /// (an authenticated session held open behind a locked screen is a wider exposure than
   /// credentials sitting in memory).
+  /// [close], for good: what a wipe does, so an action still holding the session can't log in again (ID-1181).
+  Future<void> end() {
+    _ended = true;
+    return close();
+  }
+
   @override
   Future<void> close() async {
     _closed = true;
+    _closes++;
     final c = _client;
     _client = null;
     _opening = null;

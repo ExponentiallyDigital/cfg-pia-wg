@@ -18,7 +18,8 @@
 // public name, its address, its MAC address and an authorisation header. COPY runs the text through here; the screen
 // shows it as it is, since the person reading it there owns the router.
 //
-// LAN addresses and PIA's server names stay. They are what makes a log useful, and they point at nobody.
+// Home network addresses go too (ID-1160, Andrew 2026-12-26), each with its own numbered label, so lines about one device
+// can still be followed. PIA's server names stay: they are what makes a log useful, and they point at nobody.
 
 import 'device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator, parseDeviceSources;
 import 'l10n.dart';
@@ -50,14 +51,30 @@ final RegExp _authHeader = RegExp(r'((?:proxy-)?authorization\s*[:=]\s*)\S[^\r\n
 /// `name=value` where the name says the value is a credential; the value is quoted, or runs to a space or a separator.
 final RegExp _credential = RegExp(
     r"""([A-Za-z0-9_.-]*(?:pass|pwd|priv|psk|token|key|secret|user)[A-Za-z0-9_.-]*=|[?&]pt=)"""
-    r"""('(?:[^'\r\n]|'\\'')*'|"(?:[^"\\\r\n]|\\.)*"|[^\s&;,]+)""",
+    r"""('(?:[^'\r\n]|'\\'')*'|"(?:[^"\\\r\n]|\\.)*"|(?:[^\s&;,]|,(?![\s]|$))+)""",
     caseSensitive: false);
+
+/// The other ways a secret is written (ID-1181): `name = value`, `name: value`, `"name":"value"`, and an argument.
+final RegExp _spacedCredential = RegExp(
+    r"""((?:[A-Za-z0-9_.-]*(?:pass|pwd|psk|token|secret)[A-Za-z0-9_.-]*"?\s*[:=]\s*"?(?<![A-Za-z0-9_.-]=)|(?:^|\s)(?:-pass|--password)\s+))"""
+    r"""(?!<)([^\s"&;]+)""",
+    caseSensitive: false, multiLine: true);
+
+/// A login written into an address, `scheme://user:password@host`.
+final RegExp _urlLogin = RegExp(r'([a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+(?=@)', caseSensitive: false);
 
 final RegExp _email = RegExp(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+');
 
-/// A global or link-local IPv6 address. Link-local ones are here because many are made from the MAC address.
+/// An address inside a home or tunnel network: the private ranges, and what a device gives itself.
+bool _isHome(String ip) => switch (ip.split('.').map(int.parse).toList()) {
+      [10, ...] || [192, 168, ...] || [169, 254, ...] => true,
+      [172, >= 16 && <= 31, ...] => true,
+      _ => false,
+    };
+
+/// A global, unique local or link-local IPv6 address. Link-local ones are here because many are made from the MAC address.
 final RegExp _ipv6 =
-    RegExp(r'(?<![0-9A-Fa-f:])(?:[23][0-9A-Fa-f]{3}|fe80)(?::[0-9A-Fa-f]{0,4}){2,7}', caseSensitive: false);
+    RegExp(r'(?<![0-9A-Fa-f:])(?:[23][0-9A-Fa-f]{3}|fe80|f[cd][0-9A-Fa-f]{2})(?::[0-9A-Fa-f]{0,4}){2,7}', caseSensitive: false);
 
 /// A MAC address with separators, or as twelve digits together, which is how the dynamic DNS client sends it.
 final RegExp _mac = RegExp(r'(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])'
@@ -72,15 +89,118 @@ final RegExp _asusHost = RegExp(r'[A-Za-z0-9-]+\.asuscomm\.(?:com|cn)', caseSens
 /// dnsmasq's lease lines end in the name the device gave, which needn't be the one DEVICES shows.
 final RegExp _leaseName = RegExp(r'DHCP[A-Z]+\([^)]*\) \S+ \S+ (\S+)');
 
-/// An address any network can have, or that belongs to nobody: private, loopback, link-local, multicast, a mask.
-/// Carrier addresses (100.64.0.0/10) are not among them: one can be this router's own on the internet's side.
-bool _isLocal(String ip) {
+// ---- what the app's own lines name (ID-1170) ----
+//
+// A device that has been renamed, had its name cleared or been deleted is named in the logs and nowhere else, and so is
+// the mail server. Each is read out of the app's own sentences, in every language a line can be written in, and then
+// taken out wherever else it appears.
+
+/// Stand in for a sentence's name and for its other values while the sentence is made into a pattern.
+const String _who = '\u0001';
+const String _what = '\u0002';
+
+/// What a log line of the app's starts with: the router's tag, or the app log's time, then a split line's part number.
+const String _ourLine = r'^(?:[^\r\n]*?cfg-pia-wg(?:\[\d+\])?: |\[[^\]\r\n]*\] )(?:\(\d+/\d+\) )? *';
+
+/// A move's line, `name: from -> to`, which no translated sentence makes: in the router's log it ends in `reassigned`,
+/// and in the app's it is indented under the line that counts the changes.
+final RegExp _moveLine = RegExp(
+    r'^(?:[^\r\n]*?cfg-pia-wg(?:\[\d+\])?: (?:\(\d+/\d+\) )?([^:\r\n]+): [^\r\n]*? -> [^\r\n]*? reassigned'
+    r'|\[[^\]\r\n]*\]   ([^:\r\n]+): [^\r\n]*? -> )',
+    multiLine: true);
+
+/// The sentences that name a device.
+List<String> _nameSentences(AppLocalizations l) => [
+      l.devRenamed(_who, _who),
+      l.devNameCleared(_who, _who),
+      l.devInternetAccess(_who, _what),
+      l.deletedRecord(_who),
+      l.reservationsRemoved(1, _who),
+      l.reservationsRemoved(_code, _who).replaceAll('$_code', _what),
+      l.reservationsKept(_who),
+      l.writtenNotHeldNames(_what, _who),
+      l.stoppedOffTailNames(_what, _who),
+    ];
+
+/// A device in one of the router's own guard lines, its name before its address (already a label by now).
+final RegExp _guardName = RegExp(r'Fail-closed guard(?: on for| removed for|:) ([^\r\n]+?) <lan-\d+>');
+
+/// The sentences that name the mail server.
+List<String> _hostSentences(AppLocalizations l) =>
+    [l.probeSaid(_who, _what), l.certificateSaid(_who, _what), l.testEmailFailed(_code, _what, _who).replaceAll('$_code', _what)];
+
+/// Stands in for the one sentence value that is a number.
+const int _code = 424242;
+
+/// [sentence] as a pattern, its names captured. A sentence that ends in a name is held to the end of its line.
+RegExp _pattern(String sentence) {
+  final body = RegExp.escape(sentence).replaceAll(_who, r'([^\r\n]+?)').replaceAll(_what, r'[^\r\n]*?');
+  final end = sentence.endsWith(_who) ? r'\r?$' : '';
+  return RegExp('$_ourLine$body$end', multiLine: true);
+}
+
+/// What the app's lines name, by the sentences [sentences] gives in each language.
+Iterable<String> _captured(String text, List<String> Function(AppLocalizations) sentences) sync* {
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final sentence in sentences(lookupAppLocalizations(locale))) {
+      for (final m in _pattern(sentence).allMatches(text)) {
+        for (var i = 1; i <= m.groupCount; i++) {
+          yield m.group(i)!;
+        }
+      }
+    }
+  }
+}
+
+/// A label already put in, and anything a single letter long, is no name.
+bool _isName(String name) => name.length > 1 && !name.startsWith('<');
+
+Set<String> _namesInOurLines(String text) => {
+      for (final m in _moveLine.allMatches(text)) (m.group(1) ?? m.group(2))!.trim(),
+      for (final m in _guardName.allMatches(text)) m.group(1)!.trim(),
+      for (final list in _captured(text, _nameSentences))
+        for (final name in list.split(', ')) name.trim(),
+    }.where(_isName).toSet();
+
+/// The mail server as the router's scripts write it, before a port, a lookup or a failure to reach it.
+final RegExp _mailHost = RegExp(r'(?:SMTP (?:probe|certificate) |; |could not reach |Looking up )'
+    r'([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)(?=:\d| resolves to |\s*$| in ordinary DNS for a fault| in ordinary DNS, to record)', multiLine: true);
+
+Set<String> _mailHostsInOurLines(String text) => {
+      for (final m in _mailHost.allMatches(text)) m.group(1)!,
+      for (final host in _captured(text, _hostSentences)) host.split(':').first.trim(),
+    }.where((h) => h.contains('.') && _isName(h)).toSet();
+
+/// A line holding what a mail server's certificate says, which names whoever it was issued to. The router splits a long
+/// one, and the later parts don't say what they are.
+final RegExp _certificateLine = RegExp(r'SMTP (?:probe|certificate)');
+final RegExp _certificateValue = RegExp(r'\b(CN|O|OU|L|ST)( ?= ?)[^,|/\r\n]+');
+
+// ---- a line the router's log splits ----
+
+/// The second and later parts of a split message, with what comes before their text.
+final RegExp _laterPart = RegExp(r'^[^\r\n]*?: \((?:[2-9]|\d\d)/\d+\) ');
+
+/// [text] with each split message's parts joined on the first, to be read for names.
+String _joined(String text) {
+  final out = <String>[];
+  for (final line in text.split('\n')) {
+    final part = _laterPart.firstMatch(line);
+    if (part == null || out.isEmpty) {
+      out.add(line);
+    } else {
+      out.last = '${out.last} ${line.substring(part.end)}';
+    }
+  }
+  return out.join('\n');
+}
+
+/// An address that belongs to nobody: loopback, "this network", multicast, a mask.
+bool _isNobodys(String ip) {
   final o = ip.split('.').map(int.parse).toList();
   if (o.any((n) => n > 255)) return true; // not an address
   return switch (o) {
-    [0 || 10 || 127, ...] => true,
-    [172, >= 16 && <= 31, ...] => true,
-    [192, 168, ...] || [169, 254, ...] => true,
+    [0 || 127, ...] => true,
     [>= 224, ...] => true,
     _ => false,
   };
@@ -104,16 +224,24 @@ final RegExp _sshKey = RegExp(r'(?<=(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-[A-Za-
     ..replace(_authHeader, (m) => '${m.group(1)}$_removed')
     ..replace(_sshKey, (m) => scrub.label('key', m.group(0)!))
     ..replace(_credential, (m) => '${m.group(1)}$_removed')
+    ..replace(_spacedCredential, (m) => '${m.group(1)}$_removed')
+    ..replace(_urlLogin, (m) => '${m.group(1)}$_removed')
     ..words(secrets, (_) => _removed)
     ..replace(_email, (m) => scrub.label('email', m.group(0)!))
     ..replace(_ipv6, (m) => scrub.label('ip', m.group(0)!))
     ..replace(_mac, (m) => scrub.label('mac', m.group(0)!.replaceAll(RegExp('[:-]'), '')));
   final leases = [for (final m in _leaseName.allMatches(scrub.text)) m.group(1)!];
+  scrub.replace(_ipv4, (m) => _isNobodys(m.group(0)!) ? null : scrub.label(_isHome(m.group(0)!) ? 'lan' : 'ip', m.group(0)!));
+  final joined = _joined(scrub.text);
+  final hosts = {...names.hosts, ..._mailHostsInOurLines(joined)};
+  final devices = {...names.devices, ...leases.where((n) => n != '*' && !n.startsWith('<')), ..._namesInOurLines(joined)};
   scrub
-    ..replace(_ipv4, (m) => _isLocal(m.group(0)!) ? null : scrub.label('ip', m.group(0)!))
-    ..words(names.hosts, (h) => scrub.label('host', h))
+    ..certificates()
+    ..splitNames(hosts, 'host')
+    ..splitNames(devices, 'device')
+    ..words(hosts, (h) => scrub.label('host', h))
     ..replace(_asusHost, (m) => scrub.label('host', m.group(0)!))
-    ..words({...names.devices, ...leases.where((n) => n != '*' && !n.startsWith('<'))}, (n) => scrub.label('device', n));
+    ..words(devices, (n) => scrub.label('device', n));
   return (text: scrub.text, count: scrub.count);
 }
 
@@ -147,7 +275,53 @@ class _Scrub {
     final sorted = words.where((w) => w.isNotEmpty).toSet().toList()..sort((a, b) => b.length.compareTo(a.length));
     if (sorted.isEmpty) return;
     // `<` before a word is a label put in already, such as <device-1>.
-    replace(RegExp('(?<![A-Za-z0-9<])(?:${sorted.map(RegExp.escape).join('|')})(?![A-Za-z0-9])'), (m) => by(m.group(0)!));
+    // In any letter case: a DNS name has none, and a firmware line needn't write a name as DEVICES does.
+    replace(RegExp('(?<![A-Za-z0-9<])(?:${sorted.map(RegExp.escape).join('|')})(?![A-Za-z0-9])', caseSensitive: false), (m) => by(m.group(0)!));
+  }
+
+  /// Takes the owner out of a mail server's certificate, on its line and on each later part of it.
+  void certificates() {
+    var within = false;
+    text = text.split('\n').map((line) {
+      within = _certificateLine.hasMatch(line) || (within && _laterPart.hasMatch(line));
+      if (!within) return line;
+      return line.replaceAllMapped(_certificateValue, (v) {
+        count++;
+        return '${v.group(1)}${v.group(2)}$_removed';
+      });
+    }).join('\n');
+  }
+
+  /// Replaces both halves of a name the router's log cut between two parts of one message. The number of lines stays.
+  void splitNames(Iterable<String> names, String kind) {
+    final lines = text.split('\n');
+    for (var i = 1; i < lines.length; i++) {
+      final part = _laterPart.firstMatch(lines[i]);
+      if (part == null) continue;
+      final before = lines[i - 1].trimRight();
+      final after = lines[i].substring(part.end);
+      for (final name in names) {
+        final cut = _cutIn(name, before, after);
+        if (cut == null) continue;
+        final put = label(kind, name);
+        final (head, tail) = cut;
+        lines[i - 1] = '${before.substring(0, before.length - head)}$put';
+        lines[i] = '${part.group(0)}$put${after.substring(tail)}';
+        count += 2;
+        break;
+      }
+    }
+    text = lines.join('\n');
+  }
+
+  /// How much of [name] ends [before] and starts [after], when the two halves make it up.
+  (int, int)? _cutIn(String name, String before, String after) {
+    for (var at = 1; at < name.length; at++) {
+      final head = name.substring(0, at).trimRight();
+      final tail = name.substring(at).trimLeft();
+      if (before.toLowerCase().endsWith(head.toLowerCase()) && after.toLowerCase().startsWith(tail.toLowerCase())) return (head.length, tail.length);
+    }
+    return null;
   }
 
   /// `<kind-N>`, the same N for the same [value], in the order they are met.

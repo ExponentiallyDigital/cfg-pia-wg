@@ -442,6 +442,8 @@ class WatchdogHarness {
 
   int get _now => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
+  static const int _uptime = 1000000;
+
   /// The interface is up with [peer], last handshake [handshakeAgo] seconds ago (null: never).
   void tunnelUp({int? handshakeAgo, String peer = 'OLDSERVERKEY'}) {
     final up = _lines('up').toSet()..add(iface);
@@ -555,7 +557,7 @@ exit 0
   /// The backoff file as a run leaves it: the attempts made, when the last was, and the FAILED alerts
   /// sent since the outage began, which defaults to the attempts (every one failed).
   void backoff(int count, int secondsAgo, {int? failed}) => File('${root.path}/tmp/watchdog_backoff_$iface')
-      .writeAsStringSync('$count\n${_now - secondsAgo}\n${failed ?? count}\n');
+      .writeAsStringSync('$count\n${_uptime - secondsAgo}\n${failed ?? count}\n');
 
   /// The backoff file as written, for the two-line one an older script left.
   void backoffRaw(String content) => File('${root.path}/tmp/watchdog_backoff_$iface').writeAsStringSync(content);
@@ -626,7 +628,14 @@ exit 0
       firmware: RouterFirmware.stock,
     );
     final r = shPath(root.path);
-    return body.replaceAll('/tmp/', '$r/tmp/').replaceAll('/jffs/', '$r/jffs/').replaceAll('/etc/', '$r/etc/');
+    // The router's time since it started, which the retry wait is counted by.
+    File('${root.path}/tmp/uptime').writeAsStringSync('$_uptime.00 0\n');
+    // The uptime file last, or its own /tmp/ would be moved a second time.
+    return body
+        .replaceAll('/tmp/', '$r/tmp/')
+        .replaceAll('/jffs/', '$r/jffs/')
+        .replaceAll('/etc/', '$r/etc/')
+        .replaceAll('/proc/uptime', '$r/tmp/uptime');
   }
 
   /// Runs one check in the foreground and waits for it. [edit] changes the script first, for a

@@ -196,7 +196,7 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
         const SizedBox(height: 8),
         _readOnly(currentL10n.editEnabled, widget.initial['enable'] == '1' ? currentL10n.editYes : currentL10n.editNo),
         if (!isStockFirmware) _readOnly(currentL10n.editResolvedIp, widget.initial['ep_addr_r'] ?? ''),
-        _readOnly(currentL10n.editPsk, widget.initial['psk'] ?? ''),
+        _readOnly(currentL10n.editPsk, (widget.initial['psk'] ?? '').isEmpty ? '' : '••••••••'),
         if (!isStockFirmware) _readOnly(currentL10n.editRip, widget.initial['rip'] ?? ''),
         const SizedBox(height: 16),
         if (_errors.isNotEmpty) ...[
@@ -268,6 +268,8 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
+          // Spanish and French run to a second line, and were cut off (ID-1158).
+          hintMaxLines: 2,
           isDense: true,
           helperText: helper,
           helperMaxLines: 8,

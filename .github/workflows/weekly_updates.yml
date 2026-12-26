@@ -53,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       proposed: ${{ steps.propose.outcome == 'success' }}
+      # From the runner's record of the steps, not from a file: this job runs upstream code (ID-1170).
+      ready: ${{ steps.analyze.outcome == 'success' && steps.test.outcome == 'success' && steps.build.outcome == 'success' && steps.notices.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
@@ -112,7 +114,6 @@ jobs:
         run: |
           flutter --version
           flutter pub get
-          dart run tool/launcher_icons.dart
 
       - name: Analyze
         id: analyze
@@ -161,13 +162,10 @@ jobs:
           # The title and body, in plain words: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart flutter --pinned "$PINNED" --latest "$LATEST" --replaces "$old" \
             --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
-          ready=false
-          [ "$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccess" ] && ready=true
           d="$RUNNER_TEMP/proposal"
           mkdir -p "$d"
           git diff -- pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md > "$d/change.patch"
           echo "$branch" > "$d/branch.txt"
-          echo "$ready" > "$d/ready.txt"
           mv title.txt body.md "$d/"
 
       - name: Keep the proposal
@@ -204,6 +202,7 @@ jobs:
       - name: Check it, and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
+          READY: ${{ needs.flutter.outputs.ready }}
         run: sh scripts/open-bot-pr.sh flutter "$RUNNER_TEMP/proposal"
 
   packages:
@@ -211,6 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       proposed: ${{ steps.propose.outcome == 'success' }}
+      # From the runner's record of the steps, not from a file: this job runs upstream code (ID-1170).
+      ready: ${{ steps.analyze.outcome == 'success' && steps.test.outcome == 'success' && steps.build.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
@@ -233,7 +234,7 @@ jobs:
 
       # Within pubspec.yaml's constraints: a major version stays a deliberate step, listed in the PR.
       - name: Upgrade packages
-        run: flutter pub upgrade | tee upgrade.txt
+        run: flutter pub upgrade | tee "$RUNNER_TEMP/upgrade.txt" # outside the checkout: a test fails on a file git doesn't know (ID-1163)
 
       # STRICT locking refuses a build whose dependencies differ from the lockfiles, so they are written
       # before anything builds. --config-only generates the Gradle wrapper, which isn't committed.
@@ -259,10 +260,6 @@ jobs:
             git diff --stat -- $files
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Generate launcher icons
-        if: steps.diff.outputs.changed == 'true'
-        run: dart run tool/launcher_icons.dart
 
       - name: Analyze
         id: analyze
@@ -294,15 +291,12 @@ jobs:
           locks=true
           git diff --quiet -- $(git ls-files 'android/*.lockfile') && locks=false
           # The title and body, in plain words: tool/bot_pr.dart (ID-828).
-          dart run tool/bot_pr.dart packages --upgrade upgrade.txt --pubspec pubspec.yaml --lockfiles-changed "$locks" \
+          dart run tool/bot_pr.dart packages --upgrade "$RUNNER_TEMP/upgrade.txt" --pubspec pubspec.yaml --lockfiles-changed "$locks" \
             --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD"
-          ready=false
-          [ "$ANALYZE$TEST$BUILD" = "successsuccesssuccess" ] && ready=true
           d="$RUNNER_TEMP/proposal"
           mkdir -p "$d"
           git diff -- $FILES > "$d/change.patch"
           echo "bot/weekly-packages" > "$d/branch.txt"
-          echo "$ready" > "$d/ready.txt"
           mv title.txt body.md "$d/"
 
       - name: Keep the proposal
@@ -339,6 +333,7 @@ jobs:
       - name: Check it, and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
+          READY: ${{ needs.packages.outputs.ready }}
         run: sh scripts/open-bot-pr.sh packages "$RUNNER_TEMP/proposal"
 
   android-tools:
@@ -346,6 +341,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       proposed: ${{ steps.propose.outcome == 'success' }}
+      # From the runner's record of the steps, not from a file: this job runs upstream code (ID-1170).
+      ready: ${{ steps.locks.outcome == 'success' && steps.analyze.outcome == 'success' && steps.test.outcome == 'success' && steps.build.outcome == 'success' && steps.notices.outcome == 'success' }}
     timeout-minutes: 60
     steps:
       - name: Checkout dev
@@ -427,10 +424,6 @@ jobs:
           flutter build apk --config-only
           ./android/gradlew -p android :dependencies :app:dependencies --write-locks -q
 
-      - name: Generate launcher icons
-        if: steps.move.outcome == 'success'
-        run: dart run tool/launcher_icons.dart
-
       - name: Analyze
         id: analyze
         if: steps.move.outcome == 'success'
@@ -474,13 +467,10 @@ jobs:
           # The title and body, in plain words, from what android_tools.dart --check found: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart android --tools android_tools.json --replaces "$old" \
             --checks "lockfiles=$LOCKS;analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
-          ready=false
-          [ "$LOCKS$ANALYZE$TEST$BUILD$NOTICES" = "successsuccesssuccesssuccesssuccess" ] && ready=true
           d="$RUNNER_TEMP/proposal"
           mkdir -p "$d"
           git diff -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile') > "$d/change.patch"
           echo "$BRANCH" > "$d/branch.txt"
-          echo "$ready" > "$d/ready.txt"
           mv title.txt body.md "$d/"
 
       - name: Keep the proposal
@@ -517,6 +507,7 @@ jobs:
       - name: Check it, and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
+          READY: ${{ needs.android-tools.outputs.ready }}
         run: sh scripts/open-bot-pr.sh android-tools "$RUNNER_TEMP/proposal"
 
   # ID-834: these run as root on users' routers, so nothing here merges itself, and nothing is pinned that its release's own
@@ -527,6 +518,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       proposed: ${{ steps.propose.outcome == 'success' }}
+      # From the runner's record of the steps, not from a file: this job runs upstream code (ID-1170).
+      ready: ${{ steps.analyze.outcome == 'success' && steps.test.outcome == 'success' && steps.plan.outputs.mailsend == '' }}
     timeout-minutes: 30
     steps:
       - name: Checkout dev
@@ -575,6 +568,7 @@ jobs:
         env:
           JQ_NEW: ${{ steps.plan.outputs.jq }}
           MS_NEW: ${{ steps.plan.outputs.mailsend }}
+          GH_TOKEN: ${{ github.token }} # to read jq's attestations; unset before anything downloaded is run
         run: |
           set -euo pipefail
           d="$RUNNER_TEMP/helpers"
@@ -596,7 +590,11 @@ jobs:
             for f in jq-linux-arm64 jq-linux-armhf jq-linux-amd64; do
               fetch "$base/$f" "$d/$f"
               check "$d/$f" "$d/jq.sums"
+              # The checksum file comes from the same release as the binary, so it can't vouch for it. jq's build also
+              # signs each binary (Sigstore), which a replaced release asset does not carry (ID-1170).
+              gh attestation verify "$d/$f" --repo jqlang/jq
             done
+            unset GH_TOKEN
             chmod +x "$d/jq-linux-amd64"
             # The watchdog runs jq with -r and --arg (router_watchdog.dart), and the app reads `jq --version`.
             [ "$(echo '{"a":"b"}' | "$d/jq-linux-amd64" -r --arg x y '.a')" = b ] || { echo "::error::jq $JQ_NEW no longer runs -r --arg as the watchdog does"; exit 1; }
@@ -605,6 +603,7 @@ jobs:
               --asset "aarch64=$base/jq-linux-arm64,$(sum "$d/jq-linux-arm64"),$(stat -c%s "$d/jq-linux-arm64")" \
               --asset "armv7l=$base/jq-linux-armhf,$(sum "$d/jq-linux-armhf"),$(stat -c%s "$d/jq-linux-armhf")"
           fi
+          unset GH_TOKEN
           if [ -n "$MS_NEW" ]; then
             base="https://github.com/muquit/mailsend-go/releases/download/$MS_NEW"
             fetch "$base/mailsend-go-$MS_NEW-checksums.txt" "$d/ms.sums"
@@ -632,10 +631,6 @@ jobs:
           fi
           git diff --stat -- lib/binary_installer.dart
 
-      - name: Generate launcher icons
-        if: steps.pin.outcome == 'success'
-        run: dart run tool/launcher_icons.dart
-
       - name: Analyze
         id: analyze
         if: steps.pin.outcome == 'success'
@@ -656,20 +651,21 @@ jobs:
           BRANCH: ${{ steps.seen.outputs.branch }}
           ANALYZE: ${{ steps.analyze.outcome }}
           TEST: ${{ steps.test.outcome }}
+          JQ_NEW: ${{ steps.plan.outputs.jq }}
+          MS_NEW: ${{ steps.plan.outputs.mailsend }}
         run: |
           # The open PR this one will replace, so its words can say so (ID-828). open-bot-pr.sh closes it.
           old=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
             -q '.[] | select(.headRefName | startswith("bot/helpers-")) | "\(.number) \(.headRefName)"' |
             awk -v b="$BRANCH" '$2 != b {print $1}' | tr '\n' ' ')
-          dart run tool/bot_pr.dart helpers --helpers helpers.json --replaces "$old" \
-            --checks "checksums=success;options the app uses=success;analyze=$ANALYZE;tests=$TEST"
-          ready=false
-          [ "$ANALYZE$TEST" = "successsuccess" ] && ready=true
+          checks="checksums=success;options the app uses=success;analyze=$ANALYZE;tests=$TEST"
+          [ -z "$JQ_NEW" ] || checks="$checks;jq publisher signature=success"
+          [ -z "$MS_NEW" ] || checks="$checks;mailsend-go signature, which it does not publish: check the release by hand=missing"
+          dart run tool/bot_pr.dart helpers --helpers helpers.json --replaces "$old" --checks "$checks"
           d="$RUNNER_TEMP/proposal"
           mkdir -p "$d"
           git diff -- lib/binary_installer.dart > "$d/change.patch"
           echo "$BRANCH" > "$d/branch.txt"
-          echo "$ready" > "$d/ready.txt"
           mv title.txt body.md "$d/"
 
       - name: Keep the proposal
@@ -706,6 +702,7 @@ jobs:
       - name: Check it, and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
+          READY: ${{ needs.helpers.outputs.ready }}
         run: sh scripts/open-bot-pr.sh helpers "$RUNNER_TEMP/proposal"
 
   # Opens no pull request (ID-903): fails the run when SonarCloud's Dart profile has a rule that

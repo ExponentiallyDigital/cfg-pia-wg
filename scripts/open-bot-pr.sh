@@ -9,7 +9,8 @@
 #
 # Usage: open-bot-pr.sh KIND DIR
 #   KIND  flutter | packages | android-tools | helpers
-#   DIR   holds branch.txt, change.patch, title.txt, body.md and ready.txt ("true" when every check of the first job passed)
+#   DIR   holds branch.txt, change.patch, title.txt and body.md
+# READY is "true" when every check of the first job passed, as the runner saw it (ID-1170): never a file that job wrote.
 # Needs git in a checkout of dev, gh, GH_TOKEN and GITHUB_REPOSITORY. PUSH_URL overrides where it pushes, for the test.
 # Exit 0: the pull request is open. Exit 1: the proposal was refused, or a step failed. Exit 2: a bad call.
 
@@ -49,7 +50,7 @@ refuse() {
   exit 1
 }
 
-for F in branch.txt change.patch title.txt body.md ready.txt; do
+for F in branch.txt change.patch title.txt body.md; do
   [ -f "$DIR/$F" ] || refuse "it has no $F"
 done
 # The whole file must be one line of the right shape: grep -x on a file with two lines would accept a good one beside a bad one.
@@ -64,6 +65,9 @@ BAD="$(git diff --cached --raw --no-renames | awk '$5 != "M" || substr($1, 2) !=
 [ -z "$BAD" ] || refuse "its patch adds, removes or changes the mode of $(printf '%s' "$BAD" | tr '\n' ' ')"
 BAD="$(git diff --cached --name-only --no-renames | grep -vxE "$FILES")"
 [ -z "$BAD" ] || refuse "a $KIND update may not change $(printf '%s' "$BAD" | tr '\n' ' ')"
+# And only lines of the shapes the update really writes: the right file with the wrong line in it would still run (ID-1170).
+BAD="$(git diff --cached -U0 --no-renames | sh "$(dirname "$0")/bot-patch-lines.sh")" ||
+  refuse "it changes lines a $KIND update doesn't write: $(printf '%s' "$BAD" | head -5 | tr '\n' ' ')"
 
 TITLE="$(head -n 1 "$DIR/title.txt" | cut -c1-200)"
 [ -n "$TITLE" ] || refuse "it has no title"
@@ -88,7 +92,7 @@ else
   git push -q "$PUSH_URL" "$BRANCH" || exit 1
 fi
 DRAFT="--draft"
-[ "$(cat "$DIR/ready.txt")" = true ] && DRAFT=""
+[ "$READY" = true ] && DRAFT=""
 gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $DRAFT --title "$TITLE" --body-file "$DIR/body.md" || exit 1
 [ -n "$OLD" ] || exit 0
 NEW="$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)"

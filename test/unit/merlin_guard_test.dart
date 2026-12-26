@@ -620,8 +620,13 @@ exit 0
     List<String> raw() =>
         File('$state/raw').existsSync() ? File('$state/raw').readAsLinesSync().where((l) => l.isNotEmpty).toList() : [];
     String rule(String addr) => '-A OUTPUT -d $addr/32 ! -o wgc+ -j DROP';
-    Map<String, String> lifting() => {'GUARD_LIFT_FILE': '$state/lift'};
-    int now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    Map<String, String> lifting() {
+      File('$state/uptime').writeAsStringSync('100000.00 0\n');
+      return {'GUARD_LIFT_FILE': '$state/lift', 'GUARD_UPTIME_FILE': '$state/uptime'};
+    }
+
+    // The router's time since it started, which a lift is stamped with.
+    int now() => 100000;
 
     /// Quad9 on wgc1 and Cloudflare on wgc5, both also the router's DoT list, the clock set.
     void twoSlotsShare() {
@@ -673,9 +678,13 @@ exit 0
       File('$state/lift').writeAsStringSync('${now() - 30} 1\n');
       await run(['hold'], lifting());
       expect(raw(), hasLength(2), reason: 'a lift 30 seconds old holds');
+      // One stamped later than now is no lift at all (ID-1181).
+      File('$state/lift').writeAsStringSync('${now() + 3600} 1\n');
+      await run(['hold'], lifting());
+      expect(raw(), hasLength(4));
     });
 
-    test('a lift that is not "<epoch> <slot>" is ignored', () async {
+    test('a lift that is not "<uptime> <slot>" is ignored', () async {
       if (shell == null) return markTestSkipped(_noShell);
       twoSlotsShare();
       for (final junk in ['', 'x y', '123', '${now()} ', '${now()} one']) {

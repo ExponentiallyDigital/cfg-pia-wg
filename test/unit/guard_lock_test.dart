@@ -49,6 +49,17 @@ void main() {
     expect(lock().existsSync(), isFalse);
   }, skip: skip);
 
+  // ID-1181: a run stuck in a command that never returns held the lock until a restart, so no later run put rules back.
+  test('a run that has held the lock for longer than any run takes is ended, and the lock taken', () async {
+    final other = await holder(60);
+    File('${lock().path}/since').writeAsStringSync('0\n');
+    final t = Stopwatch()..start();
+    expect((await g.run()).stdout, contains('guarded 1 of 1'));
+    expect(t.elapsed.inSeconds, lessThan(30), reason: 'not the minute a live run is waited for');
+    await other;
+    expect(File('${g.state.path}/released').existsSync(), isFalse, reason: 'the stuck run was ended, not waited out');
+  }, skip: skip);
+
   test("a dead run's lock is taken at once", () async {
     lock().createSync();
     File('${lock().path}/pid').writeAsStringSync('999999\n');

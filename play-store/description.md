@@ -4,7 +4,7 @@ cfg-pia-wg keeps PIA's WireGuard tunnels up on your ASUS router, stock or Merlin
 
 Set up once, then forget it
 
-The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection and emails you to say it did. The VPN never missed a beat.
+The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection, and can email you to say it did. The VPN never missed a beat.
 
 Devices, not slots
 
@@ -12,7 +12,7 @@ Router VPN clients are organised by slot. This app is organised by device, which
 
 Pinned means pinned
 
-A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. No settings required; it just comes with the pin.
+A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. IPv4 only, so turn IPv6 off; SECURE STARTUP covers boot pings.
 
 Your DNS, set and seen
 
@@ -41,7 +41,7 @@ Writing to your router is a one-time US$6.99. Less than a month of your VPN, and
 
 Built for people who read the privacy policy
 
-Credentials and private keys stay in memory and are never logged; a config you share is deleted from the phone when you leave its screen. Screenshots blocked, app blanked in Recent Apps, keyboard learning off in every field. Router writes take a snapshot first and roll back if verification fails. Every file the app puts on your router is marked as its own, and uninstall refuses to delete anything it didn't create.
+Credentials and private keys stay in memory and are never logged; the app deletes its own copy of a config you share when you leave its screen. Screenshots blocked, app blanked in Recent Apps, keyboard learning off in every field. Router writes take a snapshot first and roll back if verification fails. The app keeps its router files in a folder of its own, and uninstall removes only what the app created.
 
 Open source under GPL v3. Pinned dependencies, verifiable build provenance, automated security scanning on every release. Architecture and build steps are on GitHub. Audit it yourself.
 

@@ -1393,6 +1393,33 @@ void main() {
       c.dispose();
     });
 
+    // ID-1187: the confirmation was titled from whatever row was selected once the router had answered.
+    testWidgets('DELETE names the tunnel it was tapped for, though another row is tapped while the router answers', (tester) async {
+      final c = _controller();
+      final answer = Completer<SSHClient>();
+      await tester.pumpWidget(_host(RecordingSSHClient(responder: (_) => ''), SlotModalMode.watchdog,
+          _slots({1: _slot(1, desc: 'aus_melbourne', watchdog: true), 2: _slot(2, desc: 'aus_perth', watchdog: true)}), c,
+          connect: () => answer.future));
+      await _open(tester);
+
+      await tester.tap(find.byKey(const Key('slot_row_1')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('slot_delete')));
+      await tester.tap(find.byKey(const Key('slot_delete')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('slot_row_2')));
+      await tester.pump();
+      answer.complete(RecordingSSHClient(responder: (_) => ''));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('wgc1:aus_melbourne'), findsWidgets);
+      expect(find.textContaining('wgc1:aus_perth'), findsNothing);
+      await tester.tap(_inDialog('CANCEL'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
     testWidgets('DELETE confirms then removes the watchdog and clears the slot', (tester) async {
       final c = _controller();
       final ssh = RecordingSSHClient(responder: (_) => '');

@@ -1,1 +1,21 @@
-{"webcredentials":{"apps":["RL4UB6WKMV.com.exponentiallydigital.cfgpiawg"]}}
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "RL4UB6WKMV.com.exponentiallydigital.cfgpiawg"
+        ],
+        "components": [
+          {
+            "/": "/app/*"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "RL4UB6WKMV.com.exponentiallydigital.cfgpiawg"
+    ]
+  }
+}

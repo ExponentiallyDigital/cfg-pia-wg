@@ -4,7 +4,7 @@ cfg-pia-wg maintient en service les tunnels WireGuard de PIA sur votre routeur A
 
 Configuré une fois pour toutes
 
-Un chien de garde s'exécute sur votre routeur et vérifie chaque tunnel aussi souvent que vous le choisissez. Quand une clé expire, il en obtient une nouvelle, reconstruit la connexion et vous envoie un e-mail.
+Un chien de garde s'exécute sur votre routeur et vérifie chaque tunnel aussi souvent que vous le choisissez. Quand une clé expire, il en obtient une nouvelle, reconstruit la connexion et peut vous envoyer un e-mail.
 
 Des appareils, pas des profils
 
@@ -35,7 +35,7 @@ Consulter est gratuit : profils, appareils, DNS, état et journaux. Les configur
 
 Il vous faut
 
-Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol ou en anglais, et les journaux du routeur sont en anglais.
+Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais ou en chinois simplifié, et les journaux du routeur sont en anglais.
 
 Cette appli n'est ni affiliée à Private Internet Access, WireGuard ou ASUS, ni approuvée par eux, ni associée à eux. WireGuard® est une marque déposée de Jason A. Donenfeld. PIA et ASUS sont des marques de leurs propriétaires respectifs.
 

@@ -63,6 +63,7 @@ You'll need SSH enabled on the router, a PIA subscription, and firmware with Wir
     - [5.2.2. DNS: where your lookups go](#522-dns-where-your-lookups-go)
   - [5.3. WATCHDOG - Watchdog WireGuard configuration](#53-watchdog---watchdog-wireguard-configuration)
     - [5.3.1. Email alerts](#531-email-alerts)
+    - [5.3.2. Watchdog troubleshooting](#532-watchdog-troubleshooting)
   - [5.4. DEVICES - assign, rename, disable and delete](#54-devices---assign-rename-disable-and-delete)
     - [5.4.1. Pinned means pinned: the fail-closed guard](#541-pinned-means-pinned-the-fail-closed-guard)
     - [5.4.2. A practical `how to`](#542-a-practical-how-to)
@@ -139,10 +140,10 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
 - **A kill switch that holds, on stock and Merlin:** stock firmware has none, so the app builds one, out of your router's routing rules and its own firewall filter. Merlin has one, though it lets go of a tunnel you switch off, and the app closes that gap with rules of its own. A device pinned to a tunnel uses that tunnel or nothing: if the tunnel's config expires, the watchdog is rebuilding it, you switch it off, or the router restarts, the device goes offline rather than out in the clear. Over IPv4 only: the app doesn't support IPv6, so switch IPv6 off in the router if you rely on this. Pinned devices only; [5.4](#54-devices---assign-rename-disable-and-delete) has the detail and the limits.
 - **See where each tunnel comes out:** NETWORK shows the public address of your phone or tablet, and of every tunnel that's up, with its town, country and provider, asked of PIA itself through each tunnel, with each tunnel's handshake, server and data, and a speed test you start yourself. Free, and nobody new learns anything unless you tap the speed test, which names Cloudflare first: PIA already knows these addresses.
 - **Standalone PIA config generation:** choose a region, enter PIA username/password and DNS values, then generate a complete `.conf` file.
-- **Secure clipboard handling:** a copied config is marked sensitive, so Android/iOS show dots rather than your private key in the clipboard preview. A visible 60-second countdown then clears the clipboard. If Android closes the app before then, the app clears its own copy the next time it starts. On iOS, a copy stays on that iPhone, never passed to your Mac by Universal Clipboard, and iOS deletes it itself after the same 60 seconds, even if the app has been closed.
+- **Secure clipboard handling:** a copied config is marked sensitive, so Android/iOS show dots rather than your private key in the clipboard preview. A visible 60-second countdown then clears the clipboard. If Android closes the app before then, on Android 9 and later the app clears its own copy the next time it starts. On iOS, a copy stays on that iPhone, never passed to your Mac by Universal Clipboard, and iOS deletes it itself after the same 60 seconds, even if the app has been closed.
 - **Share/save support:** share a generated `.conf` via the Android/iOS share function and save it to a file location of your choice.
 - **Router slot management:** connect to an ASUS router over SSH and inspect `wgc1`–`wgc5` slots. Create, enable, edit, disable, or delete WireGuard slot configurations directly.
-- **Three remembered things:** a successful router connect stores the router's LAN address, so you don't retype it every session, and the fingerprint of its SSH key, so the app can refuse anything pretending to be your router. Clear both with **FORGET ROUTER IP** on the SETTINGS screen. The third is PIA's own list of its servers, the last one that passed PIA's signature check, so a list that fails can be refused without stopping the app; **REMOVE CACHED PIA SERVERS** clears it. All three stay in the app's private storage, as does an empty file if you tick "Don't ask again" on the quick start pop-up. It also keeps the language it last showed and, if you pick one, your pick. See [SECURITY.md](SECURITY.md).
+- **Three remembered things:** a successful router connect stores the router's LAN address, so you don't retype it every session, and the fingerprint of its SSH key, so the app can refuse anything pretending to be your router. Clear both with **FORGET ROUTER IP** on the SETTINGS screen. The third is PIA's own list of its servers, the last one that passed PIA's signature check, so a list that fails can be refused without stopping the app; **REMOVE CACHED PIA SERVERS** clears it. All three stay in the app's private storage, as does an empty file if you tick "Don't ask again" on the quick start pop-up. It also keeps the language it last showed and, if you pick one, your pick. A watchdog also keeps its own copy of the server list on your router. See [SECURITY.md](SECURITY.md).
 - **Optional home screen widget:** each tunnel's state at a glance, refreshed in the background. It is off until you set it up, and setting it up is the one thing that makes the app keep a login - a restricted key and your router's login name, which it can use to read the router's status and nothing else. Don't want that? Don't add the widget, and nothing is kept. See [5.13](#513-home-screen-widget-optional).
 - **Your router is who it says it is:** the app records your router's SSH key the first time you connect, says so in APP LOG, and refuses to send your router password to anything with a different key. If you reset or reflash the router, tap **FORGET ROUTER IP** and connect again.
 - **PIA's server list is checked:** PIA signs its list of servers, and the app and the watchdog both check that signature, the same way PIA's own desktop app does, before they use it. A list that fails might have been tampered with, so it isn't used: the last list that passed is used instead, and the app tells you on screen, the watchdog in its alert email.
@@ -152,7 +153,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
 - **Native task-switcher protection:** on Android, `(FLAG_SECURE)` enforces native OS-level window flags to block third-party screenshot capturing and automatically obscures the app layout view inside the Android Recent Apps / Task Switcher interface. iOS can't block screenshots; instead the app covers its screen as you switch away, so the app switcher shows a blank screen. Debug builds skip both to enable screenshotting while testing; every release build has them.
 - **Password manager support:** every credential field accepts autofill from your device's password manager (KeePass, Bitwarden, Google Password Manager - whatever is registered as the autofill service). PIA, router SSH and SMTP logins are kept in separate autofill groups, so your manager can hold a different entry for each and you pick between them. A "save password?" prompt is offered only after credentials have actually worked, never when you back out of a form.
 - **Type it once:** log in to your router on any screen and every other screen uses that login for the rest of the session. PIA credentials and email settings you've entered for one watchdog are offered for the next.
-- **Encrypted lookups for the watchdog:** it looks up PIA's servers, and your mail provider's, over encrypted DNS (DoH), so whoever can see your router's DNS can't see who you use. It sends each query to your chosen DoH server itself. If that server doesn't answer, the watchdog looks the name up the ordinary way, says so in its log, and repairs your tunnel anyway: a tunnel that stays down is worse.
+- **Encrypted lookups for the watchdog:** it looks up PIA's servers, and your mail provider's, over encrypted DNS (DoH), so whoever can see your router's DNS can't see who you use. It sends each query to your chosen DoH server itself. If that server doesn't answer, the watchdog looks the name up the ordinary way, says so in its log, and repairs your tunnel anyway: a tunnel that stays down is worse. Some lookups use ordinary DNS by design: finding your mail server to warn you that the watchdog's own script is damaged, checking after a failed email whether the mail server's name resolves, so the log can say why, and testing whether the router's own lookups work.
 - **Logs you can read at a glance:** in ROUTER LOG the app's lines are teal, the watchdog's lavender, and faults red. The watchdog's own log uses the same colours, plus teal for a rebuild that worked.
 - **Input field hardening:** every text field turns off suggestions and autocorrect, and on Android asks your keyboard not to learn from what you type; iOS has no such request. Whether a keyboard honours that is up to the keyboard.
 - **Exit app safety:** all exit paths prompt for confirmation then wipe in-memory credentials and the system clipboard. On iOS, where an app can't close itself, EXIT reads CLEAR: the same wipe, then back to the main menu.
@@ -163,7 +164,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - static analysis of the app's Android and iOS source code, checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
   - [zizmor](https://github.com/zizmorcore/zizmor) - static analysis of the GitHub Actions workflows, which hold the signing keys and store credentials;
-  - Testing: across 47677 lines of code and 65622 lines of tests, and as at build 631 (26 December 2026), 4200 automated tests run on every build against a line-coverage target of 80%, actual 97.53, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.7% (5044 of 5559 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 48380 lines of code and 66158 lines of tests, and as at build 632 (26 December 2026), 4354 automated tests run on every build against a line-coverage target of 80%, actual 97.52, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.6% (5203 of 5742 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -223,7 +224,7 @@ Advanced Settings\Administration\System\Basic Config -> "Enable JFFS custom scri
 On stock firmware, scheduled tasks do not survive a reboot on their own. Download Master provides the `/opt` structure the app uses to keep a watchdog running across reboots and power cycles. It is a prerequisite, not something you will use.
 
 > [!IMPORTANT]
-> **Install Download Master, then leave it alone.** The app takes over part of its installation, so Download Master itself will not operate afterwards: this app's watchdog is not compatible with it on stock firmware. Reinstalling or updating DM will stop any deployed watchdogs from surviving reboots until you redeploy them from the app. It may also drop off your router's **USB Application** page. That's expected, nothing's broken: the app has replaced its start-up script with its own, and UNINSTALL in SETTINGS puts the original back.
+> **Install Download Master, then leave it alone.** The app takes over part of its installation, so Download Master itself will not operate afterwards. Leave it installed and enabled all the same, since the guard and the watchdogs rely on it: this app's watchdog is not compatible with it on stock firmware. Reinstalling or updating DM will stop any deployed watchdogs from surviving reboots until you redeploy them from the app. It may also drop off your router's **USB Application** page. That's expected, nothing's broken: the app has replaced its start-up script with its own, and UNINSTALL in SETTINGS puts the original back.
 
 #### 4.1.2. Preparing the USB stick
 
@@ -232,6 +233,8 @@ Download Master installs onto the stick, so it needs a writable partition with a
 **Format it as NTFS, a single primary partition on an MBR table.** Windows makes NTFS natively. Don't use **exFAT** as it won't work - any stick over 32 GB that Windows formatted is exFAT by default, so check rather than assume. ext4 and FAT32 also work.
 
 Full compatibility table and the reasons behind each of those constraints: [ARCHITECTURE.md, USB storage for Download Master](ARCHITECTURE.md#usb-storage-for-download-master).
+
+<a id="help-download-master"></a>
 
 #### 4.1.3. Installing Download Master
 
@@ -277,7 +280,7 @@ Full compatibility table and the reasons behind each of those constraints: [ARCH
 
 #### 4.1.4. Installing the helper binaries
 
-**On stock firmware the app does this for you.** Open **MANAGE** or **WATCHDOG** and, if either helper is missing, the app offers to install it. It shows what it is about to download, where it goes, and the SHA-256 checksum it will verify before anything is put in place. `mailsend-go` is only needed if you want email alerts.
+**On stock firmware the app does this for you.** Once the app is unlocked, open **MANAGE** or **WATCHDOG** and, if either helper is missing, the app offers to install it. It shows what it is about to download, where it goes, and the SHA-256 checksum it will verify before anything is put in place. `mailsend-go` is only needed if you want email alerts.
 
 <br>
 <p align="center">
@@ -587,10 +590,10 @@ How to interpret these emails:
   - On **stock**, which has none, it reports the app's own guard ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)): the devices pinned to that tunnel it kept off the internet, by the names DEVICES shows, or that nothing is pinned there. If part of the guard is missing, eg. after a reboot before the app or a watchdog has put it back, it says so and tells you how to fix it.
 - **Interval** is read from the router, so it can never claim a schedule that is not actually running.
 - **Since `date`** counts every re-configuration this router has made, across all slots, from the day the app first configured itself.
-- The router log excerpt includes your **PIA username** (never the password, and never the token). The email travels through your own mail provider, but bear that in mind before forwarding it on.
+- The router log excerpt never includes your PIA username, password or token. The email travels through your own mail provider, but bear that in mind before forwarding it on.
 
 > [!NOTE]
-> **An alert can only be sent if the router can still reach your chosen mail server.** If it cannot because its internet connection is down, or it cannot look up your mail server's name at that moment, then that alert never leaves the router. The attempt is always recorded in the router-side watchdog log, and the next email that does get through says how many were missed.
+> **An alert can only be sent if the router can still reach your chosen mail server.** If it cannot because its internet connection is down, or it cannot look up your mail server's name at that moment, then that alert never leaves the router. The attempt is always recorded in the router-side watchdog log, and the next email that does get through says how many were missed or, after an internet outage, when it began and how many checks found it.
 
 The first email you receive will be the deployment itself - `Event: watchdog deployed` - sent even though there was nothing to fix. That is deliberate: it confirms the whole alerting path works, at the moment you set it up rather than months later during an outage:
 
@@ -601,7 +604,60 @@ The first email you receive will be the deployment itself - `Event: watchdog dep
   The email sent when a watchdog is deployed. The router name, addresses and device are invented.
 </p><br>
 
-What about rate limiting? No one wants to wake up to an inbox full of alerts! `cfg-pia-wg` employs an intelligent rate limit with an exponential backoff between retries capped at 90 minutes per send interval. WAN down? Email alerts are held over until WAN connectivity is regained, and on resumption you get an alert per interval, again capped. See ARCHITECTURE.md's section on [email alerting](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) and [the backoff process](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing) for full details.
+What about rate limiting? No one wants to wake up to an inbox full of alerts! `cfg-pia-wg` employs an intelligent rate limit with an exponential backoff between retries capped at 90 minutes per send interval. Internet down? No email can leave, so the router records the outage, and the next email reports when it began and how many checks found it. See ARCHITECTURE.md's section on [email alerting](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) and [the backoff process](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing) for full details.
+
+#### 5.3.2. Watchdog troubleshooting
+
+An alert email says why a rebuild failed, under WHAT HAPPENED. Find that reason below. Saving the watchdog again (**WATCHDOG**, the slot, **CREATE/EDIT**, **SAVE & DEPLOY**) also makes it try at once instead of waiting.
+
+<a id="wd-logs"></a>
+
+**Reading the logs**
+
+- The watchdog's own history: **WATCHDOG**, the slot, **VIEW ROUTER WATCHDOG LOG**.
+- Everything the router has said, the watchdog's lines among it: **ROUTER LOG**.
+
+<a id="wd-login"></a>
+
+**PIA refused the login**
+
+- "PIA rejected the username and password" (HTTP 401 or 403): the username is the one PIA issued for the VPN, not an email address and not your router login. Enter it again with **CREATE/EDIT**, then **SAVE & DEPLOY**.
+- A 403 can also mean PIA is limiting repeated requests. Wait 30 minutes before trying again.
+- If the username and password are right, check that your PIA account is still active.
+- "PIA username is not set": the router has no PIA login saved. Enter it with **CREATE/EDIT**.
+
+<a id="wd-unreachable"></a>
+
+**PIA couldn't be reached**
+
+- "PIA's login service isn't answering", "didn't answer within 15 s", "Couldn't reach", "not a login token" or "with nothing": the trouble is between your router and PIA, or at PIA's end. The watchdog tries again, waiting longer each time, and there is nothing to change.
+- "Couldn't fetch PIA's server list": the same, a network problem and not your region.
+- If it goes on for hours, check that the internet works from the router, and your DNS settings ([4.2](#42-router-dns-settings)).
+
+<a id="wd-server-list"></a>
+
+**The server list, the certificate and the region**
+
+- "failed its signature check": the list might have been tampered with, so it was not used. If it goes on, check for an app update, then **SAVE & DEPLOY** the watchdog again.
+- "certificate could not be written": the router's /jffs storage is full or damaged. Free some space, or restart the router.
+- "could not be parsed": a helper program on the router is damaged. Open **WATCHDOG** and let the app install it again.
+- "PIA no longer lists the region": regions do drop off and come back. If it doesn't return, pick another region for the slot.
+- "answered a ping": none of the region's servers replied. Try another region.
+
+<a id="wd-router"></a>
+
+**Something is missing on the router**
+
+- "is empty" or "jq is not installed": open **WATCHDOG**, let the app install what it asks for, then **CREATE/EDIT** and **SAVE & DEPLOY**.
+- "skipped the restart": the router was busy with something else. The next check tries again, and if it keeps happening, restart the router.
+
+<a id="wd-tunnel"></a>
+
+**The tunnel didn't come up**
+
+- "Couldn't register this tunnel's new key", "addKey failed" or "incomplete addKey response": that PIA server refused or lost the request. The next attempt picks a server again.
+- "did not come up": the router didn't start the tunnel. Check that the slot is enabled and read **ROUTER LOG**.
+- "never answered it (no handshake in 20s)": the server didn't reply. If it happens every time, try another region.
 
 <a id="help-devices"></a>
 
@@ -637,6 +693,8 @@ DEVICES gives you one list of all your devices and lets you decide which tunnel 
 If one thing sets this app apart, it's this.
 
 **The problem.** A VPN protects a device only while its tunnel is up, and tunnels go down. A PIA configuration expires, the watchdog rebuilds one, you switch one off, the router restarts. So what happens to a device's traffic in that moment? On Merlin firmware, its kill switch blocks it, unless you switched the tunnel off, or another tunnel carries your whole network. Merlin takes the kill switch away with a tunnel you switch off, and a rule for your whole network on a higher-numbered tunnel comes before it, so the device goes out the next way it finds, through another tunnel or your internet connection in the clear (measured on Merlin 388.13, November 2026). Stock ASUS firmware has no kill switch. Measured on a stock router, a device pinned to a tunnel slipped out while the tunnel was being rebuilt, for as long as the tunnel was switched off, and during a restart until the tunnels came back. Sometimes through another tunnel, sometimes straight out to the Internet in the clear. No warning, and nothing on the device to tell you.
+
+**The kill switch covers only devices pinned to a WireGuard tunnel**, the one kind the app manages.
 
 **What the app does about it.** On stock, for every device you pin to a tunnel, the app adds a guard on the router: two small routing rules that say "this device goes through its tunnel, or nowhere". While the tunnel is up, nothing changes. When it goes down, for whatever reason, the device has no internet until the tunnel is back or you move it. Not even a second of leak. That's what fail closed means: when something fails, the door shuts rather than swinging open.
 
@@ -842,6 +900,7 @@ Where does each tunnel actually come out? NETWORK answers that as soon as you op
 - **This device** is asked from your phone or tablet, so it shows whatever it's using right now: your home internet on Wi-Fi, your carrier on mobile data, or a tunnel if the device is pinned to one in DEVICES.
 - **Each tunnel** is asked by your router, through that tunnel, so its row is that tunnel's exit and nothing else's. Each row also shows **PIA region**, the name PIA gives the server, beside the town and country PIA's database gives the address. They usually agree; where PIA's region is a virtual location, they won't, and the app shows both rather than choose.
 - **Each tunnel's status** is read from the router's own WireGuard report, with nothing sent anywhere: **Handshake** is how long ago the tunnel last spoke to the PIA server (a tunnel that is working shows seconds to a couple of minutes), **Server** is that server's address, **Transferred** is the data received and sent since the tunnel came up, and **Watchdog restarts** is how many times the watchdog restarted that tunnel since 12am. A line the router can't give is left out.
+- **TEST SPEED** on the **Router** card measures your internet connection without the VPN, the same way as a tunnel's.
 - **TEST SPEED** on a tunnel's card measures how fast your router can move data through that tunnel, in Mbps down and up, with the time it was taken, and under it the **latency** (the time for a tiny request to be answered, a median of twenty, without the time to open a connection or the time Cloudflare says it spent on the request) and the **jitter** (how much that varies from one request to the next), both in milliseconds, measured while the tunnel is quiet. Under them, the **tunnel ping** is eight pings through the tunnel to the PIA server's own address, which never touch Cloudflare, so it is the baseline the latency is read against: expect the latency a few milliseconds above it. A probe that took over three times the median is counted apart as a stalled probe and left out of the jitter, which only happens now when Cloudflare gives no timing. It runs for up to 60 seconds, 20 down and then 20 up after two quiet seconds, moving as much as the tunnel can carry in that time (about 2.5 MB for each 1 Mbps each way, so a 100 Mbps tunnel uses about 250 MB each way), one tunnel at a time, to Cloudflare's speed test, and asks you first. While it runs the card says which stage it has reached: contacting Cloudflare, measuring latency, then how many of the 20 seconds of the download and of the upload are done, and the rate so far. The figure is the 90th percentile of the tunnel's rate each second, as Cloudflare's own test reports, so the first seconds of speeding up and any traffic other devices were already sending through that tunnel do not count against it. Cloudflare limits how many tests one address can run, and when it refuses the card says so with its HTTP code first and how long to wait ("429, test limit exceeded, try again after about 33 minutes"). Cloudflare sees only the tunnel's PIA address, never your home address. It measures the router, whose processor does the encryption, the PIA server's load and the distance, not the speed a device gets over Wi-Fi, so use it to compare tunnels. A tunnel the router can't reach right now says so rather than testing your ordinary internet. On an iPhone or iPad, keep the screen on while it runs: if the display turns off, the test can be cut off, and the card says in orange **The test gave no figure through this tunnel.** (or **over the internet connection**). Run it again.
 - The tunnels need your router login. Without one this session, NETWORK shows **This device** only, with a **login to router for tunnel details** link.
 - **Not checked: the router has no route through this tunnel right now** means that by the time the router asked, the tunnel wasn't carrying traffic: most often it was restarting, perhaps by its watchdog. Rather than risk asking by your ordinary internet and showing your home address as the tunnel's, the router sends nothing for that row. **REFRESH** in a moment.
@@ -902,7 +961,7 @@ Your router looks names up for every device on your network, and where those loo
 
 Your ASUS router's log, because we all love a great read. Seriously though, I've found my eye balls burning having hunted through the minuscule WebUI log panel. This one's colour coded, just like the APP LOG below. To make it really easy to see the stuff that you need to know about. Watchdog entries in lavender, errors in red, cfg-pia-wg in-app device operations in the app's signature teal. Everything else in fashionable white. Selectable or copy everything that's been pulled down to your phone/tablet over to your device's system clipboard. On scrolling, more of the router log is loaded as far back as it goes. And it does go on, and on, and on. **REFRESH** reads the router again for anything newer. There is no CLEAR here: the log is the router's, not the app's.
 
-Sharing your log to get help with something? **COPY** takes out what you wouldn't want to post: passwords, keys and authorisation headers, MAC addresses, public IP addresses, email addresses, your router's dynamic DNS name and your devices' names. Each one is swapped for a label, such as `<mac-1>` or `<device-2>`, and the same thing always gets the same label, so whoever is helping you can still follow along. Addresses on your own network and PIA's server names stay, as they're what makes a log useful and they point at nobody. The app tells you how many it swapped. One catch: this is COPY only. A screenshot isn't filtered, and nor is text you select and copy yourself. Have a read before you post it.
+Sharing your log to get help with something? **COPY** takes out what you wouldn't want to post: passwords, keys and authorisation headers, MAC addresses, IP addresses (public and on your own network), email addresses, your router's dynamic DNS name, your mail server's name and your devices' names. It needs your router login to know the names: before you've logged in, device names stay, and the app tells you so. Each one is swapped for a label, such as `<mac-1>` or `<device-2>`, and the same thing always gets the same label, so whoever is helping you can still follow along. PIA's server names stay, as they're what makes a log useful and they point at nobody. The app tells you how many it swapped. One catch: this is COPY only. A screenshot isn't filtered, and nor is text you select and copy yourself. Have a read before you post it.
 <br>
 <p align="center">
   <img src="./images/05.01-router-log.png" alt="Router log" width="300">
@@ -943,7 +1002,7 @@ All those things that you won't need until you do need them, and all in one plac
 
   - **HOME SCREEN WIDGET KEY** - makes or removes the key the optional home screen widget uses to check your router on its own. Nothing is kept on your phone until you tap GENERATE here, and REMOVE takes it off both your router and your phone. GENERATE needs [the unlock](#514-unlocking-the-router-features); REMOVE is free. The whole story, including exactly what gets stored and what the key can and cannot do, is in [5.13](#513-home-screen-widget-optional).
   - **SECURE STARTUP** - closes the last gap in pinning on stock firmware. For a few seconds while your router starts, or about half a minute after it resets its network, devices on a VPN can ping the internet directly, which shows your real internet address to whatever they ping. Your router can only block pings for every device at once, so turning this on means devices that aren't on a VPN can never ping anything on the internet, which makes troubleshooting harder. Off by default, and for most people it should stay that way. Seeing the setting is free; saving a change, on or off, needs [the unlock](#514-unlocking-the-router-features). It asks before it changes anything, and the whole story is in [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard). Stock only: Merlin's own excellent kill switch already covers this gap.
-  - **FORGET ROUTER IP** - removes the remembered router address and its associated SSH key fingerprint. Those two and PIA's server list (below), plus the home screen widget's key if you've added it your "Don't ask again" choice on the quick start pop-up, the widget's short log of its background refreshes and the language the app shows, are the _**only**_ data retained on your device. No SSH credentials, no usernames, no PIA password, no tracking, no advertising ID, no ad cache, no in-app user journeys. Zip. Zilch. Nada.
+  - **FORGET ROUTER IP** - removes the remembered router address and its associated SSH key fingerprint. Those two and PIA's server list (below), plus the home screen widget's key if you've added it your "Don't ask again" choice on the quick start pop-up, the widget's short log of its background refreshes and the last status it showed and the language the app shows, are the _**only**_ data retained on your device. No SSH credentials, no usernames, no PIA password, no tracking, no advertising ID, no ad cache, no in-app user journeys. Zip. Zilch. Nada.
   - **REMOVE CACHED PIA SERVERS** - deletes the last PIA server list that passed PIA's signature check, from your router and from this phone. Why keep one at all? PIA signs its server list, and a list that fails the check might have been tampered with, so it isn't used. Keeping the last good one means a list that fails doesn't stop a rebuild or CREATE. Delete them, and until a new list passes, a list that fails will not be used.
   - **REMOVE CACHED PIA CERT** - deletes the router's copy of PIA's certificate, which the watchdog uses to prove that a server really is PIA's before it gives it a key. The certificate comes with the app, so the watchdog writes it again on its next rebuild and nothing is downloaded. So why have the button? Just in case. The "Irish" approach - to be sure, to be sure. Try doing an Irish accent via a keyboard. Not easy. You shouldn't need it: the watchdog checks the copy before every use, and replaces it if it's been changed. If PIA ever changes its certificate, an update of the app brings the new one.
   - **MAX ACTIVE VPNS** - allows you to run more than two concurrent VPN clients on your router. Absolutely unsupported. You did read the license agreement didn't you? If not that's in ABOUT, because we all love reading legal documents.
@@ -968,7 +1027,7 @@ All the details of what version you have, the provenance of who built it, and a 
 - **"Value"** history - counted across every slot since the first watchdog was deployed to this router.
 
 - **COPY BUILD INFO** - copies the build info block as plain text, for pasting into a bug report or framing.
-- **CREATE GITHUB ISSUE** - opens a new issue in the cfg-pia-wg repo via your browser, with pre-filled build and device information.
+- **CREATE GITHUB ISSUE** - asks for your router login, then shows a report before anything leaves your phone: build and device information, the app log and a block of the router log, with passwords, addresses and device names redacted. EARLIER and LATER, or a date and time range, choose which part of the router log goes in. It then copies the report and opens a new issue for you to paste it into, which needs a free GitHub account. Without a login the logs are left out.
 - **Open source licenses** - the full licence text for every third-party component. Lots of reading material!
 
 <br>
@@ -981,7 +1040,7 @@ All the details of what version you have, the provenance of who built it, and a 
 - **Update watchdog version** - if your on-router watchdog version is older than the current release, simply upgrade by tapping here. Button only appears if a version mismatch is detected.
 
 > [!TIP]
-> As of 2026-11-01 (v0.8.185 build 555 (2026-11-01)), watchdog scripts are automatically updated when you connect to the router. After you update the app, log in to your router once so that its scripts are updated too: until then the router runs the old ones, and their emails.
+> As of 2026-11-01 (v0.8.185 build 555 (2026-11-01)), watchdog scripts are automatically updated when you connect to the router. After you update the app, log in to your router once so that its scripts are updated too: until then the router runs the old ones, and their emails. Only an unlocked copy updates them; one that isn't unlocked records in the app log and the router log that they are out of date.
 
 
 <a id="help-exit"></a>
@@ -1109,7 +1168,7 @@ Looking is free. Changing your router is a one-off purchase, made in the app: on
 
 ## 6. Notes
 
-- **Pre-shared keys** - PIA WireGuard does not use pre-shared keys. When pushing a config to the router, this field is always set to empty unless a push fails, then its original value is restored.
+- **Pre-shared keys** - PIA WireGuard does not use pre-shared keys. Creating a tunnel sets this field to empty, and editing one leaves it as it is. If a push fails, its original value is restored.
 - **Time-to-live constraints** - PIA WireGuard configs expire without warning per PIA's token handling, requiring you to regenerate a config file periodically (which is why this app exists!).
 - **Turn OFF battery optimisation** - on Android for `cfg-pia-wg`, otherwise Android may freeze the moment you switch away, and any work it was doing on your router will likely stop mid-action - an SSH session dropped during a watchdog deployment, an alert email abandoned halfway through. Nothing is damaged, but it fails for a reason you cannot see. On Android phones: **Settings -> Apps -> cfg-pia-wg -> Battery -> Unrestricted**. Worth doing before you deploy your first watchdog. iOS offers no similar function, so stay on any screen that's updating your router until the operation is complete and the spinner/dialogue box has closed; deploying a watchdog can take up to 60 seconds.
 - **Extra logins in the router's log are normal** - the router aggressively expires idle SSH sessions - well inside a session spent reading a screen and deciding what to do - so the app reconnects when it finds the connection's expired, and its next action carries on as though nothing happened. What you see afterwards is several `dropbear` logins from your phone for one sitting. That is the app picking the phone back up, not someone else picking the lock.
@@ -1197,7 +1256,7 @@ Required to:
 - generate WireGuard configuration profiles
 - perform latency and connectivity tests
 
-No user traffic is routed through this application. The app communicates only with PIA provisioning and API endpoints required to generate configuration files.
+No user traffic is routed through this application. The app itself talks to PIA (to sign in, get the server list, make configurations and look up your address), to your router over SSH, and, for purchases, to the store through RevenueCat. Your router downloads its helper programs and PIA's certificate from GitHub and runs the speed test against Cloudflare when you ask for one, and the watchdog uses your DNS-over-HTTPS service and your mail server.
 
 #### 8.1.2. Network state (android.permission.ACCESS_NETWORK_STATE)
 
@@ -1270,7 +1329,7 @@ Required to:
 - retrieve current VPN server lists and region information
 - generate WireGuard configuration profiles
 
-Like the Android version, no personal network traffic is routed through the app itself, it communicates only with PIA APIs to generate your configuration files.
+Like the Android version, no personal network traffic is routed through the app itself. It talks to PIA, to your router and, for purchases, to the App Store through RevenueCat; the router's own connections are the ones listed above for Android.
 
 ---
 
@@ -1290,7 +1349,7 @@ This app asks a lot of you: it writes a script that holds your PIA password and 
 
 **The boot scripts are checked automatically, and there are two of them.** On stock the app installs `S50downloadmaster` and `S50asuslighttpd`, and the repo carries an exact copy of each - [`scripts/S50downloadmaster-TEMPLATE.sh`](scripts/S50downloadmaster-TEMPLATE.sh) and [`scripts/S50asuslighttpd-TEMPLATE.sh`](scripts/S50asuslighttpd-TEMPLATE.sh). The project has an automated test suite that has to pass before a release can be built. It refuses to pass if the copy shipped inside the app differs from the file in the repo by even one character, or if the watchdog script is built with any placeholder left unfilled. So a release cannot exist in which the published text and the deployed text disagree - not as a promise, but because the build stops.
 
-**You can always tell our files from yours.** Every file the app writes to your router carries `auto-generated by cfg-pia-wg` on its second line, and the uninstall refuses to delete a file that does not have it.
+**You can always tell our files from yours.** The app keeps its files in `/jffs/cfg-pia-wg`, a folder of its own. Each script it writes says `auto-generated by cfg-pia-wg` near its top, the two stock start-up scripts outside that folder included. UNINSTALL removes the folder and everything in it, puts your router's start-up scripts back, and never deletes one that lacks that line.
 
 **See everything it has stored.** [`scripts/showall.sh`](scripts/showall.sh) prints every NVRAM value the app has written, passwords included, so you can check for yourself what is on the router. [`scripts/clearall.sh`](scripts/clearall.sh) removes them.
 
@@ -1305,7 +1364,7 @@ What the app keeps on your device, in full:
 - **Always:** the language the app last showed and, if you pick one in SETTINGS > LANGUAGE, your pick, so the background widget refresh uses the right one. Neither says anything about you.
 - **Always:** your router's LAN address, the fingerprint of its SSH key, and the last PIA server list that passed PIA's signature check. None is a credential - the address identifies nothing outside your own network, the fingerprint is public by design, and the server list is PIA's own public list. **FORGET ROUTER IP** deletes the first two, **REMOVE CACHED PIA SERVERS** the third.
 - **Only if you tick "Don't ask again":** an empty file that stops the app offering the [quick start](QUICKSTART.md) when it starts. FORGET ROUTER IP leaves it.
-- **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in Keystore-backed secure storage. **REMOVE** deletes both, along with the key on the router. A short log of what the widget's background refresh did is kept too, and APP LOG shows it. Don't add the widget and none of these exists - see [5.13](#513-home-screen-widget-optional).
+- **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in Keystore-backed secure storage. **REMOVE** deletes both, along with the key on the router. A short log of what the widget's background refresh did is kept too, and APP LOG shows it. The last status the widget showed is kept too, in ordinary app storage: region names and the names of pinned devices. Don't add the widget and none of these exists - see [5.13](#513-home-screen-widget-optional).
 - **Never, in any configuration:** your PIA username or password, your router's SSH password, your SMTP password, or a generated WireGuard configuration.
 
 ---
@@ -1314,7 +1373,7 @@ What the app keeps on your device, in full:
 
 Found a bug or want to request a feature? [Open an issue here](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues).
 
-The quickest route is from inside the app: **About** -> **CREATE GITHUB ISSUE** opens a new issue with your app version, build number and firmware already filled in. **COPY BUILD INFO** on the same screen gives you the same block to paste anywhere else.
+The quickest route is from inside the app: **About** -> **CREATE GITHUB ISSUE** builds a report with your app version, firmware and redacted logs, and opens a new issue to paste it into (a free GitHub account is needed). **COPY BUILD INFO** on the same screen gives you the version details alone to paste anywhere else.
 
 ---
 

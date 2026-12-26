@@ -114,7 +114,8 @@ restore() {
   logger "**RUNNER-HOST-TABLE END**"
 }
 trap restore EXIT
-trap 'exit 1' INT TERM
+trap '' PIPE
+trap 'exit 1' INT TERM HUP
 logger "**RUNNER-HOST-TABLE START** wan"
 while read -r L; do X="${L%#}"; cru d "${X##*#}"; done < "$CRUSAVE"
 [ -s "$CRUSAVE" ] && say "paused $(wc -l < "$CRUSAVE" | tr -d ' ') watchdog(s)"

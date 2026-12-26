@@ -247,6 +247,8 @@ class SessionController extends ChangeNotifier {
     // ...and the auto-reconnect on re-entering a router screen must not fire against an address
     // the user has just asked the app to drop.
     routerConnected = false;
+    // What was staged was for that router (ID-1181).
+    clearStagedAssignments();
     // Read back before it is reported (ID-338): forget() never throws, so it cannot say it failed.
     final addressGone = (await _routerPrefs.load()).isEmpty;
     final result = switch ((addressGone, keyGone)) {
@@ -335,6 +337,12 @@ class SessionController extends ChangeNotifier {
   void setUnlocked(bool value) {
     if (value == _unlocked) return;
     _unlocked = value;
+    // A purchase restored: the next action opens a new connection, which checks the scripts again and updates them
+    // (ID-1177).
+    if (value && routerLockedScripts.isNotEmpty) {
+      _scriptsCheckedFor.clear();
+      unawaited(closeRouterSession());
+    }
     notifyListeners();
   }
 
@@ -416,6 +424,12 @@ class SessionController extends ChangeNotifier {
   /// banner. Empty when there is nothing, which is nearly always.
   List<String> routerScriptProblems = const [];
 
+  /// The router's USB stick is missing (ID-1177): its banner stays until a check finds it back.
+  bool routerStickMissing = false;
+
+  /// The scripts a copy that isn't unlocked can't update (ID-1177): their banner stays until it is unlocked.
+  List<String> routerLockedScripts = const [];
+
   /// A short message for the screen, shown as a snackbar by the app shell.
   void Function(String message)? onNotice;
 
@@ -426,6 +440,10 @@ class SessionController extends ChangeNotifier {
     if (!_checkRouterScripts || !_scriptsCheckedFor.add(routerIp.trim())) return;
     final r = await checkRouterScripts(client, canUpdate: isUnlocked, onLog: onLog, seenFaults: _seenScriptFaults);
     routerScriptProblems = r.unfixed;
+    routerStickMissing = r.stickMissing;
+    routerLockedScripts = r.locked;
+    // A banner stays until what it says is put right, so the next connection looks again (ID-1177).
+    if (r.stickMissing || r.locked.isNotEmpty) _scriptsCheckedFor.remove(routerIp.trim());
     await _keepWidgetKeyCurrent(client);
     if (r.updated.isNotEmpty) {
       onNotice?.call(currentL10n.scriptsUpdated(appVersionLabel.isEmpty ? currentL10n.thisAppVersion : appVersionLabel, r.updated.join(', ')));
@@ -607,10 +625,15 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How many wipes there have been. Something that keeps a credential for later compares it, and keeps nothing once a
+  /// wipe has come between (ID-1181).
+  int wipes = 0;
+
   // ── Wipe ─────────────────────────────────────────────────────────────────────────
   // Clears all volatile credentials + config + clipboard. Used by "Exit app" and
   // back-exit from the main menu.
   Future<void> wipeAll({String? reason}) async {
+    wipes++;
     piaUsername = '';
     piaPassword = '';
     dns = kDefaultDns;
@@ -623,10 +646,14 @@ class SessionController extends ChangeNotifier {
     routerConnected = false;
     clearStagedAssignments();
     declinedBinaryInstalls.clear();
+    // Ended, not only closed: an action still in flight must not log in again with the wiped password.
+    unawaited(_routerSession?.end());
     await closeRouterSession();
     await clearClipboard();
     // A config handed to another app by SHARE: share_plus keeps its own copy (ID-312).
     await clearShareCache();
+    // The log names devices, addresses and the mail server (ID-1181). Both callers are the user's own EXIT or CLEAR.
+    clearLog();
     logEntry(reason == null
         ? currentL10n.wiped
         : currentL10n.wipedReason(reason));

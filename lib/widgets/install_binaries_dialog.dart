@@ -164,13 +164,15 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
             for (final b in binaries) ...[
               Text(installLine(b, widget.installed),
                   style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
-              Text(context.l10n.installFrom(b.assets.values.first.sourceLabel), style: const TextStyle(color: kMuted, fontSize: 11)),
               Text(context.l10n.installTo(b.destination), style: const TextStyle(color: kMuted, fontSize: 11)),
               // The expected hash, shown so it can be checked against the project's own published
               // checksums rather than taken on trust. Saying "we verify a checksum" without saying
               // which one asks the user to believe us about the very thing being verified.
-              Text('sha256 ${b.assets.values.first.sha256}',
-                  style: const TextStyle(color: kMuted, fontSize: 9, fontFamily: 'monospace')),
+              // One for each processor: the router's own decides which is fetched and checked (ID-1181).
+              for (final asset in b.assets.values) ...[
+                Text(context.l10n.installFrom(asset.sourceLabel), style: const TextStyle(color: kMuted, fontSize: 11)),
+                Text('sha256 ${asset.sha256}', style: const TextStyle(color: kMuted, fontSize: 9, fontFamily: 'monospace')),
+              ],
               const SizedBox(height: 8),
             ],
             Text(context.l10n.installChecksum, style: const TextStyle(color: kMuted, fontSize: 11)),

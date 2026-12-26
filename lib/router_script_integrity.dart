@@ -37,7 +37,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'firmware.dart';
 import 'router_watchdog.dart'
     show buildLoggerCommand, heredocWriteCommands, writtenByteCount, parseScriptVersion, RouterWatchdog, watchdogFingerprint;
-import 'fail_closed_guard.dart' show kGuardFingerprint;
+import 'fail_closed_guard.dart' show kGuardFingerprint, kGuardScriptPath;
 import 'script_fingerprint.dart' show parseScriptFingerprint;
 
 /// Stock's guard, by file name.
@@ -427,13 +427,19 @@ Future<void> logGuardReplaced(
 
 /// What [checkRouterScripts] found and did.
 class RouterScriptCheck {
-  const RouterScriptCheck({this.updated = const [], this.unfixed = const []});
+  const RouterScriptCheck({this.updated = const [], this.unfixed = const [], this.stickMissing = false, this.locked = const []});
 
   /// File names replaced, `watchdog_wgc5.sh`, `guard.sh` or `merlin-guard.sh`.
   final List<String> updated;
 
   /// One sentence for each problem still on the router, for the main menu's banner.
   final List<String> unfixed;
+
+  /// Download Master's folder is gone while something depends on it: its own banner (ID-1177).
+  final bool stickMissing;
+
+  /// The scripts a copy that isn't unlocked can't bring up to date: their own banner (ID-1177).
+  final List<String> locked;
 }
 
 typedef ScriptLog = void Function(String message, {bool isError, bool isSuccess, bool isWarning});
@@ -469,7 +475,7 @@ Future<RouterScriptCheck> checkRouterScripts(
   }
   _logFaults(health.faults, onLog: onLog, seenFaults: seenFaults, now: clock());
 
-  final hook = firmware == RouterFirmware.stock ? await _downloadMasterOff(w, onLog) : null;
+  final (:hook, :stickMissing) = firmware == RouterFirmware.stock ? await _downloadMasterOff(w, onLog) : (hook: null, stickMissing: false);
   // Read before the guard is replaced: its first run gives each device its tunnel back (ID-930).
   final guardBlocked = await _blockedByDamage(w, health.guard);
 
@@ -477,13 +483,34 @@ Future<RouterScriptCheck> checkRouterScripts(
   final slots = await _staleWatchdogSlots(w, firmware, health.watchdogs);
   final guard = firmware == RouterFirmware.stock && (health.guard?.needsUpdateFrom(kGuardFingerprint) ?? false);
   final broken = [for (final s in health.damaged) s.problem!.replaceFirst('ERROR: ', '')];
-  if (!canUpdate) return RouterScriptCheck(unfixed: [...broken, ?hook]);
+  if (!canUpdate) {
+    final locked = await _sayOutOfDate(w, onLog, firmware, health, slots: slots, guard: guard);
+    return RouterScriptCheck(unfixed: [...broken, ?hook], stickMissing: stickMissing, locked: locked);
+  }
   final check = slots.isEmpty && !guard
       ? RouterScriptCheck(updated: await _merlinGuardUpdate(w, firmware), unfixed: broken)
       : await _updateScripts(w, slots: slots, guard: guard, broken: broken);
   if (guardBlocked != null && check.updated.contains(_kGuardFile)) await _logDamageReplaced(w, onLog, guardBlocked);
   await _putModesRight(w, onLog);
-  return RouterScriptCheck(updated: check.updated, unfixed: [...check.unfixed, ?hook]);
+  return RouterScriptCheck(updated: check.updated, unfixed: [...check.unfixed, ?hook], stickMissing: stickMissing);
+}
+
+/// What a copy that isn't unlocked can't bring up to date, named in both logs (ID-1170): a refunded purchase leaves a
+/// watchdog on the router that no later fix reaches. A damaged script has been reported already.
+Future<List<String>> _sayOutOfDate(RouterWatchdog w, ScriptLog? onLog, RouterFirmware firmware, RouterScriptHealth health,
+    {required Set<int> slots, required bool guard}) async {
+  final damaged = {for (final s in health.damaged) s.slot};
+  final old = [
+    for (final s in slots)
+      if (!damaged.contains(s)) 'watchdog_wgc$s.sh',
+    if (guard && !(health.guard?.damaged ?? false)) _kGuardFile,
+    if (firmware == RouterFirmware.merlin && await w.merlinGuardIsOld()) 'merlin-guard.sh',
+  ];
+  if (old.isEmpty) return old;
+  final said = Msg((l) => l.scriptsOutOfDate(old.length, old.join(', ')));
+  onLog?.call(said.shown, isError: true);
+  await w.logRouterQuietly('ERROR: ${said.english}');
+  return old;
 }
 
 /// The slots whose watchdog script is to be replaced. Each script is in its slot's email language, so is compared with that
@@ -542,27 +569,47 @@ Future<int?> _blockedByDamage(RouterWatchdog w, DeployedScript? guard) async {
 /// depends on it: a device the guard holds, the user's choice of what carries the router's lookups, or a watchdog. Stock
 /// brings the app's scripts back after a restart only while it is (ID-934). The command is the firmware's own, as
 /// `check-claims.sh` reads it (GUARD-hook).
-const String kDownloadMasterCommand = "[ -d '$kStockBootDir' ] && "
+const String kDownloadMasterCommand =
     "{ [ -n \"\$($kGuardedSlotsShell)\" ] || [ -s '$kRouterAppDir/dns-carrier' ] || cru l | grep -q '#watchdog_wgc[1-5]#'; } && "
-    r'echo "@@DM $(/usr/sbin/app_get_field.sh downloadmaster Enabled 1 2>/dev/null)"; true';
+    "{ if [ -d '$kStockBootDir' ]; then "
+    r'echo "@@DM $(/usr/sbin/app_get_field.sh downloadmaster Enabled 1 2>/dev/null)"; else echo "@@DM missing"; fi; }; true';
+
+/// Runs the guard the router already has, which puts the blocks back: it replaces no script.
+const String kRunGuardCommand = "[ -f '$kGuardScriptPath' ] && sh '$kGuardScriptPath' >/dev/null 2>&1; true";
 
 /// The warning for both logs and the main menu's banner, or null when Download Master is enabled, nothing depends on it, or
-/// it couldn't be asked. Exactly `yes` is enabled; anything else is said as it was read. A router without it has its own
-/// message, where the guard is put in place. Never throws.
-Future<String?> _downloadMasterOff(RouterWatchdog w, ScriptLog? onLog) async {
+/// it couldn't be asked. Exactly `yes` is enabled; anything else is said as it was read. A missing folder is said apart,
+/// for its own banner. Never throws.
+Future<({String? hook, bool stickMissing})> _downloadMasterOff(RouterWatchdog w, ScriptLog? onLog) async {
   final String out;
   try {
     out = await w.read(kDownloadMasterCommand);
   } catch (e) {
     onLog?.call(currentL10n.dmCheckFailed(plainError(e)), isWarning: true);
-    return null;
+    return (hook: null, stickMissing: false);
   }
   final value = RegExp(r'^@@DM ?(.*)$', multiLine: true).firstMatch(out)?.group(1)?.trim();
-  if (value == null || value == 'yes') return null;
+  if (value == null || value == 'yes') return (hook: null, stickMissing: false);
+  if (value == 'missing') {
+    await _sayStickMissing(w, onLog);
+    return (hook: null, stickMissing: true);
+  }
   final said = Msg((l) => value == 'no' ? l.dmOff : l.dmOdd(value));
   onLog?.call(said.shown, isWarning: true);
   await w.logRouterQuietly('WARNING: ${said.english}');
-  return said.shown;
+  return (hook: said.shown, stickMissing: false);
+}
+
+/// The stick is out (ID-1172): said loudly, and the guard is run at once, since nothing else will until it is back.
+Future<void> _sayStickMissing(RouterWatchdog w, ScriptLog? onLog) async {
+  final said = Msg((l) => '${l.dmStickWhat} ${l.dmStickEffect} ${l.dmStickDo}');
+  onLog?.call(said.shown, isError: true);
+  await w.logRouterQuietly('ERROR: ${said.english}');
+  try {
+    await w.read(kRunGuardCommand);
+  } catch (e) {
+    onLog?.call(currentL10n.guardNotPlaced(plainError(e)), isError: true);
+  }
 }
 
 /// Closes the app's folder and files on the router to every process but root, where they are still open (ID-925): a file

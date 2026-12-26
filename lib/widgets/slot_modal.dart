@@ -47,6 +47,7 @@ import 'applying_panel.dart';
 import 'common_fields.dart';
 import 'error_presenter.dart';
 import 'log_buttons.dart';
+import 'log_copy.dart';
 import 'paywall.dart';
 import 'region_picker_sheet.dart';
 import '../plain_error.dart';
@@ -526,7 +527,8 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
     ];
   }
 
-  /// Gated is CREATE or CHANGE; free is REMOVE. A locked user can always undo, never build.
+  /// Gated is CREATE or CHANGE; free is REMOVE. A locked user can't build, and can't move a pinned device in DEVICES
+  /// either: DELETE is what frees it (Andrew's decision, 2026-12-26).
   ///
   /// An action that is ALREADY null stays null: it is greyed for a reason of its own - nothing to
   /// stop, no slot selected - and turning that into a sales pitch would be answering a question the
@@ -994,14 +996,16 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
   }
 
   Future<void> _deleteWatchdog() async {
+    // Taken before the wait, so a row tapped during it can't change which tunnel is named (ID-1181).
     final slot = _selected;
+    final info = _selectedInfo;
     // "and VPN": DELETE here tears down the underlying slot too, which the old wording buried.
     final pinned = await _pinnedNames(slot);
     final ok = await _confirm(
-      currentL10n.deleteWatchdogTitle(slotLabel(slot, _selectedInfo?.desc ?? '')),
+      currentL10n.deleteWatchdogTitle(slotLabel(slot, info?.desc ?? '')),
       warning: joinWarnings([
         movedDeviceWarning(pinned),
-        routerDnsWarning(slotDns: _selectedInfo?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
+        routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
       ]),
       confirmLabel: currentL10n.buttonDelete,
       destructive: true,
@@ -1050,7 +1054,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
           text: logText,
           // Not a secret: copying a log must not arm the 60s auto-clear, which would count down on
           // the config screen and then wipe the log the user has just copied.
-          onCopy: (text) => _c.copyToClipboard(text, armAutoClear: false),
+          onCopy: (text) => copyScrubbedLog(context, _c, text, helpAnchor: kHelpWatchdog),
           onClear: () => _clearWatchdogLog(slot),
           // The log is read once on entry; REFRESH reads it again without leaving the screen (ID-211).
           onRefresh: () async {
@@ -1282,6 +1286,8 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
       fields: [
         TextField(
           enableIMEPersonalizedLearning: false,
+          autocorrect: false,
+          enableSuggestions: false,
           key: const Key('enable_primary_ip'),
           controller: _primaryCtrl,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),
@@ -1290,6 +1296,8 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
         const SizedBox(height: 10),
         TextField(
           enableIMEPersonalizedLearning: false,
+          autocorrect: false,
+          enableSuggestions: false,
           key: const Key('enable_secondary_ip'),
           controller: _secondaryCtrl,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),

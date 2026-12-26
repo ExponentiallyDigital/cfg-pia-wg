@@ -1,1 +1,1 @@
-PIA WireGuard siempre activo en routers ASUS, con corte de seguridad
+PIA WireGuard siempre activo en ASUS (fábrica y Merlin), con corte de seguridad

@@ -166,7 +166,8 @@ List<DevicePolicy> merlinPolicies(List<VpnDirectorRule> rules) {
 /// [name], made fit for a description: the four characters the web page refuses taken out, and cut
 /// to its length. Falls back to [fallback] when nothing is left.
 String vpnDirectorDesc(String name, {required String fallback}) {
-  final cleaned = name.split('').where((c) => !kVpnDirectorBadChars.contains(c)).join().trim();
+  // No control character: the rule file is read line by line, and a line break in a name would split its rule in two.
+  final cleaned = name.split('').where((c) => c.codeUnitAt(0) >= 0x20 && !kVpnDirectorBadChars.contains(c)).join().trim();
   final d = cleaned.isEmpty ? fallback : cleaned;
   return d.length <= kVpnDirectorDescMax ? d : d.substring(0, kVpnDirectorDescMax).trimRight();
 }

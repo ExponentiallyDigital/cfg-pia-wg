@@ -63,6 +63,7 @@ Il vous faut SSH activé sur le routeur, un abonnement PIA et un firmware avec W
     - [5.2.2. DNS : où vont vos requêtes](#522-dns-where-your-lookups-go)
   - [5.3. CHIEN DE GARDE - Configuration du chien de garde WireGuard](#53-watchdog---watchdog-wireguard-configuration)
     - [5.3.1. Alertes par e-mail](#531-email-alerts)
+    - [5.3.2. Dépannage du chien de garde](#532-watchdog-troubleshooting)
   - [5.4. APPAREILS - attribuer, renommer, désactiver et supprimer](#54-devices---assign-rename-disable-and-delete)
     - [5.4.1. Attribué veut dire attribué : la protection bloquante](#541-pinned-means-pinned-the-fail-closed-guard)
     - [5.4.2. Un mode d'emploi pratique](#542-a-practical-how-to)
@@ -145,10 +146,10 @@ Passer à WireGuard réduit la charge et permet à votre matériel de s'approche
 - **Un coupe-circuit qui tient, en firmware d'usine et Merlin :** le firmware d'usine n'en a pas, alors l'appli en construit un à partir des règles de routage et du filtre de pare-feu de votre routeur. Merlin en a un, mais il lâche un tunnel que vous désactivez, et l'appli comble cet écart avec ses propres règles. Un appareil attribué à un tunnel utilise ce tunnel ou rien : si la configuration du tunnel expire, si le chien de garde le reconstruit, si vous le désactivez ou si le routeur redémarre, l'appareil se retrouve hors ligne plutôt qu'en clair. En IPv4 seulement : l'appli ne prend pas en charge IPv6, désactivez donc IPv6 sur le routeur si vous comptez dessus. Appareils attribués seulement ; [5.4](#54-devices---assign-rename-disable-and-delete) donne le détail et les limites.
 - **Voir par où sort chaque tunnel :** RÉSEAU montre l'adresse publique de votre téléphone ou tablette, et de chaque tunnel monté, avec sa ville, son pays et son fournisseur, demandés à PIA à travers chaque tunnel, ainsi que le handshake, le serveur et les données de chaque tunnel, et un test de débit que vous lancez vous-même. Gratuit, et personne de nouveau n'apprend rien sauf si vous touchez le test de débit, qui nomme d'abord Cloudflare : PIA connaît déjà ces adresses.
 - **Génération de configurations PIA autonomes :** choisissez une région, saisissez le nom d'utilisateur, le mot de passe PIA et les DNS, puis générez un fichier `.conf` complet.
-- **Presse-papiers sécurisé :** une configuration copiée est marquée sensible, Android et iOS affichent donc des points et non votre clé privée dans l'aperçu du presse-papiers. Un compte à rebours visible de 60 secondes efface ensuite le presse-papiers. Si Android ferme l'appli avant, elle efface sa propre copie à son prochain démarrage. Sur iOS, la copie reste sur cet iPhone, jamais transmise à votre Mac par le presse-papiers universel, et iOS la supprime lui-même après les mêmes 60 secondes, même si l'appli a été fermée.
+- **Presse-papiers sécurisé :** une configuration copiée est marquée sensible, Android et iOS affichent donc des points et non votre clé privée dans l'aperçu du presse-papiers. Un compte à rebours visible de 60 secondes efface ensuite le presse-papiers. Si Android ferme l'appli avant, à partir d'Android 9 elle efface sa propre copie à son prochain démarrage. Sur iOS, la copie reste sur cet iPhone, jamais transmise à votre Mac par le presse-papiers universel, et iOS la supprime lui-même après les mêmes 60 secondes, même si l'appli a été fermée.
 - **Partage et enregistrement :** partagez un `.conf` généré par la fonction de partage d'Android ou d'iOS et enregistrez-le où vous voulez.
 - **Gestion des profils du routeur :** connectez-vous à un routeur ASUS en SSH et inspectez les profils `wgc1` à `wgc5`. Créez, activez, modifiez, désactivez ou supprimez directement les configurations WireGuard.
-- **Trois choses mémorisées :** une connexion réussie au routeur enregistre son adresse LAN, pour ne pas la retaper à chaque session, et l'empreinte de sa clé SSH, pour que l'appli refuse tout ce qui se ferait passer pour votre routeur. Effacez les deux avec **OUBLIER L'IP DU ROUTEUR** dans l'écran RÉGLAGES. La troisième est la liste des serveurs de PIA elle-même, la dernière à avoir passé la vérification de signature de PIA, pour qu'une liste qui échoue puisse être refusée sans arrêter l'appli ; **SUPPRIMER LES SERVEURS PIA EN CACHE** l'efface. Les trois restent dans le stockage privé de l'appli, de même qu'un fichier vide si vous cochez "Ne plus demander" dans la fenêtre de démarrage rapide. Elle garde aussi la langue affichée en dernier et, si vous en choisissez une, votre choix. Voir [SECURITY.md](SECURITY.md).
+- **Trois choses mémorisées :** une connexion réussie au routeur enregistre son adresse LAN, pour ne pas la retaper à chaque session, et l'empreinte de sa clé SSH, pour que l'appli refuse tout ce qui se ferait passer pour votre routeur. Effacez les deux avec **OUBLIER L'IP DU ROUTEUR** dans l'écran RÉGLAGES. La troisième est la liste des serveurs de PIA elle-même, la dernière à avoir passé la vérification de signature de PIA, pour qu'une liste qui échoue puisse être refusée sans arrêter l'appli ; **SUPPRIMER LES SERVEURS PIA EN CACHE** l'efface. Les trois restent dans le stockage privé de l'appli, de même qu'un fichier vide si vous cochez "Ne plus demander" dans la fenêtre de démarrage rapide. Elle garde aussi la langue affichée en dernier et, si vous en choisissez une, votre choix. Un chien de garde garde aussi sa propre copie de la liste des serveurs sur votre routeur. Voir [SECURITY.md](SECURITY.md).
 - **Widget d'écran d'accueil facultatif :** l'état de chaque tunnel d'un coup d'œil, actualisé en arrière-plan. Il est désactivé tant que vous ne le configurez pas, et le configurer est la seule chose qui fait conserver un identifiant à l'appli - une clé restreinte et le nom de connexion de votre routeur, qu'elle ne peut utiliser que pour lire l'état du routeur. Vous n'en voulez pas ? N'ajoutez pas le widget, et rien n'est conservé. Voir [5.13](#513-home-screen-widget-optional).
 - **Votre routeur est bien celui qu'il prétend être :** l'appli enregistre la clé SSH de votre routeur à la première connexion, le signale dans JOURNAL APPLI, et refuse d'envoyer votre mot de passe à tout ce qui a une clé différente. Si vous réinitialisez ou reflashez le routeur, touchez **OUBLIER L'IP DU ROUTEUR** et reconnectez-vous.
 - **La liste des serveurs de PIA est vérifiée :** PIA signe sa liste de serveurs, et l'appli comme le chien de garde vérifient cette signature, comme le fait l'appli de bureau de PIA, avant de l'utiliser. Une liste qui échoue pourrait avoir été altérée : elle n'est pas utilisée, la dernière liste vérifiée l'est à sa place, et l'appli vous le dit à l'écran, le chien de garde dans son e-mail d'alerte.
@@ -158,7 +159,7 @@ Passer à WireGuard réduit la charge et permet à votre matériel de s'approche
 - **Protection dans le sélecteur d'applis :** sur Android, `(FLAG_SECURE)` impose des drapeaux de fenêtre du système qui empêchent les captures d'écran tierces et masquent automatiquement l'appli dans l'écran des applis récentes. iOS ne peut pas bloquer les captures ; l'appli couvre son écran quand vous en changez, le sélecteur d'applis montre donc un écran vide. Les versions de débogage omettent les deux pour permettre les captures pendant les essais ; toutes les versions publiées les ont.
 - **Gestionnaire de mots de passe :** chaque champ d'identifiant accepte le remplissage automatique de votre gestionnaire (KeePass, Bitwarden, Gestionnaire de mots de passe Google - celui enregistré comme service de remplissage). Les identifiants PIA, SSH du routeur et SMTP sont dans des groupes séparés : votre gestionnaire peut garder une entrée différente pour chacun. La proposition « enregistrer le mot de passe ? » n'apparaît qu'après des identifiants qui ont réellement fonctionné, jamais quand vous sortez d'un formulaire.
 - **Saisir une seule fois :** connectez-vous à votre routeur sur n'importe quel écran et tous les autres utilisent ces identifiants pour le reste de la session. Les identifiants PIA et les réglages d'e-mail saisis pour un chien de garde sont proposés pour le suivant.
-- **Requêtes chiffrées pour le chien de garde :** il résout les serveurs de PIA, et ceux de votre messagerie, par DNS chiffré (DoH), de sorte que celui qui peut voir le DNS de votre routeur ne voit pas qui vous utilisez. Il envoie lui-même chaque requête au serveur DoH choisi. Si ce serveur ne répond pas, il résout le nom de la façon ordinaire, le dit dans son journal et répare quand même votre tunnel : un tunnel qui reste coupé est pire.
+- **Requêtes chiffrées pour le chien de garde :** il résout les serveurs de PIA, et ceux de votre messagerie, par DNS chiffré (DoH), de sorte que celui qui peut voir le DNS de votre routeur ne voit pas qui vous utilisez. Il envoie lui-même chaque requête au serveur DoH choisi. Si ce serveur ne répond pas, il résout le nom de la façon ordinaire, le dit dans son journal et répare quand même votre tunnel : un tunnel qui reste coupé est pire. Certaines résolutions passent exprès par le DNS ordinaire : trouver votre serveur de courrier pour vous prévenir que le script du chien de garde est abîmé, vérifier après un e-mail échoué si le nom de ce serveur se résout, pour que le journal dise pourquoi, et tester si les résolutions du routeur lui-même fonctionnent.
 - **Des journaux lisibles d'un coup d'œil :** dans JOURNAL ROUTEUR, les lignes de l'appli sont en sarcelle, celles du chien de garde en lavande, et les fautes en rouge. Le journal du chien de garde utilise les mêmes couleurs, plus la sarcelle pour une reconstruction réussie.
 - **Champs de saisie durcis :** chaque champ de texte désactive les suggestions et la correction automatique, et demande à votre clavier sur Android de ne pas apprendre de ce que vous tapez ; iOS n'a pas cette demande. Le clavier décide s'il la respecte.
 - **Sortie sûre :** toutes les sorties demandent confirmation puis effacent les identifiants en mémoire et le presse-papiers. Sur iOS, où une appli ne peut pas se fermer elle-même, QUITTER devient EFFACER : le même effacement, puis retour au menu principal.
@@ -169,7 +170,7 @@ Passer à WireGuard réduit la charge et permet à votre matériel de s'approche
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - analyse statique du code Android et iOS de l'appli, à la recherche de vulnérabilités propres à chaque plateforme ;
   - [CodeQL](https://github.com/github/codeql-action) - analyse statique de la structure du code pour détecter les lacunes sémantiques et les risques d'injection ;
   - [zizmor](https://github.com/zizmorcore/zizmor) - analyse statique des workflows GitHub Actions, qui détiennent les clés de signature et les identifiants des boutiques ;
-  - Tests : sur 47677 lignes de code et 65622 lignes de tests, et à la version 631 (26 décembre 2026), 4200 tests automatiques s'exécutent à chaque version avec un objectif de couverture des lignes de 80 %, réel 97,53, le code de traduction généré exclu (le badge Coverage ci-dessus se met à jour et donne le chiffre du jour), une couverture des branches, sans objectif pour l'instant, de 90,7 % (5044 branches sur 5559, d'après `scripts/coverage-html.sh`, voir BUILDING.md), et 209 tests manuels de bout en bout, dont 205 sur un vrai routeur et 4 dans le simulateur iOS - 24 d'entre eux avec un script sur le routeur qui fait la vérification, et 13 nécessitant une version distribuée par Play. 27 autres, autrefois manuels, sont maintenant automatisés, et TESTING.md dit quel test couvre chacun. La feuille de tests manuels est publique, vous voyez donc exactement ce qui est testé à la main : [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md) ; et
+  - Tests : sur 48380 lignes de code et 66158 lignes de tests, et à la version 632 (26 décembre 2026), 4354 tests automatiques s'exécutent à chaque version avec un objectif de couverture des lignes de 80 %, réel 97,52, le code de traduction généré exclu (le badge Coverage ci-dessus se met à jour et donne le chiffre du jour), une couverture des branches, sans objectif pour l'instant, de 90,6 % (5203 branches sur 5742, d'après `scripts/coverage-html.sh`, voir BUILDING.md), et 209 tests manuels de bout en bout, dont 205 sur un vrai routeur et 4 dans le simulateur iOS - 24 d'entre eux avec un script sur le routeur qui fait la vérification, et 13 nécessitant une version distribuée par Play. 27 autres, autrefois manuels, sont maintenant automatisés, et TESTING.md dit quel test couvre chacun. La feuille de tests manuels est publique, vous voyez donc exactement ce qui est testé à la main : [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md) ; et
   - des empreintes épinglées pour les GitHub Actions dans [chaque workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) garantissent des constructions automatiques avec des versions d'outils précises et vérifiées.
 
 ---
@@ -237,7 +238,7 @@ Advanced Settings\Administration\System\Basic Config -> "Enable JFFS custom scri
 En firmware d'usine, les tâches planifiées ne survivent pas seules à un redémarrage. Download Master fournit la structure `/opt` que l'appli utilise pour qu'un chien de garde continue après les redémarrages et les coupures de courant. C'est un prérequis, pas quelque chose que vous utiliserez.
 
 > [!IMPORTANT]
-> **Installez Download Master, puis n'y touchez plus.** L'appli prend en charge une partie de son installation, Download Master ne fonctionnera donc plus lui-même ensuite : le chien de garde de cette appli n'est pas compatible avec lui en firmware d'usine. Réinstaller ou mettre à jour DM empêchera les chiens de garde déployés de survivre aux redémarrages tant que vous ne les redéployez pas depuis l'appli. Il peut aussi disparaître de la page **USB Application** de votre routeur. C'est normal, rien n'est cassé : l'appli a remplacé son script de démarrage par le sien, et DÉSINSTALLER dans RÉGLAGES remet l'original.
+> **Installez Download Master, puis n'y touchez plus.** L'appli prend en charge une partie de son installation, Download Master ne fonctionnera donc plus lui-même ensuite. Laissez-le tout de même installé et activé, car la protection et les chiens de garde en dépendent : le chien de garde de cette appli n'est pas compatible avec lui en firmware d'usine. Réinstaller ou mettre à jour DM empêchera les chiens de garde déployés de survivre aux redémarrages tant que vous ne les redéployez pas depuis l'appli. Il peut aussi disparaître de la page **USB Application** de votre routeur. C'est normal, rien n'est cassé : l'appli a remplacé son script de démarrage par le sien, et DÉSINSTALLER dans RÉGLAGES remet l'original.
 
 <a id="412-preparing-the-usb-stick"></a>
 
@@ -250,6 +251,8 @@ Download Master s'installe sur la clé : il lui faut une partition inscriptible 
 Tableau complet de compatibilité et raisons de chacune de ces contraintes : [ARCHITECTURE.md, USB storage for Download Master](ARCHITECTURE.md#usb-storage-for-download-master).
 
 <a id="413-installing-download-master"></a>
+
+<a id="help-download-master"></a>
 
 #### 4.1.3. Installer Download Master
 
@@ -297,7 +300,7 @@ Tableau complet de compatibilité et raisons de chacune de ces contraintes : [AR
 
 #### 4.1.4. Installer les programmes auxiliaires
 
-**En firmware d'usine, l'appli le fait pour vous.** Ouvrez **GÉRER** ou **CHIEN DE GARDE** et, s'il manque un des programmes, l'appli propose de l'installer. Elle montre ce qu'elle va télécharger, où cela ira, et la somme de contrôle SHA-256 qu'elle vérifiera avant de mettre quoi que ce soit en place. `mailsend-go` n'est nécessaire que si vous voulez des alertes par e-mail.
+**En firmware d'usine, l'appli le fait pour vous.** Une fois l'appli déverrouillée, ouvrez **GÉRER** ou **CHIEN DE GARDE** et, s'il manque un des programmes, l'appli propose de l'installer. Elle montre ce qu'elle va télécharger, où cela ira, et la somme de contrôle SHA-256 qu'elle vérifiera avant de mettre quoi que ce soit en place. `mailsend-go` n'est nécessaire que si vous voulez des alertes par e-mail.
 
 <br>
 <p align="center">
@@ -624,10 +627,10 @@ Comment lire ces e-mails :
   - En firmware **d'usine**, qui n'en a pas, elle rend compte de la protection de l'appli ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)) : les appareils attribués à ce tunnel qu'elle a tenus hors d'Internet, avec les noms que montre APPAREILS, ou qu'aucun n'y est attribué. S'il manque une partie de la protection, par exemple après un redémarrage avant que l'appli ou un chien de garde l'ait remise, elle le dit et explique comment corriger.
 - **Intervalle** est lu sur le routeur : il ne peut donc jamais annoncer une planification qui ne tourne pas réellement.
 - **Depuis le `date`** compte chaque reconfiguration faite par ce routeur, tous profils confondus, depuis le jour où l'appli s'est configurée pour la première fois.
-- L'extrait du journal du routeur contient votre **nom d'utilisateur PIA** (jamais le mot de passe, jamais le jeton). L'e-mail passe par votre propre fournisseur de messagerie, mais gardez cela à l'esprit avant de le transférer.
+- L'extrait du journal du routeur ne contient jamais votre nom d'utilisateur, votre mot de passe ni votre jeton PIA. L'e-mail passe par votre propre fournisseur de messagerie, mais gardez cela à l'esprit avant de le transférer.
 
 > [!NOTE]
-> **Une alerte ne peut partir que si le routeur peut encore joindre votre serveur de messagerie.** S'il ne le peut pas parce que sa connexion Internet est coupée, ou qu'il ne peut pas résoudre le nom de votre serveur de messagerie à ce moment, l'alerte ne quitte jamais le routeur. La tentative est toujours notée dans le journal du chien de garde côté routeur, et le prochain e-mail qui passe dit combien ont été manquées.
+> **Une alerte ne peut partir que si le routeur peut encore joindre votre serveur de messagerie.** S'il ne le peut pas parce que sa connexion Internet est coupée, ou qu'il ne peut pas résoudre le nom de votre serveur de messagerie à ce moment, l'alerte ne quitte jamais le routeur. La tentative est toujours notée dans le journal du chien de garde côté routeur, et le prochain e-mail qui passe dit combien ont été manquées ou, après une coupure d'Internet, quand elle a commencé et combien de vérifications l'ont constatée.
 
 Le premier e-mail reçu sera celui du déploiement lui-même - `Événement : chien de garde déployé` - envoyé même s'il n'y avait rien à réparer. C'est voulu : il confirme que tout le chemin d'alerte fonctionne au moment où vous le mettez en place, et non des mois plus tard pendant une panne :
 
@@ -638,7 +641,62 @@ Le premier e-mail reçu sera celui du déploiement lui-même - `Événement : ch
   L'e-mail envoyé quand un chien de garde est déployé. Le nom du routeur, les adresses et l'appareil sont inventés.
 </p><br>
 
-Et la limitation de débit ? Personne ne veut se réveiller avec une boîte pleine d'alertes ! `cfg-pia-wg` limite intelligemment les envois avec une attente exponentielle entre les tentatives, plafonnée à 90 minutes par intervalle d'envoi. WAN coupé ? Les alertes sont retenues jusqu'au retour de la connexion WAN, et à la reprise vous recevez une alerte par intervalle, là encore plafonnée. Voir les sections d'ARCHITECTURE.md sur les [alertes par e-mail](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) et [le processus d'attente](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing).
+Et la limitation de débit ? Personne ne veut se réveiller avec une boîte pleine d'alertes ! `cfg-pia-wg` limite intelligemment les envois avec une attente exponentielle entre les tentatives, plafonnée à 90 minutes par intervalle d'envoi. Internet coupé ? Aucun e-mail ne peut partir, alors le routeur note la coupure, et le prochain e-mail dit quand elle a commencé et combien de vérifications l'ont constatée. Voir les sections d'ARCHITECTURE.md sur les [alertes par e-mail](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) et [le processus d'attente](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing).
+
+<a id="532-watchdog-troubleshooting"></a>
+
+#### 5.3.2. Dépannage du chien de garde
+
+Un e-mail d'alerte dit pourquoi une reconstruction a échoué. Cherchez ce motif ci-dessous. Enregistrer de nouveau le chien de garde (**CHIEN DE GARDE**, le profil, **CRÉER/MODIFIER**, **ENREGISTRER ET DÉPLOYER**) le fait aussi réessayer tout de suite au lieu d'attendre.
+
+<a id="wd-logs"></a>
+
+**Lire les journaux**
+
+- L'historique du chien de garde : **CHIEN DE GARDE**, le profil, **VOIR LE JOURNAL DU CHIEN DE GARDE**.
+- Tout ce que le routeur a dit, lignes du chien de garde comprises : **JOURNAL ROUTEUR**.
+
+<a id="wd-login"></a>
+
+**PIA a refusé la connexion**
+
+- « PIA a refusé le nom d'utilisateur et le mot de passe » (HTTP 401 ou 403) : le nom d'utilisateur est celui que PIA vous a donné pour le VPN, pas une adresse e-mail ni votre identifiant du routeur. Saisissez-le de nouveau avec **CRÉER/MODIFIER**, puis **ENREGISTRER ET DÉPLOYER**.
+- Un 403 peut aussi vouloir dire que PIA limite les demandes répétées. Attendez 30 minutes avant de réessayer.
+- Si le nom d'utilisateur et le mot de passe sont justes, vérifiez que votre compte PIA est toujours actif.
+- S'il manque le nom d'utilisateur PIA, le routeur n'a aucun identifiant enregistré. Saisissez-le avec **CRÉER/MODIFIER**.
+
+<a id="wd-unreachable"></a>
+
+**PIA est injoignable**
+
+- Le service de connexion de PIA ne répond pas, tarde trop, est injoignable ou répond sans jeton : le problème est entre votre routeur et PIA, ou chez PIA. Le chien de garde réessaie, en attendant de plus en plus longtemps, et il n'y a rien à changer.
+- « Impossible de télécharger la liste des serveurs PIA » : de même, un problème de réseau et non de votre région.
+- Si cela dure des heures, vérifiez que le routeur a Internet, et vos réglages DNS ([4.2](#42-router-dns-settings)).
+
+<a id="wd-server-list"></a>
+
+**La liste des serveurs, le certificat et la région**
+
+- « a échoué à la vérification de sa signature » : la liste a pu être falsifiée, elle n'a donc pas été utilisée. Si cela continue, cherchez une mise à jour de l'appli, puis **ENREGISTRER ET DÉPLOYER** de nouveau.
+- « n'a pas pu être écrit » : le stockage /jffs du routeur est plein ou abîmé. Faites de la place, ou redémarrez le routeur.
+- Si la liste a été téléchargée mais n'a pas pu être lue, un programme auxiliaire du routeur est abîmé. Ouvrez **CHIEN DE GARDE** et laissez l'appli le réinstaller.
+- « PIA ne liste plus la région » : des régions disparaissent puis reviennent. Si elle ne revient pas, choisissez-en une autre pour le profil.
+- Si aucun serveur de la région n'a répondu au ping, essayez une autre région.
+
+<a id="wd-router"></a>
+
+**Il manque quelque chose sur le routeur**
+
+- « est vide » ou « jq n'est pas installé » : ouvrez **CHIEN DE GARDE**, laissez l'appli installer ce qu'elle demande, puis **CRÉER/MODIFIER** et **ENREGISTRER ET DÉPLOYER**.
+- « a ignoré deux fois le redémarrage » : le routeur était occupé ailleurs. La vérification suivante réessaie ; si cela se répète, redémarrez le routeur.
+
+<a id="wd-tunnel"></a>
+
+**Le tunnel ne s'est pas monté**
+
+- « Impossible d'enregistrer la nouvelle clé » ou un échec d'addKey : ce serveur PIA a refusé ou perdu la demande. La tentative suivante choisit de nouveau un serveur.
+- « ne s'est pas monté » : le routeur n'a pas démarré le tunnel. Vérifiez que le profil est activé et lisez le **JOURNAL ROUTEUR**.
+- « aucun handshake en 20 s » : le serveur n'a pas répondu. Si cela arrive à chaque fois, essayez une autre région.
 
 <a id="help-devices"></a>
 
@@ -678,6 +736,8 @@ APPAREILS vous donne la liste de tous vos appareils et vous laisse décider à q
 Si une chose distingue cette appli, c'est celle-ci.
 
 **Le problème.** Un VPN ne protège un appareil que tant que son tunnel est monté, et les tunnels tombent. Une configuration PIA expire, le chien de garde en reconstruit une, vous en désactivez un, le routeur redémarre. Que devient alors le trafic d'un appareil ? Sur le firmware Merlin, son coupe-circuit le bloque, sauf si vous avez désactivé le tunnel, ou si un autre tunnel porte tout votre réseau. Merlin retire le coupe-circuit avec un tunnel que vous désactivez, et une règle de tout le réseau sur un tunnel de numéro plus élevé passe avant : l'appareil sort donc par la voie suivante, un autre tunnel ou votre connexion Internet en clair (mesuré sur Merlin 388.13, novembre 2026). Le firmware d'usine ASUS n'a pas de coupe-circuit. Mesuré sur un routeur d'usine, un appareil attribué à un tunnel s'en échappait pendant la reconstruction, aussi longtemps que le tunnel était désactivé, et pendant un redémarrage jusqu'au retour des tunnels. Parfois par un autre tunnel, parfois directement sur Internet en clair. Sans avertissement, et rien sur l'appareil pour vous le dire.
+
+**Le coupe-circuit ne couvre que les appareils attribués à un tunnel WireGuard**, le seul type que l'appli gère.
 
 **Ce que fait l'appli.** En firmware d'usine, pour chaque appareil attribué à un tunnel, l'appli ajoute une protection sur le routeur : deux petites règles de routage qui disent « cet appareil passe par son tunnel, ou nulle part ». Tant que le tunnel est monté, rien ne change. Quand il tombe, pour quelque raison que ce soit, l'appareil n'a pas d'Internet jusqu'à son retour ou jusqu'à ce que vous le déplaciez. Pas une seconde de fuite. C'est le principe du blocage en cas de panne : quand quelque chose échoue, la porte se ferme au lieu de s'ouvrir.
 
@@ -899,6 +959,7 @@ Par où sort réellement chaque tunnel ? RÉSEAU répond dès que vous l'ouvrez 
 - **Cet appareil** est demandé depuis votre téléphone ou tablette : il montre ce qu'il utilise en ce moment : votre Internet domestique en Wi-Fi, votre opérateur en données mobiles, ou un tunnel si l'appareil y est attribué dans APPAREILS.
 - **Chaque tunnel** est demandé par votre routeur, à travers ce tunnel : sa ligne est la sortie de ce tunnel et de rien d'autre. Chaque ligne montre aussi **Région PIA**, le nom que PIA donne au serveur, à côté de la ville et du pays que la base de PIA attribue à l'adresse. Ils concordent généralement ; quand la région de PIA est un emplacement virtuel, non, et l'appli montre les deux plutôt que de choisir.
 - **L'état de chaque tunnel** vient du rapport WireGuard du routeur, sans rien envoyer nulle part : **Handshake** dit depuis combien de temps le tunnel a parlé au serveur PIA (un tunnel qui marche montre de quelques secondes à quelques minutes), **Serveur** est l'adresse de ce serveur, **Transféré** les données reçues et envoyées depuis la montée du tunnel, et **Redémarrages par le chien de garde** le nombre de fois où le chien de garde l'a redémarré depuis minuit. Une ligne que le routeur ne peut pas donner est omise.
+- **TESTER LE DÉBIT** sur la carte **Routeur** mesure votre connexion Internet sans VPN, de la même façon que celle d'un tunnel.
 - **TESTER LE DÉBIT** sur la carte d'un tunnel mesure à quelle vitesse votre routeur fait passer des données par ce tunnel, en Mbit/s descendant et montant, avec l'heure de la mesure, et dessous la **latence** (le temps de réponse à une toute petite demande, médiane de vingt, sans le temps d'ouverture de la connexion ni celui que Cloudflare dit avoir passé sur la demande) et la **gigue** (sa variation d'une demande à l'autre), en millisecondes, mesurées tunnel au repos. Dessous, le **ping du tunnel** est huit pings par le tunnel vers l'adresse du serveur PIA, qui ne touchent jamais Cloudflare : c'est la référence à laquelle lire la latence : attendez-vous à une latence quelques millisecondes au-dessus. Une mesure ayant pris plus de trois fois la médiane est comptée à part comme mesure bloquée et exclue de la gigue, ce qui n'arrive plus que quand Cloudflare ne donne pas de temps. Il dure jusqu'à 60 secondes, 20 en descendant puis 20 en montant après deux secondes de calme, en transférant autant que le tunnel peut porter pendant ce temps (environ 2,5 Mo par Mbit/s dans chaque sens : un tunnel de 100 Mbit/s consomme environ 250 Mo dans chaque sens), un tunnel à la fois, avec le test de débit de Cloudflare, et demande d'abord. Pendant ce temps, la carte dit l'étape atteinte : contact de Cloudflare, mesure de la latence, puis combien des 20 secondes du descendant et du montant sont faites, et le débit jusqu'ici. Le chiffre est le 90e centile du débit du tunnel à chaque seconde, comme le donne le test de Cloudflare : les premières secondes de montée en charge et le trafic d'autres appareils dans ce tunnel ne comptent pas contre lui. Cloudflare limite le nombre de tests d'une même adresse, et quand il refuse la carte le dit avec son code HTTP d'abord et le temps d'attente (« 429, limite de test dépassée, réessayez dans environ 33 minutes »). Cloudflare ne voit que l'adresse PIA du tunnel, jamais votre adresse personnelle. Il mesure le routeur, dont le processeur chiffre, la charge du serveur PIA et la distance, pas le débit qu'obtient un appareil en Wi-Fi : utilisez-le pour comparer des tunnels. Un tunnel que le routeur ne peut pas atteindre en ce moment le dit au lieu de tester votre Internet ordinaire. Sur iPhone ou iPad, gardez l'écran allumé pendant le test : si l'écran s'éteint, le test peut être coupé, et la carte dit en orange **Le test n'a donné aucun chiffre par ce tunnel.** (ou **sur la connexion Internet**). Relancez-le.
 - Les tunnels demandent votre connexion au routeur. Sans elle dans cette session, RÉSEAU ne montre que **Cet appareil**, avec un lien **connectez-vous au routeur pour les détails des tunnels**.
 - **Non vérifié : le routeur n'a pas de route par ce tunnel en ce moment** signifie que, quand le routeur a demandé, le tunnel ne portait pas de trafic : le plus souvent il redémarrait, peut-être par son chien de garde. Plutôt que de demander par votre Internet ordinaire et montrer votre adresse personnelle comme celle du tunnel, le routeur n'envoie rien pour cette ligne. **ACTUALISER** dans un instant.
@@ -963,7 +1024,7 @@ Votre routeur résout les noms pour chaque appareil de votre réseau, et où von
 
 Le journal de votre routeur ASUS, parce que nous aimons tous une bonne lecture. Sérieusement, j'ai les yeux qui brûlent d'avoir fouillé le minuscule panneau de journal de l'interface web. Celui-ci est en couleurs, comme le JOURNAL APPLI ci-dessous, pour voir facilement ce qu'il faut savoir : les entrées du chien de garde en lavande, les erreurs en rouge, les opérations de cfg-pia-wg sur les appareils dans la sarcelle de l'appli. Tout le reste en blanc, très à la mode. Sélectionnable, ou copiez tout ce qui a été chargé sur votre téléphone ou tablette dans le presse-papiers de l'appareil. En faisant défiler, plus du journal du routeur est chargé aussi loin qu'il remonte. Et il remonte loin. **ACTUALISER** relit le routeur pour du plus récent. Pas d'EFFACER ici : le journal est celui du routeur, pas de l'appli.
 
-Vous partagez votre journal pour obtenir de l'aide ? **COPIER** retire ce que vous ne voudriez pas publier : mots de passe, clés et en-têtes d'autorisation, adresses MAC, adresses IP publiques, adresses e-mail, le nom DNS dynamique de votre routeur et les noms de vos appareils. Chacun est remplacé par une étiquette, comme `<mac-1>` ou `<device-2>`, et une même chose reçoit toujours la même étiquette : la personne qui vous aide peut suivre. Les adresses de votre propre réseau et les noms de serveurs PIA restent, car ils rendent un journal utile et ne désignent personne. L'appli dit combien elle en a remplacés. Une limite : cela vaut pour COPIER seulement. Une capture d'écran n'est pas filtrée, ni un texte que vous sélectionnez et copiez vous-même. Relisez avant de publier.
+Vous partagez votre journal pour obtenir de l'aide ? **COPIER** retire ce que vous ne voudriez pas publier : mots de passe, clés et en-têtes d'autorisation, adresses MAC, adresses IP (publiques et de votre réseau), adresses e-mail, le nom DNS dynamique de votre routeur, le nom de votre serveur de courrier et les noms de vos appareils. Il lui faut votre connexion au routeur pour connaître les noms : avant que vous soyez connecté, les noms des appareils restent, et l'appli vous le dit. Chacun est remplacé par une étiquette, comme `<mac-1>` ou `<device-2>`, et une même chose reçoit toujours la même étiquette : la personne qui vous aide peut suivre. Les noms de serveurs PIA restent, car ils rendent un journal utile et ne désignent personne. L'appli dit combien elle en a remplacés. Une limite : cela vaut pour COPIER seulement. Une capture d'écran n'est pas filtrée, ni un texte que vous sélectionnez et copiez vous-même. Relisez avant de publier.
 <br>
 <p align="center">
   <img src="./images/fr/05.01-router-log.png" alt="Journal du routeur" width="300">
@@ -1008,7 +1069,7 @@ Toutes ces choses dont vous n'aurez besoin que le jour où il le faudra, au mêm
 
   - **CLÉ DU WIDGET D'ÉCRAN D'ACCUEIL** - crée ou supprime la clé que le widget facultatif utilise pour vérifier seul votre routeur. Rien n'est conservé sur votre téléphone tant que vous n'avez pas touché GÉNÉRER ici, et RETIRER l'enlève du routeur et du téléphone. GÉNÉRER demande [le déverrouillage](#514-unlocking-the-router-features) ; RETIRER est gratuit. Toute l'histoire, y compris ce qui est stocké et ce que la clé peut et ne peut pas faire, est en [5.13](#513-home-screen-widget-optional).
   - **DÉMARRAGE SÉCURISÉ** - ferme le dernier trou de l'attribution en firmware d'usine. Pendant quelques secondes au démarrage du routeur, ou environ une demi-minute après la réinitialisation de son réseau, les appareils sur un VPN peuvent pinger Internet directement, ce qui montre votre véritable adresse Internet à ce qu'ils pingent. Votre routeur ne peut bloquer les pings que pour tous les appareils à la fois : activer ceci signifie que les appareils hors VPN ne peuvent jamais rien pinger sur Internet, ce qui complique le dépannage. Désactivé par défaut, et pour la plupart des gens il devrait le rester. Voir le réglage est gratuit ; enregistrer un changement, activé ou non, demande [le déverrouillage](#514-unlocking-the-router-features). Il demande avant de changer quoi que ce soit, et toute l'histoire est en [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard). Firmware d'usine seulement : l'excellent coupe-circuit propre à Merlin couvre déjà ce trou.
-  - **OUBLIER L'IP DU ROUTEUR** - retire l'adresse mémorisée du routeur et l'empreinte de sa clé SSH. Ces deux-là et la liste des serveurs de PIA (ci-dessous), plus la clé du widget si vous l'avez ajouté, votre choix « Ne plus demander » de la fenêtre de démarrage rapide, le court journal des actualisations en arrière-plan du widget et la langue affichée par l'appli, sont les _**seules**_ données conservées sur votre appareil. Aucun identifiant SSH, aucun nom d'utilisateur, aucun mot de passe PIA, aucun suivi, aucun identifiant publicitaire, aucun cache publicitaire, aucun parcours utilisateur. Rien. Zéro. Nada.
+  - **OUBLIER L'IP DU ROUTEUR** - retire l'adresse mémorisée du routeur et l'empreinte de sa clé SSH. Ces deux-là et la liste des serveurs de PIA (ci-dessous), plus la clé du widget si vous l'avez ajouté, votre choix « Ne plus demander » de la fenêtre de démarrage rapide, le court journal des actualisations en arrière-plan du widget et le dernier état qu'il a affiché et la langue affichée par l'appli, sont les _**seules**_ données conservées sur votre appareil. Aucun identifiant SSH, aucun nom d'utilisateur, aucun mot de passe PIA, aucun suivi, aucun identifiant publicitaire, aucun cache publicitaire, aucun parcours utilisateur. Rien. Zéro. Nada.
   - **SUPPRIMER LES SERVEURS PIA EN CACHE** - supprime la dernière liste de serveurs PIA ayant passé la vérification de signature de PIA, du routeur et de ce téléphone. Pourquoi en garder une ? PIA signe sa liste de serveurs, et une liste qui échoue pourrait avoir été altérée : elle n'est pas utilisée. Garder la dernière bonne fait qu'une liste qui échoue n'empêche pas une reconstruction ni CRÉER. Supprimez-les et, jusqu'à ce qu'une nouvelle liste soit vérifiée, une liste qui échoue ne sera pas utilisée.
   - **SUPPRIMER LE CERTIFICAT PIA EN CACHE** - supprime la copie du certificat de PIA sur le routeur, que le chien de garde utilise pour prouver qu'un serveur est bien celui de PIA avant de lui donner une clé. Le certificat vient avec l'appli, le chien de garde le réécrit donc à sa prochaine reconstruction et rien n'est téléchargé. Alors pourquoi le bouton ? Au cas où. L'approche « irlandaise » : pour être sûr, bien sûr. Essayez d'imiter l'accent irlandais au clavier. Pas facile. Vous ne devriez pas en avoir besoin : le chien de garde vérifie la copie avant chaque usage et la remplace si elle a changé. Si PIA change un jour son certificat, une mise à jour de l'appli apporte le nouveau.
   - **VPN ACTIFS MAX** - permet de faire fonctionner plus de deux clients VPN à la fois sur votre routeur. Absolument non pris en charge. Vous avez lu le contrat de licence, non ? Sinon il est dans À PROPOS, car nous aimons tous lire des documents juridiques.
@@ -1035,7 +1096,7 @@ Tous les détails sur la version que vous avez, sa provenance et qui l'a compil�
 - **Historique** « de valeur » - compté sur tous les profils depuis le premier chien de garde déployé sur ce routeur.
 
 - **COPIER LES INFOS DE VERSION** - copie le bloc d'informations en texte simple, pour un rapport de bogue ou un encadrement.
-- **CRÉER UN TICKET GITHUB** - ouvre un nouveau ticket dans le dépôt cfg-pia-wg par votre navigateur, avec les informations de version et d'appareil préremplies.
+- **CRÉER UN TICKET GITHUB** - demande la connexion à votre routeur, puis montre un rapport avant que rien ne quitte votre téléphone : informations de version et d'appareil, journal de l'appli et un bloc du journal routeur, avec mots de passe, adresses et noms d'appareils masqués. PLUS TÔT et PLUS TARD, ou une période de date et d'heure, choisissent la partie du journal routeur incluse. Le rapport est ensuite copié et un nouveau ticket s'ouvre pour que vous le colliez, ce qui demande un compte GitHub gratuit. Sans connexion au routeur, les journaux ne sont pas inclus.
 - **Licences open source** - le texte complet des licences de chaque composant tiers. De la lecture !
 
 <br>
@@ -1048,7 +1109,7 @@ Tous les détails sur la version que vous avez, sa provenance et qui l'a compil�
 - **METTRE À JOUR LE CHIEN DE GARDE** - si la version du chien de garde sur votre routeur est plus ancienne que la version actuelle, touchez ici pour la mettre à niveau. Le bouton n'apparaît que si une différence de version est détectée.
 
 > [!TIP]
-> Depuis le 1er novembre 2026 (v0.8.185, version 555 (1er novembre 2026)), les scripts du chien de garde sont mis à jour automatiquement quand vous vous connectez au routeur. Après une mise à jour de l'appli, connectez-vous une fois à votre routeur pour que ses scripts soient aussi mis à jour : d'ici là, le routeur exécute les anciens et envoie leurs e-mails.
+> Depuis le 1er novembre 2026 (v0.8.185, version 555 (1er novembre 2026)), les scripts du chien de garde sont mis à jour automatiquement quand vous vous connectez au routeur. Après une mise à jour de l'appli, connectez-vous une fois à votre routeur pour que ses scripts soient aussi mis à jour : d'ici là, le routeur exécute les anciens et envoie leurs e-mails. Seule une copie débloquée les met à jour ; une copie non débloquée note dans le journal de l'appli et dans celui du routeur qu'ils sont obsolètes.
 
 
 <a id="help-exit"></a>
@@ -1196,7 +1257,7 @@ Consulter est gratuit. Modifier votre routeur est un achat unique, fait dans l'a
 
 ## 6. Remarques
 
-- **Clés prépartagées** - PIA WireGuard n'utilise pas de clés prépartagées. En envoyant une configuration au routeur, ce champ est toujours mis à vide, sauf si l'envoi échoue : la valeur d'origine est alors restaurée.
+- **Clés prépartagées** - PIA WireGuard n'utilise pas de clés prépartagées. Créer un tunnel met ce champ à vide, et le modifier le laisse tel quel. Si l'envoi échoue, la valeur d'origine est restaurée.
 - **Durée de vie** - les configurations PIA WireGuard expirent sans prévenir, selon la gestion des jetons de PIA : il faut régénérer un fichier de temps en temps (c'est la raison d'être de cette appli !).
 - **Désactivez l'optimisation de la batterie** - sur Android pour `cfg-pia-wg`, sinon Android peut la figer dès que vous changez d'appli, et un travail en cours sur votre routeur s'arrêtera sans doute en plein milieu - une session SSH coupée pendant un déploiement de chien de garde, un e-mail d'alerte abandonné à mi-chemin. Rien n'est abîmé, mais cela échoue pour une raison que vous ne voyez pas. Sur Android : **Paramètres -> Applications -> cfg-pia-wg -> Batterie -> Sans restriction**. À faire avant votre premier chien de garde. iOS n'a pas de fonction semblable : restez sur tout écran qui met à jour votre routeur jusqu'à la fin de l'opération et la fermeture de la fenêtre d'attente ; déployer un chien de garde peut prendre jusqu'à 60 secondes.
 - **Des connexions de plus dans le journal du routeur sont normales** - le routeur expire vite les sessions SSH inactives, bien avant la fin d'une session passée à lire un écran et décider : l'appli se reconnecte quand elle trouve la connexion expirée, et son action suivante continue comme si de rien n'était. Vous voyez ensuite plusieurs connexions `dropbear` de votre téléphone pour une seule séance. C'est l'appli qui se reconnecte, pas quelqu'un d'autre qui crochète la serrure.
@@ -1292,7 +1353,7 @@ Nécessaire pour :
 - générer des profils de configuration WireGuard
 - faire des tests de latence et de connexion
 
-Aucun trafic utilisateur ne passe par cette application. Elle ne communique qu'avec les points d'accès de provisionnement et d'API de PIA nécessaires à la génération des fichiers de configuration.
+Aucun trafic utilisateur ne passe par cette application. L'appli elle-même communique avec PIA (pour se connecter, obtenir la liste des serveurs, créer les configurations et chercher votre adresse), avec votre routeur en SSH et, pour les achats, avec la boutique via RevenueCat. Votre routeur télécharge depuis GitHub ses programmes d'appoint et le certificat de PIA et lance le test de débit auprès de Cloudflare quand vous le demandez, et le chien de garde utilise votre service DNS sur HTTPS et votre serveur de courrier.
 
 <a id="812-network-state-androidpermissionaccess_network_state"></a>
 
@@ -1385,7 +1446,7 @@ Nécessaire pour :
 - récupérer les listes de serveurs VPN et les régions
 - générer des profils de configuration WireGuard
 
-Comme la version Android, aucun trafic personnel ne passe par l'appli elle-même : elle ne communique qu'avec les API de PIA pour générer vos fichiers de configuration.
+Comme la version Android, aucun trafic personnel ne passe par l'appli elle-même. Elle communique avec PIA, avec votre routeur et, pour les achats, avec l'App Store via RevenueCat ; les connexions du routeur lui-même sont celles indiquées plus haut pour Android.
 
 ---
 
@@ -1409,7 +1470,7 @@ Cette appli vous demande beaucoup : elle écrit un script qui détient votre mot
 
 **Les scripts de démarrage sont vérifiés automatiquement, et il y en a deux.** En firmware d'usine, l'appli installe `S50downloadmaster` et `S50asuslighttpd`, et le dépôt en contient une copie exacte - [`scripts/S50downloadmaster-TEMPLATE.sh`](scripts/S50downloadmaster-TEMPLATE.sh) et [`scripts/S50asuslighttpd-TEMPLATE.sh`](scripts/S50asuslighttpd-TEMPLATE.sh). Le projet a une suite de tests automatiques qui doit réussir avant qu'une version soit construite. Elle échoue si la copie dans l'appli diffère du fichier du dépôt d'un seul caractère, ou si le script du chien de garde est construit avec un emplacement non rempli. Une version ne peut donc pas exister avec un texte publié et un texte déployé différents - non par promesse, mais parce que la construction s'arrête.
 
-**Vous distinguez toujours nos fichiers des vôtres.** Chaque fichier que l'appli écrit sur votre routeur porte `auto-generated by cfg-pia-wg` sur sa deuxième ligne, et la désinstallation refuse de supprimer un fichier qui ne l'a pas.
+**Vous distinguez toujours nos fichiers des vôtres.** L'appli garde ses fichiers dans `/jffs/cfg-pia-wg`, un dossier à elle. Chaque script qu'elle écrit porte `auto-generated by cfg-pia-wg` près du début, y compris les deux scripts de démarrage du firmware d'usine hors de ce dossier. DÉSINSTALLER supprime le dossier et tout son contenu, remet les scripts de démarrage de votre routeur et n'en supprime jamais un qui n'a pas cette ligne.
 
 **Voyez tout ce qu'il a stocké.** [`scripts/showall.sh`](scripts/showall.sh) affiche chaque valeur NVRAM écrite par l'appli, mots de passe compris, pour vérifier vous-même ce qui est sur le routeur. [`scripts/clearall.sh`](scripts/clearall.sh) les supprime.
 
@@ -1426,7 +1487,7 @@ Ce que l'appli garde sur votre appareil, en entier :
 - **Toujours :** la langue affichée en dernier et, si vous en choisissez une dans RÉGLAGES > LANGUE, votre choix, pour que l'actualisation en arrière-plan du widget utilise la bonne. Ni l'un ni l'autre ne dit rien de vous.
 - **Toujours :** l'adresse LAN de votre routeur, l'empreinte de sa clé SSH et la dernière liste de serveurs PIA ayant passé la vérification de signature de PIA. Aucune n'est un identifiant - l'adresse ne désigne rien hors de votre réseau, l'empreinte est publique par conception, et la liste est la liste publique de PIA. **OUBLIER L'IP DU ROUTEUR** supprime les deux premières, **SUPPRIMER LES SERVEURS PIA EN CACHE** la troisième.
 - **Seulement si vous cochez « Ne plus demander » :** un fichier vide qui empêche l'appli de proposer le [démarrage rapide](QUICKSTART.fr.md) au lancement. OUBLIER L'IP DU ROUTEUR le laisse.
-- **Seulement si vous ajoutez le widget d'écran d'accueil :** la clé SSH restreinte du widget et le nom de connexion du routeur, tous deux dans le stockage sécurisé adossé au Keystore. **RETIRER** supprime les deux, avec la clé sur le routeur. Un court journal des actualisations en arrière-plan du widget est aussi gardé, et JOURNAL APPLI l'affiche. Sans le widget, rien de cela n'existe - voir [5.13](#513-home-screen-widget-optional).
+- **Seulement si vous ajoutez le widget d'écran d'accueil :** la clé SSH restreinte du widget et le nom de connexion du routeur, tous deux dans le stockage sécurisé adossé au Keystore. **RETIRER** supprime les deux, avec la clé sur le routeur. Un court journal des actualisations en arrière-plan du widget est aussi gardé, et JOURNAL APPLI l'affiche. Le dernier état affiché par le widget est aussi gardé, dans le stockage ordinaire de l'appli : noms de régions et d'appareils attribués. Sans le widget, rien de cela n'existe - voir [5.13](#513-home-screen-widget-optional).
 - **Jamais, dans aucune configuration :** votre nom d'utilisateur ou mot de passe PIA, le mot de passe SSH de votre routeur, votre mot de passe SMTP, ou une configuration WireGuard générée.
 
 ---
@@ -1437,7 +1498,7 @@ Ce que l'appli garde sur votre appareil, en entier :
 
 Un bogue, ou une fonction à demander ? [Ouvrez un ticket ici](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues).
 
-Le plus rapide est depuis l'appli : **À propos** -> **CRÉER UN TICKET GITHUB** ouvre un ticket avec la version de l'appli, le numéro de version et le firmware déjà remplis. **COPIER LES INFOS DE VERSION** sur le même écran donne le même bloc à coller ailleurs.
+Le plus rapide est depuis l'appli : **À propos** -> **CRÉER UN TICKET GITHUB** prépare un rapport avec la version de l'appli, le firmware et les journaux masqués, et ouvre un ticket où le coller (un compte GitHub gratuit est nécessaire). **COPIER LES INFOS DE VERSION** sur le même écran donne les seules informations de version à coller ailleurs.
 
 ---
 

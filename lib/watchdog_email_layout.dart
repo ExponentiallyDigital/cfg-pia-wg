@@ -51,6 +51,14 @@ List<String> emailWhatToDo(AppLocalizations l) => [
       '5. ${l.mailStepAccount}',
     ];
 
+/// The README anchor each step of WHAT TO DO links to, in the steps' order (ID-883).
+const String _kHelpLogin = 'wd-login', _kHelpLogs = 'wd-logs';
+const List<String> kEmailHelpAnchors = [_kHelpLogin, _kHelpLogs, _kHelpLogin, _kHelpLogs, _kHelpLogin];
+
+/// The README section [anchor] in the README of the language [code].
+String emailHelpUrl(String code, String anchor) =>
+    'https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README${code == 'en' ? '' : '.$code'}.md#$anchor';
+
 /// Which request ends the email: the review one when the app was bought from a store, the donation one when it was not.
 enum EmailEnding { review, donation }
 

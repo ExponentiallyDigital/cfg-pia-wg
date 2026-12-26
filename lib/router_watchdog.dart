@@ -124,7 +124,8 @@ bool isValidIpv4(String ip) {
 // The local part without `$`, backtick, quote, backslash or space, and a real hostname after the @:
 // the address is handed to the mail command, and no address in use needs those (ID-237).
 bool isValidEmail(String email) {
-  final m = RegExp(r"^([A-Za-z0-9.!#%&'*+/=?^_{|}~-]+)@([^@]+)$").firstMatch(email.trim());
+  // Not one that starts like an option: the address is an argument of the mailer's.
+  final m = RegExp(r"^(?!-)([A-Za-z0-9.!#%&'*+/=?^_{|}~-]+)@([^@]+)$").firstMatch(email.trim());
   return m != null && isHostname(m.group(2)!) && m.group(2)!.contains('.');
 }
 
@@ -1361,14 +1362,19 @@ class RouterWatchdog {
         return deployed;
       });
 
+  /// Whether the Merlin guard is on the router and is not this app's.
+  Future<bool> merlinGuardIsOld() async {
+    final current = (await _read("cat '$kMerlinGuardScriptPath' 2>/dev/null || true")).trim();
+    return current.isNotEmpty && current != kMerlinGuardScript.trim();
+  }
+
   /// The Merlin guard, brought up to this build's when one is installed and differs from it (ID-668). The check at
   /// the first connection reads watchdog scripts and stock's guard.sh, and used to refresh the Merlin guard only
   /// as a side effect of updating a watchdog script, so a router with the guard and no watchdog kept an old one
   /// after the app was updated. Nothing is written when there is no guard: a router that never had one is not
   /// given one here. True when it was replaced.
   Future<bool> refreshMerlinGuardIfInstalled() => _guard('update of the Merlin guard', () async {
-        final current = (await _read("cat '$kMerlinGuardScriptPath' 2>/dev/null || true")).trim();
-        if (current.isEmpty || current == kMerlinGuardScript.trim()) return false;
+        if (!await merlinGuardIsOld()) return false;
         // The guard's install says in both logs that it replaced the copy (ID-675).
         await _merlinGuard.ensure(quiet: true);
         return true;
@@ -2740,7 +2746,7 @@ fault_mail() {
   case "$FN" in ''|*[!0-9]*) FN=0 ;; esac
   case "$FL" in ''|*[!0-9]*) FL=0 ;; esac
   FNOW="$(date +%s)"
-  if [ "$FL" -gt 0 ] && [ $((FNOW - FL)) -lt "$(backoff_for "$FN")" ]; then return 0; fi
+  if [ "$FL" -gt 0 ] && [ $((FNOW - FL)) -ge 0 ] && [ $((FNOW - FL)) -lt "$(backoff_for "$FN")" ]; then return 0; fi
   printf '%s\n%s\n' "$((FN + 1))" "$FNOW" > "$FAULTFILE"
   EMAIL_FROM="$(nvram get ${K}wd_email_from)"
   EMAIL_TO="$(nvram get ${K}wd_email_to)"
@@ -3815,7 +3821,9 @@ else
   # router's own traffic is not routed into wgcN. Ping kept as a fallback for Merlin.
   HS="$(wg show "$IFACE" latest-handshakes 2>/dev/null | awk '{if ($2 > m) m = $2} END {print m + 0}')"
   AGE=$(( $(date +%s) - HS ))
-  if [ "$HS" -gt 0 ] && [ "$AGE" -lt 300 ]; then
+  # Within five minutes either way: a handshake far in the future is one from before the clock was put back, and a tunnel
+  # that is alive makes a new one within two minutes (ID-1155).
+  if [ "$HS" -gt 0 ] && [ "$AGE" -lt 300 ] && [ "$AGE" -gt -300 ]; then
     log "Handshake ${AGE}s ago"
     HSDESC=" {{mailHandshakeNote}}"
     FAIL=0
@@ -3937,15 +3945,18 @@ fi
 NOW="$(date +%s)"
 ATTSTART="$NOW"
 WAIT="$(backoff_for "$CNT")"
-ELAPSED=$((NOW - LAST))
-if [ "$LAST" -ne 0 ] && [ "$ELAPSED" -lt "$WAIT" ]; then
+# Time since the router started, which setting the clock doesn't move, so a jump neither stretches the wait nor skips it
+# (ID-1155, ID-1181). The file is in /tmp, so a restart clears it with the count.
+UPNOW="$(cut -d. -f1 /proc/uptime)"
+ELAPSED=$((UPNOW - LAST))
+if [ "$LAST" -ne 0 ] && [ "$ELAPSED" -ge 0 ] && [ "$ELAPSED" -lt "$WAIT" ]; then
   # Say why nothing is happening; a long quiet gap otherwise reads as a stopped watchdog.
   log "Backing off after $CNT failed attempts: ${ELAPSED}s of ${WAIT}s elapsed"
   exit 0
 fi
 CNT=$((CNT + 1))
 fails_get
-printf '%s\n%s\n%s\n' "$CNT" "$NOW" "$FAILN" > "$BACKOFFFILE"
+printf '%s\n%s\n%s\n' "$CNT" "$UPNOW" "$FAILN" > "$BACKOFFFILE"
 if [ "$RUNMODE" = "deploy" ]; then
   # First run after SAVE: the tunnel not being up yet is expected, not an outage.
   log "Deploying: bringing $IFACE up for the first time${APPVER:+ [script $APPVER]}"
@@ -4022,7 +4033,7 @@ TMPHTTP="/tmp/${IFACE}_http.txt"
 # only, because printf and echo are programs on stock, not shell builtins, and their arguments would
 # show the same way. Quotes and backslashes are escaped for curl's config parser. Measured on stock
 # 2026-10-01: the login arrived intact, and curllst held only "-K -".
-cfgesc() { sed 's/\\/\\\\/g; s/"/\\"/g' <<CFGEOF
+cfgesc() { tr -d '\r\n' <<CFGEOF | sed 's/\\/\\\\/g; s/"/\\"/g'
 $1
 CFGEOF
 }

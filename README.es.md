@@ -63,6 +63,7 @@ Necesitarás SSH activado en el router, una suscripción a PIA y un firmware con
     - [5.2.2. DNS: a dónde van tus consultas](#522-dns-where-your-lookups-go)
   - [5.3. VIGILANTE - Vigilante de la configuración WireGuard](#53-watchdog---watchdog-wireguard-configuration)
     - [5.3.1. Avisos por correo](#531-email-alerts)
+    - [5.3.2. Solución de problemas del vigilante](#532-watchdog-troubleshooting)
   - [5.4. DISPOSITIVOS - asignar, renombrar, desactivar y eliminar](#54-devices---assign-rename-disable-and-delete)
     - [5.4.1. Asignado es asignado: la protección de fallo cerrado](#541-pinned-means-pinned-the-fail-closed-guard)
     - [5.4.2. Un cómo se hace práctico](#542-a-practical-how-to)
@@ -145,10 +146,10 @@ Pasar a WireGuard reduce la sobrecarga y permite que tu equipo se acerque a la v
 - **Un corte de seguridad que aguanta, en el firmware de fábrica y en Merlin:** el firmware de fábrica no tiene ninguno, así que la app construye uno con las reglas de enrutamiento de tu router y su propio filtro de firewall. Merlin tiene uno, pero suelta un túnel que apagas, y la app cierra ese hueco con reglas propias. Un dispositivo asignado a un túnel usa ese túnel o nada: si la configuración del túnel caduca, el vigilante la está rehaciendo, lo apagas o el router se reinicia, el dispositivo se queda sin conexión en lugar de salir sin protección. Solo para IPv4: la app no admite IPv6, así que desactiva IPv6 en el router si dependes de esto. Solo para dispositivos asignados; [5.4](#54-devices---assign-rename-disable-and-delete) tiene el detalle y los límites.
 - **Mira por dónde sale cada túnel:** RED muestra la dirección pública de tu teléfono o tableta y la de cada túnel activo, con su ciudad, país y proveedor, preguntados a PIA a través de cada túnel, junto con el handshake, el servidor y los datos de cada túnel, y una prueba de velocidad que inicias tú. Es gratis, y nadie nuevo se entera de nada a menos que toques la prueba de velocidad, que primero nombra a Cloudflare: PIA ya conoce esas direcciones.
 - **Generación de configuraciones PIA independientes:** elige una región, escribe tu usuario y contraseña de PIA y los valores de DNS, y genera un archivo `.conf` completo.
-- **Portapapeles seguro:** una configuración copiada se marca como confidencial, así que Android e iOS muestran puntos en lugar de tu clave privada en la vista previa del portapapeles. Después, una cuenta atrás visible de 60 segundos vacía el portapapeles. Si Android cierra la app antes, la app borra su propia copia la próxima vez que se abra. En iOS, la copia se queda en ese iPhone, nunca pasa a tu Mac por el Portapapeles Universal, e iOS la borra por sí mismo pasados los mismos 60 segundos, aunque la app esté cerrada.
+- **Portapapeles seguro:** una configuración copiada se marca como confidencial, así que Android e iOS muestran puntos en lugar de tu clave privada en la vista previa del portapapeles. Después, una cuenta atrás visible de 60 segundos vacía el portapapeles. Si Android cierra la app antes, en Android 9 y posteriores la app borra su propia copia la próxima vez que se abra. En iOS, la copia se queda en ese iPhone, nunca pasa a tu Mac por el Portapapeles Universal, e iOS la borra por sí mismo pasados los mismos 60 segundos, aunque la app esté cerrada.
 - **Compartir y guardar:** comparte un `.conf` generado con la función de compartir de Android o iOS y guárdalo donde quieras.
 - **Gestión de las ranuras del router:** conéctate a un router ASUS por SSH y revisa las ranuras `wgc1` a `wgc5`. Crea, activa, edita, desactiva o elimina configuraciones WireGuard directamente.
-- **Tres cosas que se recuerdan:** una conexión correcta al router guarda su dirección de LAN, para que no tengas que escribirla en cada sesión, y la huella de su clave SSH, para que la app pueda rechazar cualquier cosa que se haga pasar por tu router. Borra ambas con **OLVIDAR IP DEL ROUTER** en la pantalla AJUSTES. La tercera es la propia lista de servidores de PIA, la última que superó la comprobación de firma de PIA, para que una lista que falle pueda rechazarse sin detener la app; **BORRAR SERVIDORES PIA GUARDADOS** la borra. Las tres se guardan en el almacenamiento privado de la app, igual que un archivo vacío si marcas "No volver a preguntar" en el aviso de la guía rápida. También guarda el idioma que mostró por última vez y, si eliges uno, tu elección. Consulta [SECURITY.md](SECURITY.md).
+- **Tres cosas que se recuerdan:** una conexión correcta al router guarda su dirección de LAN, para que no tengas que escribirla en cada sesión, y la huella de su clave SSH, para que la app pueda rechazar cualquier cosa que se haga pasar por tu router. Borra ambas con **OLVIDAR IP DEL ROUTER** en la pantalla AJUSTES. La tercera es la propia lista de servidores de PIA, la última que superó la comprobación de firma de PIA, para que una lista que falle pueda rechazarse sin detener la app; **BORRAR SERVIDORES PIA GUARDADOS** la borra. Las tres se guardan en el almacenamiento privado de la app, igual que un archivo vacío si marcas "No volver a preguntar" en el aviso de la guía rápida. También guarda el idioma que mostró por última vez y, si eliges uno, tu elección. Un vigilante guarda además su propia copia de la lista de servidores en tu router. Consulta [SECURITY.md](SECURITY.md).
 - **Widget opcional para la pantalla de inicio:** el estado de cada túnel de un vistazo, actualizado en segundo plano. Está apagado hasta que lo configuras, y configurarlo es lo único que hace que la app guarde un acceso: una clave restringida y el nombre de usuario de tu router, con los que puede leer el estado del router y nada más. ¿No lo quieres? No añadas el widget y no se guarda nada. Consulta [5.13](#513-home-screen-widget-optional).
 - **Tu router es quien dice ser:** la app anota la clave SSH de tu router la primera vez que te conectas, lo dice en REGISTRO DE LA APP y se niega a enviar la contraseña del router a cualquier cosa con una clave distinta. Si restableces o vuelves a instalar el firmware del router, toca **OLVIDAR IP DEL ROUTER** y conéctate de nuevo.
 - **La lista de servidores de PIA se comprueba:** PIA firma su lista de servidores, y tanto la app como el vigilante comprueban esa firma, del mismo modo que la app de escritorio de PIA, antes de usarla. Una lista que falla podría haber sido manipulada, así que no se usa: en su lugar se usa la última lista que superó la comprobación, y la app te lo dice en pantalla y el vigilante en su correo de aviso.
@@ -158,7 +159,7 @@ Pasar a WireGuard reduce la sobrecarga y permite que tu equipo se acerque a la v
 - **Protección en el selector de tareas:** en Android, `(FLAG_SECURE)` aplica las marcas de ventana del propio sistema para bloquear las capturas de pantalla de terceros y ocultar automáticamente la vista de la app en la pantalla de apps recientes. iOS no puede bloquear las capturas; en su lugar, la app cubre su pantalla cuando cambias de app, así que el selector muestra una pantalla en blanco. Las versiones de depuración omiten ambas cosas para poder hacer capturas al probar; todas las versiones publicadas las tienen.
 - **Compatible con gestores de contraseñas:** todos los campos de credenciales aceptan el autocompletado del gestor de contraseñas de tu dispositivo (KeePass, Bitwarden, Google Password Manager o el que esté registrado como servicio de autocompletado). Los accesos de PIA, SSH del router y SMTP están en grupos de autocompletado separados, para que tu gestor pueda tener una entrada distinta para cada uno y elijas entre ellas. La pregunta de "¿guardar contraseña?" solo aparece después de que las credenciales hayan funcionado de verdad, nunca cuando sales de un formulario.
 - **Escríbelo una vez:** inicia sesión en tu router en cualquier pantalla y las demás usarán ese acceso durante el resto de la sesión. Las credenciales de PIA y los ajustes de correo que escribiste para un vigilante se ofrecen para el siguiente.
-- **Consultas cifradas para el vigilante:** busca los servidores de PIA y los de tu proveedor de correo con DNS cifrado (DoH), de modo que quien pueda ver el DNS de tu router no vea a quién usas. Él mismo envía cada consulta al servidor DoH que elijas. Si ese servidor no responde, el vigilante busca el nombre de la forma habitual, lo anota en su registro y repara tu túnel igualmente: un túnel que se queda caído es peor.
+- **Consultas cifradas para el vigilante:** busca los servidores de PIA y los de tu proveedor de correo con DNS cifrado (DoH), de modo que quien pueda ver el DNS de tu router no vea a quién usas. Él mismo envía cada consulta al servidor DoH que elijas. Si ese servidor no responde, el vigilante busca el nombre de la forma habitual, lo anota en su registro y repara tu túnel igualmente: un túnel que se queda caído es peor. Algunas consultas usan a propósito el DNS normal: buscar tu servidor de correo para avisarte de que el script del vigilante está dañado, comprobar tras un correo fallido si el nombre del servidor de correo se resuelve, para que el registro diga por qué, y comprobar si las consultas del propio router funcionan.
 - **Registros que se leen de un vistazo:** en REGISTRO DEL ROUTER las líneas de la app son de color turquesa, las del vigilante lavanda y los fallos rojos. El registro del propio vigilante usa los mismos colores, más el turquesa para una reconstrucción que funcionó.
 - **Campos de texto protegidos:** todos los campos de texto desactivan las sugerencias y el autocorrector, y en Android piden al teclado que no aprenda de lo que escribes; iOS no tiene esa opción. Que el teclado lo respete depende del teclado.
 - **Salida segura de la app:** todas las formas de salir piden confirmación y luego borran las credenciales de la memoria y el portapapeles del sistema. En iOS, donde una app no puede cerrarse sola, el botón dice BORRAR: hace ese mismo borrado y vuelve al menú principal.
@@ -237,7 +238,7 @@ Advanced Settings\Administration\System\Basic Config -> "Enable JFFS custom scri
 En el firmware de fábrica, las tareas programadas no sobreviven solas a un reinicio. Download Master aporta la estructura `/opt` que la app usa para que el vigilante siga funcionando tras reinicios y apagados. Es un requisito, no algo que vayas a usar.
 
 > [!IMPORTANT]
-> **Instala Download Master y no lo toques más.** La app toma parte de su instalación, así que Download Master no funcionará después: el vigilante de esta app no es compatible con él en el firmware de fábrica. Reinstalar o actualizar DM hará que los vigilantes instalados dejen de sobrevivir a los reinicios hasta que los vuelvas a instalar desde la app. También puede desaparecer de la página **USB Application** de tu router. Es lo esperado y no se ha roto nada: la app ha sustituido su script de arranque por el suyo, y DESINSTALAR, en AJUSTES, vuelve a poner el original.
+> **Instala Download Master y no lo toques más.** La app toma parte de su instalación, así que Download Master no funcionará después. Déjalo instalado y activado de todos modos, porque la protección y los vigilantes dependen de él: el vigilante de esta app no es compatible con él en el firmware de fábrica. Reinstalar o actualizar DM hará que los vigilantes instalados dejen de sobrevivir a los reinicios hasta que los vuelvas a instalar desde la app. También puede desaparecer de la página **USB Application** de tu router. Es lo esperado y no se ha roto nada: la app ha sustituido su script de arranque por el suyo, y DESINSTALAR, en AJUSTES, vuelve a poner el original.
 
 <a id="412-preparing-the-usb-stick"></a>
 
@@ -250,6 +251,8 @@ Download Master se instala en la memoria, así que necesita una partición en la
 Tabla completa de compatibilidad y el porqué de cada una de esas limitaciones: [ARCHITECTURE.md, almacenamiento USB para Download Master](ARCHITECTURE.md#usb-storage-for-download-master) (en inglés).
 
 <a id="413-installing-download-master"></a>
+
+<a id="help-download-master"></a>
 
 #### 4.1.3. Instalar Download Master
 
@@ -297,7 +300,7 @@ Tabla completa de compatibilidad y el porqué de cada una de esas limitaciones: 
 
 #### 4.1.4. Instalar los programas auxiliares
 
-**En el firmware de fábrica la app lo hace por ti.** Abre **ADMINISTRAR** o **VIGILANTE** y, si falta alguno de los dos programas, la app ofrece instalarlo. Muestra lo que va a descargar, dónde va y la suma de comprobación SHA-256 que verificará antes de colocar nada. `mailsend-go` solo hace falta si quieres avisos por correo.
+**En el firmware de fábrica la app lo hace por ti.** Con la app desbloqueada, abre **ADMINISTRAR** o **VIGILANTE** y, si falta alguno de los dos programas, la app ofrece instalarlo. Muestra lo que va a descargar, dónde va y la suma de comprobación SHA-256 que verificará antes de colocar nada. `mailsend-go` solo hace falta si quieres avisos por correo.
 
 <br>
 <p align="center">
@@ -587,7 +590,7 @@ Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **RE
 
 Usa el botón **PROBAR CORREO**, como en la captura de arriba, antes de guardar el vigilante. Así te aseguras de recibir los avisos con fiabilidad. El correo de prueba usa el mismo tipo de mensaje y el mismo camino que los avisos, así que una prueba que llega es un buen indicio de que los avisos también llegarán. Pero oye, no soy cartero :-).
 
-Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó y, si es un fallo, la causa probable; dos recuadros con las cifras que importan; qué pasó; qué hacer (solo en los fallos); las comprobaciones hechas tras reconstruir (solo en SUCCESS); una cronología; de qué router se trata; un recuento de lo bien que el vigilante se está ganando el sueldo; y, si es un fallo, el final del registro del router. El texto de los correos está en inglés.
+Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó y, si es un fallo, la causa probable; dos recuadros con las cifras que importan; qué pasó; qué hacer (solo en los fallos); las comprobaciones hechas tras reconstruir (solo en SUCCESS); una cronología; de qué router se trata; un recuento de lo bien que el vigilante se está ganando el sueldo; y, si es un fallo, el final del registro del router.
 
 **Cuando se reconstruye un túnel:**
 
@@ -623,10 +626,10 @@ Cómo interpretar estos correos:
   - En el **de fábrica**, que no tiene, informa de la protección propia de la app ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)): los dispositivos asignados a ese túnel que mantuvo sin internet, por los nombres que muestra DISPOSITIVOS, o que no hay ninguno asignado. Si falta parte de la protección, por ejemplo tras un reinicio antes de que la app o un vigilante la hayan repuesto, lo dice y te explica cómo arreglarlo.
 - **El intervalo** se lee del router, así que nunca puede presumir de una programación que no está funcionando.
 - **Desde `fecha`** cuenta todas las reconfiguraciones que ha hecho este router, en todas las ranuras, desde el día en que la app se configuró por primera vez.
-- El extracto del registro del router incluye tu **usuario de PIA** (nunca la contraseña ni el token). El correo viaja por tu propio proveedor de correo, pero tenlo en cuenta antes de reenviarlo.
+- El extracto del registro del router nunca incluye tu usuario, contraseña ni token de PIA. El correo viaja por tu propio proveedor de correo, pero tenlo en cuenta antes de reenviarlo.
 
 > [!NOTE]
-> **Un aviso solo se puede enviar si el router aún llega a tu servidor de correo.** Si no puede porque su conexión a internet está caída o no logra buscar el nombre del servidor en ese momento, ese aviso no sale del router. El intento queda siempre anotado en el registro del vigilante, y el siguiente correo que sí llegue dice cuántos se perdieron.
+> **Un aviso solo se puede enviar si el router aún llega a tu servidor de correo.** Si no puede porque su conexión a internet está caída o no logra buscar el nombre del servidor en ese momento, ese aviso no sale del router. El intento queda siempre anotado en el registro del vigilante, y el siguiente correo que sí llegue dice cuántos se perdieron o, tras un corte de internet, cuándo empezó y cuántas comprobaciones lo detectaron.
 
 El primer correo que recibirás será el de la propia instalación (`Event: watchdog deployed`), aunque no haya nada que arreglar. Es a propósito: confirma que todo el camino de los avisos funciona en el momento en que lo configuras y no meses después durante un corte:
 
@@ -637,7 +640,62 @@ El primer correo que recibirás será el de la propia instalación (`Event: watc
   El correo que se envía al instalar un vigilante. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
 
-¿Y el límite de envíos? ¡Nadie quiere despertarse con la bandeja llena de avisos! `cfg-pia-wg` usa un límite inteligente, con esperas exponenciales entre reintentos y un máximo de 90 minutos entre envíos. ¿Se cayó la WAN? Los avisos esperan hasta que vuelva la conexión, y al volver recibes un aviso por intervalo, con el mismo máximo. Consulta en ARCHITECTURE.md la sección sobre [los avisos por correo](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) y [el proceso de espera](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing).
+¿Y el límite de envíos? ¡Nadie quiere despertarse con la bandeja llena de avisos! `cfg-pia-wg` usa un límite inteligente, con esperas exponenciales entre reintentos y un máximo de 90 minutos entre envíos. ¿Se cayó internet? No puede salir ningún correo, así que el router anota el corte, y el siguiente correo dice cuándo empezó y cuántas comprobaciones lo detectaron. Consulta en ARCHITECTURE.md la sección sobre [los avisos por correo](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting) y [el proceso de espera](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing).
+
+<a id="532-watchdog-troubleshooting"></a>
+
+#### 5.3.2. Solución de problemas del vigilante
+
+Un correo de alerta dice por qué falló una reconstrucción. Busca ese motivo abajo. Guardar de nuevo el vigilante (**VIGILANTE**, la ranura, **CREAR/EDITAR**, **GUARDAR E INSTALAR**) hace además que lo intente al momento en lugar de esperar.
+
+<a id="wd-logs"></a>
+
+**Leer los registros**
+
+- El historial del propio vigilante: **VIGILANTE**, la ranura, **VER REGISTRO DEL VIGILANTE**.
+- Todo lo que ha dicho el router, con las líneas del vigilante incluidas: **REGISTRO DEL ROUTER**.
+
+<a id="wd-login"></a>
+
+**PIA rechazó el acceso**
+
+- "PIA rechazó el usuario y la contraseña" (HTTP 401 o 403): el usuario es el que PIA te dio para la VPN, no un correo ni tu acceso al router. Vuelve a escribirlo con **CREAR/EDITAR** y pulsa **GUARDAR E INSTALAR**.
+- Un 403 también puede significar que PIA está limitando peticiones repetidas. Espera 30 minutos antes de volver a intentarlo.
+- Si el usuario y la contraseña son correctos, comprueba que tu cuenta de PIA sigue activa.
+- Si falta el usuario de PIA, el router no tiene ningún acceso guardado. Escríbelo con **CREAR/EDITAR**.
+
+<a id="wd-unreachable"></a>
+
+**No se pudo llegar a PIA**
+
+- El servicio de acceso de PIA no responde, tarda demasiado, no se puede alcanzar o responde sin un token: el problema está entre tu router y PIA, o en PIA. El vigilante lo vuelve a intentar, esperando cada vez más, y no hay nada que cambiar.
+- "No se pudo descargar la lista de servidores de PIA": lo mismo, un problema de red y no de tu región.
+- Si sigue durante horas, comprueba que el router tiene internet y tus ajustes de DNS ([4.2](#42-router-dns-settings)).
+
+<a id="wd-server-list"></a>
+
+**La lista de servidores, el certificado y la región**
+
+- "no superó la comprobación de firma": la lista pudo haber sido manipulada, así que no se usó. Si continúa, mira si hay una actualización de la app y vuelve a **GUARDAR E INSTALAR** el vigilante.
+- "No se pudo escribir el certificado": el almacenamiento /jffs del router está lleno o dañado. Libera espacio o reinicia el router.
+- Si la lista se descargó pero no se pudo leer, un programa auxiliar del router está dañado. Abre **VIGILANTE** y deja que la app lo instale de nuevo.
+- "PIA ya no incluye la región": a veces las regiones desaparecen y vuelven. Si no vuelve, elige otra región para la ranura.
+- Si ningún servidor de la región respondió al ping, prueba con otra región.
+
+<a id="wd-router"></a>
+
+**Falta algo en el router**
+
+- "está vacío" o "jq no está instalado": abre **VIGILANTE**, deja que la app instale lo que pida y pulsa **CREAR/EDITAR** y **GUARDAR E INSTALAR**.
+- "omitió el reinicio": el router estaba ocupado con otra cosa. La siguiente comprobación lo intenta de nuevo y, si se repite, reinicia el router.
+
+<a id="wd-tunnel"></a>
+
+**El túnel no arrancó**
+
+- "No se pudo registrar la clave nueva" o un fallo de addKey: ese servidor de PIA rechazó o perdió la petición. El siguiente intento vuelve a elegir servidor.
+- "no arrancó": el router no puso en marcha el túnel. Comprueba que la ranura está activada y lee el **REGISTRO DEL ROUTER**.
+- "sin handshake en 20 s": el servidor no respondió. Si pasa siempre, prueba con otra región.
 
 <a id="help-devices"></a>
 
@@ -677,6 +735,8 @@ DISPOSITIVOS te da una lista de todos tus dispositivos y te deja decidir a qué 
 Si algo distingue a esta app, es esto.
 
 **El problema.** Una VPN protege un dispositivo solo mientras su túnel está en marcha, y los túneles caen. Una configuración de PIA caduca, el vigilante reconstruye una, tú apagas una, el router se reinicia. ¿Qué pasa entonces con el tráfico de un dispositivo? En el firmware Merlin, su corte de seguridad lo bloquea, a menos que hayas apagado el túnel o que otro túnel lleve toda tu red. Merlin quita el corte de seguridad de un túnel que apagas, y una regla para toda la red en un túnel de número más alto va por delante, así que el dispositivo sale por el siguiente camino que encuentra, otro túnel o tu conexión a internet sin cifrar (medido en Merlin 388.13, noviembre de 2026). El firmware de fábrica de ASUS no tiene corte de seguridad. Medido en un router con firmware de fábrica, un dispositivo asignado a un túnel se escapó mientras el túnel se reconstruía, todo el tiempo que el túnel estuvo apagado y durante un reinicio hasta que volvieron los túneles. A veces por otro túnel, a veces directo a Internet sin cifrar. Sin aviso y sin nada en el dispositivo que lo indique.
+
+**El corte de seguridad solo cubre los dispositivos asignados a un túnel WireGuard**, el único tipo que la app gestiona.
 
 **Qué hace la app.** En el de fábrica, para cada dispositivo que asignas a un túnel, la app añade una protección en el router: dos pequeñas reglas de enrutamiento que dicen "este dispositivo va por su túnel o por ningún sitio". Mientras el túnel está en marcha, no cambia nada. Cuando cae, por lo que sea, el dispositivo no tiene internet hasta que vuelva el túnel o lo muevas. Ni un segundo de fuga. Eso significa fallo cerrado: cuando algo falla, la puerta se cierra en lugar de quedar abierta.
 
@@ -898,6 +958,7 @@ Encender o apagar, eliminar y **Eliminar reglas desactivadas** quedan pendientes
 - **Este dispositivo** se pregunta desde tu teléfono o tableta, así que muestra lo que esté usando ahora: el internet de casa por Wi-Fi, tu operador con datos móviles o un túnel si el dispositivo está asignado a uno en DISPOSITIVOS.
 - **Cada túnel** lo pregunta tu router a través de ese túnel, así que su fila es la salida de ese túnel y de nada más. Cada fila muestra también la **región de PIA**, el nombre que PIA da al servidor, junto a la ciudad y el país que la base de datos de PIA asigna a la dirección. Suelen coincidir; cuando la región de PIA es una ubicación virtual no coinciden, y la app muestra las dos en lugar de elegir.
 - **El estado de cada túnel** se lee del propio informe WireGuard del router, sin enviar nada: **Handshake** es cuánto hace que el túnel habló con el servidor de PIA (un túnel que funciona muestra desde segundos hasta un par de minutos), **Servidor** es la dirección de ese servidor, **Transferido** son los datos recibidos y enviados desde que se levantó el túnel y **Reinicios del vigilante** son las veces que el vigilante ha reiniciado ese túnel desde las 12 de la noche. Una línea que el router no puede dar se omite.
+- **MEDIR VELOCIDAD** en la tarjeta **Router** mide tu conexión sin la VPN, de la misma forma que la de un túnel.
 - **MEDIR VELOCIDAD** en la tarjeta de un túnel mide a qué velocidad puede tu router mover datos por ese túnel, en Mbps de bajada y de subida, con la hora de la medición y, debajo, la **latencia** (lo que tarda en responderse una petición mínima, la mediana de veinte, sin el tiempo de abrir una conexión ni el que Cloudflare dice haber dedicado a la petición) y el **jitter** (cuánto varía eso de una petición a otra), ambos en milisegundos, medidos con el túnel tranquilo. Debajo, el **ping del túnel** son ocho pings por el túnel a la propia dirección del servidor de PIA, que nunca tocan Cloudflare, así que es la referencia contra la que leer la latencia: espera la latencia unos milisegundos por encima. Una sonda que tardó más de tres veces la mediana se cuenta aparte como sonda atascada y se excluye del jitter, algo que ahora solo pasa cuando Cloudflare no da tiempos. Dura hasta 60 segundos, 20 de bajada y luego 20 de subida tras dos segundos en calma, moviendo todo lo que el túnel pueda en ese tiempo (unos 2,5 MB por cada 1 Mbps en cada sentido, así que un túnel de 100 Mbps gasta unos 250 MB en cada sentido), un túnel cada vez, contra la prueba de velocidad de Cloudflare, y pregunta antes. Mientras corre, la tarjeta dice en qué fase va: contactando con Cloudflare, midiendo la latencia, cuántos de los 20 segundos de bajada y de subida se han hecho y la velocidad hasta el momento. La cifra es el percentil 90 de la velocidad del túnel segundo a segundo, como la da la propia prueba de Cloudflare, así que los primeros segundos de aceleración y el tráfico que otros dispositivos ya enviaban por ese túnel no la penalizan. Cloudflare limita cuántas pruebas puede hacer una dirección, y cuando la rechaza la tarjeta lo dice con su código HTTP primero y cuánto esperar. Cloudflare solo ve la dirección PIA del túnel, nunca la de tu casa. Mide el router, cuyo procesador hace el cifrado, la carga del servidor de PIA y la distancia, no la velocidad que consigue un dispositivo por Wi-Fi, así que úsala para comparar túneles. Un túnel al que el router no puede llegar en ese momento lo dice en lugar de medir tu internet normal. En un iPhone o iPad, mantén la pantalla encendida mientras corre: si se apaga, la prueba puede cortarse y la tarjeta dice en naranja que la prueba no dio ninguna cifra por ese túnel (o por la conexión a internet). Repítela.
 - Los túneles necesitan tu acceso al router. Sin él en esta sesión, RED solo muestra **Este dispositivo**, con un enlace **inicia sesión en el router para ver los túneles**.
 - **Sin comprobar: ahora mismo el router no tiene ruta por este túnel** significa que, cuando el router preguntó, el túnel no llevaba tráfico: casi siempre se estaba reiniciando, quizá por su vigilante. En lugar de arriesgarse a preguntar por tu internet normal y mostrar la dirección de tu casa como la del túnel, el router no envía nada para esa fila. **ACTUALIZAR** dentro de un momento.
@@ -961,7 +1022,7 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
 
 El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En serio: me he dejado los ojos buscando en el minúsculo panel de registro de la web. Este va con códigos de color, como el REGISTRO DE LA APP de abajo, para que sea muy fácil ver lo que necesitas saber. Las entradas del vigilante en lavanda, los errores en rojo, las operaciones de cfg-pia-wg sobre dispositivos en el turquesa de la app. Todo lo demás en un blanco muy de moda. Se puede seleccionar, o copiar al portapapeles todo lo que se ha bajado a tu teléfono o tableta. Al desplazarte, se carga más registro del router tan atrás como llegue. Y sigue, y sigue, y sigue. **ACTUALIZAR** vuelve a leer el router en busca de algo más nuevo. Aquí no hay BORRAR: el registro es del router, no de la app. Las líneas del registro están en inglés.
 
-¿Vas a compartir tu registro para que te ayuden? **COPIAR** quita lo que no querrías publicar: contraseñas, claves y cabeceras de autorización, direcciones MAC, direcciones IP públicas, direcciones de correo, el nombre DNS dinámico de tu router y los nombres de tus dispositivos. Cada uno se sustituye por una etiqueta, como `<mac-1>` o `<device-2>`, y la misma cosa recibe siempre la misma etiqueta, así que quien te ayuda puede seguirlo. Las direcciones de tu red y los nombres de los servidores de PIA se quedan, porque son lo que hace útil un registro y no señalan a nadie. La app te dice cuántos sustituyó. Una pega: esto es solo para COPIAR. Una captura de pantalla no se filtra, ni el texto que seleccionas y copias tú. Léelo antes de publicarlo.
+¿Vas a compartir tu registro para que te ayuden? **COPIAR** quita lo que no querrías publicar: contraseñas, claves y cabeceras de autorización, direcciones MAC, direcciones IP (públicas y de tu red), direcciones de correo, el nombre DNS dinámico de tu router, el nombre de tu servidor de correo y los nombres de tus dispositivos. Necesita el acceso a tu router para conocer los nombres: antes de que hayas entrado, los nombres de los dispositivos se quedan, y la app te lo dice. Cada uno se sustituye por una etiqueta, como `<mac-1>` o `<device-2>`, y la misma cosa recibe siempre la misma etiqueta, así que quien te ayuda puede seguirlo. Los nombres de los servidores de PIA se quedan, porque son lo que hace útil un registro y no señalan a nadie. La app te dice cuántos sustituyó. Una pega: esto es solo para COPIAR. Una captura de pantalla no se filtra, ni el texto que seleccionas y copias tú. Léelo antes de publicarlo.
 <br>
 <p align="center">
   <img src="./images/es/05.01-router-log.png" alt="Registro del router" width="300">
@@ -1006,7 +1067,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
 
   - **CLAVE DEL WIDGET**: crea o quita la clave que el widget opcional de la pantalla de inicio usa para consultar tu router por sí solo. No se guarda nada en tu teléfono hasta que tocas GENERAR aquí, y QUITAR la saca del router y del teléfono. GENERAR necesita [el desbloqueo](#514-unlocking-the-router-features); QUITAR es gratis. Toda la historia, incluido qué se guarda exactamente y qué puede y no puede hacer la clave, está en [5.13](#513-home-screen-widget-optional).
   - **ARRANQUE SEGURO**: cierra el último hueco de la asignación en el firmware de fábrica. Durante unos segundos mientras tu router arranca, o medio minuto tras reiniciar su red, los dispositivos en una VPN pueden hacer ping directo a internet, lo que muestra tu dirección real a lo que hagan ping. Tu router solo puede bloquear los pings de todos a la vez, así que activarlo significa que los dispositivos que no están en una VPN nunca podrán hacer ping a nada de internet, lo que dificulta diagnosticar problemas. Apagado de serie, y para la mayoría debe seguir así. Ver el ajuste es gratis; guardar un cambio, encender o apagar, necesita [el desbloqueo](#514-unlocking-the-router-features). La app pregunta antes de cambiar nada, y toda la historia está en [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard). Solo en el de fábrica: el excelente corte de seguridad de Merlin ya cubre este hueco.
-  - **OLVIDAR IP DEL ROUTER**: borra la dirección del router recordada y la huella de su clave SSH. Esas dos y la lista de servidores de PIA (abajo), además de la clave del widget si lo has añadido y tu elección de "No volver a preguntar" en la guía rápida, el breve registro de las actualizaciones en segundo plano del widget y el idioma que muestra la app, son los _**únicos**_ datos que quedan en tu dispositivo. Sin credenciales SSH, sin nombres de usuario, sin contraseña de PIA, sin rastreo, sin identificador publicitario, sin caché de anuncios, sin recorridos de usuario. Nada de nada.
+  - **OLVIDAR IP DEL ROUTER**: borra la dirección del router recordada y la huella de su clave SSH. Esas dos y la lista de servidores de PIA (abajo), además de la clave del widget si lo has añadido y tu elección de "No volver a preguntar" en la guía rápida, el breve registro de las actualizaciones en segundo plano del widget y el último estado que mostró y el idioma que muestra la app, son los _**únicos**_ datos que quedan en tu dispositivo. Sin credenciales SSH, sin nombres de usuario, sin contraseña de PIA, sin rastreo, sin identificador publicitario, sin caché de anuncios, sin recorridos de usuario. Nada de nada.
   - **BORRAR SERVIDORES PIA GUARDADOS**: borra, del router y de este teléfono, la última lista de servidores de PIA que superó la comprobación de firma. ¿Por qué guardar una? PIA firma su lista y una que falla la comprobación podría haber sido manipulada, así que no se usa. Guardar la última buena hace que una lista que falle no detenga una reconstrucción ni un CREAR. Si la borras, hasta que pase una lista nueva, una que falle no se usará.
   - **BORRAR CERTIFICADO PIA GUARDADO**: borra la copia del certificado de PIA del router, que el vigilante usa para demostrar que un servidor es de verdad de PIA antes de darle una clave. El certificado viene con la app, así que el vigilante lo vuelve a escribir en su próxima reconstrucción y no se descarga nada. ¿Y entonces para qué el botón? Por si acaso. No deberías necesitarlo: el vigilante comprueba la copia antes de cada uso y la sustituye si ha cambiado. Si PIA cambia algún día de certificado, una actualización de la app trae el nuevo.
   - **MÁXIMO DE VPN ACTIVAS**: permite tener más de dos clientes VPN simultáneos en tu router. Sin ningún soporte. Leíste el acuerdo de licencia, ¿verdad? Si no, está en ACERCA DE, porque a todos nos encanta leer documentos legales.
@@ -1033,7 +1094,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
 - **Historial del vigilante**: contado en todas las ranuras desde que se instaló el primer vigilante en este router.
 
 - **COPIAR DATOS**: copia el bloque de datos como texto, para pegarlo en un informe de error o enmarcarlo.
-- **CREAR INCIDENCIA EN GITHUB**: abre una incidencia nueva en el repositorio cfg-pia-wg desde tu navegador, con los datos de la compilación y del dispositivo ya rellenos.
+- **CREAR INCIDENCIA EN GITHUB**: pide el acceso a tu router y muestra un informe antes de que nada salga de tu teléfono: datos de la compilación y del dispositivo, el registro de la app y un bloque del registro del router, con contraseñas, direcciones y nombres de dispositivos ocultos. ANTES y DESPUÉS, o un intervalo de fecha y hora, eligen qué parte del registro del router va. Después copia el informe y abre una incidencia nueva para que lo pegues, para lo que necesitas una cuenta gratuita de GitHub. Sin acceso al router no se incluyen los registros.
 - **Licencias de código abierto**: el texto completo de la licencia de cada componente de terceros. ¡Mucho material de lectura!
 
 <br>
@@ -1046,7 +1107,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
 - **Actualizar la versión del vigilante**: si la versión del vigilante del router es más antigua que la actual, actualízala tocando aquí. El botón solo aparece cuando hay diferencia de versión.
 
 > [!TIP]
-> Desde el 2026-11-01 (v0.8.185 compilación 555 (2026-11-01)), los scripts del vigilante se actualizan solos cuando te conectas al router. Después de actualizar la app, entra una vez en tu router para que sus scripts también se actualicen: hasta entonces el router ejecuta los antiguos y envía sus correos.
+> Desde el 2026-11-01 (v0.8.185 compilación 555 (2026-11-01)), los scripts del vigilante se actualizan solos cuando te conectas al router. Después de actualizar la app, entra una vez en tu router para que sus scripts también se actualicen: hasta entonces el router ejecuta los antiguos y envía sus correos. Solo una copia desbloqueada los actualiza; la que no lo está anota en el registro de la app y en el del router que están desactualizados.
 
 <a id="help-exit"></a>
 
@@ -1193,7 +1254,7 @@ Mirar es gratis. Cambiar tu router es una compra única, hecha en la app: un sol
 
 ## 6. Notas
 
-- **Claves precompartidas**: PIA WireGuard no usa claves precompartidas. Al enviar una configuración al router, este campo se deja siempre vacío salvo que el envío falle, y entonces se restaura su valor original.
+- **Claves precompartidas**: PIA WireGuard no usa claves precompartidas. Al crear un túnel este campo queda vacío, y al editarlo se deja como está. Si el envío falla, se restaura su valor original.
 - **Caducidad**: las configuraciones WireGuard de PIA caducan sin avisar, según la gestión de tokens de PIA, y hay que regenerar el archivo de vez en cuando (¡por eso existe esta app!).
 - **APAGA la optimización de batería** para `cfg-pia-wg` en Android; si no, Android puede congelarla en cuanto cambies de app, y el trabajo que estuviera haciendo en tu router probablemente se quede a medias: una sesión SSH cortada durante la instalación de un vigilante o un correo de aviso abandonado. No se daña nada, pero falla por una razón que no puedes ver. En teléfonos Android: **Ajustes -> Aplicaciones -> cfg-pia-wg -> Batería -> Sin restricciones**. Conviene hacerlo antes de instalar tu primer vigilante. iOS no tiene nada parecido, así que quédate en la pantalla que esté actualizando tu router hasta que termine y se cierre la ventana de progreso; instalar un vigilante puede tardar hasta 60 segundos.
 - **Es normal que haya inicios de sesión extra en el registro del router**: el router caduca de forma agresiva las sesiones SSH inactivas, muy dentro de una sesión que pasas leyendo una pantalla y decidiendo qué hacer, así que la app se reconecta cuando ve que la conexión caducó y su siguiente acción sigue como si nada. Lo que ves después son varios inicios de `dropbear` desde tu teléfono en una misma sentada. Es la app volviendo a coger el teléfono, no alguien forzando la cerradura.
@@ -1288,7 +1349,7 @@ Necesario para:
 - generar perfiles de configuración WireGuard
 - hacer pruebas de latencia y conectividad
 
-Ningún tráfico del usuario pasa por esta aplicación. La app solo se comunica con los puntos de aprovisionamiento y la API de PIA necesarios para generar los archivos de configuración.
+Ningún tráfico del usuario pasa por esta aplicación. La propia app se comunica con PIA (para iniciar sesión, obtener la lista de servidores, generar configuraciones y consultar tu dirección), con tu router por SSH y, para las compras, con la tienda a través de RevenueCat. Tu router descarga desde GitHub sus programas auxiliares y el certificado de PIA y hace la prueba de velocidad contra Cloudflare cuando la pides, y el vigilante usa tu servicio de DNS sobre HTTPS y tu servidor de correo.
 
 <a id="812-network-state-androidpermissionaccess_network_state"></a>
 
@@ -1381,7 +1442,7 @@ Necesario para:
 - obtener las listas de servidores y la información de regiones
 - generar perfiles de configuración WireGuard
 
-Como en Android, ningún tráfico de red personal pasa por la app: solo se comunica con las API de PIA para generar tus archivos de configuración.
+Como en Android, ningún tráfico de red personal pasa por la app. Se comunica con PIA, con tu router y, para las compras, con el App Store a través de RevenueCat; las conexiones del propio router son las indicadas arriba para Android.
 
 ---
 
@@ -1405,7 +1466,7 @@ Esta app te pide mucho: escribe un script que contiene tu contraseña de PIA y s
 
 **Los scripts de arranque se comprueban solos, y son dos.** En el de fábrica la app instala `S50downloadmaster` y `S50asuslighttpd`, y el repositorio tiene una copia exacta de cada uno: [`scripts/S50downloadmaster-TEMPLATE.sh`](scripts/S50downloadmaster-TEMPLATE.sh) y [`scripts/S50asuslighttpd-TEMPLATE.sh`](scripts/S50asuslighttpd-TEMPLATE.sh). El proyecto tiene una batería de pruebas automáticas que tiene que pasar antes de poder compilar una versión. Se niega a pasar si la copia incluida en la app difiere del archivo del repositorio en un solo carácter, o si el script del vigilante se construye con algún hueco sin rellenar. Así que no puede existir una versión en la que el texto publicado y el instalado no coincidan: no como promesa, sino porque la compilación se detiene.
 
-**Siempre puedes distinguir nuestros archivos de los tuyos.** Cada archivo que la app escribe en tu router lleva `auto-generated by cfg-pia-wg` en su segunda línea, y la desinstalación se niega a borrar un archivo que no la tenga.
+**Siempre puedes distinguir nuestros archivos de los tuyos.** La app guarda sus archivos en `/jffs/cfg-pia-wg`, una carpeta propia. Cada script que escribe dice `auto-generated by cfg-pia-wg` cerca del principio, incluidos los dos scripts de arranque del firmware de fábrica que están fuera de esa carpeta. DESINSTALAR borra la carpeta y todo lo que contiene, restaura los scripts de arranque de tu router y nunca borra uno que no tenga esa línea.
 
 **Mira todo lo que ha guardado.** [`scripts/showall.sh`](scripts/showall.sh) imprime todos los valores NVRAM que ha escrito la app, contraseñas incluidas, para que compruebes tú qué hay en el router. [`scripts/clearall.sh`](scripts/clearall.sh) los borra.
 
@@ -1422,7 +1483,7 @@ Lo que la app guarda en tu dispositivo, todo:
 - **Siempre:** el idioma que la app mostró por última vez y, si eliges uno en AJUSTES > IDIOMA (LANGUAGE), tu elección, para que el widget use el correcto al actualizarse en segundo plano. Ninguno dice nada sobre ti.
 - **Siempre:** la dirección LAN de tu router, la huella de su clave SSH y la última lista de servidores de PIA que superó la comprobación de firma. Ninguna es una credencial: la dirección no identifica nada fuera de tu red, la huella es pública por diseño y la lista de servidores es la lista pública de PIA. **OLVIDAR IP DEL ROUTER** borra las dos primeras y **BORRAR SERVIDORES PIA GUARDADOS** la tercera.
 - **Solo si marcas "No volver a preguntar":** un archivo vacío que impide que la app ofrezca la [guía rápida](QUICKSTART.es.md) al abrirse. OLVIDAR IP DEL ROUTER lo conserva.
-- **Solo si añades el widget de inicio:** la clave SSH restringida del widget y el nombre de usuario de tu router, ambos en almacenamiento seguro basado en Keystore. **QUITAR** borra los dos, junto con la clave del router. También se guarda un breve registro de lo que hizo la actualización en segundo plano del widget, que muestra el REGISTRO DE LA APP. Si no añades el widget, nada de esto existe; consulta [5.13](#513-home-screen-widget-optional).
+- **Solo si añades el widget de inicio:** la clave SSH restringida del widget y el nombre de usuario de tu router, ambos en almacenamiento seguro basado en Keystore. **QUITAR** borra los dos, junto con la clave del router. También se guarda un breve registro de lo que hizo la actualización en segundo plano del widget, que muestra el REGISTRO DE LA APP. También se guarda, en el almacenamiento normal de la app, el último estado que mostró el widget: nombres de regiones y de dispositivos asignados. Si no añades el widget, nada de esto existe; consulta [5.13](#513-home-screen-widget-optional).
 - **Nunca, en ninguna configuración:** tu usuario o contraseña de PIA, la contraseña SSH de tu router, tu contraseña SMTP ni una configuración WireGuard generada.
 
 ---
@@ -1433,7 +1494,7 @@ Lo que la app guarda en tu dispositivo, todo:
 
 ¿Encontraste un error o quieres pedir una función? [Abre una incidencia aquí](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues).
 
-El camino más rápido es desde la app: **ACERCA DE** -> **CREAR INCIDENCIA EN GITHUB** abre una incidencia nueva con la versión de la app, el número de compilación y el firmware ya rellenos. **COPIAR DATOS**, en la misma pantalla, te da el mismo bloque para pegarlo donde quieras.
+El camino más rápido es desde la app: **ACERCA DE** -> **CREAR INCIDENCIA EN GITHUB** prepara un informe con la versión de la app, el firmware y los registros depurados, y abre una incidencia nueva para pegarlo (hace falta una cuenta gratuita de GitHub). **COPIAR DATOS**, en la misma pantalla, te da solo los datos de la versión para pegarlos donde quieras.
 
 ---
 

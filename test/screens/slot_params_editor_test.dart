@@ -102,6 +102,18 @@ void main() {
     expect(find.text(kDnsFirstServerNote), findsNothing);
   });
 
+  // ID-1181: a pre-shared key is a secret, and was shown as it is.
+  testWidgets('a pre-shared key is never shown', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SlotParamsEditor(slot: 1, initial: _initial()..['psk'] = 'InventedPreSharedKey', onSave: (_) async => true),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('InventedPreSharedKey'), findsNothing);
+    expect(find.text('••••••••'), findsOneWidget);
+  });
+
   testWidgets('SAVE is disabled until every editable text field is filled', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

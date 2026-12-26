@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_button.dart';
+import 'applying_panel.dart';
 import 'package:flutter/services.dart';
 
 import '../app_colors.dart';
@@ -121,6 +122,11 @@ Future<void> clearAndReturnHome(BuildContext context, SessionController controll
 /// Confirms before wiping + exiting, or on iOS wiping and returning to the main menu. Wired to every exit
 /// path (back key, menu + drawer EXIT).
 Future<void> confirmAndExit(BuildContext context, SessionController controller) async {
+  // Not in the middle of a change: the router would be left between its steps (ID-1181).
+  if (ApplyingPanel.showing > 0) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(ApplyingPanel.message)));
+    return;
+  }
   final clearOnly = _appCannotClose;
   final ok = await showDialog<bool>(
     context: context,

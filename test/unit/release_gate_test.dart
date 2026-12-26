@@ -108,8 +108,9 @@ void main() {
       final job = jobBlock(release, 'android-build');
       final names = RegExp(r'^      - name: (.*)$', multiLine: true).allMatches(job).map((m) => m.group(1)!).toList();
       final at = names.indexOf('Build release assets');
-      expect(names[at - 1], 'Decode keystore', reason: 'written as late as it can be');
-      expect(names[at + 1], 'Remove the signing files');
+      // ID-1184: written after the build, not before it, and removed straight after the signing.
+      expect(names[at + 1], 'Sign the release');
+      expect(names[at + 2], 'Remove the signing files');
       final step = job.substring(job.indexOf('- name: Remove the signing files'));
       expect(step.split('\n')[1].trim(), 'if: always()');
       expect(step, contains('rm -f android/release.jks android/key.properties'));

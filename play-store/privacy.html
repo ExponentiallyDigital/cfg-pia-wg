@@ -187,7 +187,7 @@
     </p>
     <p>
       The home screen widget is optional. If you choose to set it up, three further things are stored in Android's Keystore-backed
-      secure storage: a WireGuard-style SSH key the app generates on your device, your router's login name, and the device's name. The key is
+      secure storage: an SSH key (Ed25519) the app generates on your device, your router's login name, and the device's name. The key is
       installed on your router restricted to a single command — reading your tunnel status — and your router refuses it everything
       else. The login name is stored because SSH cannot connect without one; it is useless without the key, and the key is useless
       without it. Each phone or tablet you set it up on has a key of its own. So that you can tell them apart, the app reads the

@@ -24,17 +24,17 @@ CAUSES='HTTP 429|Too Many Requests|Could not resolve host'
 stop() { say "STOP: $*"; exit 1; }
 [ -n "$PR" ] || { echo "usage: sh scripts/watch-pr.sh PR_NUMBER" >&2; exit 2; }
 
-oid=$(login_gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid) || stop "cannot read pull request $PR"
+oid=$(read_gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid) || stop "cannot read pull request $PR"
 rid=""
 n=0
 while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
-  rid=$(login_gh run list --repo "$REPO" --workflow quality_and_security.yml --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null)
+  rid=$(read_gh run list --repo "$REPO" --workflow quality_and_security.yml --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null)
   if [ -z "$rid" ]; then sleep "$INTERVAL"; n=$((n + 1)); fi
 done
 [ -n "$rid" ] || stop "no quality_and_security.yml run appeared for the head of pull request $PR ($oid)"
 say "pull request $PR: watching run $rid"
 
-status_of() { login_gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"'; }
+status_of() { read_gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"'; }
 
 # Waits for the run to be completed, after a cancel.
 wait_completed() {
@@ -53,7 +53,7 @@ last=""
 while :; do
   st=$(status_of) || stop "cannot read run $rid"
   # Jobs that are still running although one of their steps has failed.
-  stuck=$(login_gh run view "$rid" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed") | select([.steps[].conclusion] | any(. == "failure")) | .name] | join(", ")' 2>/dev/null)
+  stuck=$(read_gh run view "$rid" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed") | select([.steps[].conclusion] | any(. == "failure")) | .name] | join(", ")' 2>/dev/null)
   [ "$st $stuck" != "$last" ] && say "run $rid: $st${stuck:+ | a step has failed in a job still running: $stuck}"
   last="$st $stuck"
 
@@ -75,7 +75,7 @@ while :; do
       ;;
     completed\|*)
       if rerun_started "$rid"; then sleep "$INTERVAL"; continue; fi
-      log=$(login_gh run view "$rid" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+      log=$(read_gh run view "$rid" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
       if [ -z "$log" ] && { { no_runner "$rid" && rerun_for_runner "$rid"; } || rerun_started "$rid"; }; then sleep "$INTERVAL"; continue; fi
       if [ "$rerun_done" -eq 0 ] && printf '%s\n' "$log" | grep -Eqi "$CAUSES"; then
         say "run $rid failed on a cause worth one re-run: re-running its failed jobs once"

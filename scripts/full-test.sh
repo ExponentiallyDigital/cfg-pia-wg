@@ -34,8 +34,11 @@ if ! flutter pub get > "$log" 2>&1; then
   exit 1
 fi
 
+# With coverage, branch data too, for the guard and watchdog files' floors (ID-719).
+branches=
+case " $* " in *" --coverage "*) branches=--branch-coverage ;; esac
 : > "$stamp"
-flutter test --no-pub "$@" > "$log" 2>&1
+flutter test --no-pub "$@" $branches > "$log" 2>&1
 status=$?
 
 if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\]' "$log"; then
@@ -53,6 +56,40 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
       echo "full-test.sh: not recorded, the Python tests in scripts/ did not pass. The whole output is in $log." >&2
       exit 1
     fi
+  fi
+  if [ -n "$branches" ] && [ -f scripts/branch_floors.py ]; then
+    py=
+    for p in python3 python; do
+      if "$p" -c '' > /dev/null 2>&1; then py=$p; break; fi
+    done
+    if [ -z "$py" ] || ! "$py" scripts/branch_floors.py coverage/lcov.info >> "$log" 2>&1; then
+      rm -f "$stamp"
+      grep '^FAIL:' "$log"
+      echo "full-test.sh: not recorded, a guard or watchdog file is under its branch floor (scripts/branch_floors.py)." >&2
+      exit 1
+    fi
+  fi
+  # Every screen, popup and router state in each other language, for text cut off and characters the fonts can't draw
+  # (ID-1158). The picture test builds them and draws nothing; it needs the fonts a Windows or macOS machine has, and says
+  # it skipped where they aren't.
+  if [ -f test/release/readme_screenshots_test.dart ]; then
+    for arb in lib/l10n/app_*.arb; do
+      code=${arb##*app_}
+      code=${code%.arb}
+      [ "$code" = "en" ] && continue
+      flutter test --no-pub --dart-define=README_SHOT=true "--dart-define=FIT_LANGUAGE=$code" test/release/readme_screenshots_test.dart > "$log.fit" 2>&1
+      cat "$log.fit" >> "$log"
+      if grep -q 'All tests skipped' "$log.fit"; then
+        echo "full-test.sh: the screens were not checked in '$code': the fonts the picture test needs are not on this machine."
+      elif ! grep -q 'All tests passed!' "$log.fit"; then
+        rm -f "$stamp"
+        grep -E ' \[E\]|missing characters:|clipped:' "$log.fit" | head -30
+        rm -f "$log.fit"
+        echo "full-test.sh: not recorded, the screens in '$code' did not pass. The whole output is in $log." >&2
+        exit 1
+      fi
+    done
+    rm -f "$log.fit"
   fi
   mv "$stamp" "$marker"
   tail -3 "$log"

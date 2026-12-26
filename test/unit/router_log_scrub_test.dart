@@ -31,7 +31,7 @@ void main() {
     const print = 'SHA256:AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/AbCdE';
     expect(
         scrub("Pubkey auth succeeded for 'x' with ssh-ed25519 key $print from 192.168.1.20\nagain $print"),
-        "Pubkey auth succeeded for 'x' with ssh-ed25519 key <key-1> from 192.168.1.20\nagain <key-1>");
+        "Pubkey auth succeeded for 'x' with ssh-ed25519 key <key-1> from <lan-1>\nagain <key-1>");
     expect(scrub('key md5 aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99 x'), 'key md5 <key-1> x');
     for (final type in ['ssh-rsa', 'ssh-ed25519', 'ecdsa-sha2-nistp256']) {
       expect(scrub('line $type AAAAB3NzaC1yc2EAAAADAQAB+/= me'), 'line $type <key-1> me', reason: type);
@@ -47,11 +47,18 @@ void main() {
     expect(scrub('MAC=aa:bb:cc:dd:ee:ff:11:22:33:44:55:66:08:00'), 'MAC=<mac-1>:<mac-2>:08:00');
   });
 
-  test('public addresses are labelled, and local ones and version numbers stay', () {
+  // ID-1160: Andrew's decision of 2026-12-26, that a copied log holds no home network address either.
+  test('home network addresses are labelled, one label an address', () {
+    expect(scrub('192.168.1.20 -> 10.8.0.2, 172.16.0.1, 172.31.255.1, 169.254.1.1, then 192.168.1.20'),
+        '<lan-1> -> <lan-2>, <lan-3>, <lan-4>, <lan-5>, then <lan-1>');
+    expect(scrub('br0 192.168.1.1/24 and fd12:3456:789a::5 ok'), 'br0 <lan-1>/24 and <ip-1> ok');
+  });
+
+  test('public addresses are labelled, and nobody\'s own and version numbers stay', () {
     expect(scrub('203.0.113.7 -> 198.51.100.9, then 203.0.113.7.'), '<ip-1> -> <ip-2>, then <ip-1>.');
     expect(scrub('100.72.0.5'), '<ip-1>', reason: "a carrier's address can be this router's own");
     for (final left in [
-      '192.168.1.20', '10.8.0.2', '172.16.0.1', '172.31.255.1', '127.0.1.1', '169.254.1.1', '224.0.0.1', //
+      '127.0.1.1', '224.0.0.1', //
       '255.255.255.0', '0.0.0.0', '3.0.0.6.102_59041', '388.13.0.4', 'sydney415', '19:18:47', '2026-12-19',
     ]) {
       expect(scrub('x $left y'), 'x $left y');
@@ -72,10 +79,10 @@ void main() {
   test("device names go, the longer first, and a lease line's name with them", () {
     const names = (devices: {'Laptop', "Sam's Laptop", 'TV'}, hosts: <String>{});
     expect(scrub("Sam's Laptop (192.168.1.20) -> wgc5; Laptop and TV; TVs stay", names: names),
-        '<device-1> (192.168.1.20) -> wgc5; <device-2> and <device-3>; TVs stay');
+        '<device-1> (<lan-1>) -> wgc5; <device-2> and <device-3>; TVs stay');
     expect(scrub('dnsmasq-dhcp: DHCPACK(br0) 192.168.1.21 AA:BB:CC:DD:EE:FF kitchen-radio\nkitchen-radio asleep'),
-        'dnsmasq-dhcp: DHCPACK(br0) 192.168.1.21 <mac-1> <device-1>\n<device-1> asleep');
-    expect(scrub('DHCPACK(br0) 192.168.1.21 AA:BB:CC:DD:EE:FF *'), 'DHCPACK(br0) 192.168.1.21 <mac-1> *');
+        'dnsmasq-dhcp: DHCPACK(br0) <lan-1> <mac-1> <device-1>\n<device-1> asleep');
+    expect(scrub('DHCPACK(br0) 192.168.1.21 AA:BB:CC:DD:EE:FF *'), 'DHCPACK(br0) <lan-1> <mac-1> *');
   });
 
   test('a device called after a label does not break the labels', () {

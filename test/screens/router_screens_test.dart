@@ -2,6 +2,7 @@
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/binary_installer.dart' show kJqBinary;
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:cfg_pia_wg/screens/manage_router_screen.dart';
@@ -484,6 +485,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('install_binaries')), findsOneWidget);
+      // ID-1181: a checksum for each processor, since the router's own decides which file is fetched and checked.
+      for (final arch in ['aarch64', 'armv7l']) {
+        expect(find.textContaining(kJqBinary.assets[arch]!.sha256), findsOneWidget, reason: arch);
+      }
       await tester.tap(find.byKey(const Key('install_binaries_confirm')));
       await tester.pumpAndSettle();
 

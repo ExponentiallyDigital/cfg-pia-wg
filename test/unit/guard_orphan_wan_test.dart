@@ -88,6 +88,28 @@ void main() {
       expect(g.table(205).where((l) => l.contains('eth0')), isEmpty);
     });
 
+    // ID-932: an OpenVPN client of the router's own uses a tun device too, and usually takes the whole internet with two
+    // routes of one bit each. A pinned device's table must not hold them, however they got there.
+    test("never takes an OpenVPN client's default from a tun device, and takes one out that is there", () async {
+      const wide = [
+        '0.0.0.0/1 via 10.8.0.5 dev tun11',
+        '128.0.0.0/1 via 10.8.0.5 dev tun11',
+        'default via 10.9.0.5 dev tun12',
+        '224.0.0.0/7 dev tun11 scope link',
+      ];
+      // ID-1181: narrow ones on a client's device too. The server's devices are tun21 and up, and stay.
+      const narrow = ['10.0.0.0/8 dev tun11 scope link', '10.20.30.0/24 dev tun15 scope link'];
+      const server = ['10.16.0.0/24 dev tun21 scope link'];
+      g.set('vpnc_dev_policy_list', '1>192.0.2.50>>5>');
+      g.mainTable(extra: [...wide, ...narrow, ...server]);
+      File('${g.state.path}/table_205').writeAsStringSync('${wide.first}\n${narrow.last}\n');
+      g.up('wgc5');
+      final r = await g.run();
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      expect(g.table(205), containsAll(server));
+      expect(g.table(205).where([...wide, ...narrow].contains), isEmpty);
+    });
+
     test('with the tunnel down it gets no default, so rule 91 decides', () async {
       g.set('vpnc_dev_policy_list', '1>192.0.2.50>>5>');
       g.mainTable();

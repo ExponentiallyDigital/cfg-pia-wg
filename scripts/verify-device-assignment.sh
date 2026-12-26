@@ -240,6 +240,13 @@ echo
 printf 'Proceed? type yes : '; read -r OK
 [ "$OK" = "yes" ] || { echo "nothing written."; exit 0; }
 
+# From here the router is changed: an interrupted or dropped run runs the restore itself.
+RESTORED=0
+finish() { [ "$RESTORED" = 1 ] || sh "$BAK/RESTORE.sh" >/dev/null 2>&1; }
+trap '' PIPE
+trap finish EXIT
+trap 'exit 1' INT TERM HUP
+
 MARK=0
 [ -f "$SYSLOG" ] && MARK="$(wc -l < "$SYSLOG")"
 # The WAN unit carrying the traffic: 0 normally, 1 when a second WAN (a phone on USB, say) has taken over (ID-722).
@@ -344,6 +351,7 @@ done
 echo "  interfaces up: $(wg show interfaces)"
 echo "  dhcp_staticlist      : $(nvram get dhcp_staticlist)"
 echo "  vpnc_dev_policy_list : $(nvram get vpnc_dev_policy_list)"
+RESTORED=1
 
 # ================================ ANSWERS =======================================================
 WU2=0; [ "$(nvram get wan1_primary)" = 1 ] && WU2=1

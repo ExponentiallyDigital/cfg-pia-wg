@@ -35,7 +35,7 @@ Iterable<File> _repoFiles() sync* {
       final name = e.uri.pathSegments.where((s) => s.isNotEmpty).last;
       if (e is Directory) {
         if (!_skipDirs.contains(name)) stack.add(e);
-      } else if (e is File && const {'.md', '.dart', '.sh', '.py', '.svg', '.yaml'}.any(name.endsWith)) {
+      } else if (e is File && const {'.md', '.dart', '.sh', '.py', '.svg', '.yaml', '.txt'}.any(name.endsWith)) {
         // Uri.path normalises Windows separators to '/', so this matches on both platforms.
         if (e.uri.path.contains(_ignoredPath)) continue;
         yield e;

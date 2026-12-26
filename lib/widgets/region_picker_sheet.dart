@@ -73,6 +73,8 @@ class _RegionPickerSheetState extends State<RegionPickerSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               enableIMEPersonalizedLearning: false,
+              autocorrect: false,
+              enableSuggestions: false,
               autofocus: true,
               style: const TextStyle(color: kText, fontFamily: 'monospace'),
               decoration:

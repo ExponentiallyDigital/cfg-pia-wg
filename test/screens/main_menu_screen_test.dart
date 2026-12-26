@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/app_shell.dart';
+import 'package:cfg_pia_wg/l10n/generated/app_localizations.dart';
 import 'package:cfg_pia_wg/review_service.dart';
 import '../unit/review_service_test.dart' show installUrlLauncherMock;
 import 'package:cfg_pia_wg/screens/main_menu_screen.dart';
@@ -51,7 +52,54 @@ void main() {
     c.clearRouterScriptProblems();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('menu_script_problem')), findsNothing, reason: 'the banner follows the controller');
+
+    // ID-1177: a missing stick says so, with the consequence in bold, and is not a button.
+    c.routerStickMissing = true;
+    c.setUnlocked(false);
+    c.routerLockedScripts = const ['watchdog_wgc1.sh', 'guard.sh'];
+    c.clearRouterScriptProblems();
+    c.notifyListeners();
+    await tester.pump();
+    final stick = find.byKey(const Key('menu_stick_missing'));
+    expect(find.descendant(of: stick, matching: find.byType(OutlinedButton)), findsNothing);
+    final words = find.descendant(of: stick, matching: find.byType(Expanded));
+    final text = tester.widget<RichText>(find.descendant(of: words, matching: find.byType(RichText)).first).text;
+    var bold = '';
+    text.visitChildren((span) {
+      if (span is TextSpan && span.style?.fontWeight == FontWeight.w700) bold += span.text ?? '';
+      return true;
+    });
+    expect(bold, "Watchdogs won't run after a restart and the fail closed guard will be inoperative.");
+    expect(find.textContaining('or install Download Master, see '), findsOneWidget);
+    expect(find.textContaining('watchdog_wgc1.sh, guard.sh are not the current app version'), findsOneWidget);
+    expect(find.textContaining('restore your purchase via'), findsOneWidget);
+    // HELP opens the README's Download Master steps; SETTINGS in the other notice opens that screen.
+    final calls = installUrlLauncherMock();
+    await tester.tap(find.byKey(const Key('menu_stick_help')));
+    await tester.pumpAndSettle();
+    expect([for (final call in calls.where((call) => call.method == 'launch')) (call.arguments as Map)['url']],
+        ['https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#help-download-master']);
+    await tester.tap(find.byKey(const Key('menu_locked_settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings_heading')), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    // Unlocked: the scripts will be updated, so their banner goes. The stick's stays until a check finds it.
+    c.setUnlocked(true);
+    await tester.pump();
+    expect(find.byKey(const Key('menu_locked_scripts')), findsNothing);
+    expect(stick, findsOneWidget);
     await _teardown(tester, c);
+  });
+
+  // The locked notice's link is the screen's own name inside the sentence, so every translation has to use that name.
+  test('every language names SETTINGS in the locked notice as the screen is named', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l = lookupAppLocalizations(locale);
+      expect(l.scriptsOutOfDate(1, 'guard.sh'), contains(AppDestination.settings.titleIn(l)), reason: '$locale');
+      expect(l.scriptsOutOfDate(2, 'guard.sh'), contains(AppDestination.settings.titleIn(l)), reason: '$locale');
+      expect(l.dmStickDoHelp(l.buttonHelp), contains(l.buttonHelp), reason: '$locale');
+    }
   });
 
   testWidgets('main menu shows all ten entries in drawer order, with no footnotes', (tester) async {
