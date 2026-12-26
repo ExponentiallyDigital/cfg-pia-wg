@@ -139,7 +139,7 @@ jobs:
       - name: Keep the branch data, give SonarCloud the line data
         run: |
           cp coverage/lcov.info coverage/lcov.branch.info
-          grep -Ev '^(BRDA|BRF|BRH):' coverage/lcov.branch.info > coverage/lcov.info
+          echo 'Trial: SonarCloud is given the branch records too (ID-1166)'
 
       # Not a gate: a report, so it can fail without failing the job.
       - name: Coverage report, lines and branches
