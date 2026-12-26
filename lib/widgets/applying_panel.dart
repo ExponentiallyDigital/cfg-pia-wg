@@ -23,10 +23,30 @@ import 'slot_text.dart';
 /// DEVICE ASSIGNMENT showed it for an apply, and MANAGE and WATCHDOG only a bare spinner, though a
 /// deploy can take a minute (ID-246). One widget, so the three read the same. Whoever shows it also
 /// stops the back button: this only says "do not leave", it cannot stop a leave by itself.
-class ApplyingPanel extends StatelessWidget {
+class ApplyingPanel extends StatefulWidget {
   const ApplyingPanel({super.key});
 
   static String get message => currentL10n.applyingDoNotLeave;
+
+  /// How many are on screen: EXIT and CLEAR are refused while any is (ID-1181).
+  static int showing = 0;
+
+  @override
+  State<ApplyingPanel> createState() => _ApplyingPanelState();
+}
+
+class _ApplyingPanelState extends State<ApplyingPanel> {
+  @override
+  void initState() {
+    super.initState();
+    ApplyingPanel.showing++;
+  }
+
+  @override
+  void dispose() {
+    ApplyingPanel.showing--;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -35,7 +55,7 @@ class ApplyingPanel extends StatelessWidget {
         content: Row(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight)),
           const SizedBox(width: 16),
-          Flexible(child: SlotText(message, style: const TextStyle(color: kText, fontSize: 14))),
+          Flexible(child: SlotText(ApplyingPanel.message, style: const TextStyle(color: kText, fontSize: 14))),
         ]),
       );
 }

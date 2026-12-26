@@ -103,11 +103,6 @@ case "$mode" in
       deny "CLAUDE.md: never put Dart or Python code in a bash heredoc, since it collapses backslashes, \\n and apostrophes. Write the file with the Write tool, then run it. (Andrew, 2026-11-23)"
     fi
 
-    # The icon package run directly, which damages ios/Runner.xcodeproj/project.pbxproj (ID-374, ID-825).
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])(dart|flutter)[[:space:]]+(pub[[:space:]]+)?run[[:space:]]+flutter_launcher_icons([[:space:]:]|$)'; then
-      deny "BUILDING.md: run the launcher icons as dart run tool/launcher_icons.dart, never flutter_launcher_icons directly: version 0.14.4 rewrites lines of ios/Runner.xcodeproj/project.pbxproj it shouldn't, and the tool puts them back (ID-374). (Andrew, 2026-12-03)"
-    fi
-
     # The formatter run on a file git already has, or on a folder. The project's files were not laid out by today's
     # formatter, so it relays far more than the lines changed: on 2026-12-12 four files gained about 1,200 lines of
     # layout-only diff in build 610 (ID-863). A new file, and a check that writes nothing (--output=none), are fine.

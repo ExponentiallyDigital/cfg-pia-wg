@@ -1,6 +1,6 @@
 name: cfg_pia_wg
 description: cfg-pia-wg
-version: 0.8.261+631
+version: 0.8.262+632
 environment:
   sdk: ">=3.14.0 <4.0.0"
   flutter: 3.50.4
@@ -32,44 +32,15 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  flutter_launcher_icons: ^0.14.0
   flutter_secure_storage_platform_interface: ^2.0.1
   mocktail: ^1.0.4
   dart_pubspec_licenses: ^3.2.0
   flutter_native_splash: ^2.4.0
-# Dev tools only; nothing here ships in the app (ID-590). Flutter 3.50's flutter_test needs a
-# test_api only pana 0.23.13 and later accept, and those need cli_util ^0.5.0, which
-# dart_pubspec_licenses brings in; flutter_launcher_icons 0.14.4, the latest, still asks for
-# ^0.4.1. The override is ^0.6.0, the latest: its only breaking change is `sdkPath` returning
-# `String?` (its changelog), and on 2026-11-17 the icon tool wrote identical icons and the notices
-# tool ran unchanged. Take this out once flutter_launcher_icons accepts ^0.5.0 or later.
-dependency_overrides:
-  cli_util: ^0.6.0
 flutter:
   uses-material-design: true
   generate: true
   assets:
     - assets/icon/
-flutter_launcher_icons:
-  android: true
-  image_path: assets/icon/app_icon_legacy.png
-  adaptive_icon_background: "#001620"
-  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
-  # iOS (ID-260): the legacy icon redrawn at the 1024 the App Store needs, from its measured shapes,
-  # since the largest original is 512. Kept out of assets/icon/ so the Android app doesn't carry them.
-  # The App Store refuses an icon with an alpha channel; the dark and tinted ones (iOS 18) are the
-  # same shapes on transparent, the tinted one made grey by the tool.
-  # Run it as `dart run tool/launcher_icons.dart`, never directly: the tool (0.14.4) also rewrites
-  # every ASSETCATALOG line in ios/Runner.xcodeproj/project.pbxproj to "= AppIcon;", breaking the
-  # yes/no setting ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS, and the wrapper
-  # puts those lines back (ID-374).
-  ios: true
-  image_path_ios: assets/ios_icon/app_icon_1024.png
-  remove_alpha_ios: true
-  background_color_ios: "#001620"
-  image_path_ios_dark_transparent: assets/ios_icon/app_icon_1024_dark.png
-  image_path_ios_tinted_grayscale: assets/ios_icon/app_icon_1024_dark.png
-  desaturate_tinted_to_grayscale_ios: true
 # The window the system draws while the app starts. Without one, Android shows a blank white
 # rectangle before the first frame, which on a dark app reads as a flash (ID-111).
 flutter_native_splash:

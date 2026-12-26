@@ -193,8 +193,8 @@ void main() {
     // The whole point of the guard's own table (ID-364): nothing in it may leave by the WAN.
     test('copies only local routes into its tables, never one via the WAN, and keeps it that way', () {
       expect(kGuardScript, contains(r"KEEP=' dev (br|lo|wgs|tun)[0-9.]*( |$)'"));
-      expect(kGuardScript, contains(r'LOCAL="$(ip route show table main | grep -E "$KEEP")"'));
-      expect(kGuardScript, contains(r'2>/dev/null | grep -vE "^default dev wgc$N( |\$)" | grep -vE "$KEEP" |'));
+      expect(kGuardScript, contains(r'LOCAL="$(ip route show table main | grep -E "$KEEP" | grep -vE "$WIDE")"'));
+      expect(kGuardScript, contains(r'2>/dev/null | grep -vE "$KEEP"; ip route show table $T 2>/dev/null | grep -E "$WIDE"; }'));
       // Builds 460 to 490 looked the firmware's own table up through suppress_prefixlength 0, which let its WAN host routes
       // through (ID-347). The one suppress now is the VPN servers' rule (ID-815): main, only to their client ranges, and
       // only a range that overlaps no route out of the WAN.

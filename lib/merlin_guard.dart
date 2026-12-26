@@ -309,7 +309,8 @@ lifted_slot() {
   [ -f "$LIFTF" ] || return 0
   { read -r LT LS; } < "$LIFTF"
   case "$LT$LS" in ''|*[!0-9]*) return 0 ;; esac
-  [ $(( $(date +%s) - LT )) -lt 600 ] && echo "$LS"
+  UP="$(cut -d. -f1 "${GUARD_UPTIME_FILE:-/proc/uptime}")"
+  [ $((UP - LT)) -ge 0 ] && [ $((UP - LT)) -lt 600 ] && echo "$LS"
   return 0
 }
 
@@ -421,7 +422,7 @@ case "${1:-}" in
   watch) watch ;;
   hold) hold ;;
   carrier) carrier ;;
-  lift) [ -n "${2:-}" ] && { echo "$(date +%s) $2" > "$LIFTF"; say "hold: lifted for wgc$2's rebuild, which looks names up through the router"; hold; } ;;
+  lift) [ -n "${2:-}" ] && { echo "$(cut -d. -f1 "${GUARD_UPTIME_FILE:-/proc/uptime}") $2" > "$LIFTF"; say "hold: lifted for wgc$2's rebuild, which looks names up through the router"; hold; } ;;
   restore) rm -f "$LIFTF"; say "hold: back after the rebuild"; hold ;;
   clear)
     rm -f "$LIFTF"
@@ -523,7 +524,7 @@ class MerlinGuard {
       await run("[ -f '$path' ] || { echo '#!/bin/sh' > '$path'; }; "
           "grep -qxF '$quoted' '$path' || { grep -vF '$kMerlinGuardHookTag' '$path' > '$path.tmp'; "
           "mv '$path.tmp' '$path'; echo '$quoted' >> '$path'; }; "
-          "chmod +x '$path'");
+          "chmod 700 '$path'");
     }
   }
 
@@ -531,7 +532,7 @@ class MerlinGuard {
   Future<void> clear() async {
     await read("[ -x '$kMerlinGuardScriptPath' ] && '$kMerlinGuardScriptPath' clear");
     for (final path in [kServicesStartPath, kWgclientStartPath, kServiceEventEndPath]) {
-      await read("[ -f '$path' ] && grep -vF '$kMerlinGuardHookTag' '$path' > '$path.tmp' && mv '$path.tmp' '$path' && chmod +x '$path'");
+      await read("[ -f '$path' ] && grep -vF '$kMerlinGuardHookTag' '$path' > '$path.tmp' && mv '$path.tmp' '$path' && chmod 700 '$path'");
     }
   }
 }

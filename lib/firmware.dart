@@ -92,6 +92,10 @@ const String kServicesStartPath = '/jffs/scripts/services-start';
 ///
 /// It exists because Download Master was installed. Without it a watchdog's cron entries do not
 /// survive a reboot, so its absence is a precondition failure rather than a runtime one.
+/// Prints `NONVRAM` only when `nvram` gives not even the model, which it always has. An empty `3rd-party` is stock's
+/// normal answer, so on its own it can't tell stock from a read that failed (ID-1181).
+const String kNvramAnswersCommand = r'[ -n "$(nvram get productid)" ] || echo NONVRAM';
+
 const String kStockBootDir = '/opt/etc/init.d';
 
 const String kS50Path = '$kStockBootDir/S50downloadmaster';

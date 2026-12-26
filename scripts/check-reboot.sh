@@ -187,6 +187,8 @@ if [ "${1:-}" = dns ]; then
   UP="$(ask)"
   [ "$UP" = 4 ] || { echo "dns: with the tunnel up only $UP of 4 lookups were answered, so the check would prove nothing"; exit 2; }
   trap back EXIT
+  trap 'exit 1' INT TERM HUP
+  trap '' PIPE
   r "nvram set vpnc_unit=$UNIT; service stop_vpnc; i=0; while [ \$i -lt 30 ] && ip -o link show up | grep -q ' wgc$SL:'; do sleep 1; i=\$((i + 1)); done; iptables -t mangle -I $RULE" >/dev/null
   [ "$(r "ip -o link show up | grep -c ' wgc$SL:'")" = 0 ] || { echo "dns: wgc$SL didn't stop"; exit 2; }
   sleep 3

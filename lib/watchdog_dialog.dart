@@ -135,6 +135,9 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   /// Stock only: the init directory Download Master provides (ARCHITECTURE 7.4). Without it a watchdog
   /// deploys and then loses its cron entries at the next reboot, so it is a precondition, not a warning.
   bool _bootDirMissing = false;
+
+  /// True once the router has said whether it is ready.
+  bool _checked = false;
   bool _piaPassVisible = false;
   bool _smtpPassVisible = false;
   WatchdogStatus? _status;
@@ -144,6 +147,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
   @override
   void initState() {
     super.initState();
+    _wipesAtOpen = _c.wipes;
     _piaUserCtrl.text = widget.piaUsername;
     _piaPassCtrl.text = widget.piaPassword;
     // The DoH note depends on both fields, and it only changed on some unrelated rebuild (ID-144).
@@ -193,11 +197,16 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     if (!e.isEmpty) _c.watchdogEmail = e;
   }
 
+  /// The wipes before this form opened: CLEAR closes it, and it must not put back what was just wiped (ID-1181).
+  int _wipesAtOpen = 0;
+
   @override
   void dispose() {
     // Runs on every exit path (SAVE, CLOSE, barrier dismiss), so whatever was typed is retained.
-    _rememberPiaCreds();
-    _rememberEmail();
+    if (_c.wipes == _wipesAtOpen) {
+      _rememberPiaCreds();
+      _rememberEmail();
+    }
     for (final c in [
       _regionCtrl,
       _intervalCtrl,
@@ -271,6 +280,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
           firstEmailSettings(slot: widget.slotIndex, others: await svc.readEmailSettings());
       if (!mounted) return;
       setState(() {
+        _checked = true;
         _jqMissing = !jq;
         _bootDirMissing = !bootReady;
         _status = status;
@@ -347,7 +357,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         dropdownColor: kSurface,
         // Named, as the platform's font it already was on Android (and is anyway on iOS, which has no
         // Roboto), so a test draws it too, not as blocks (ID-517).
-        style: const TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto'),
+        style: TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context)),
         decoration: const InputDecoration(isDense: true),
         items: [
           for (final r in kDohResolvers) DropdownMenuItem(value: r.url, child: Text(dohResolverLabel(context.l10n, r.label), overflow: TextOverflow.ellipsis)),
@@ -616,6 +626,9 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
 
   /// The two things a deploy needs on the router before anything else is asked.
   Future<bool> _routerReady() async {
+    // A load that failed checked nothing, so it is tried again, and nothing is saved until one succeeds (ID-1181).
+    if (!_checked) await _load();
+    if (!_checked || !mounted) return false;
     if (_jqMissing) {
       await AppErrors.system(context, _c, currentL10n.wdCannotSaveNoJq(_jqLabel));
       return false;
@@ -923,7 +936,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
           initialValue: _emailLanguage,
           isExpanded: true,
           dropdownColor: kSurface,
-          style: const TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto'),
+          style: TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context)),
           decoration: InputDecoration(labelText: context.l10n.emailLanguage),
           items: [for (final c in languageCodesByName()) DropdownMenuItem(value: c, child: Text(kAppLanguages[c]!))],
           onChanged: (value) => setState(() => _emailLanguage = value ?? _emailLanguage),

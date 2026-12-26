@@ -124,7 +124,15 @@ const _allowed = <String, Set<String>>{
   // Each language is named in its own words, and the store is inert under tests.
   // The names of the two documents HELP opens.
   'lib/help_anchors.dart': {'/README.md', '/QUICKSTART.md'},
-  'lib/app_language.dart': {'English', 'Español', 'Français', '简体中文', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
+  // The router's log command and the month names its lines carry, the mark that splits the redacted text back into its
+  // parts, and the headings of the report, which is in English for the maintainer.
+  'lib/issue_report.dart': {
+    'cat  2>/dev/null',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    '\n\nAPP LOG\n',
+    '\n\nROUTER LOG ( lines)\n',
+  },
+  'lib/app_language.dart': {'English', 'Español', 'Français', 'Chinese, Simplified (简体中文)', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
   // Names of a key, a service, a font or a company, and examples that are addresses.
   'lib/session_controller.dart': {'(?<![A-Za-z0-9])(?![A-Za-z0-9])', '<redacted>', 'No SessionScope found in the widget tree.'},
   'lib/entitlement.dart': {'REVENUECAT_ANDROID_KEY', 'REVENUECAT_IOS_KEY', 'Google Play'},

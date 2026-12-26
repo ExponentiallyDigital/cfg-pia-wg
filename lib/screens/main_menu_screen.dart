@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_colors.dart';
 import '../l10n.dart';
 import '../help_anchors.dart';
+import '../widgets/app_button.dart';
 import '../widgets/help_button.dart';
 import '../review_service.dart';
 import '../session_controller.dart';
@@ -131,35 +132,102 @@ class _ScriptProblemBanner extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final l = context.l10n;
         final problems = controller.routerScriptProblems;
-        if (problems.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: OutlinedButton(
-            key: const Key('menu_script_problem'),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: kBg,
-              foregroundColor: kError,
-              side: const BorderSide(color: kError),
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
-              alignment: Alignment.centerLeft,
-            ),
-            onPressed: () => navigateToDestination(context, controller, AppDestination.about),
-            child: Row(
-              children: [
-                const Icon(Icons.error_outline, size: 20),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    context.l10n.menuScriptProblemTap(problems.join(' '), AppDestination.about.titleIn(context.l10n)),
-                    style: const TextStyle(fontSize: 13),
-                  ),
+        final locked = controller.isUnlocked ? const <String>[] : controller.routerLockedScripts;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Not a button: nothing in the app puts a stick back. HELP opens the README's steps for installing it.
+            if (controller.routerStickMissing)
+              _banner(
+                'menu_stick_missing',
+                TextSpan(children: [
+                  TextSpan(text: '${l.dmStickWhat} '),
+                  TextSpan(text: l.dmStickEffect, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const TextSpan(text: ' '),
+                  _withLink(l.dmStickDoHelp(l.buttonHelp), 'menu_stick_help', l.buttonHelp, kHelpColour,
+                      () => openHelp(kHelpDownloadMaster)),
+                ]),
+              ),
+            if (locked.isNotEmpty)
+              _banner(
+                'menu_locked_scripts',
+                _withLink(
+                  l.scriptsOutOfDate(locked.length, locked.join(', ')),
+                  'menu_locked_settings',
+                  AppDestination.settings.titleIn(l),
+                  kSettingsColour,
+                  () => navigateToDestination(context, controller, AppDestination.settings),
                 ),
-              ],
-            ),
-          ),
+              ),
+            if (problems.isNotEmpty)
+              _banner(
+                'menu_script_problem',
+                TextSpan(text: l.menuScriptProblemTap(problems.join(' '), AppDestination.about.titleIn(l))),
+                onTap: () => navigateToDestination(context, controller, AppDestination.about),
+              ),
+          ],
         );
       },
+    );
+  }
+
+  /// A word of a notice that can be tapped, underlined.
+  InlineSpan _link(String keyValue, String word, Color colour, VoidCallback onTap) => WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: Semantics(
+          link: true,
+          child: GestureDetector(
+            key: Key(keyValue),
+            onTap: onTap,
+            child: Text(word, style: TextStyle(fontSize: 13, color: colour, decoration: TextDecoration.underline, decorationColor: colour)),
+          ),
+        ),
+      );
+
+  /// [text] with the last [word] in it made a link; plain when a translation doesn't use the word.
+  TextSpan _withLink(String text, String keyValue, String word, Color colour, VoidCallback onTap) {
+    final at = text.lastIndexOf(word);
+    if (at < 0) return TextSpan(text: text);
+    return TextSpan(children: [
+      TextSpan(text: text.substring(0, at)),
+      _link(keyValue, word, colour, onTap),
+      TextSpan(text: text.substring(at + word.length)),
+    ]);
+  }
+
+  /// One red notice. With no [onTap] it only says what is wrong.
+  Widget _banner(String keyValue, InlineSpan text, {VoidCallback? onTap}) {
+    final body = Row(children: [
+      const Icon(Icons.error_outline, size: 20, color: kError),
+      const SizedBox(width: 16),
+      Expanded(child: Text.rich(text, style: const TextStyle(fontSize: 13, color: kError))),
+    ]);
+    const padding = EdgeInsets.symmetric(vertical: 12, horizontal: 18);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: onTap == null
+          ? Container(
+              key: Key(keyValue),
+              padding: padding,
+              decoration: BoxDecoration(border: Border.all(color: kError), borderRadius: BorderRadius.circular(8)),
+              child: body,
+            )
+          : OutlinedButton(
+              key: Key(keyValue),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: kBg,
+                foregroundColor: kError,
+                side: const BorderSide(color: kError),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: padding,
+                alignment: Alignment.centerLeft,
+              ),
+              onPressed: onTap,
+              child: body,
+            ),
     );
   }
 }
@@ -208,7 +276,10 @@ class _MenuRow extends StatelessWidget {
         // Roboto by name, which is what Android draws with no name, and iOS falls back to its own system
         // font for, so nothing changes on a phone: named so the README screenshot test, whose unnamed
         // font draws blocks, can show the labels (readme_screenshots_test.dart).
-        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w700),
+        // A line height set, the same in every language: a Chinese line is 1.448 times its size on a phone against a Latin
+        // one's 1.17, and at one step up in font size that made the label taller than the icon, so the menu had to be
+        // scrolled (ID-1144). Chinese characters fill one em of it.
+        textStyle: TextStyle(fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context), fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
       ),
       onPressed: onTap,
       child: Row(

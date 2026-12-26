@@ -24,6 +24,12 @@ from google.oauth2 import service_account
 API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'
 
 
+def moving(releases: list, wanted: str) -> list:
+    """The releases to promote: the one carrying the build named, or all of them when none does (ID-1181)."""
+    named = [r for r in releases if wanted in r.get('versionCodes', [])]
+    return named if wanted and named else releases
+
+
 def main() -> None:
     package = os.environ['PACKAGE_NAME']
     source = os.environ['FROM_TRACK']
@@ -46,26 +52,28 @@ def main() -> None:
         call('DELETE', f'/edits/{edit}')
         sys.exit(f'::error::There is no release on {source} to promote.')
 
+    releases = moving(releases, os.environ.get('BUILD', '').strip())
+
     for release in releases:
         release['status'] = 'completed'
         release['inAppUpdatePriority'] = 0
         release.pop('userFraction', None)
-    moving = '; '.join(f"{r.get('name', '(unnamed)')}, version code {', '.join(r.get('versionCodes', []))}" for r in releases)
-    print(f'On {source}: {moving}')
+    listing = '; '.join(f"{r.get('name', '(unnamed)')}, version code {', '.join(r.get('versionCodes', []))}" for r in releases)
+    print(f'On {source}: {listing}')
     # ID-468: the App Store job promotes the build named, so Play must be moving the same one.
     build = os.environ.get('BUILD', '').strip()
     if build and not any(build in r.get('versionCodes', []) for r in releases):
         call('DELETE', f'/edits/{edit}')
-        sys.exit(f'::error::{source} carries {moving}, not build {build}, so nothing was promoted.')
+        sys.exit(f'::error::{source} carries {listing}, not build {build}, so nothing was promoted.')
 
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
     if dry_run:
         call('DELETE', f'/edits/{edit}')
-        line = f'Dry run: would promote {moving} from {source} to {target}. Nothing was changed.'
+        line = f'Dry run: would promote {listing} from {source} to {target}. Nothing was changed.'
     else:
         call('PUT', f'/edits/{edit}/tracks/{target}', {'track': target, 'releases': releases})
         call('POST', f'/edits/{edit}:commit')
-        line = f'Promoted {moving} from {source} to {target}.'
+        line = f'Promoted {listing} from {source} to {target}.'
     print(line)
     if summary:
         with open(summary, 'a', encoding='utf-8') as f:

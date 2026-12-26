@@ -36,6 +36,9 @@ const String kHelpContents = 'contents';
 const String kHelpPrerequisites = 'help-prerequisites';
 const String kHelpBinaries = 'help-binaries';
 
+/// HOME's notice that Download Master's folder is gone (ID-1177).
+const String kHelpDownloadMaster = 'help-download-master';
+
 // One for each screen of the menu.
 const String kHelpStandalone = 'help-standalone';
 const String kHelpManage = 'help-manage';

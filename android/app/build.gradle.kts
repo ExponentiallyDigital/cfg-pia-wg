@@ -24,9 +24,8 @@
 //        KEYSTORE_PASSWORD    <- storePassword value
 //        KEY_ALIAS            <- keyAlias value
 //        KEY_PASSWORD         <- keyPassword value
-//   3. The release.yml workflow decodes the JKS and writes a key.properties
-//      file before calling `flutter build apk --release`, so CI and local
-//      builds use identical credentials.
+//   3. The release.yml workflow builds unsigned (SIGN_LATER), then decodes the
+//      JKS and signs what was built, with the same credentials as a local build.
 //
 // WHY THIS MATTERS
 // Android enforces that every APK update must be signed by the same certificate
@@ -230,7 +229,9 @@ android {
         // Release builds use the shared keystore so local and CI APKs are
         // always signed by the same certificate.
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // The release workflow builds unsigned and signs afterwards, so its key is not on the disk while the build
+            // runs other people's code (ID-1184).
+            signingConfig = if (System.getenv("SIGN_LATER") == "true") null else signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

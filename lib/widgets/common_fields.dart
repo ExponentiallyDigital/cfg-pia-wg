@@ -74,6 +74,8 @@ class RegionRow extends StatelessWidget {
         Expanded(
           child: TextFormField(
             enableIMEPersonalizedLearning: false,
+            autocorrect: false,
+            enableSuggestions: false,
             controller: controller,
             style: _kMono,
             decoration: InputDecoration(
@@ -166,6 +168,8 @@ class DnsField extends StatelessWidget {
 
   Widget _field(Set<String> shared, Map<String, List<int>> watchdogs) => TextFormField(
     enableIMEPersonalizedLearning: false,
+    autocorrect: false,
+    enableSuggestions: false,
     controller: controller,
     style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
     decoration: InputDecoration(
@@ -286,6 +290,8 @@ class RouterIpField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextFormField(
     enableIMEPersonalizedLearning: false,
+    autocorrect: false,
+    enableSuggestions: false,
     controller: controller,
     style: _kMono,
     decoration: InputDecoration(
@@ -307,6 +313,8 @@ class SshUsernameField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextFormField(
     enableIMEPersonalizedLearning: false,
+    autocorrect: false,
+    enableSuggestions: false,
     controller: controller,
     style: _kMono,
     decoration: InputDecoration(
@@ -495,7 +503,8 @@ class _LogPanelState extends State<LogPanel> {
         ),
       );
       // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
-      spans.addAll(slotSpans(e.message, _style.copyWith(color: colour)));
+      // The colour only: a part that named the font again would lose the theme's fallback (ID-1158).
+      spans.addAll(slotSpans(e.message, TextStyle(color: colour)));
       if (i < entries.length - 1) spans.add(const TextSpan(text: '\n'));
     }
     return Text.rich(TextSpan(children: spans), style: _style);

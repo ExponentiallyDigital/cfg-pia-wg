@@ -6,10 +6,25 @@
 <a href="https://www.android.com/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/platform-Android-57606A?logo=android&logoColor=white" alt="平台"></a> 
 <a href="https://www.apple.com/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/platform-iOS-57606A?&logoColor=white" alt="平台"></a> 
 <a href="https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/license/ExponentiallyDigital/cfg-pia-wg?color=0969DA" alt="许可证"></a> 
+<a href="https://github.com/ExponentiallyDigital/ExponentiallyDigital/security/policy" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/security-policy-57606A" alt="Security Policy"></a> 
+</br>
+<a href="https://github.com/ExponentiallyDigital/cfg-pia-wg/releases" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/downloads/ExponentiallyDigital/cfg-pia-wg/total?color=0969DA" alt="Downloads"></a>
+<a href="https://github.com/ExponentiallyDigital/cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://visitor-badge.laobi.icu/badge?page_id=ExponentiallyDigital.cfg-pia-wg" alt="Visitor Count"></a> 
+<a href="https://github.com/ExponentiallyDigital/cfg-pia-wg/commits/main" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/commit-activity/t/ExponentiallyDigital/cfg-pia-wg?color=D97706&label=commits" alt="Total Commits"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/languages/code-size/ExponentiallyDigital/cfg-pia-wg?color=57606A" alt="Code Size"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=ncloc" alt="Lines of code"></a>
+<br>
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=security_rating" alt="Security Rating"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=reliability_rating" alt="Reliability"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=sqale_rating" alt="Maintainability"></a> 
+<a href="https://sonarcloud.io/summary/new_code?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=alert_status" alt="Quality"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=vulnerabilities" alt="Vulnerabilities"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=bugs" alt="Bugs"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=sqale_index" alt="Tech debt"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
+<a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | **简体中文**
-
-版本号、测试数量、覆盖率等随每次构建变化的数字只写在[英语版 README](README.md#2-features) 中。
 
 ---
 
@@ -48,6 +63,7 @@
     - [5.2.2. DNS：您的查询去哪里](#522-dns-where-your-lookups-go)
   - [5.3. 看门狗 - 看门狗 WireGuard 配置](#53-watchdog---watchdog-wireguard-configuration)
     - [5.3.1. 邮件提醒](#531-email-alerts)
+    - [5.3.2. 看门狗故障排除](#532-watchdog-troubleshooting)
   - [5.4. 设备 - 指定、重命名、停用和删除](#54-devices---assign-rename-disable-and-delete)
     - [5.4.1. 指定了就只走这条路：故障阻断防护](#541-pinned-means-pinned-the-fail-closed-guard)
     - [5.4.2. 实际操作方法](#542-a-practical-how-to)
@@ -130,10 +146,10 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 - **守得住的断网开关，原厂和 Merlin 都有：** 原厂固件没有，应用用路由器的路由规则和自带防火墙过滤器建立了一个。Merlin 有一个，但它会放开您关掉的隧道，应用用自己的规则补上这个缺口。指定到隧道的设备要么走那条隧道，要么不上网：如果隧道配置过期、看门狗正在重建、您关掉它或路由器重启，设备会离线而不是裸奔出去。仅限 IPv4：应用不支持 IPv6，如果依赖此功能请在路由器中关闭 IPv6。仅限指定的设备；细节和限制见 [5.4](#54-devices---assign-rename-disable-and-delete)。
 - **查看每条隧道从哪里出去：** “网络”页面显示您手机或平板以及每条已建立隧道的公网地址，连同城市、国家和运营商（通过各条隧道向 PIA 本身查询），还有每条隧道的握手、服务器和流量数据，以及由您启动的测速。免费，而且除非您点测速（它会先说明用的是 Cloudflare），没有任何新的一方得知任何事：PIA 本就知道这些地址。
 - **生成独立的 PIA 配置：** 选择地区，输入 PIA 用户名、密码和 DNS，即可生成完整的 `.conf` 文件。
-- **安全的剪贴板处理：** 复制的配置会标记为敏感，因此 Android/iOS 在剪贴板预览中显示圆点而不是您的私钥。随后有一个可见的 60 秒倒计时清除剪贴板。如果 Android 在此之前关闭了应用，应用下次启动时清除自己的副本。在 iOS 上，副本只留在那台 iPhone 上，不会经通用剪贴板传到您的 Mac，并且 iOS 会在同样的 60 秒后自行删除，即使应用已关闭。
+- **安全的剪贴板处理：** 复制的配置会标记为敏感，因此 Android/iOS 在剪贴板预览中显示圆点而不是您的私钥。随后有一个可见的 60 秒倒计时清除剪贴板。如果 Android 在此之前关闭了应用，在 Android 9 及以上版本中，应用下次启动时清除自己的副本。在 iOS 上，副本只留在那台 iPhone 上，不会经通用剪贴板传到您的 Mac，并且 iOS 会在同样的 60 秒后自行删除，即使应用已关闭。
 - **分享/保存支持：** 通过 Android/iOS 的分享功能分享生成的 `.conf`，并保存到您选择的位置。
 - **路由器配置文件管理：** 通过 SSH 连接 ASUS 路由器，查看 `wgc1`–`wgc5`。直接创建、启用、编辑、停用或删除 WireGuard 配置。
-- **记住的三样东西：** 成功连接一次路由器后，应用保存路由器的局域网地址（您不必每次重输），以及它的 SSH 密钥指纹（用于拒绝任何冒充您路由器的东西）。在“设置”页面用**忘记路由器 IP**清除两者。第三样是 PIA 自己的服务器列表，即上一次通过 PIA 签名检查的那份，这样检查失败的列表可以被拒绝而不让应用停摆；**删除缓存的 PIA 服务器**会清除它。三样都只存在应用的私有存储中；如果您在快速入门弹窗上勾选“不再询问”，还会有一个空文件。它还记住上次显示的语言以及您选的语言（如果选过）。见 [SECURITY.md](SECURITY.md)（英语）。
+- **记住的三样东西：** 成功连接一次路由器后，应用保存路由器的局域网地址（您不必每次重输），以及它的 SSH 密钥指纹（用于拒绝任何冒充您路由器的东西）。在“设置”页面用**忘记路由器 IP**清除两者。第三样是 PIA 自己的服务器列表，即上一次通过 PIA 签名检查的那份，这样检查失败的列表可以被拒绝而不让应用停摆；**删除缓存的 PIA 服务器**会清除它。三样都只存在应用的私有存储中；如果您在快速入门弹窗上勾选“不再询问”，还会有一个空文件。它还记住上次显示的语言以及您选的语言（如果选过）。看门狗还在路由器上保存自己的一份服务器列表。见 [SECURITY.md](SECURITY.md)（英语）。
 - **可选的主屏幕小组件：** 一眼看到每条隧道的状态，在后台刷新。在您设置之前它是关闭的，而设置它是唯一会让应用保存登录信息的事情——一个受限密钥和您路由器的登录名，只能用来读取路由器状态，别无他用。不想这样？别添加小组件，就什么都不会保存。见 [5.13](#513-home-screen-widget-optional)。
 - **您的路由器确实是它自称的那台：** 应用在首次连接时记录路由器的 SSH 密钥，在应用日志中说明，并拒绝把路由器密码发给密钥不同的任何东西。如果您重置或重刷了路由器，点**忘记路由器 IP**后重新连接。
 - **检查 PIA 的服务器列表：** PIA 对服务器列表签名，应用和看门狗都在使用前检查该签名，方法与 PIA 自己的桌面应用相同。检查失败的列表可能被篡改过，因此不使用：改用上一次通过的列表，应用在屏幕上告知您，看门狗在提醒邮件中告知。
@@ -147,7 +163,15 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 - **一眼能看懂的日志：** 在路由器日志中，应用的行是青色，看门狗的是淡紫色，故障是红色。看门狗自己的日志用同样的颜色，另外重建成功用青色。
 - **输入框加固：** 每个文本框都关闭了建议和自动更正，并在 Android 上要求键盘不要从您的输入中学习；iOS 没有这样的请求。键盘是否遵守取决于键盘。
 - **退出安全：** 所有退出路径都先确认，再清除内存中的凭据和系统剪贴板。在 iOS 上应用无法自行关闭，“退出”显示为“清除”：同样的清除，然后回到主菜单。
-- **专业级构建链：** 所有发布版本都经过自动安全和质量检查：SonarQube、OSV、Dependabot、MobSF、CodeQL、zizmor，外加大量自动化测试和公开的手动测试清单（[TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md)）。当前数字见[英语版 README](README.md#2-features)。所有工作流中固定 GitHub Action 的哈希值，确保自动构建使用特定且经过验证的工具版本。
+- **专业级构建链：** 所有发布版本都经过以下自动安全和质量检查
+  - [SonarQube](https://docs.sonarsource.com/sonarqube-cloud)：代码质量和测试覆盖率；
+  - [OSV](https://github.com/google/osv-scanner)：对照 Google 漏洞数据库扫描开源依赖，标出过时的第三方软件包；
+  - [Dependabot](https://docs.github.com/code-security/dependabot)：自动更新，监视并修补不安全或过时的依赖；
+  - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf)：对应用的 Android 和 iOS 源代码做静态分析，检查各平台特有的漏洞；
+  - [CodeQL](https://github.com/github/codeql-action)：对代码结构做静态分析，发现逻辑漏洞和注入风险；
+  - [zizmor](https://github.com/zizmorcore/zizmor)：对 GitHub Actions 工作流做静态分析，这些工作流持有签名密钥和商店凭据；
+  - 测试：最新数字（代码行数、自动化测试、覆盖率和手动测试）见[英语版 README](README.md#2-features) 第 2 节。手动测试清单是公开的：[TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md)；以及
+  - 在[所有工作流](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows)中固定 GitHub Action 的哈希值，确保自动构建使用特定且经过验证的工具版本。
 
 ---
 
@@ -213,7 +237,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 在原厂固件上，计划任务本身无法在重启后保留。下载大师提供 `/opt` 结构，应用用它让看门狗在重启和断电后继续运行。它是前置条件，不是您要使用的东西。
 
 > [!IMPORTANT]
-> **安装下载大师，然后别管它。** 应用接管了它安装内容的一部分，因此下载大师本身之后无法运行：在原厂固件上本应用的看门狗与它不兼容。重装或更新下载大师会让已部署的看门狗在重启后失效，直到您在应用中重新部署。它也可能从路由器的 **USB 相关应用** 页面消失。这是预期的，什么都没坏：应用用自己的脚本替换了它的启动脚本，“设置”中的“卸载”会放回原来的。
+> **安装下载大师，然后别管它。** 应用接管了它安装内容的一部分，因此下载大师本身之后无法运行。仍请保持它已安装并启用，因为防护和看门狗依赖它：在原厂固件上本应用的看门狗与它不兼容。重装或更新下载大师会让已部署的看门狗在重启后失效，直到您在应用中重新部署。它也可能从路由器的 **USB 相关应用** 页面消失。这是预期的，什么都没坏：应用用自己的脚本替换了它的启动脚本，“设置”中的“卸载”会放回原来的。
 
 <a id="412-preparing-the-usb-stick"></a>
 
@@ -226,6 +250,8 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 完整兼容表和各项限制的原因见 [ARCHITECTURE.md，下载大师的 USB 存储](ARCHITECTURE.md#usb-storage-for-download-master)（英语）。
 
 <a id="413-installing-download-master"></a>
+
+<a id="help-download-master"></a>
 
 #### 4.1.3. 安装下载大师
 
@@ -272,7 +298,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 
 #### 4.1.4. 安装辅助程序
 
-**在原厂固件上应用会替您完成。** 打开**管理**或**看门狗**，如果缺少任一辅助程序，应用会提议安装。它会显示即将下载的内容、安装位置，以及放到位之前要验证的 SHA-256 校验和。只有想要邮件提醒时才需要 `mailsend-go`。
+**在原厂固件上应用会替您完成。** 应用解锁后，打开**管理**或**看门狗**，如果缺少任一辅助程序，应用会提议安装。它会显示即将下载的内容、安装位置，以及放到位之前要验证的 SHA-256 校验和。只有想要邮件提醒时才需要 `mailsend-go`。
 
 <br>
 <p align="center">
@@ -313,7 +339,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 - **DNS 重新绑定保护：是：** 阻止解析到私有 IP 段的公共 DNS 应答。它阻止恶意网站借 DNS 重绑定通过您的浏览器访问路由器管理页面或局域网中的其他设备。
 - **DNSSEC 支持：是：** 对应答上的 DNSSEC 签名做密码学检查，即使伪造或污染的记录到了路由器也会被拒绝。
 - **验证未签名的 DNSSEC 应答：是：** 进一步核对声称未签名的应答是否真的来自未签名区域。它封住了攻击者剥离签名的降级攻击。这是最严格的选项：少数配置不当的域名可能偶尔解析失败，但为完整性付出这点代价是合理的。
-- **阻止客户端自动启用 DoH：自动：** Firefox 和 Chrome 等浏览器可能开启自己的 DNS-over-HTTPS 而完全绕过路由器。设为自动时，路由器应答浏览器的“金丝雀”检查（浏览器用来决定是否开启 DoH 的查询），因此它们继续使用路由器，Cloudflare 过滤和 DNSSEC 检查仍对它们生效。
+- **阻止客户端自动启用 DoH：自动：** Firefox 和 Chrome 等浏览器可能开启自己的 DNS-over-HTTPS 而完全绕过路由器。设为自动时，路由器应答浏览器的“金丝雀”检查（浏览器用来决定是否开启 DoH 的查询），因此它们继续使用路由器，Cloudflare 过滤和 DNSSEC 检查仍对它们生效。有些查询特意使用普通 DNS：为了通知您看门狗脚本已损坏而查找邮件服务器；邮件发送失败后检查邮件服务器名称能否解析，以便日志说明原因；以及测试路由器自身的查询是否正常。
 - **关闭 UPnP：** 这不是 DNS 设置，但与其余互补。设备和恶意软件无法悄悄在路由器上打开入站端口，让安全状态保持一致。
 - **也要检查 IPv6 页面：** 如果使用 IPv6（值得鼓励，但很少用），把它的 DNS 设为 Cloudflare 对应的地址（`2606:4700:4700::1112` 和 `2606:4700:4700::1002`）。否则 IPv6 查询可能未经过滤地发给运营商解析器，绕过以上全部。
 
@@ -594,10 +620,10 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
   - **原厂固件**没有，它报告应用自己的防护（[5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)）：它使指定到该隧道的哪些设备无法上网（按“设备”页面显示的名称），或说明那里没有指定任何设备。如果部分防护缺失（例如重启后应用或看门狗尚未放回），它会说明并告诉您如何修复。
 - **间隔**从路由器读取，因此不会声称一个实际并未运行的计划。
 - **自某`日期`起**统计本路由器自应用首次配置以来做过的每一次重新配置，包括所有配置文件。
-- 路由器日志摘录包含您的 **PIA 用户名**（从不包含密码，也从不包含令牌）。邮件经由您自己的邮件服务商传输，转发前请留意。
+- 路由器日志摘录从不包含您的 PIA 用户名、密码或令牌。邮件经由您自己的邮件服务商传输，转发前请留意。
 
 > [!NOTE]
-> **只有当路由器仍能连到您选择的邮件服务器时，提醒才能发出。** 如果因为互联网连接断开，或当时无法查询邮件服务器域名，那封提醒就出不了路由器。该尝试总会记在路由器端看门狗日志中，下一封成功发出的邮件会说明漏掉了多少。
+> **只有当路由器仍能连到您选择的邮件服务器时，提醒才能发出。** 如果因为互联网连接断开，或当时无法查询邮件服务器域名，那封提醒就出不了路由器。该尝试总会记在路由器端看门狗日志中，下一封成功发出的邮件会说明漏掉了多少。如果是断网造成的，则报告中断何时开始、有多少次检查发现了它。
 
 您收到的第一封邮件就是部署本身——`事件：看门狗已部署`——即使没有东西要修也会发。这是有意的：它在您设置时就确认整个提醒链路可用，而不是几个月后在故障中才发现：
 
@@ -608,7 +634,62 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
   部署看门狗时发送的邮件。路由器名称、地址和设备都是虚构的。
 </p><br>
 
-限速呢？没人想醒来面对塞满提醒的收件箱！`cfg-pia-wg` 采用智能限速，重试间指数退避，每个发送间隔上限 90 分钟。WAN 断了？邮件提醒会暂存到 WAN 恢复，恢复后每个间隔收到一封，同样有上限。完整细节见 ARCHITECTURE.md 的[邮件提醒](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting)和[退避过程](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing)部分（英语）。
+限速呢？没人想醒来面对塞满提醒的收件箱！`cfg-pia-wg` 采用智能限速，重试间指数退避，每个发送间隔上限 90 分钟。断网了？邮件发不出去，因此路由器会记录这次中断，下一封邮件报告它何时开始、有多少次检查发现了它。完整细节见 ARCHITECTURE.md 的[邮件提醒](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#email-alerting)和[退避过程](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/ARCHITECTURE.md#when-the-script-runs-and-when-it-does-nothing)部分（英语）。
+
+<a id="532-watchdog-troubleshooting"></a>
+
+#### 5.3.2. 看门狗故障排除
+
+提醒邮件会说明重建失败的原因。请在下面找到该原因。重新保存看门狗（**看门狗**、配置文件、**创建/编辑**、**保存并部署**）还会让它立即重试，而不必等待。
+
+<a id="wd-logs"></a>
+
+**查看日志**
+
+- 看门狗自己的历史记录：**看门狗**、配置文件、**查看路由器看门狗日志**。
+- 路由器记录的所有内容（包括看门狗的行）：**路由器日志**。
+
+<a id="wd-login"></a>
+
+**PIA 拒绝了登录**
+
+- “PIA 拒绝了此路由器上保存的用户名和密码”（HTTP 401 或 403）：用户名是 PIA 为 VPN 发给您的那个，不是电子邮件地址，也不是路由器登录名。用**创建/编辑**重新输入，然后**保存并部署**。
+- 403 也可能表示 PIA 在限制重复请求。请等 30 分钟再试。
+- 如果用户名和密码正确，请确认您的 PIA 账户仍然有效。
+- 如果提示缺少 PIA 用户名，说明路由器上没有保存登录信息。用**创建/编辑**输入。
+
+<a id="wd-unreachable"></a>
+
+**无法连接 PIA**
+
+- PIA 的登录服务没有响应、响应太慢、无法访问或没有返回令牌：问题出在路由器与 PIA 之间，或 PIA 一端。看门狗会再次尝试，每次等得更久，您无需更改任何东西。
+- “无法获取 PIA 的服务器列表”：同样是网络问题，与您的地区无关。
+- 如果持续数小时，请确认路由器能上网，并检查您的 DNS 设置（[4.2](#42-router-dns-settings)）。
+
+<a id="wd-server-list"></a>
+
+**服务器列表、证书和地区**
+
+- “未通过签名检查”：列表可能被篡改过，因此未予使用。如果持续如此，请检查应用更新，然后重新**保存并部署**看门狗。
+- “无法将 PIA 的 CA 证书写入”：路由器的 /jffs 存储已满或损坏。腾出空间，或重启路由器。
+- 如果列表已下载但无法解析，说明路由器上的某个辅助程序损坏了。打开**看门狗**，让应用重新安装。
+- “PIA 已不再列出地区”：地区有时会消失又恢复。如果一直没有恢复，请为该配置文件另选一个地区。
+- 如果该地区没有任何服务器响应 ping，请换一个地区。
+
+<a id="wd-router"></a>
+
+**路由器上缺少东西**
+
+- “为空”或“未安装 jq”：打开**看门狗**，让应用安装它要求的程序，然后**创建/编辑**并**保存并部署**。
+- “跳过了重启”：路由器当时正忙于别的事。下次检查会再试；如果反复出现，请重启路由器。
+
+<a id="wd-tunnel"></a>
+
+**隧道没有建立起来**
+
+- “无法在 PIA 服务器上注册此隧道的新密钥”或 addKey 失败：那台 PIA 服务器拒绝或丢失了请求。下一次尝试会重新选择服务器。
+- “没有建立起来”：路由器没有启动隧道。确认该配置文件已启用，并查看**路由器日志**。
+- “20 秒内没有握手”：服务器没有响应。如果每次都这样，请换一个地区。
 
 <a id="help-devices"></a>
 <a id="54-devices---assign-rename-disable-and-delete"></a>
@@ -646,6 +727,8 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 如果有一件事让本应用与众不同，就是它。
 
 **问题。** VPN 只在隧道建立时保护设备，而隧道会断。PIA 配置过期、看门狗重建、您关掉一条、路由器重启。那一刻设备的流量会怎样？Merlin 固件上，它的断网开关会阻断，除非您关掉了该隧道，或另一条隧道承载着整个网络。您关掉某条隧道时，Merlin 会连它的断网开关一起撤掉；编号更大的隧道上如果有针对整个网络的规则，其优先级也高于该断网开关。于是设备走它找到的下一条路：另一条隧道，或您的互联网连接明文（于 2026 年 11 月在 Merlin 388.13 上实测）。ASUS 原厂固件没有断网开关。在原厂路由器上实测，指定到隧道的设备在隧道重建期间、隧道关闭的整个期间以及重启直到隧道恢复之前都溜了出去。有时走另一条隧道，有时直接明文上网。没有警告，设备上也没有任何提示。
+
+**断网开关只覆盖指定到 WireGuard 隧道的设备**，这是本应用管理的唯一类型。
 
 **应用怎么做。** 原厂固件上，对每台您指定到隧道的设备，应用在路由器上加一道防护：两条小路由规则，说“这台设备走它的隧道，否则哪儿也不去”。隧道建立时一切照旧。它因任何原因断开时，设备没有网络，直到隧道恢复或您移动它。一秒泄露都没有。这就是故障阻断：出故障时门关上而不是敞开。
 
@@ -863,6 +946,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
 - **此设备**由手机或平板查询，因此显示它当前所用的：Wi-Fi 上是家庭网络，移动数据上是运营商，若在“设备”中指定到隧道则是隧道。
 - **每条隧道**由路由器经该隧道查询，因此其行是该隧道的出口而非别的。每行还显示 **PIA 地区**（PIA 给服务器的名称），旁边是 PIA 数据库给该地址的城市和国家。两者通常一致；PIA 地区是虚拟位置时不一致，应用两者都显示而不做选择。
 - **每条隧道的状态**从路由器自己的 WireGuard 报告读取，不向任何地方发送：**握手**是隧道上次与 PIA 服务器通话距今多久（正常的隧道显示几秒到几分钟），**服务器**是该服务器地址，**已传输**是隧道建立以来收发的数据，**看门狗重启次数**是今天零点以来看门狗重启该隧道的次数。路由器给不出的行省略。
+- **路由器**卡片上的**测速**以同样方式测量不走 VPN 的互联网连接。
 - 隧道卡片上的**测速**测量路由器经该隧道传输数据的速度（下行和上行 Mbps，带测试时间），下面是**延迟**（小请求得到应答的时间，二十次中位数，不含建立连接时间和 Cloudflare 称其处理请求的时间）和**抖动**（逐次请求间变化多少），单位均为毫秒，在隧道空闲时测量。再下面是**隧道 ping**：经隧道对 PIA 服务器地址本身 ping 八次，不经 Cloudflare，是读延迟的基准：预期延迟比它高几毫秒。耗时超过中位数三倍的探测单独算作停滞的探测、不计入抖动，现在只在 Cloudflare 不提供计时时发生。它最长运行 60 秒（安静两秒后下行 20 秒、上行 20 秒），传输隧道在此时间内能承载的全部流量（每 1 Mbps 每方向约 2.5 MB，因此 100 Mbps 的隧道每方向约 250 MB），一次一条隧道，对 Cloudflare 测速，并先征求您同意。运行时卡片显示阶段：联系 Cloudflare、测量延迟、下行和上行各 20 秒已完成多少以及当前速率。数值是隧道每秒速率的第 90 百分位（与 Cloudflare 自己的测试一样），因此起步加速的头几秒和其他设备已在经该隧道发送的流量不影响结果。Cloudflare 限制一个地址的测试次数，拒绝时卡片先显示 HTTP 代码和要等多久（“429，超出测速限额，请在大约 33 分钟后再试”）。Cloudflare 只看到隧道的 PIA 地址，永远看不到您的家庭地址。它测量路由器（其处理器做加密）、PIA 服务器负载和距离，不是设备经 Wi-Fi 得到的速度，请用来比较隧道。路由器此刻够不到的隧道会直接说明，而不是改测您的普通互联网。在 iPhone 或 iPad 上测试时请保持屏幕点亮：屏幕关闭可能中断测试，卡片用橙色显示**经由此隧道的测试没有得出数值。**（或互联网连接版本）。再测一次即可。
 - 隧道需要路由器登录。本次会话没有时，“网络”只显示**此设备**，带**登录路由器以查看隧道详情**链接。
 - **未检查：路由器目前没有经由此隧道的路由**表示路由器查询时隧道没有在传流量：通常是它正在重启，可能由看门狗触发。与其冒险用普通互联网查询并把您的家庭地址显示为隧道地址，路由器对该行什么都不发。稍后**刷新**。
@@ -926,7 +1010,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
 
 您的 ASUS 路由器的日志，因为大家都爱读好东西。说正经的，在那个小小的网页日志框里找东西让我眼睛冒火。这个是彩色的，和下面的应用日志一样，让您很容易看到需要知道的。看门狗条目淡紫色，错误红色，cfg-pia-wg 应用内设备操作用标志性青色，其余是时髦的白色。可选中或复制拉到手机/平板的全部内容到系统剪贴板。滚动时加载更多日志，直到最早。它确实很长，很长。**刷新**重读更新的内容。这里没有清除：日志是路由器的，不是应用的。
 
-分享日志求助？**复制**会去掉您不想贴出去的内容：密码、密钥和授权头、MAC 地址、公网 IP、邮件地址、路由器的动态 DNS 名称和设备名称。每个换成标签，如 `<mac-1>` 或 `<device-2>`，同一内容总是同一标签，帮您的人仍能跟得上。您自己网络上的地址和 PIA 的服务器名称保留，它们让日志有用且不指向任何人。应用告诉您换了多少。一个注意点：仅对“复制”有效。截图不过滤，您自己选中复制的文字也不过滤。发帖前请看一遍。
+分享日志求助？**复制**会去掉您不想贴出去的内容：密码、密钥和授权头、MAC 地址、IP 地址（公网的和您自己网络上的）、邮件地址、路由器的动态 DNS 名称、邮件服务器名称和设备名称。它需要路由器登录信息才能知道这些名称：在您登录之前，设备名称会保留，应用会告诉您。每个换成标签，如 `<mac-1>` 或 `<device-2>`，同一内容总是同一标签，帮您的人仍能跟得上。PIA 的服务器名称保留，它们让日志有用且不指向任何人。应用告诉您换了多少。一个注意点：仅对“复制”有效。截图不过滤，您自己选中复制的文字也不过滤。发帖前请看一遍。
 <br>
 <p align="center">
   <img src="./images/zh/05.01-router-log.png" alt="路由器日志" width="300">
@@ -969,7 +1053,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
 
   - **主屏幕小组件密钥**——生成或删除可选主屏幕小组件用来自行检查路由器的密钥。在您点这里的“生成”之前手机上不保存任何东西，“删除”把它从路由器和手机上一并去掉。“生成”需要[解锁](#514-unlocking-the-router-features)；“删除”免费。完整说明（包括到底存了什么、密钥能做和不能做什么）见 [5.13](#513-home-screen-widget-optional)。
   - **启动防护**——补上原厂固件上指定功能的最后一个缺口。路由器启动的几秒、或重置网络后约半分钟内，使用 VPN 的设备可以直接 ping 互联网，向被 ping 方暴露您的真实互联网地址。路由器只能对所有设备一起阻止 ping，所以开启它意味着未使用 VPN 的设备永远无法 ping 通互联网上任何地址，这让排错更难。默认关闭，对多数人应保持关闭。查看设置免费；保存改动（开或关）需要[解锁](#514-unlocking-the-router-features)。改动前会询问，完整说明见 [5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)。仅原厂固件：Merlin 自带的优秀断网开关已覆盖此缺口。
-  - **忘记路由器 IP**——删除记住的路由器地址及其 SSH 密钥指纹。这两项和 PIA 服务器列表（下述），加上小组件密钥（如果添加过）、快速入门弹窗上的“不再询问”选择、小组件后台刷新的简短日志和应用显示的语言，是您设备上_**唯一**_保留的数据。没有 SSH 凭据、没有用户名、没有 PIA 密码、没有跟踪、没有广告 ID、没有广告缓存、没有应用内行为记录。零，没有，啥也没有。
+  - **忘记路由器 IP**——删除记住的路由器地址及其 SSH 密钥指纹。这两项和 PIA 服务器列表（下述），加上小组件密钥（如果添加过）、快速入门弹窗上的“不再询问”选择、小组件后台刷新的简短日志和它最后显示的状态和应用显示的语言，是您设备上_**唯一**_保留的数据。没有 SSH 凭据、没有用户名、没有 PIA 密码、没有跟踪、没有广告 ID、没有广告缓存、没有应用内行为记录。零，没有，啥也没有。
   - **删除缓存的 PIA 服务器**——从路由器和此手机上删除上一次通过 PIA 签名检查的 PIA 服务器列表。为什么要留一份？PIA 对服务器列表签名，检查失败的可能被篡改过，因此不使用。保留最近一份好的意味着失败的列表不会让重建或创建停摆。删掉后，在新列表通过之前，失败的列表不会被使用。
   - **删除缓存的 PIA 证书**——删除路由器上的 PIA 证书副本，看门狗用它在给服务器密钥前证明它确是 PIA 的。证书随应用提供，看门狗下次重建时重写，不下载任何东西。那为什么有这个按钮？以防万一。“爱尔兰”做法——确保、确保。您应该用不到：看门狗每次使用前检查副本，被改过就替换。PIA 若更换证书，应用更新会带来新证书。
   - **最大活动 VPN 数**——让路由器同时运行超过两个 VPN 客户端。绝对不受支持。您读过许可协议吧？没读的话在“关于”里，因为大家都爱读法律文件。
@@ -995,7 +1079,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
 - **“价值”历史**——自第一个看门狗部署到本路由器以来，所有配置文件的累计。
 
 - **复制构建信息**——把构建信息块作为纯文本复制，可贴到错误报告或裱起来。
-- **创建 GITHUB ISSUE**——经浏览器在 cfg-pia-wg 仓库新建 issue，预填构建和设备信息。
+- **创建 GITHUB ISSUE**——先询问路由器登录信息，然后在任何内容离开手机之前显示一份报告：构建和设备信息、应用日志以及一段路由器日志，密码、地址和设备名称已遮盖。用“更早”“更晚”或日期时间段选择路由器日志的部分。随后复制报告并打开新 issue 供您粘贴，这需要一个免费的 GitHub 账户。未登录路由器时不包含日志。
 - **开源许可证**——每个第三方组件的完整许可证文本。大量读物！
 
 <br>
@@ -1008,7 +1092,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
 - **更新看门狗版本**——如果路由器上的看门狗版本比当前版本旧，点这里即可升级。按钮仅在检测到版本不一致时出现。
 
 > [!TIP]
-> 自 2026-11-01（v0.8.185 版本 555（2026-11-01））起，连接路由器时看门狗脚本会自动更新。更新应用后请登录一次路由器，让脚本也得到更新：在此之前路由器运行旧脚本及旧邮件。
+> 自 2026-11-01（v0.8.185 版本 555（2026-11-01））起，连接路由器时看门狗脚本会自动更新。更新应用后请登录一次路由器，让脚本也得到更新：在此之前路由器运行旧脚本及旧邮件。只有已解锁的应用会更新它们；未解锁的应用会在应用日志和路由器日志中记录它们已过时。
 
 
 <a id="help-exit"></a>
@@ -1152,7 +1236,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 
 ## 6. 说明
 
-- **预共享密钥**——PIA WireGuard 不使用预共享密钥。向路由器推送配置时该字段总是置空，除非推送失败时恢复原值。
+- **预共享密钥**——PIA WireGuard 不使用预共享密钥。创建隧道时该字段置空，编辑隧道时保持原样。如果推送失败，则恢复原值。
 - **存活时间限制**——按 PIA 的令牌处理，WireGuard 配置会毫无预警过期，需要定期重新生成配置文件（这正是本应用存在的原因！）。
 - **关闭电池优化**——Android 上请对 `cfg-pia-wg` 关闭，否则 Android 可能在您切走的那一刻冻结它，它在路由器上做的工作很可能中途停止——看门狗部署时 SSH 会话掉线、提醒邮件半途而废。不会损坏什么，但会因您看不到的原因失败。Android 手机上：**设置 -> 应用 -> cfg-pia-wg -> 电池 -> 无限制**。部署第一个看门狗前值得做。iOS 没有类似功能，在更新路由器的页面请停留到操作完成、转圈或对话框关闭；部署看门狗最长可能 60 秒。
 - **路由器日志中多出的登录是正常的**——路由器会很快让空闲 SSH 会话过期——在您阅读页面、决定做什么的时间内就会——所以应用发现连接过期时重连，下一步操作照常进行。您事后看到的是同一次使用中手机的好几次 `dropbear` 登录。那是应用把手机接回来，不是别人在撬锁。
@@ -1247,7 +1331,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 - 生成 WireGuard 配置文件
 - 做延迟和连通性测试
 
-没有用户流量经过本应用。应用只与生成配置文件所需的 PIA 配置和 API 端点通信。
+没有用户流量经过本应用。应用本身只与以下各方通信：PIA（登录、获取服务器列表、生成配置和查询您的地址）、通过 SSH 与您的路由器，以及购买时经 RevenueCat 与应用商店。您的路由器从 GitHub 下载辅助程序和 PIA 证书，在您要求时向 Cloudflare 测速，看门狗则使用您的 DNS over HTTPS 服务和邮件服务器。
 
 <a id="812-network-state-androidpermissionaccess_network_state"></a>
 
@@ -1340,7 +1424,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 - 获取当前 VPN 服务器列表和地区信息
 - 生成 WireGuard 配置文件
 
-与 Android 版一样，没有个人网络流量经过应用本身，它只与 PIA API 通信以生成配置文件。
+与 Android 版一样，没有个人网络流量经过应用本身。应用与 PIA、您的路由器通信，购买时经 RevenueCat 与 App Store 通信；路由器自身的连接与上文 Android 部分所列相同。
 
 ---
 
@@ -1364,7 +1448,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 
 **开机脚本自动检查，共两个。** 原厂固件上应用安装 `S50downloadmaster` 和 `S50asuslighttpd`，仓库带各自的精确副本——[`scripts/S50downloadmaster-TEMPLATE.sh`](scripts/S50downloadmaster-TEMPLATE.sh) 和 [`scripts/S50asuslighttpd-TEMPLATE.sh`](scripts/S50asuslighttpd-TEMPLATE.sh)。项目有一套发布前必须通过的自动化测试。如果应用内置副本与仓库文件差一个字符，或看门狗脚本有任何占位符未填，它拒绝通过。所以不可能有发布版本的公开文本与部署文本不一致——不是靠承诺，而是因为构建会停。
 
-**您总能分辨我们的文件。** 应用写到路由器的每个文件第二行带 `auto-generated by cfg-pia-wg`，卸载拒绝删除没有它的文件。
+**您总能分辨我们的文件。** 应用把文件放在它自己的文件夹 `/jffs/cfg-pia-wg` 中。它写入的每个脚本开头附近都有 `auto-generated by cfg-pia-wg`，该文件夹之外的两个原厂启动脚本也一样。“卸载”会删除该文件夹及其全部内容，恢复路由器原有的启动脚本，绝不删除没有这一行的脚本。
 
 **查看它存了什么。** [`scripts/showall.sh`](scripts/showall.sh) 打印应用写过的每个 NVRAM 值（含密码），您可自行核对路由器上有什么。[`scripts/clearall.sh`](scripts/clearall.sh) 删除它们。
 
@@ -1381,7 +1465,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 - **总是：** 应用上次显示的语言，以及您在“设置 > 语言”中选过的语言（如果有），使后台小组件刷新用对语言。两者都不透露任何关于您的信息。
 - **总是：** 路由器局域网地址、其 SSH 密钥指纹，以及上一次通过 PIA 签名检查的 PIA 服务器列表。都不是凭据——地址在您网络之外不指向任何东西，指纹本就是公开的，服务器列表是 PIA 自己的公开列表。**忘记路由器 IP**删除前两项，**删除缓存的 PIA 服务器**删除第三项。
 - **仅当您勾选“不再询问”：** 一个空文件，使应用启动时不再提供[快速入门](QUICKSTART.zh.md)。忘记路由器 IP 不删它。
-- **仅当添加主屏幕小组件：** 小组件自己的受限 SSH 密钥和路由器登录名，均在基于 Keystore 的安全存储中。**删除**会连同路由器上的密钥一并删掉。还保存小组件后台刷新所做事情的简短日志，应用日志会显示。不添加小组件，这些都不存在——见 [5.13](#513-home-screen-widget-optional)。
+- **仅当添加主屏幕小组件：** 小组件自己的受限 SSH 密钥和路由器登录名，均在基于 Keystore 的安全存储中。**删除**会连同路由器上的密钥一并删掉。还保存小组件后台刷新所做事情的简短日志，应用日志会显示。小组件最后显示的状态也保存在应用的普通存储中：地区名称和已指定设备的名称。不添加小组件，这些都不存在——见 [5.13](#513-home-screen-widget-optional)。
 - **任何配置下都从不：** 您的 PIA 用户名或密码、路由器 SSH 密码、SMTP 密码，或生成的 WireGuard 配置。
 
 ---
@@ -1392,7 +1476,7 @@ Android 上电池优化可能阻止小组件刷新。于 2026 年 11 月 5 日�
 
 发现错误或想要功能？[在此提交 issue](https://github.com/ExponentiallyDigital/cfg-pia-wg/issues)（可用中文）。
 
-最快的途径在应用内：**关于** -> **创建 GITHUB ISSUE** 打开一个新 issue，应用版本、构建号和固件已填好。同一页面的**复制构建信息**给您同样的内容可贴到别处。
+最快的途径在应用内：**关于** -> **创建 GITHUB ISSUE** 生成包含应用版本、固件和遮盖后日志的报告，并打开新 issue 供您粘贴（需要免费的 GitHub 账户）。同一页面的**复制构建信息**只给出版本信息，可贴到别处。
 
 ---
 

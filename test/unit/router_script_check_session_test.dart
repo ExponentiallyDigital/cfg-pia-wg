@@ -136,6 +136,40 @@ void main() {
       expect(r.count(kScriptHealthCommand), 1);
     });
 
+    // ID-1195: the app keeps its connection open, so nothing looked again after the stick went back in.
+    testWidgets('the missing stick notice goes once the stick is back, on the same connection', (tester) async {
+      useStock();
+      var back = '';
+      var connections = 0;
+      final r = RecordingSSHClient(responder: (cmd) {
+        if (cmd == kDownloadMasterCommand) return '@@DM missing\n';
+        if (cmd == kStickBackCommand) return back;
+        return '';
+      });
+      // No widget key: the phone's secure storage never answers inside a widget test.
+      final c = SessionController(checkRouterScripts: true, tickInterval: const Duration(hours: 1), ownWidgetKey: () async => null)
+        ..routerIp = '192.168.50.1'
+        ..sshUsername = 'admin'
+        ..sshPassword = 'secret';
+      c.setUnlocked(true);
+      addTearDown(c.dispose);
+      await c.routerSession(() async {
+        connections++;
+        return r;
+      }).run('echo action');
+      expect(c.routerStickMissing, isTrue);
+      await tester.pump(kStickRecheck);
+      expect(c.routerStickMissing, isTrue, reason: 'still out: only the exact answer clears it');
+      back = '$kStickBack\n';
+      await tester.pump(kStickRecheck);
+      await tester.pump();
+      expect(c.routerStickMissing, isFalse);
+      expect(connections, 1, reason: 'no new login to find out');
+      final asked = r.count(kStickBackCommand);
+      await tester.pump(kStickRecheck * 3);
+      expect(r.count(kStickBackCommand), asked, reason: 'nothing to ask once it is back');
+    });
+
     test('off unless asked for, so a test router sees only its own commands', () async {
       final r = router();
       final c = SessionController(tickInterval: const Duration(hours: 1))..routerIp = '192.168.50.1';

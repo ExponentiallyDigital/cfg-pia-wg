@@ -535,8 +535,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _keepWatching(
       String ip, String user, String pass, String bootBefore, DateTime requestedAt, ({String host, int port}) target) async {
     final answers = widget.testRouterAnswers ?? _routerAnswers;
+    final wipes = _c.wipes;
     while (_now().difference(requestedAt) < _watchFor) {
       await Future<void>.delayed(_watchEvery);
+      // CLEAR or EXIT: this holds the router password, so it stops (ID-1181).
+      if (_c.wipes != wipes) return;
       if (await answers(target.host, target.port)) {
         final seconds = _now().difference(requestedAt).inSeconds;
         await _confirmRestarted(ip, user, pass, bootBefore, currentL10n.setAnsweredAfter(seconds));
@@ -1052,6 +1055,8 @@ class _MaxVpnsDialogState extends State<_MaxVpnsDialog> {
                 const SizedBox(height: 16),
                 TextField(
                   enableIMEPersonalizedLearning: false,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   key: const Key('max_vpns_field'),
                   controller: _ctrl,
                   keyboardType: TextInputType.number,
@@ -1216,8 +1221,9 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     }
     if (!mounted) return;
     setState(() {
-      _exists = made;
-      _label = made ? _labelIn(comment) : null;
+      // A failure leaves the key that was there, on the phone and the router (ID-1181).
+      _exists = made || _exists;
+      if (made) _label = _labelIn(comment);
       _working = false;
       // Success is what the top line now says, so there is no second message (Andrew, 2026-12-21).
       _note = note;

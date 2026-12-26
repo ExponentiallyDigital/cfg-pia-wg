@@ -12,4 +12,4 @@ PIA siempre activa en tu router ASUS: un vigilante renueva los túneles caídos 
 
 ## Keywords (100 characters, commas, no spaces after them)
 
-asus,router,wireguard,vpn,merlin,vigilante,dispositivos,túnel,red,privacidad,seguridad
+wireguard,merlin,pia,vigilante,dispositivos,túnel,red,privacidad,seguridad,dns,firmware,widget,wifi

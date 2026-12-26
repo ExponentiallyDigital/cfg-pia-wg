@@ -243,31 +243,15 @@ jobs:
           done
           exit 1
 
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "Missing KEYSTORE_BASE64" && exit 1; fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
-          cat > android/key.properties <<EOF
-          storeFile=../release.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-
       - name: Build release assets
         env:
           BUILD_APK: ${{ inputs.build_apk }}
           REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
           TAG: ${{ steps.tag.outputs.val }}
+          # Built unsigned: the next step signs it, once nothing else is left to run (ID-1184).
+          SIGN_LATER: "true"
         run: |
           flutter pub get --enforce-lockfile
-          # Through the wrapper, not the tool: the tool damages the Xcode project file (ID-374).
-          dart run tool/launcher_icons.dart
 
           # The Play build MUST carry the RevenueCat key. Without it the app cannot ask who has
           # paid, so it withholds nothing and the paid features ship to everyone - silently, and
@@ -291,13 +275,36 @@ jobs:
           if [ "$BUILD_APK" = "release-apk" ]; then
             echo "Building Release APK..."
             flutter build apk --release --dart-define=REVENUECAT_ANDROID_KEY="$REVENUECAT_ANDROID_KEY"
-            mv build/app/outputs/flutter-apk/app-release.apk \
+            mv "$(ls build/app/outputs/flutter-apk/app-release*.apk | head -1)" \
                build/cfg-pia-wg-${TAG}_release.apk
 
             if [ -f "build/app/outputs/flutter-apk/app-debug.apk" ]; then
               mv build/app/outputs/flutter-apk/app-debug.apk \
                  build/cfg-pia-wg-${TAG}_debug.apk
             fi
+          fi
+
+      # ID-1184: the keystore is written here, after the build, and removed by the next step.
+      - name: Sign the release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          TAG: ${{ steps.tag.outputs.val }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "Missing KEYSTORE_BASE64" && exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
+          AAB="$RUNNER_TEMP/android/cfg-pia-wg-${TAG}_google-play-store.aab"
+          # The passwords are read from the environment, so they are on no command line.
+          jarsigner -keystore android/release.jks -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD "$AAB" "$KEY_ALIAS"
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::the bundle is not signed"; exit 1; }
+          APK="build/cfg-pia-wg-${TAG}_release.apk"
+          if [ -f "$APK" ]; then
+            SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+            "$SIGNER" sign --ks android/release.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD "$APK"
+            "$SIGNER" verify "$APK"
           fi
 
       # ID-920: the key and its passwords are needed by nothing after the build, whether it passed or failed. Read back, so
@@ -548,7 +555,9 @@ jobs:
       - name: Checkout the wait script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/wait-for-checks.sh
+          sparse-checkout: |
+            scripts/wait-for-checks.sh
+            scripts/play_has_build.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -594,8 +603,22 @@ jobs:
             ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_sbom.spdx.json
             ${{ runner.temp }}/android/cfg-pia-wg-${{ needs.android-build.outputs.tag }}_dart-licenses.json
 
+      # Only on a re-run: Play refuses a build it already has, which stopped the job before the GitHub release (ID-1181).
+      - name: See whether Play already has this build
+        id: onplay
+        if: ${{ github.run_attempt > 1 && inputs.dry_run != true }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
+          PACKAGE_NAME: com.exponentiallydigital.pia_wireguard_cfga
+          RELEASE: ${{ needs.android-build.outputs.play_release_name }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/onplay"
+          "$RUNNER_TEMP/onplay/bin/pip" install --quiet --disable-pip-version-check google-auth==2.63.7 requests==2.34.2
+          PATH="$RUNNER_TEMP/onplay/bin:$PATH"
+          python3 scripts/play_has_build.py "${RELEASE%% *}" >> "$GITHUB_OUTPUT"
+
       - name: Upload release to Google Play Store
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ inputs.dry_run != true && steps.onplay.outputs.found != 'true' }}
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
@@ -638,15 +661,18 @@ jobs:
   # Step 2b: The App Store listing, when asked for (ID-455)
   # =================================================================
   # The same job as the Update App Store listing workflow, reached from here so a manual run on a
-  # branch can use it before that workflow's file is on main. Needs nothing built.
+  # branch can use it before that workflow's file is on main. Needs nothing built, but like every job that publishes
+  # it waits for the checks, and a trial build only checks the files (ID-1170: it published at once, on a trial too).
   app-store-listing:
     name: App Store listing
-    if: ${{ inputs.app_store_listing == true }}
+    needs: [find-verified, quality-and-security]
+    # !cancelled(), so that checks skipped as already passed don't skip this job with them.
+    if: ${{ !cancelled() && inputs.app_store_listing == true && (needs.find-verified.outputs.verified == 'true' || needs.quality-and-security.result == 'success') }}
     uses: ./.github/workflows/app_store_listing.yml
     permissions:
       contents: read
     with:
-      check_only: false
+      check_only: ${{ inputs.dry_run == true }}
     # Inherited on purpose (ID-1022): the listing job reads secrets in the store-upload environment. Inferred, not
     # tried: a called workflow is not given an environment's secrets when they are named here one by one.
     secrets: inherit # zizmor: ignore[secrets-inherit]
@@ -717,10 +743,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: sh scripts/find-recorded-build.sh signed-ios "$RUNNER_TEMP/recorded"
-
-      - name: Generate launcher icons
-        # The wrapper keeps the tool from damaging the Xcode project (ID-374).
-        run: dart run tool/launcher_icons.dart
 
       - name: Write the App Store Connect key
         env:
@@ -955,7 +977,7 @@ jobs:
           APP_REVIEW_LAST_NAME: Newbury
           TESTFLIGHT_TESTER_EMAIL: andrew@exponentiallydigital.com
           TARGET_TAG: ${{ inputs.tag_name || github.ref_name }}
-          ATTACH_BUILD: ${{ inputs.attach_build == true }}
+          ATTACH_BUILD: ${{ inputs.attach_build == true && inputs.dry_run != true }}
         run: |
           dart run tool/release_notes.dart --tag "$TARGET_TAG"
           "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py testers

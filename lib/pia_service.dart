@@ -55,12 +55,18 @@ class RegResponse {
     required this.serverPort,
   });
 
-  factory RegResponse.fromJson(Map<String, dynamic> json) => RegResponse(
-        status: json['status'] ?? '',
-        serverKey: json['server_key'] ?? '',
-        peerIP: json['peer_ip'] ?? '',
-        serverPort: json['server_port'] ?? 0,
-      );
+  factory RegResponse.fromJson(Map<String, dynamic> json) {
+    // Each goes into a line of the config: a line break or a space would add one of the server's own (ID-1181).
+    for (final name in ['server_key', 'peer_ip']) {
+      if ('${json[name] ?? ''}'.contains(RegExp(r'\s'))) throw FormatException('PIA sent a $name that is not one line');
+    }
+    return RegResponse(
+      status: json['status'] ?? '',
+      serverKey: json['server_key'] ?? '',
+      peerIP: json['peer_ip'] ?? '',
+      serverPort: json['server_port'] ?? 0,
+    );
+  }
 }
 
 /// What the app says when PIA turns down a username and password (ID-120).

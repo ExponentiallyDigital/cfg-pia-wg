@@ -26,8 +26,24 @@ next() {
   l=$(sed -n "${n}p" "$f"); [ -n "$l" ] || l=$(tail -n 1 "$f"); echo "$l"
 }
 args="$*"
+# With "flaky" set, GitHub isn't reached on the first try of each different read (ID-1143). A command that changes something
+# is left alone, so a test sees that it is run once.
+if [ -f "$STATE/flaky" ]; then
+  case "$args" in
+    "api -X"*) ;;
+    "pr view"* | "run view "* | "run list"* | "api "*)
+      seen="$STATE/seen_$(printf '%s' "$args" | cksum | tr -cd '0-9')"
+      if [ ! -f "$seen" ]; then : > "$seen"; echo "error connecting to api.github.com" >&2; exit 1; fi ;;
+  esac
+fi
 case "$args" in
   "pr view"*) echo 0123abc ;;
+  # GitHub not reached for this many status reads, as the watch of pull request 119 met (ID-1140).
+  "run view "*"--json status,conclusion"*)
+    if [ "$(count status_down_done)" -lt "$(count status_down)" ]; then
+      bump status_down_done; echo "error connecting to api.github.com" >&2; exit 1
+    fi
+    next "status_$3" || echo "completed|success" ;;
   "pr checks"*) cat "$STATE/pr_checks_bad" 2>/dev/null || echo 0 ;;
   "run list"*"--workflow quality_and_security.yml"*"--commit"*) echo 700 ;;
   "run cancel "*) bump cancels ;;
@@ -45,7 +61,6 @@ case "$args" in
       t=$(echo "$args" | sed -n 's/.*target_track=\(.*\) -f stores=.*/\1/p')
       echo "Promote build $b - $s to $t" > "$STATE/title_$id"
     fi ;;
-  "run view "*"--json status,conclusion"*) id=$3; next "status_$id" || echo "completed|success" ;;
   "run view "*"--json jobs"*) cat "$STATE/jobs_$3" 2>/dev/null ;;
   "run view "*"--json displayTitle"*) id=$3
     # GitHub gives a new run its workflow's name until it has applied run-name (ID-1001).
@@ -442,6 +457,17 @@ echo "exit=\$?"
         expect(count('reruns'), 0);
       });
 
+      test('a read of GitHub that fails is tried again, and the watch stops only when five in a row fail', () async {
+        setState('status_700', 'completed|success\n');
+        setState('status_down', '4');
+        var out = await watch();
+        expect(out, contains('pull request 110: every check passed'), reason: out);
+        File(state('status_down_done')).deleteSync();
+        setState('status_down', '5');
+        out = await watch();
+        expect(out, contains('STOP: cannot read run 700'), reason: out);
+      });
+
       test('a step that has failed in a job still running cancels the run and re-runs its failed jobs once, then the checks pass', () async {
         setState('status_700', 'in_progress|\nin_progress|\ncompleted|cancelled\nin_progress|\ncompleted|success\n');
         setState('stuck_700', '=\niOS simulator build\n=\n=\n');
@@ -739,6 +765,24 @@ echo "exit=\$?"
         final out = await drive();
         expect(out, contains('tag v0.8.2 is already on origin'), reason: out);
         expect(out, contains('RELEASE DONE'));
+      });
+
+      test('every read of GitHub that fails once is tried again, and nothing that changes something is repeated (ID-1143)', () async {
+        await mergeRelease(pictures: true);
+        setState('flaky', '1');
+        final checked = await run(preflight, '110 origin/main');
+        expect(checked, contains('can read pending deployments'), reason: checked);
+        expect(checked, isNot(contains('could not read the release.yml runs')), reason: checked);
+        for (final f in Directory(state('')).listSync().where((f) => f.path.contains('seen_'))) {
+          f.deleteSync();
+        }
+        final out = await drive();
+        expect(out, contains('RELEASE DONE'), reason: out);
+        expect(out, contains('exit=0'));
+        expect(count('n_promote.yml'), 3);
+        expect(count('n_app_store_listing.yml'), 1);
+        expect(count('n_play_listing.yml'), 1);
+        expect(count('approvals'), 1);
       });
 
       test('a run that goes on past the stall limit stops it without cancelling anything', () async {

@@ -19,6 +19,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_links.dart';
 import 'l10n.dart';
 import 'router_session.dart';
 import 'screens/main_menu_screen.dart';
@@ -27,6 +28,8 @@ import 'session_controller.dart';
 import 'widgets/paywall.dart';
 import 'widgets/app_scaffold.dart';
 import 'background_refresh_log.dart';
+import 'screens/dns_screen.dart';
+import 'widgets/app_drawer.dart' show navigateToDestination;
 import 'widget_refresh.dart' show backgroundRefreshSupported, refreshWidgetOnOpen;
 import 'quickstart_prefs.dart';
 import 'widgets/quickstart_offer.dart';
@@ -123,7 +126,7 @@ ThemeData buildAppTheme({List<String>? fontFamilyFallback}) => ThemeData(
           foregroundColor: kOnPrimary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+          textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.5, fontFamilyFallback: fontFamilyFallback),
         ),
       ),
     );
@@ -185,6 +188,36 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     // ID-438: on iOS the widget is brought up to date as the app opens, until it can refresh itself.
     unawaited(refreshWidgetOnOpen());
     unawaited(_logBackgroundRefreshes(languageLoaded));
+    // ID-882: a link that started the app. One that arrives while it runs comes through didPushRouteInformation.
+    final started = parseAppLink(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
+    if (started != null) WidgetsBinding.instance.addPostFrameCallback((_) => _open(started));
+  }
+
+  /// Opens the screen a link names, on top of what is showing, as the drawer does: nothing underneath is thrown away.
+  void _open(AppLink link) {
+    final context = _navigatorKey.currentState?.overlay?.context;
+    if (context == null || !context.mounted) return;
+    final page = link.page;
+    if (page == null) {
+      navigateToDestination(context, _controller, link.destination);
+      return;
+    }
+    _navigatorKey.currentState!.push(MaterialPageRoute<void>(
+      settings: RouteSettings(name: link.destination.routeName),
+      builder: (_) => DnsScreen(open: page),
+    ));
+  }
+
+  static Route<void> _menuRoute() =>
+      MaterialPageRoute<void>(settings: const RouteSettings(name: Navigator.defaultRouteName), builder: (_) => const MainMenuScreen());
+
+  /// Every address the platform hands over is answered here, the app's or not: nothing else in the app uses named routes,
+  /// so an unknown one is dropped rather than pushed (ID-882).
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final link = parseAppLink(routeInformation.uri.toString());
+    if (link != null) _open(link);
+    return true;
   }
 
   /// ID-866: after the remembered address has been read, or a returning user would be asked too.
@@ -284,7 +317,9 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
         navigatorKey: _navigatorKey,
         scaffoldMessengerKey: _messengerKey,
         navigatorObservers: [_observer],
-        home: const MainMenuScreen(),
+        // The main menu alone, whatever address started the app: a link's screen is opened on top of it (ID-882).
+        onGenerateRoute: (settings) => settings.name == Navigator.defaultRouteName ? _menuRoute() : null,
+        onGenerateInitialRoutes: (_) => [_menuRoute()],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) {

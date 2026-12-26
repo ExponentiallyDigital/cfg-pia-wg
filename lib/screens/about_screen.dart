@@ -35,6 +35,7 @@ import '../router_script_integrity.dart' show kScriptHealthCommand, parseScriptH
 import '../router_watchdog.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../session_controller.dart';
+import 'report_screen.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/paywall.dart';
 import '../widgets/ssh_creds_dialog.dart';
@@ -331,6 +332,27 @@ class _AboutScreenState extends State<AboutScreen> {
     }
   }
 
+  /// ID-1159: asks for the router login, then shows what would go into a GitHub issue. A login that is dismissed still
+  /// opens the screen, with the build details alone.
+  Future<void> _reportProblem(BuildInfo? info) async {
+    final licence = _licence(context);
+    final controller = SessionScope.of(context);
+    final creds = await routerCredentials(context, controller, helpAnchor: kHelpAbout, testClientFactory: widget.testClientFactory);
+    if (!mounted) return;
+    final url = bugReportUrl(info,
+        scriptStatus: _scriptStatus, model: _routerModel, firmware: _routerFirmware, firmwareType: _routerType, licence: licence, paste: true);
+    // The maintainer reads the report, so its build rows are in English whatever the app shows.
+    final shown = currentL10n;
+    currentL10n = englishL10n;
+    final details = '${_BuildInfoBlock.asPlainText(info, scriptStatus: _scriptStatus, firmware: _firmwareStatus, licence: licence)}\n'
+        'Router model: ${_routerModel.isEmpty ? 'unknown' : _routerModel}';
+    currentL10n = shown;
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      settings: RouteSettings(name: AppDestination.about.routeName),
+      builder: (_) => ReportScreen(controller: controller, details: details, issueUrl: url, credentials: creds, testClientFactory: widget.testClientFactory),
+    ));
+  }
+
   // The cached PIA CA lives on the router, so this needs the SSH details the router screens
   // collect. They are session state, not stored, so the button says so rather than failing.
   /// Same pattern as the header bar's author/repo links: guard, launch, silently no-op.
@@ -447,12 +469,7 @@ class _AboutScreenState extends State<AboutScreen> {
                           label: currentL10n.aboutCreateIssue,
                           icon: Icons.bug_report_outlined,
                           fontSize: 12,
-                          onPressed: () => _launch(bugReportUrl(snap.data,
-                              scriptStatus: _scriptStatus,
-                              model: _routerModel,
-                              firmware: _routerFirmware,
-                              firmwareType: _routerType,
-                              licence: _licence(context))),
+                          onPressed: () => _reportProblem(snap.data),
                         ),
                       ],
                     ),
@@ -727,6 +744,7 @@ String bugReportUrl(
   String firmware = '',
   String firmwareType = '',
   String licence = '',
+  bool paste = false,
 }) {
   // UNKNOWN, not the screen's "login to router to retrieve" - that is an instruction to the
   // user standing in front of the app, and it tells whoever reads the issue nothing at all.
@@ -760,8 +778,7 @@ If applicable, add screenshots to help explain your problem.
 **Environment (please complete the following information):**
 
 ```text
-$details
-Router firmware: $firmwareLine
+${paste ? 'Paste the report here.' : '$details\nRouter firmware: $firmwareLine'}
 ```
 
 - Router model: ${model.isEmpty ? '[e.g. RT-AX86U]' : model}

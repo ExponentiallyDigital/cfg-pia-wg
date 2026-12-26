@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.exponentiallydigital.pia_wireguard_cfga",
+      "sha256_cert_fingerprints": [
+        "8B:F3:01:A7:60:46:9C:54:AA:3F:98:1C:13:B3:43:E2:1A:D8:23:EB:9F:41:3D:FF:6E:DB:96:AA:D0:F7:85:C0",
+        "A6:E4:25:21:AF:CC:28:B8:39:4C:86:44:18:3C:36:BB:9F:F5:77:55:EE:FB:F2:9D:33:8E:E8:41:4B:DE:81:F6"
+      ]
+    }
+  }
+]

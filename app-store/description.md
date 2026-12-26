@@ -4,7 +4,7 @@ cfg-pia-wg keeps PIA's WireGuard tunnels up on your ASUS router, stock or Merlin
 
 Set up once, then forget it
 
-The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection and emails you to say it did. The VPN never missed a beat.
+The watchdog lives on your router, checks each tunnel at your chosen interval, and when a key rotates it fetches a new one, rebuilds the connection, and can email you to say it did. The VPN never missed a beat.
 
 Devices, not slots
 
@@ -12,7 +12,7 @@ Router VPN clients are organised by slot. This app is organised by device, which
 
 Pinned means pinned
 
-A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. No settings required; it just comes with the pin.
+A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. IPv4 only, so turn IPv6 off; SECURE STARTUP covers boot pings.
 
 Your DNS, set and seen
 
@@ -35,7 +35,7 @@ No desktop. No laptop. No scripts. Tap a region, enter your PIA login, deploy.
 
 Built for people who read the privacy policy
 
-No tracking, no advertising identifier, no adverts. Credentials and private keys stay in memory and are never logged. A copied config stays on this iPhone and clears itself after 60 seconds, and the app is covered when you switch away. Router writes take a snapshot first and roll back if verification fails. Every file the app puts on your router is marked as its own, and uninstall refuses to delete anything it didn't create.
+No tracking, no advertising identifier, no adverts. Credentials and private keys stay in memory and are never logged. A copied config stays on this iPhone and clears itself after 60 seconds, and the app is covered when you switch away. Router writes take a snapshot first and roll back if verification fails. The app keeps its router files in a folder of its own, and uninstall removes only what the app created.
 
 Open source under GPL v3. Pinned dependencies, verifiable build provenance, automated security scanning on every release. Architecture and build steps are on GitHub. Audit it yourself.
 

@@ -28,9 +28,44 @@ bool checksBuildRelease(String checksYml) {
   return job.contains('flutter build appbundle --release') && job.contains('android/key.properties');
 }
 
+/// Whether the App Store listing is sent only after the checks pass, and never by a trial build.
+bool listingWaitsAndHonoursTrial(String releaseYml) {
+  final job = jobBlock(releaseYml, 'app-store-listing');
+  return job.contains('needs: [find-verified, quality-and-security]') &&
+      job.contains("(needs.find-verified.outputs.verified == 'true' || needs.quality-and-security.result == 'success')") &&
+      // Without this a skipped checks job, which is what already-checked code gives, would skip the listing too.
+      job.contains('!cancelled()') &&
+      job.contains(r'check_only: ${{ inputs.dry_run == true }}') &&
+      releaseYml.contains(r'ATTACH_BUILD: ${{ inputs.attach_build == true && inputs.dry_run != true }}');
+}
+
 void main() {
   final release = File('.github/workflows/release.yml').readAsStringSync();
   final checks = File('.github/workflows/quality_and_security.yml').readAsStringSync();
+
+  // ID-1184: the build runs other people's code, so the keystore isn't on the disk while it does.
+  test('the Android signing key is written only after the build, and the bundle is then signed and checked', () {
+    final job = jobBlock(release.replaceAll('\r\n', '\n'), 'android-build');
+    final build = job.indexOf('flutter build appbundle --release');
+    final written = job.indexOf('base64 --decode > android/release.jks');
+    expect(build, greaterThan(0));
+    expect(written, greaterThan(build));
+    expect(job, contains('SIGN_LATER: "true"'));
+    expect(job.indexOf('jarsigner -verify', written), greaterThan(written));
+    expect(File('android/app/build.gradle.kts').readAsStringSync(),
+        contains('signingConfig = if (System.getenv("SIGN_LATER") == "true") null else signingConfigs.getByName("release")'));
+  });
+
+  group('ID-1170: a trial build publishes no App Store page', () {
+    test('the listing waits for the checks, only checks its files on a trial, and no trial attaches a build', () {
+      expect(listingWaitsAndHonoursTrial(release), isTrue);
+    });
+
+    test('the check tells when either guard is taken out', () {
+      expect(listingWaitsAndHonoursTrial(release.replaceFirst(r'check_only: ${{ inputs.dry_run == true }}', 'check_only: false')), isFalse);
+      expect(listingWaitsAndHonoursTrial(release.replaceFirst('needs: [find-verified, quality-and-security]', 'needs: []')), isFalse);
+    });
+  });
 
   group('ID-625: one iOS job at a time on the Apple account', () {
     test('the iOS job queues on the apple-account group and never cancels the one running', () {
@@ -56,7 +91,9 @@ void main() {
 
     test('the release signing config would fail without the key, which is why the job makes one', () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-      expect(gradle, contains('signingConfig = signingConfigs.getByName("release")'));
+      // ID-1184: the release workflow sets SIGN_LATER and signs afterwards; the checks don't set it.
+      expect(gradle, contains('else signingConfigs.getByName("release")'));
+      expect(checks, isNot(contains('SIGN_LATER')));
       expect(gradle, contains('isMinifyEnabled = true'), reason: 'a release build is what runs R8');
     });
 

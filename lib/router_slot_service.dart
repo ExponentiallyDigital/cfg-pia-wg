@@ -629,10 +629,17 @@ class RouterSlotService {
   // ── Firmware detection (spec: once per app session, on entry to either router screen) ────
   // Raw `nvram get 3rd-party` output for firmware.dart's classifyFirmwareTag. Throws on a non-zero
   // exit, an SSH failure, or a stalled channel; the caller treats any of those as "not detected".
-  Future<String> readFirmwareTag() async => _read('nvram get 3rd-party').timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => throw MsgException(Msg((l) => l.firmwareTimeout)),
-      );
+  Future<String> readFirmwareTag() async {
+    Future<String> asked(String command) => _read(command).timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => throw MsgException(Msg((l) => l.firmwareTimeout)),
+        );
+    final tag = await asked('nvram get 3rd-party');
+    if (tag.trim().isEmpty && (await asked(kNvramAnswersCommand)).contains('NONVRAM')) {
+      throw MsgException(Msg((l) => l.firmwareTimeout));
+    }
+    return tag;
+  }
 
   // Which of the stock helper binaries are absent, in probe order. [needMailsend] is false on the
   // manage screen, which never sends email.

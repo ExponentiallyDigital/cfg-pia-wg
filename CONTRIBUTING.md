@@ -34,10 +34,7 @@ You need:
 
 ```bash
 flutter pub get --enforce-lockfile
-dart run tool/launcher_icons.dart
 ```
-
-Use that wrapper for the icons, never `flutter_launcher_icons` directly, which damages the Xcode project.
 
 ## 3. Making a change
 

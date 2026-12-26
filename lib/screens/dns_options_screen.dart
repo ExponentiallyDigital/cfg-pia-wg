@@ -333,6 +333,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         enabled: enabled && !_saving,
         onChanged: (_) => setState(() {}),
         enableIMEPersonalizedLearning: false,
+        autocorrect: false,
+        enableSuggestions: false,
         style: const TextStyle(color: kText, fontSize: 13),
         // The label is the placeholder: the theme gives it no size, so it drew at the platform's 16 beside 13 text (ID-779).
         decoration: InputDecoration(

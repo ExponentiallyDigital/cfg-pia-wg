@@ -221,14 +221,14 @@ class MerlinOps extends RouterOps {
   @override
   Future<void> persistSchedule(RouterWatchdog wd, int slot, int intervalMin) async {
     const path = kServicesStartPath;
-    await wd.run("[ -f '$path' ] || { echo '#!/bin/sh' > '$path'; chmod +x '$path'; }");
+    await wd.run("[ -f '$path' ] || { echo '#!/bin/sh' > '$path'; chmod 700 '$path'; }");
     await wd.run(
       "grep -v -e 'watchdog_wgc$slot ' -e 'watchdog_log_rotate_wgc$slot ' '$path' > '$path.tmp' 2>/dev/null; "
       "mv '$path.tmp' '$path'",
     );
     await wd.run("printf '%s\\n' ${shellSingleQuote(buildCronCheckLine(slot, intervalMin))} >> '$path'");
     await wd.run("printf '%s\\n' ${shellSingleQuote(buildCronRotateLine(slot))} >> '$path'");
-    await wd.run("chmod +x '$path'");
+    await wd.run("chmod 700 '$path'");
   }
 
   @override

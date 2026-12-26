@@ -75,6 +75,26 @@ void main() {
     });
   });
 
+  // ID-1170: a checksum from the release it describes proves only that the two agree.
+  test('jq is verified against its publisher\'s signature before it is run, and an unsigned helper stays a draft', () {
+    final job = jobBlock(weekly, 'helpers');
+    final verify = job.indexOf(r'gh attestation verify "$d/$f" --repo jqlang/jq');
+    expect(verify, greaterThan(0));
+    expect(verify, lessThan(job.indexOf(r'chmod +x "$d/jq-linux-amd64"')), reason: 'before anything downloaded is run');
+    expect(job.indexOf('unset GH_TOKEN'), inExclusiveRange(verify, job.indexOf(r'chmod +x "$d/jq-linux-amd64"')),
+        reason: 'the downloaded program is not handed the token');
+    expect(job, contains("steps.plan.outputs.mailsend == '' }}"), reason: 'a mailsend-go update is a draft');
+    expect(job, contains('mailsend-go signature, which it does not publish: check the release by hand=missing'));
+  });
+
+  test('whether a pull request is a draft is not decided by the job that ran upstream code (ID-1170)', () {
+    expect(weekly, isNot(contains('ready.txt')));
+    for (final id in ['flutter', 'packages', 'android-tools', 'helpers']) {
+      expect(jobBlock(weekly, id), contains(r'ready: ${{ steps.'), reason: id);
+      expect(jobBlock(weekly, '$id-pr'), contains('READY: \${{ needs.$id.outputs.ready }}'), reason: id);
+    }
+  });
+
   final shell = findShell();
   group('open-bot-pr.sh', skip: shell == null ? 'no POSIX shell on the PATH' : null, () {
     late Directory root;
@@ -93,7 +113,7 @@ git init -q --bare "$r/origin.git"
 git init -q "$r/work" && cd "$r/work" || exit 1
 git config user.email t@example.com; git config user.name t; git config core.autocrlf false
 mkdir -p android/app lib .github/workflows tool
-for f in pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md android/app/gradle.lockfile lib/binary_installer.dart lib/main.dart .github/workflows/release.yml tool/android_tools.dart; do echo one > \$f; done
+for f in pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md android/app/gradle.lockfile lib/binary_installer.dart lib/main.dart .github/workflows/release.yml tool/android_tools.dart; do echo > \$f; done
 git add -A && git commit -qm dev && git branch -M dev
 '''
       ]);
@@ -112,18 +132,23 @@ PATH="$r/bin:\$PATH"; export PATH
 cd "$r/work" || exit 9
 mkdir -p "$r/p"; $change
 git add -A; git diff --cached --binary > "$r/p/change.patch"; git reset -q --hard
-printf '%b' '$branch' > "$r/p/branch.txt"; echo $ready > "$r/p/ready.txt"; echo 'A title' > "$r/p/title.txt"; echo body > "$r/p/body.md"
-STATE="$r/state" GITHUB_REPOSITORY=owner/repo GH_TOKEN=x PUSH_URL="$r/origin.git" sh "${shPath(File('scripts/open-bot-pr.sh').absolute.path)}" $kind "$r/p"
+printf '%b' '$branch' > "$r/p/branch.txt"; echo 'A title' > "$r/p/title.txt"; echo body > "$r/p/body.md"
+READY=$ready STATE="$r/state" GITHUB_REPOSITORY=owner/repo GH_TOKEN=x PUSH_URL="$r/origin.git" sh "${shPath(File('scripts/open-bot-pr.sh').absolute.path)}" $kind "$r/p"
 echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format='%(refname:short)' | tr '\\n' ' ')"
 '''
       ]);
       return '${res.stdout}${res.stderr}';
     }
 
+    /// Appends [line] to [file], as a change.
+    String add(String file, String line) => "echo '$line' >> $file";
+    final flutterLine = add('pubspec.yaml', '  flutter: 3.51.0');
+    final lockLine = add('pubspec.lock', '  dart: ">=3.0.0"');
+
     String calls() => File('${root.path}/state/calls').existsSync() ? File('${root.path}/state/calls').readAsStringSync() : '';
 
     test('a proposal that keeps to its files is pushed and opened, and the one it replaces is closed', () async {
-      final out = await propose('flutter', 'echo two > pubspec.yaml; echo two > pubspec.lock',
+      final out = await propose('flutter', '$flutterLine; $lockLine',
           branch: r'bot/flutter-3.51.0\n', openPrs: '97 bot/flutter-3.50.4\n98 bot/helpers-jq1.8.3-mailsend\n101 bot/flutter-3.51.0\n');
       expect(out, contains('exit=0'));
       expect(out, contains('branches=bot/flutter-3.51.0'));
@@ -132,13 +157,13 @@ echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format=
     });
 
     test('one whose checks did not all pass is a draft', () async {
-      final out = await propose('helpers', 'echo two > lib/binary_installer.dart', branch: r'bot/helpers-jq1.8.3-mailsendv1.0.16\n', ready: 'false');
+      final out = await propose('helpers', add('lib/binary_installer.dart', '      bytes: 2,'), branch: r'bot/helpers-jq1.8.3-mailsendv1.0.16\n', ready: 'false');
       expect(out, contains('exit=0'));
       expect(calls(), contains('--draft'));
     });
 
     test('the packages pull request is updated in place when it is open', () async {
-      final out = await propose('packages', 'echo two > android/app/gradle.lockfile', branch: r'bot/weekly-packages\n', openHere: '1');
+      final out = await propose('packages', add('android/app/gradle.lockfile', 'a.b:c:1.0=debugClasspath,unified-test-platform-x'), branch: r'bot/weekly-packages\n', openHere: '1');
       expect(out, contains('exit=0'));
       expect(calls(), contains('pr edit bot/weekly-packages'));
       expect(calls(), isNot(contains('pr create')));
@@ -146,15 +171,25 @@ echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format=
 
     // What the split is for: each of these is what code running in the first job could leave behind.
     for (final (what, kind, change, branch) in const [
-      ('a workflow', 'flutter', 'echo two > pubspec.yaml; echo evil > .github/workflows/release.yml', r'bot/flutter-3.51.0\n'),
-      ('the app', 'packages', 'echo two > pubspec.lock; echo evil > lib/main.dart', r'bot/weekly-packages\n'),
-      ('a file of another kind', 'helpers', 'echo two > pubspec.yaml', r'bot/helpers-jq1.8.3-mailsend\n'),
+      ('a workflow', 'flutter', 'echo >> pubspec.yaml; echo evil > .github/workflows/release.yml', r'bot/flutter-3.51.0\n'),
+      ('the app', 'packages', 'echo >> pubspec.lock; echo evil > lib/main.dart', r'bot/weekly-packages\n'),
+      ('a file of another kind', 'helpers', 'echo >> pubspec.yaml', r'bot/helpers-jq1.8.3-mailsend\n'),
       ('a new file', 'packages', 'echo evil > android/app/new.lockfile', r'bot/weekly-packages\n'),
       ('a file taken away', 'packages', 'rm pubspec.lock', r'bot/weekly-packages\n'),
       ('nothing', 'flutter', ':', r'bot/flutter-3.51.0\n'),
-      ('the branch dev', 'flutter', 'echo two > pubspec.yaml', r'dev\n'),
-      ('a branch with shell in it', 'flutter', 'echo two > pubspec.yaml', r'bot/flutter-3;id\n'),
-      ('two branch names', 'flutter', 'echo two > pubspec.yaml', r'bot/flutter-3.51.0\ndev\n'),
+      ('the branch dev', 'flutter', 'echo >> pubspec.yaml', r'dev\n'),
+      ('a branch with shell in it', 'flutter', 'echo >> pubspec.yaml', r'bot/flutter-3;id\n'),
+      ('two branch names', 'flutter', 'echo >> pubspec.yaml', r'bot/flutter-3.51.0\ndev\n'),
+      // ID-1170: the right file, with a line the update never writes.
+      ('a helper downloaded from elsewhere', 'helpers', 'echo "      url: \'https://example.com/jq\'," >> lib/binary_installer.dart',
+          r'bot/helpers-jq1.8.3-mailsend\n'),
+      ('code in the app file it may touch', 'helpers', 'echo "void main() {}" >> lib/binary_installer.dart', r'bot/helpers-jq1.8.3-mailsend\n'),
+      ('a package from a git address', 'packages', 'echo "    source: git" >> pubspec.lock', r'bot/weekly-packages\n'),
+      ('a package from another server', 'packages', 'echo "      url: \\"https://example.com\\"" >> pubspec.lock', r'bot/weekly-packages\n'),
+      ('a new dependency in pubspec.yaml', 'flutter', 'echo "  evil: ^1.0.0" >> pubspec.yaml', r'bot/flutter-3.51.0\n'),
+      // A line that reads like a diff's file header once git puts its own plus or minus in front of it.
+      ('a line disguised as a diff header', 'helpers', 'echo "++ i; evil();" >> lib/binary_installer.dart', r'bot/helpers-jq1.8.3-mailsend\n'),
+      ('code in the tool CI runs', 'android-tools', 'echo "void main() {}" >> tool/android_tools.dart', r'bot/android-tools-9.9.9-9.9.9-2.4.29\n'),
     ]) {
       test('a proposal that names $what is refused, and nothing is pushed', () async {
         final out = await propose(kind, change, branch: branch);

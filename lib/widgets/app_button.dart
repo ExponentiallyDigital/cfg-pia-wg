@@ -111,7 +111,7 @@ class AppButton extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: compact ? 14 : 16),
       // A size alone left the family to the platform: Roboto on Android, the system font on iOS, which
       // has no Roboto and falls back to it anyway. Named, so a test draws it too, not as blocks (ID-517).
-      textStyle: fontSize == null ? null : TextStyle(fontSize: fontSize, fontFamily: 'Roboto'),
+      textStyle: fontSize == null ? null : TextStyle(fontSize: fontSize, fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context)),
     );
     final key = keyValue == null ? null : Key(keyValue!);
     final Widget child = busy
@@ -171,3 +171,8 @@ class NotedButton extends StatelessWidget {
     );
   }
 }
+
+/// The theme's fallback fonts, for a style that names its own family. Such a style brings its own list to the text
+/// engine, so without this a character the named font lacks is a box wherever the fallback was what drew it (ID-1158).
+/// The app's own theme has none on a phone; the pictures' theme has one.
+List<String>? fontFallbackOf(BuildContext context) => Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback;

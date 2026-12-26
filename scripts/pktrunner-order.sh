@@ -90,7 +90,8 @@ restore() {
   logger "**PKTRUNNER-ORDER END**"
 }
 trap restore EXIT
-trap 'exit 1' INT TERM
+trap '' PIPE
+trap 'exit 1' INT TERM HUP
 
 logger "**PKTRUNNER-ORDER START** wgc$A and wgc$B"
 say "start: $(clients) client tunnels up, $(errs) pktrunner errors in the log so far"

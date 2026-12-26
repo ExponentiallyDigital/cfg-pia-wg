@@ -1822,6 +1822,8 @@ class _DeviceRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             enableIMEPersonalizedLearning: false,
+            autocorrect: false,
+            enableSuggestions: false,
             key: Key('name_field_${device.mac}'),
             controller: nameController,
             autofocus: true,

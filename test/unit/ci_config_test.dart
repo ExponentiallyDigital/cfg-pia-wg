@@ -129,8 +129,8 @@ void main() {
     final release = File('.github/workflows/release.yml').readAsStringSync();
     expect(release, contains('scripts/app_store_connect.py whats-new --build "\$BUILD" --notes play-store/whatsnew-en-AU'));
     expect(release, contains('scripts/app_store_connect.py testers'));
-    // ID-436: the build goes on the App Store version only when a manual run asks for it.
-    expect(release, contains(r'ATTACH_BUILD: ${{ inputs.attach_build == true }}'));
+    // ID-436: the build goes on the App Store version only when a manual run asks for it, and never on a trial (ID-1170).
+    expect(release, contains(r'ATTACH_BUILD: ${{ inputs.attach_build == true && inputs.dry_run != true }}'));
     expect(release, contains('if [ "\$ATTACH_BUILD" = "true" ]; then'));
   });
 
@@ -202,7 +202,8 @@ void main() {
     expect(job, contains('--codeql-rst codeql.rst'));
     expect(job, contains(r'CODEQL: ${{ steps.plan.outputs.codeql }}'));
     expect(job, contains(r'--codeql-kotlin-max "$CODEQL"'));
-    expect(job, contains(r'echo "$ready" > "$d/ready.txt"'), reason: 'open-bot-pr.sh opens a draft unless it is true');
+    // open-bot-pr.sh opens a draft unless this is true, and it is read from the steps' outcomes, not a file (ID-1170).
+    expect(job, contains(r'ready: ${{ steps.locks.outcome == '), reason: 'the draft status comes from the runner');
     // The PR names the release bundle: its body is tool/bot_pr.dart's now, and bot_pr_test.dart checks the words (ID-828).
     expect(job, contains('dart run tool/bot_pr.dart android --tools android_tools.json'));
     expect(job, contains('flutter-version-file: pubspec.yaml'));

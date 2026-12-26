@@ -148,28 +148,6 @@ void main() {
     }, skip: skip);
   });
 
-  // ID-825: run directly, flutter_launcher_icons 0.14.4 damages the Xcode project (ID-374). The rule was only in
-  // BUILDING.md, and on 2026-12-03 the package's own command was run while checking ID-809.
-  group('the launcher icons tool', () {
-    test('flutter_launcher_icons run directly is denied, however it is started', () {
-      for (final cmd in [
-        'dart run flutter_launcher_icons',
-        'dart run flutter_launcher_icons:main',
-        'flutter pub run flutter_launcher_icons',
-        'dart pub run flutter_launcher_icons -f flutter_launcher_icons.yaml',
-        'cd app && dart run flutter_launcher_icons 2>&1 | tail -5',
-      ]) {
-        expect(_pre(repo, cmd), allOf(contains(kDeny), contains('tool/launcher_icons.dart')), reason: cmd);
-      }
-    }, skip: skip);
-
-    test("the project's own icon tool, and reading about the package, are allowed", () {
-      expect(_pre(repo, 'dart run tool/launcher_icons.dart'), isEmpty);
-      expect(_pre(repo, 'grep -n flutter_launcher_icons pubspec.yaml'), isEmpty);
-      expect(_pre(repo, 'dart pub deps | grep flutter_launcher_icons'), isEmpty);
-    }, skip: skip);
-  });
-
   // ID-863: on 2026-12-12 dart format relaid four whole files, about 1,200 lines of layout-only diff in build 610.
   group('the formatter', () {
     test('on a file git already has, or on a folder, it is denied', () {

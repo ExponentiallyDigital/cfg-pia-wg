@@ -167,6 +167,7 @@ flowchart LR
     B --> E["WATCHDOG<br/>keeps a slot's<br/>tunnel alive"]
     B --> DA["DEVICES<br/>which device uses<br/>which tunnel"]
     B --> NW["NETWORK<br/>the public address<br/>of the phone and<br/>each tunnel"]
+    B --> DN["DNS<br/>the router's<br/>DNS settings and<br/>where lookups go"]
     B --> RL["ROUTER LOG"]
     B --> AL["APP LOG"]
     B --> ST["SETTINGS"]
@@ -400,9 +401,10 @@ flowchart TB
         W5["Guard, straight away<br/>so a moved device is held<br/>by its new tunnel's guard<br/>from the start"]
         W6["restart_dnsmasq,<br/>restart_vpnc_dev_policy<br/>the firmware's rules at 100"]
         W7["Sweep stale rules at 100<br/>for every device in the list,<br/>three passes at most"]
+        WD["Stale devices ticked<br/>for deletion are removed"]
         W8["Default connection<br/>drawn in 6.8.8"]
         W9["Guard again<br/>on the final state"]
-        W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7 --> W8 --> W9
+        W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7 --> WD --> W8 --> W9
     end
 
     W9 --> RB{"Read back:<br/>rules as written?"}
@@ -1349,7 +1351,7 @@ default dev wgcN                      while the tunnel is up
 <the LAN and guest bridges, loopback, the router's WireGuard and OpenVPN servers, copied from main>
 ```
 
-**The table is defined by what it never holds: a route out of the WAN.** Local routes are copied from main by device, a whitelist (`dev (br|lo|wgs|tun)`), so an interface nobody thought of is left out, which fails closed, and nothing via the WAN can match. Every guard run also takes out anything in the table it wouldn't have put there, whatever put it there. Main holds host routes to the router's own DNS servers via the WAN beside its default and the WAN subnet (measured 2026-10-03), and none of them is copied, so a pinned device's traffic to those servers goes through its tunnel like everything else.
+**The table is defined by what it never holds: a route out of the WAN.** Local routes are copied from main by device, a whitelist (`dev (br|lo|wgs|tun)`), so an interface nobody thought of is left out, which fails closed. A route on a `tun` device that is a default or wider than /8 is left out too, and taken out if it is there, because an OpenVPN client of the router's own uses `tun` devices and takes the whole internet that way (ID-932). Nothing via the WAN can match. Every guard run also takes out anything in the table it wouldn't have put there, whatever put it there. Main holds host routes to the router's own DNS servers via the WAN beside its default and the WAN subnet (measured 2026-10-03), and none of them is copied, so a pinned device's traffic to those servers goes through its tunnel like everything else.
 
 **When the tunnel stops, the kernel takes its routes out of every table, the guard's included, so a pinned device reaches rule 91 with nothing having to run.** Measured 2026-10-03: after `stop_vpnc` the interface was gone within 0.26 s and its route in the guard's table with it, and the device was refused; with rule 91 removed, its traffic went out of the WAN. That covers a rebuild, a DISABLE and a tunnel switched off in the web interface by construction, whatever the timing. After `restart_vpnc` the interface was back within about a second, and the table stayed empty, so the device stayed refused, until the guard's next run refilled it.
 
@@ -1585,7 +1587,7 @@ Measured on 388.13_0 on 2026-11-20, one run each, the router having wgc1 (Quad9)
 
 - **The default connection's DNS.** A whole-network rule in `DNSVPN10` rewrote every lookup from the LAN not matched earlier to wgc5's first DNS server, and the rule's counter rose 12 packets in 30 seconds while DNS Director's `DNSFILTER` rule stayed at 0. The connection table showed a device's lookup, addressed to the router, answered by that server to wgc5's tunnel address, and a routed lookup from an unpinned address to that server went out through wgc5. So with a tunnel as the default, devices that aren't pinned use the default slot's DNS servers through that tunnel, not the router's DoT Server List, unlike stock (ROUTER-DNS.md section 2). With the internet as the default, the paragraph's "none has plain DNS forced to the router" was measured again the same day, once: the default's rule was switched off in `vpndirector_rulelist` and applied as the app does (`restart_vpnrouting0`, then the guard). The whole-network rule left `ip rule` and `DNSVPN10` kept only the pinned device's rewrite, and a new UDP lookup from an unpinned device was answered by the router itself. The LAN was quiet, so `DNSFILTER`'s counter rose only 2 packets in 25 seconds, and flows already in the connection table kept the old tunnel rewrite until they expired. Everything was put back (the rule file byte for byte, `ip rule` identical to the baseline). A simulated route for an unpinned device to a slot's DNS address still went through that slot's tunnel with the default off, because the main table's route to the address isn't conditional on the default.
 - **The router's own programs.** `/etc/resolv.conf` is a link into `/rom` that names `127.0.0.1`, so they ask dnsmasq, which forwards to stubby and so to the DoT Server List; stubby's connections to it were in wgc5's tunnel, as the DoT list was also wgc5's DNS. `/tmp/resolv.conf` holds the DNS Server setting, and nothing reads it. Stock links `/etc/resolv.conf` to the file the DNS Server setting writes.
-- **The hold on the router's own DNS addresses (ID-636, ID-652, ID-653), measured 2026-11-22.** With the slot that holds a shared address stopped and no rule, 465 connections to each address left by the WAN in 30 s; the leak path is the route Merlin adds at WAN-up for the router's DNS addresses (`rc/wan.c`, "add wan dns route via wan interface"), which stays when the slot's own route goes with its interface (`stop_wgc` runs `wgclient-stop` before it deletes the interface). The guard (`merlin-guard.sh`, mode `hold`) puts `iptables -t raw -I OUTPUT -d <addr> ! -o wgc+ -j DROP` for each address both the router and a slot with a server list: the DoT list while DNS-over-TLS is on, `wan0_dns` while it is off (the other carried nothing, measured with the two set to different addresses). The raw table because the filter table's rule is absent for 0.35 to 0.6 s at every firewall rebuild (8 to 31 connections out per rebuild with the slot stopped) and a blackhole route is beaten by the WAN route Merlin re-adds at the same metric; the raw rule survived `restart_firewall` and `restart_wan_if` with none. Armed only once `ntp_ready` is 1: time sync resolves its server through the router's resolver (`rc/ntp.c`, `nslookup`) and `start_wgcall` waits for the clock (`_wait_time_sync`), so held from boot the clock took 274 s against 105 s with one of two addresses held, and never with both. A real boot with the guard's own code armed it as the clock was set, the tunnels were up at about 177 s, and 298 and 293 packets were refused in between. The takeover is one `ip rule to <addr> iif lo lookup wgcN` per running sharing slot at 1050 minus N, because Merlin's `ip route add` for a slot's DNS address fails once a route exists, so only the first slot to start has one; a stopped slot's table is flushed and the lookup falls to the next rule. A rebuild without a DoH server looks names up through the router's resolver, so the watchdog calls `merlin-guard.sh lift N` and `restore` (a lift expires after ten minutes). Hooks: `wgclient-start` (`table N`), `services-start` (`boot`, which watches for the clock) and `service-event-end` for `restart wan_if`, `wan_dns`, `stubby`, `dnsmasq` and `dnspriv`, which the web page's DNS Apply runs. One router, one WAN, 388.13_0; other versions and dual WAN were not measured.
+- **The hold on the router's own DNS addresses (ID-636, ID-652, ID-653), measured 2026-11-22.** With the slot that holds a shared address stopped and no rule, 465 connections to each address left by the WAN in 30 s; the leak path is the route Merlin adds at WAN-up for the router's DNS addresses (`rc/wan.c`, "add wan dns route via wan interface"), which stays when the slot's own route goes with its interface (`stop_wgc` runs `wgclient-stop` before it deletes the interface). The guard (`merlin-guard.sh`, mode `hold`) puts `iptables -t raw -I OUTPUT -d <addr> ! -o wgc+ -j DROP` for each address both the router and a slot with a server list: the DoT list while DNS-over-TLS is on, `wan0_dns` while it is off (the other carried nothing, measured with the two set to different addresses). The raw table because the filter table's rule is absent for 0.35 to 0.6 s at every firewall rebuild (8 to 31 connections out per rebuild with the slot stopped) and a blackhole route is beaten by the WAN route Merlin re-adds at the same metric; the raw rule survived `restart_firewall` and `restart_wan_if` with none. Armed only once `ntp_ready` is 1: time sync resolves its server through the router's resolver (`rc/ntp.c`, `nslookup`) and `start_wgcall` waits for the clock (`_wait_time_sync`), so held from boot the clock took 274 s against 105 s with one of two addresses held, and never with both. A real boot with the guard's own code armed it as the clock was set, the tunnels were up at about 177 s, and 298 and 293 packets were refused in between. The takeover is one `ip rule to <addr> iif lo lookup wgcN` per running sharing slot at 1050 minus N, because Merlin's `ip route add` for a slot's DNS address fails once a route exists, so only the first slot to start has one; a stopped slot's table is flushed and the lookup falls to the next rule. A rebuild without a DoH server looks names up through the router's resolver, so the watchdog calls `merlin-guard.sh lift N` and `restore` (a lift expires after ten minutes, counted from the time since the router started, so setting its clock can't stretch it). Hooks: `wgclient-start` (`table N`), `services-start` (`boot`, which watches for the clock) and `service-event-end` for `restart wan_if`, `wan_dns`, `stubby`, `dnsmasq` and `dnspriv`, which the web page's DNS Apply runs. One router, one WAN, 388.13_0; other versions and dual WAN were not measured.
 - **Sharing.** Started in the order wgc1 (at boot), wgc2, wgc3, all three using 9.9.9.9 and 149.112.112.112: the one route in the main table stayed on wgc1, the later slots adding none.
 - **A stopped slot.** With wgc1 stopped, wgc2 and wgc3 still running: no route to either address in the main table, and the router's route to 9.9.9.9 went out through the WAN. Restarting wgc3 gave it the route; restarting wgc2 afterwards changed nothing, and nor did starting wgc1 last. With wgc3 stopped, restarting wgc2 gave it the route. So a vacated route goes to the next sharing slot to start, whatever its number, and a running slot never takes one over.
 - **DNS-over-TLS off.** Two command-line attempts were not measurements. Setting `dnspriv_enable=0` and running `service restart_dnspriv` and `restart_dnsmasq` stopped stubby but left `/tmp/resolv.dnsmasq` at `server=127.0.1.1`, so the router's own lookups failed until DoT was switched back on. Setting it and running `service restart_wan_if 0` without quoting the argument did nothing (`service` takes one quoted argument). With `service "restart_wan_if 0"`, which restarts the WAN: stubby stopped, `/tmp/resolv.dnsmasq` became the DNS Server setting (`server=<addr>` for each), `/etc/resolv.conf` stayed `127.0.0.1`, and the router's own lookups were ordinary UDP port 53 to those addresses, from wgc5's tunnel address because the DNS Server setting and wgc5's DNS were the same addresses and the router's route to them is wgc5's. Unpinned devices' rewrite (`DNSVPN10`) kept counting (1 to 8 packets in 20 seconds). After the WAN came back, `ip rule` matched the baseline without the guard being run. Restored the same way with DoT on: stubby running, `/tmp/resolv.dnsmasq` back to `server=127.0.1.1`, both tunnels handshaking. I didn't time the outage.
@@ -1754,7 +1756,7 @@ PIA answers **HTTP 403** after sustained re-registration and clears on its own a
 | 6 | 60 min |
 | 7 and beyond | 90 min — the cap |
 
-The counter in `/tmp/watchdog_backoff_wgcN` counts attempts **actually made**, not checks that found a fault: a run the backoff turns away leaves it untouched, so a rung means the same thing whatever the check interval. A run inside the wait logs `Backing off after N failed attempts: Xs of Ys elapsed` and exits — a long silent gap in the log otherwise reads as a watchdog that has stopped.
+The counter in `/tmp/watchdog_backoff_wgcN` counts attempts **actually made**, not checks that found a fault: a run the backoff turns away leaves it untouched, so a rung means the same thing whatever the check interval. The wait is counted from the time since the router started (`/proc/uptime`), so setting the clock neither stretches nor skips it (ID-1181). A run inside the wait logs `Backing off after N failed attempts: Xs of Ys elapsed` and exits — a long silent gap in the log otherwise reads as a watchdog that has stopped.
 
 #### 7.1.2. <a name='email-alerting'></a>Email alerting
 
@@ -1809,22 +1811,26 @@ flowchart TD
     WAITED -->|yes| STOP4["exit 0 - paused or<br/>removed meanwhile"]
     WAITED -->|no| SETS{"no watchdog<br/>settings, and not<br/>a deploy?"}
     SETS -->|yes| STOP5["exit 0 - nothing<br/>left to watch"]
-    SETS -->|no| IFACE
+    SETS -->|no| CLOCK{"clock set by NTP,<br/>or a deploy?"}
+    CLOCK -->|no| STOP6["exit 0 - certificates<br/>can't be checked yet"]
+    CLOCK -->|yes| IFACE
 
     IFACE{"`is wgcN up?
 *ip -o link show up*`"}
-    IFACE -->|no| BACKOFF
-    IFACE -->|yes| HS{"handshake<br/>newer than 300s?"}
-    HS -->|yes| OK["record success,<br/>reset backoff, exit 0"]
+    IFACE -->|no| WAN
+    IFACE -->|yes| HS{"handshake<br/>within 300s?"}
+    HS -->|yes| DNS{"does the slot's DNS<br/>server answer?"}
     HS -->|no| PING{"ping through wgcN?"}
-    PING -->|yes| OK
-    PING -->|no| BACKOFF
+    PING -->|yes| DNS
+    PING -->|no| WAN
+    DNS -->|"yes, or only<br/>one miss so far"| OK["record success,<br/>reset backoff, exit 0"]
+    DNS -->|"nothing,<br/>twice in a row"| WAN
 
-    BACKOFF{"inside the<br/>backoff window?"}
-    BACKOFF -->|yes| STOP2["log why, exit 0"]
-    BACKOFF -->|no| WAN{"is the WAN up?"}
+    WAN{"is the WAN up?"}
     WAN -->|no| STOP3["exit 0 - not our problem,<br/>and no alert"]
-    WAN -->|yes| RECONF["`RECONFIGURE
+    WAN -->|yes| BACKOFF{"inside the<br/>backoff window?"}
+    BACKOFF -->|yes| STOP2["log why, exit 0"]
+    BACKOFF -->|no| RECONF["`RECONFIGURE
 *see the next section*`"]
 
     classDef go fill:#0F3D2E,stroke:#00D4AA,color:#E8E8E8
@@ -1857,6 +1863,8 @@ The **two stand-downs after it** (ID-240) catch a watchdog that stopped being wa
 The **handshake** is the primary liveness test and the only firmware-independent one. `ping -I wgcN` is a Merlin fallback: on stock the router's own traffic is not routed into the tunnel, so a failed ping there says nothing at all. Ping alone used to be the whole test, and it reconfigured healthy tunnels often enough to get the PIA account temporarily refused.
 
 The **two handshake waits differ on purpose.** After bringing a slot up, the app's ENABLE polls for a handshake every 2 seconds, five times: about 10 seconds, because a person is watching. A dialog that sits there for a minute reads as a hang, and the user can simply press ENABLE again. The watchdog's rebuild polls every 2 seconds for up to 20 seconds, because nobody is watching: the next check is minutes away, and calling a working tunnel failed costs a needless second rebuild, another PIA token and an alert email nobody needed. Both windows are generous against what the router actually does. Measured 2026-09-19 across four days of syslog: of nine rebuilds, four had completed a handshake about 4 seconds after the restart, before the script logged its result; the larger ages in that log come from the next scheduled check and reflect WireGuard rekeying, not the first handshake. The rule, then: the interactive path favours a fast answer, the unattended one favours a correct answer. The watchdog's poll landed with CHANGELOG ID-063 in build 453 (2026-09-19); before that a rebuild was called successful as soon as the interface came up, whether or not the server ever answered.
+
+**One guard run at a time.** A run takes a lock, and a second waits up to a minute for a live one. One that has held it for three minutes is stuck in a command that never returns: it and that command are ended, and the next run takes the lock (ID-1181). A pinned list that reads empty while a block is in place is read three more times before any block is taken away (ID-1172).
 
 The **backoff** is what stops a genuinely broken tunnel hammering PIA. It climbs 2, 4, 8, 16, 30, 60 minutes and stops at a ceiling of 90.
 
@@ -2253,7 +2261,7 @@ WorkManager, 15 minutes, which is Android's floor and not a preference. `refresh
 
 Two rules it keeps that the app's own screens do not, both because nobody is watching:
 
-1. **A recorded host key is required, not optional.** `openSshClient` records an unknown key on first use and tells the user it did, which is reasonable with a person present to read it. A background refresh refuses to connect at all until an ordinary connection in the app has recorded one. A background job must not be the thing that decides to trust a router it has never seen.
+1. **A recorded host key is required, not optional.** `openSshClient` records an unknown key on first use and tells the user it did, which is reasonable with a person present to read it. A background refresh refuses to connect at all until an ordinary connection in the app has recorded one. A background job must not be the thing that decides to trust a router it has never seen. A saved fingerprint that can't be read refuses the connection, in the app and here, since reading it as none would trust whatever answered (ID-1181).
 2. **Failure is silent, but not invisible.** Off the home network the connection simply fails: no notification, nothing to dismiss, no hurried retry. The last good reading stays on the widget and the footer gains the time the attempt failed, and why: "could not reach the router" when it tried, "could not refresh: open the app" when it could not try (no address, no login, no recorded host key, or a host key that has changed), and "refresh failed" for any other fault, which is caught rather than left to kill the worker. The only exit that writes nothing is no key at all, because that widget was never promised a refresh. The first build of this said nothing at all on failure, which made "tried and could not reach the router" indistinguishable from "never tried", on a phone, with no way to tell them apart (2026-10-12).
 
 **The refresh button does not use `home_widget`'s background channel.** It did at first. That channel queues every tap under one fixed name with `ExistingWorkPolicy.APPEND`, so each tap waits on the one before it, and once any one fails, every tap queued after it fails too without running. On the emulator one tap had failed and fifteen more had failed behind it untried, and the button was dead for good. Now the button sends an explicit broadcast to `WidgetRefreshReceiver.kt`, which queues one run of the workmanager plugin's own worker, the same Dart entry point as the 15-minute refresh, under its own name with `KEEP`. A tap while one is queued or running is dropped, since it would read the same router a second later, and a failed run is finished, so it can never block the next tap. That was proved on the emulator by breaking the stored entry-point handle, seeing a tap fail, restoring it, and seeing the very next tap succeed. Until a key exists the button is drawn plain and opens the app instead, because there is nothing it could read with.
@@ -2366,6 +2374,8 @@ The belief, from one boot's syslog on Merlin 388.13_0, 2026-11-14: rules the gua
 A syslog shows what ran and in what order, not what was still true ten seconds later. The guard now puts its rules back as each tunnel starts and keeps a watch running after boot (ID-582), and `check-claims.sh` GUARD-merlin-start and TESTING's MRL-16 hold it to that.
 
 ---
+
+**Links into the app (ID-882).** `https://www.exponentiallydigital.com/app/<screen>` opens a screen: the main menu, the eight screens of the drawer's list and the three under DNS, with `/app/` alone for the main menu (`lib/app_links.dart`). Android claims the path through an intent filter checked against the website's `assetlinks.json`, and iOS through the `applinks` entry checked against `apple-app-site-association`; Flutter hands the address to the app. A link opens its screen on top of what is showing and does nothing else, and anything not on the list is dropped. A debug build is signed with another key, so it can't verify a link.
 
 ## 13. <a name='house-style'></a>Appendix: House style: what the app looks like
 
@@ -2550,10 +2560,10 @@ What each workflow in `.github/workflows` does, and when it runs. A release goes
 | `quality_and_security.yml` | pull requests to `main`, pushes to `feature/` and `fix/` branches, a schedule, and beside each release | tests (Flutter's and the release scripts'), analysis, OSV, CodeQL, MobSF, the debug APK, the release bundle (R8) and the iOS simulator build. A pull request builds the simulator only when `ios/`, `pubspec.yaml`, `pubspec.lock` or this workflow changed. A release run leaves out the debug APK, the release bundle, MobSF and the simulator build, which the signed builds replace, and the weekly scan leaves out the release bundle and the simulator build. |
 | `rerun_unacquired.yml` | after a finished run of `release.yml` or `quality_and_security.yml` | re-runs the failed jobs, up to four times, when one never got a macOS runner ("was not acquired by Runner"), and nothing else |
 | `play_listing.yml` | by hand | Play listing text |
-| `app_store_listing.yml` | by hand (once on `main`), or from `release.yml` | App Store listing, screenshots, review notes, age rating |
+| `app_store_listing.yml` | by hand (once on `main`), or from `release.yml` | App Store listing, screenshots, review notes, age rating. From `release.yml` it waits for the checks, and on a trial build only checks the files (ID-1170) |
 | `pia_key_check.yml` | daily | emails Andrew if PIA's server list key changes |
 | `target_api_reminder.yml` | each 1 June | opens an issue to raise Android's target API level |
-| `weekly_updates.yml` | weekly | pull requests for a newer Flutter and package updates |
+| `weekly_updates.yml` | weekly | pull requests for a newer Flutter and package updates, Android build tools and router helpers. The job that runs new upstream code can't write; the job that can checks the files and every changed line (`scripts/bot-patch-lines.sh`). jq is pinned only with its publisher's signature verified; mailsend-go publishes none, so its pull request stays a draft (ID-1170) |
 
 The App Store has no tracks. Every version goes through App Review, so each of Play's tracks has an App Store counterpart:
 

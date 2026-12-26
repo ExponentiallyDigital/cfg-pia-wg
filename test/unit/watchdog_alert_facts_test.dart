@@ -47,7 +47,8 @@ void main() {
     Future<List<String>> rebuilt() async {
       h.tunnelUp(handshakeAgo: null);
       lastGood(306);
-      upSince(306 + 3 * 86400 + 4 * 3600);
+      // A minute over 3d 4h: the two times are read from the clock apart, and a second between them showed 3d 3h.
+      upSince(306 + 3 * 86400 + 4 * 3600 + 60);
       File('${h.root.path}/tmp/watchdog_last_server_wgc1').writeAsStringSync('Server-11502-1b 89.34.126.10:1337\n');
       final r = await h.run();
       expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');

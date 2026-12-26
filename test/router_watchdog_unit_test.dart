@@ -613,7 +613,7 @@ void main() {
       final s = buildWatchdogScript(_valid(slot: 1));
 
       expect(s, contains(r'wg show "$IFACE" latest-handshakes'));
-      expect(s, contains(r'if [ "$HS" -gt 0 ] && [ "$AGE" -lt 300 ]; then'));
+      expect(s, contains(r'if [ "$HS" -gt 0 ] && [ "$AGE" -lt 300 ] && [ "$AGE" -gt -300 ]; then'));
       // Ping stays as a fallback - it is a real end-to-end test on Merlin.
       expect(s, contains(r'elif ping -I "$IFACE" -c 3 -W 2 "$PRIMARY_IP"'));
       // The handshake has to be checked FIRST, or stock still re-registers on every tick.

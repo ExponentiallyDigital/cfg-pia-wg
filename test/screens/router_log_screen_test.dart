@@ -271,9 +271,10 @@ void main() {
       ]) {
         expect(got, isNot(contains(gone)), reason: gone);
       }
-      expect(got, contains('<device-1> (192.168.1.20) -> wgc5 reassigned, <mac-1>'), reason: 'the rest still reads');
+      expect(got, contains('<device-1> (<lan-1>) -> wgc5 reassigned, <mac-1>'), reason: 'the rest still reads');
+      expect(got, isNot(contains('192.168.1.20')), reason: 'a home network address goes too (ID-1160)');
       expect('\n'.allMatches(got).length, '\n'.allMatches(log).length);
-      expect(find.textContaining('were taken out (9)'), findsOneWidget);
+      expect(find.textContaining('were taken out (11)'), findsOneWidget);
       expect(find.textContaining('norbert'), findsOneWidget, reason: 'the screen shows the log as it is');
     });
 

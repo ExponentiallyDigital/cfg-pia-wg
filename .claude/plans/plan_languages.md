@@ -15,6 +15,10 @@ Written 2026-12-23, replacing the draft of 2026-12-22, after a review of that dr
 
 **The languages, in order:** Spanish; then French, Portuguese (Brazil) and German; then Russian, Turkish and Italian; then Simplified Chinese, Traditional Chinese, Japanese, Korean and Thai. That is 12, and section 1 shows how the list was reached. Mandarin has the most speakers of all and still comes late, for the reasons in 1.3.
 
+**Decided by Andrew, 2026-12-26, replacing the order above for what is left:** three batches, each in the order written: German, Arabic, Dutch, Traditional Chinese (ID-1050); Portuguese (Brazil), Turkish, Japanese, Korean (ID-1049); Russian, Italian, Thai, Vietnamese (ID-1052).
+
+**What a language is for (Andrew, 2026-12-26):** not only where the unlock sells, but making the app usable by people who read that language. Where ASUS's router pages lack it, as with Arabic, the app opens that market, since day to day they need only the app.
+
 **Decided by Andrew, 2026-12-23:** the four steps above; router emails and the router log stay in English at first; screen names, the app log, README and quick start are translated; a language can ship before a native speaker has read it, with a link for reporting a bad translation; and the decisions in section 8, which add a LANGUAGE option to SETTINGS.
 
 ## 1. Which languages
@@ -374,6 +378,10 @@ French terms, from 2026-12-24: the English "slot" is Andrew's shorthand for a pr
 **Simplified Chinese was built on 2026-12-26 (ID-1124), ahead of the order above.** It added what the list below names, plus a Chinese fallback font for the drawn pictures and captions, iOS folders named `zh-Hans`, and a letter converter in the router script that no longer grows with the alphabet.
 
 **Draw the pictures last.** The next language's screenshots are drawn only after its back-translation has been read and every wording fix is in. For French they were drawn first, and 24 published pictures show wording that changed afterwards (ID-1130).
+
+**Fit the emails before asking for approval.** Draft the router email strings first and run `flutter test test/unit/watchdog_email_languages_test.dart` with them: the part of the script that reports a damaged script has to end within 7,940 bytes. For Chinese this was measured after the approval, and six approved strings changed (ID-1141).
+
+**Read the guides back as their own step.** The README and quick start are translated back blind and read against the English, safety sentences first, before they are committed; `tool/translations.dart reviewed` covers the app's strings only. For Chinese they were nearly committed unread, and one sentence read as turning the guard off (ID-1141).
 
 New files: `lib/l10n/app_<code>.arb` and `source_<code>.json`, the glossary's column, `android/.../values-<code>/strings.xml`, `ios/Runner/<code>.lproj/InfoPlist.strings`, `ios/CfgPiaWgWidget/<code>.lproj/Localizable.strings`, `play-store/<code>/` and `app-store/<code>/` (description and short fields), `README.<code>.md`, `QUICKSTART.<code>.md`, and a `play-<code>` fence in each release block. Lines to add: `kAppLanguages` in `lib/app_language.dart`, `lib/l10n/languages.json`, `locales_config.xml`, both `Info.plist` files, `project.pbxproj`, the captions in `scripts/play-screenshots.py`, the APP LOG lines in `test/release/readme_screenshots_test.dart`, and the language links at the top of the other READMEs and quick starts. `scripts/widget-pictures.py` repaints the widget picture from the English one with the new words. Nothing else should need editing: the pictures, emails, release notes and tests follow `languages.json` and `kAppLanguages`.
 

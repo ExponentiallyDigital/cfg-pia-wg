@@ -73,13 +73,14 @@ class WidgetKeyRouterService {
     try {
       // The script first, so the key never points at a read that isn't there (ID-467).
       await writeScript();
-      final current = await _read(_kReadAuthKeys);
+      final current = await _currentKeys();
       var next = replaceWidgetKeyLine(current, publicKeyLine);
       if (replacing != null) next = removeWidgetKeyLine(next, widgetKeyBlob(replacing));
       await _write(next);
-      final blob = sshKeyBlob(publicKeyLine)!;
+      // The whole line, so a key the router holds without its restriction is not called installed (ID-1181).
+      final line = publicKeyLine.trim();
       final (nv, live) = await _readBack();
-      if (!nv.contains(blob) || !live.contains(blob)) {
+      if (!nv.contains(line) || !live.contains(line)) {
         throw WidgetKeyRouterException(Msg((l) => l.widgetNotKept));
       }
       final count = widgetKeyLineCount(nv);
@@ -96,7 +97,7 @@ class WidgetKeyRouterService {
   /// still in use (ID-407). The user's own keys stay. Returns how many were taken off; throws a
   /// plain-English reason if any is still there afterwards.
   Future<int> removeAll() async {
-    final current = await _read(_kReadAuthKeys);
+    final current = await _currentKeys();
     final next = removeAllWidgetKeyLines(current);
     final count = widgetKeyLineCount(current);
     if (count > 0) await _write(next);
@@ -156,6 +157,14 @@ class WidgetKeyRouterService {
       await _log(Msg((l) => l.widgetUpdatedOnRouter(changed.map((c) => c.text(l)).reduce(l.listAnd))), isSuccess: true);
     }
     return [for (final c in changed) c.shown];
+  }
+
+  /// The keys a change starts from. A read that failed throws, and an empty NVRAM with keys still in the live file takes
+  /// the file's: writing from an empty read would take the user's own keys off the router (ID-1181).
+  Future<String> _currentKeys() async {
+    final nv = (await runRouterCommand(client, _kReadAuthKeys, onLog: onLog)).stdout;
+    if (nv.trim().isNotEmpty) return nv;
+    return _read('cat ~/.ssh/authorized_keys 2>/dev/null');
   }
 
   /// `sshd_authkeys` and the live file, as the router has them now.

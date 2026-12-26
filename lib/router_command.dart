@@ -77,7 +77,7 @@ class RouterResult {
 /// The app log is shown on screen and copied into bug reports, so a failed
 /// `nvram set wgc1_wd_smtp_pass=hunter2` must not be reported verbatim. Redacting by key rather
 /// than by looking for secret-shaped values is the only version that cannot miss one.
-const List<String> kSecretKeyFragments = ['pass', 'password', 'priv', 'psk', 'token', 'key', 'user'];
+const List<String> kSecretKeyFragments = ['pass', 'password', 'priv', 'psk', 'token', 'key', 'user', 'vpnc_clientlist'];
 
 /// One quoted shell value, whole. A `'` inside a single-quoted one is written `'\''` (shellSingleQuote), and a `"` inside
 /// a double-quoted one `\"`; a match that stopped at either left the rest of a password in the log (ID-938).

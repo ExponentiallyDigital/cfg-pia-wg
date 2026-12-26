@@ -3,6 +3,7 @@
 
   python scripts/app_store_connect.py listing [--check]   the listing, screenshots, age rating, review notes (ID-455)
   python scripts/app_store_connect.py testers             an internal TestFlight group with Andrew in it (ID-465)
+  python scripts/app_store_connect.py age-rating          every age rating question and its answer, read only (ID-695)
   python scripts/app_store_connect.py whats-new --build N --notes FILE   a build's TestFlight notes (ID-432)
   python scripts/app_store_connect.py attach-build --build N   the build the App Store version is submitted with (ID-436)
   python scripts/app_store_connect.py has-build --build N      whether Apple already has that build number (ID-468)
@@ -70,6 +71,14 @@ def age_answers(present):
     answers.update({k: False for k in AGE_NO if k in present})
     unknown = sorted(set(present) - set(AGE_NONE) - set(AGE_NO) - AGE_NOT_ASKED)
     return answers, unknown
+
+
+def age_rating_lines(present):
+    """One line for each attribute of the declaration Apple returns, [present], with its current answer, marking each
+    one this script doesn't know: two questions about social media were first heard of from a listing run (ID-695)."""
+    known = set(AGE_NONE) | set(AGE_NO) | AGE_NOT_ASKED
+    return [f'{name}: {json.dumps(present[name])}' + ('' if name in known else '   <- not answered by this script')
+            for name in sorted(present)]
 
 
 def die(message):
@@ -426,6 +435,35 @@ def upload_iap_screenshot(api, app):
     print(f'  {IAP_PRODUCT}: review screenshot uploaded')
 
 
+# The states that mean App Review has a language of the purchase. Any other, known or not, is reported (ID-1139).
+WITH_APPLE = {'WAITING_FOR_REVIEW', 'APPROVED'}
+
+
+def unsent_iap_languages(api, app):
+    """The unlock purchase's languages App Review does not have, as "locale (STATE)", printing every language read. A new
+    language of the purchase doesn't go to App Review with the app version: Chinese stayed behind 0.8.261 until it was
+    sent by hand (ID-1139). No languages at all stops the run, so an answer of another shape can't pass as all sent."""
+    found = api.get(f'/v1/apps/{app}/inAppPurchasesV2', **{'filter[productId]': IAP_PRODUCT})['data']
+    if not found:
+        die(f'no in-app purchase {IAP_PRODUCT} (ID-464)')
+    listed = api.get(f'/v2/inAppPurchases/{found[0]["id"]}/inAppPurchaseLocalizations', limit=200)['data']
+    if not listed:
+        die(f'Apple returned no languages for the purchase {IAP_PRODUCT}, so whether App Review has them is unknown (ID-1139)')
+    read = sorted((l['attributes'].get('locale') or '?', l['attributes'].get('state') or 'no state') for l in listed)
+    print('  the purchase\'s languages: ' + ', '.join(f'{locale} {state}' for locale, state in read))
+    # Apple lists an approved language twice once the purchase has a draft, so one copy with App Review is enough (ID-1200).
+    sent = {locale for locale, state in read if state in WITH_APPLE}
+    return [f'{locale} ({state})' for locale, state in read if locale not in sent]
+
+
+def cmd_age_rating(args, api=None):
+    """Reads the age rating declaration and prints it. Sends nothing."""
+    api = api or Api()
+    info = editable_app_info(api, app_id(api))
+    for line in age_rating_lines(api.get(f'/v1/appInfos/{info}/ageRatingDeclaration')['data'].get('attributes', {})):
+        print(line)
+
+
 def cmd_testers(args):
     api = Api()
     app = app_id(api)
@@ -731,6 +769,16 @@ def cmd_promote(args):
     if summary:
         with open(summary, 'a', encoding='utf-8') as f:
             f.write(f'**App Store, build {args.build} ({build_version}) to {args.to}:** ' + ' '.join(lines) + '\n')
+    # Last, so that the version has gone to App Review whatever this finds (ID-1139).
+    if args.to == 'production':
+        unsent = unsent_iap_languages(api, app)
+        if unsent:
+            words = (f'the unlock purchase has languages App Review does not have: {", ".join(unsent)}. In App Store Connect, '
+                     'open the purchase, Add for Review, Submit for Review')
+            if args.dry_run:
+                print(f'  {words}.')
+            else:
+                die(f'{words}, then run the production promotion again with stores set to App Store only')
 
 
 # ── The certificates a CI run makes (ID-469) ────────────────────────────────────────────────
@@ -821,6 +869,7 @@ def main():
     l = sub.add_parser('listing')
     l.add_argument('--check', action='store_true')
     sub.add_parser('testers')
+    sub.add_parser('age-rating')
     w = sub.add_parser('whats-new')
     w.add_argument('--build', required=True)
     w.add_argument('--notes', required=True)
@@ -837,7 +886,7 @@ def main():
     rc = sub.add_parser('revoke-new-certificates')
     rc.add_argument('--since', required=True)
     args = p.parse_args()
-    {'listing': cmd_listing, 'testers': cmd_testers, 'whats-new': cmd_whats_new,
+    {'listing': cmd_listing, 'age-rating': cmd_age_rating, 'testers': cmd_testers, 'whats-new': cmd_whats_new,
      'attach-build': cmd_attach_build, 'has-build': cmd_has_build, 'promote': cmd_promote,
      'note-certificates': cmd_note_certificates, 'revoke-new-certificates': cmd_revoke_new_certificates}[args.cmd](args)
 

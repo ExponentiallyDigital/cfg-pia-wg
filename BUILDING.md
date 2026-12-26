@@ -3,7 +3,7 @@
 - [1. Prerequisites](#1-prerequisites)
 - [2. Building](#2-building)
   - [2.1. Clean and install dependencies](#21-clean-and-install-dependencies)
-    - [2.1.1. Generate assets (launcher icons)](#211-generate-assets-launcher-icons)
+    - [2.1.1. Launcher icons](#211-launcher-icons)
     - [2.1.2. Test and run](#212-test-and-run)
     - [2.1.3. App signing \& keystore configuration](#213-app-signing--keystore-configuration)
     - [2.1.4. Local developer set up (One-time)](#214-local-developer-set-up-one-time)
@@ -56,15 +56,11 @@ flutter clean
 flutter pub get --enforce-lockfile
 ```
 
-#### 2.1.1. Generate assets (launcher icons)
+#### 2.1.1. Launcher icons
 
-The app leverages the `flutter_launcher_icons` framework to generate adaptive foreground and background configurations for Android launchers, and the iOS icon set. Before your initial compilation, generate the native resource files:
+The launcher icons are ordinary files in the project, so there is nothing to generate before a build. Android's are under `android/app/src/main/res/` (the `mipmap-*` and `drawable-*` folders), and iOS's are in `ios/Runner/Assets.xcassets/AppIcon.appiconset/`, with light, dark and tinted sets.
 
-```bash
-dart run tool/launcher_icons.dart
-```
-
-Run it through `tool/launcher_icons.dart` rather than as `dart run flutter_launcher_icons`. Writing the iOS icons, the tool (0.14.4) also changes lines in `ios/Runner.xcodeproj/project.pbxproj` it shouldn't, and the wrapper puts them back.
+When the artwork changes, make the new files with Android Studio's Image Asset Studio and Xcode's asset catalogue and commit them. The source artwork is in `assets/icon/` and `assets/ios_icon/`.
 
 #### 2.1.2. Test and run
 
@@ -88,6 +84,8 @@ On Windows, the tests that run the router scripts start their shell in WSL if a 
 ```bash
 CFG_TEST_SHELL=gitbash flutter test
 ```
+
+**The safety files' branch floors.** `scripts/branch_floors.py` fails when the guard or watchdog files drop below their branch coverage: `lib/fail_closed_guard.dart` 97%, `lib/router_watchdog.dart` 93% and `lib/merlin_guard.dart` 80%. `sh scripts/full-test.sh --coverage` and the pull request's checks run it.
 
 **Line and branch coverage.** `flutter test --coverage` and `fcr`, above, give line coverage, which is what SonarCloud scores and the Coverage badge shows. Branch coverage, how many of each `if`, `?:`, `??` and `?.` were taken both ways, is a report of its own, and a file can have every line run and half its branches untried. It needs `genhtml` from lcov 2.0 or newer, so on Windows run it in WSL (`sudo apt-get install lcov` once), from the repository root:
 
@@ -233,9 +231,10 @@ Play accepts each version code once. Once a build's upload has succeeded, a seco
 2. CHANGE-PROCESS.md section 8 steps 1 to 4: the header's summary, the `play` fence, the commit, then the next block and the version bump, uncommitted.
 3. `git push origin dev`, and the dev-to-main pull request.
 4. `sh scripts/watch-pr.sh <pull request number>`: the pull request's checks, read job by job and step by step. A step that has failed in a job still running cancels the run and re-runs its failed jobs once (step 4 below); a download error, a 429 or an unresolved host is re-run once; a job no runner took is re-run up to four times, as `rerun_unacquired.yml` does; anything else stops it with the log. It ends `every check passed` only when SonarCloud, CodeQL and the rest have passed too.
-5. `sh scripts/release-preflight.sh <pull request number>`, after the checks, since SonarCloud has nothing to read before them (ID-988): every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots or listing text changed. When code in `lib/`, `scripts/`, `android/` or `ios/` changed since the last tag, it also runs Snyk's code scan on a copy of that commit, and fails on anything not in `scripts/snyk-known.txt`; the same code is scanned once, and a `skip` line means the scan did not run, usually because the Snyk tool is signed out (`snyk auth`) or the month's scans are used up. Merge with a merge commit when it passes.
-6. `sh scripts/drive-release.sh <build>`: it tags, watches the release run job by job, publishes both listings when a picture or the listing text changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
-7. Report each store in its own words, and offer the review if Andrew corrected something (CONTEXT.md section 1.1).
+5. The router claim check on the test router, run during testing and again before each release (ID-1168): `/bin/sh /jffs/cfg-pia-wg/check-claims.sh quick`, every line `PASS`. It needs Andrew's yes for router work, or he runs it.
+6. `sh scripts/release-preflight.sh <pull request number>`, after the checks, since SonarCloud has nothing to read before them (ID-988): every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots or listing text changed. When code in `lib/`, `scripts/`, `android/` or `ios/` changed since the last tag, it also runs Snyk's code scan on a copy of that commit, and fails on anything not in `scripts/snyk-known.txt`; the same code is scanned once, and a `skip` line means the scan did not run, usually because the Snyk tool is signed out (`snyk auth`) or the month's scans are used up. Merge with a merge commit when it passes.
+7. `sh scripts/drive-release.sh <build>`: it tags, watches the release run job by job, publishes both listings when a picture or the listing text changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
+8. Report each store in its own words, and offer the review if Andrew corrected something (CONTEXT.md section 1.1).
 
 A tag can't be made again for the same version, and a signed release build can fail where every check on the pull request passed: v0.8.214's Android build ran out of memory in R8 on 2026-11-17 (ID-622), and the release became v0.8.215. So:
 
@@ -279,6 +278,8 @@ A tag can't be made again for the same version, and a signed release build can f
    - TestFlight, 0.8.253: there at 16:28 Melbourne time on 22 December (05:28 UTC).
 
 **Adding a country to the App Store takes two lists.** The app's own availability does not carry to the unlock purchase: tick the country under Pricing and Availability for the app, and under In-App Purchases > Router features > Availability for the purchase. France was ticked for the app alone on 23 December 2026, and until 25 December the unlock could not be bought there (ID-1133).
+
+**A new language of the unlock purchase is submitted on its own.** It doesn't go to App Review with the app version, so after sending the version the production promotion fails, naming any purchase language still to be submitted or refused; open the purchase, choose Add for Review and Submit for Review, then run the production promotion again with stores set to App Store only (ID-1139). Chinese stayed behind 0.8.261 on 26 December 2026.
 
 ---
 
