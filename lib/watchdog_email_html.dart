@@ -249,18 +249,24 @@ String _checkRow(String colourHex, String mark, String text) =>
 String _checks(AlertEmail e, AppLocalizations l) => _section(
     l.mailChecks, e.checks.map((c) => _checkRow(_c(c.ok ? kHighlight : kError), c.ok ? _kTick : _kCross, c.text)));
 
-/// WHAT TO DO: numbered, the number in a teal disc, the app's button names in the app's colours.
+/// WHAT TO DO: numbered, the number in a teal disc, the app's button names in the app's colours. Each step is a link to
+/// the README section that answers it, in the email's language (ID-883), in the order [emailWhatToDo] gives them.
 String _whatToDo(AlertEmail e, AppLocalizations l) => _section(
     l.mailWhatToDo,
-    e.whatToDo.map((step) {
+    e.whatToDo.indexed.map((numbered) {
+      final (index, step) = numbered;
+      final link = index < kEmailHelpAnchors.length ? emailHelpUrl(l.localeName, kEmailHelpAnchors[index]) : null;
       final dot = step.indexOf('. ');
       final number = dot > 0 ? step.substring(0, dot) : '';
       final text = dot > 0 ? step.substring(dot + 2) : step;
       return '<tr><td width="30" valign="top"${_st('padding:10px 0 0 0;')}><span${_st('display:inline-block;width:22px;height:22px;'
           'line-height:22px;text-align:center;border-radius:11px;background:${_c(kHighlight)};color:${_c(kBg)};font-weight:700;font-size:12px;')}>'
           '${escapeHtml(number)}</span></td><td valign="top"${_st('padding:10px 0 0 0;color:${_c(kText)};')}>'
-          '${_withPaths(_withSlots(escapeHtml(text)), l)}</td></tr>';
+          '${_stepLink(link, _withPaths(_withSlots(escapeHtml(text)), l))}</td></tr>';
     }));
+
+String _stepLink(String? url, String html) =>
+    url == null ? html : '<a href="${escapeHtml(url)}"${_st('color:${_c(kText)};text-decoration:underline;')}>$html</a>';
 
 const String _kDotDone = '●';
 const String _kDotPending = '○';

@@ -11,6 +11,395 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-26 v0.8.262 build 632 - a warning when the router's USB stick is gone, and a security pass
+
+```play
+• The main menu warns if the router's USB stick is damaged or missing, or if a locked app can't update its scripts.
+• Alert emails link to troubleshooting steps.
+• ABOUT's problem report collects redacted router and app information.
+• Chinese and French language fixes.
+• Security and build enhancements: more resilient kill switch, redacted logs, safer password handling.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• Aviso si el USB del router está dañado o falta, o si la app sin desbloquear no puede actualizar scripts.
+• Los correos de aviso enlazan con la solución de problemas.
+• El informe de problemas recoge datos censurados del router y la app.
+• Idioma corregido en chino y francés.
+• Mejoras de seguridad y compilación: corte más resistente, registros censurados, contraseñas más seguras.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• Alerte si la clé USB du routeur est abîmée ou absente, ou si l'appli verrouillée ne peut actualiser ses scripts.
+• Les e-mails d'alerte renvoient au dépannage.
+• Le rapport de problème réunit des infos caviardées sur le routeur et l'appli.
+• Corrections de langue en chinois et français.
+• Sécurité et compilation : coupe-circuit plus résistant, journaux caviardés, mots de passe mieux protégés.
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 路由器的 U 盘损坏或缺失时，或未解锁的应用无法更新路由器脚本时，主菜单会发出警告。
+• 提醒邮件附有故障排查步骤的链接。
+• “关于”中的问题报告会收集已脱敏的路由器和应用信息。
+• 中文和法语的语言修正。
+• 安全与构建改进：断网开关更可靠，日志已脱敏，密码处理更安全。
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1135 DOC: publish both store listings with the pictures redrawn at build 631, and check they arrived.
+  - Known: the pictures were redrawn for Simplified Chinese and stale French wording (ID-1130), and neither a tag nor a promotion sends them.
+  - DoD: the Update Play listing and Update App Store listing runs from `main` succeed for build 631.
+  - Closed 2026-12-26: Update App Store listing run 51817101394 and Update Play listing run 51817792371 succeeded from `main`, and their logs show the pictures uploaded. The pictures were not looked at on the store pages.
+
+- ID-1139 BLD: the App Store production promotion fails, naming the unlock purchase's languages that App Review does not have.
+  - Partly done 2026-12-26: built, and the Python tests pass with a fake Apple, but it has not run against Apple, whose documentation gives the states and marks the resource as deprecated. Remainder: ID-1142.
+
+- ID-1140 BLD: the pull request watcher tries a failed read of GitHub again, up to five times, before it stops.
+  - Closed 2026-12-26: `test/unit/release_scripts_test.dart` passes with four failed reads, and stops at five.
+
+- ID-1141 DOC: from the review of build 631's run, a definition of done is matched to its evidence before an item closes, and a new language fits its emails before approval and has its guides read back.
+  - Closed 2026-12-26: the rules are in CHANGE-PROCESS.md section 3 and [plan_languages.md](.claude/plans/plan_languages.md).
+
+- ID-1138 BUG: the headings of the tip, note, important and warning boxes in the Chinese README are in English.
+  - Known: GitHub draws these from five fixed keywords and its documentation gives no way to change the heading, so the Spanish and French READMEs show English ones too.
+  - DoD: Andrew chooses between keeping GitHub's coloured boxes and plain quoted blocks with a heading in each language.
+  - Closed 2026-12-26: not fixable while the boxes are GitHub's own, and the Chinese README keeps them as the Spanish and French ones do.
+
+- ID-755 FTR: on Merlin, the larger VPN Director rule manager that ID-596 left out: a BY RULE view in DEVICES grouped in the order VPN Director acts, with each tunnel's state and whether the guard holds the rule; OpenVPN rules listed read-only; one working copy of staged changes for both views; and adding and editing WireGuard and WAN rules, ranges and remote addresses included. Raised 2026-11-29, split from ID-596 by Andrew, because it is Merlin-only and the web page already adds and edits rules.
+  - DoD: as the plan's "ID-755" sections say: the view, the editor, and a range sent to a tunnel failing closed with the tunnel stopped, through a reboot, seen to fail with its rule deleted by hand in `check-claims.sh`.
+  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
+  - Closed 2026-12-26: not planned, on Andrew's decision.
+
+- ID-127 FTR: contingency: ship our own `curl` if a firmware update breaks stock's two curl workarounds.
+  - Plan: [plan_own-curl.md](.claude/plans/plan_own-curl.md)
+  - Closed 2026-12-26: not planned, on Andrew's decision.
+
+- ID-1162 BLD: capture every failure and change of approach as it happens, so that working practice learns from it.
+  - Known: CONTEXT.md 1.1 has required capture since ID-1108 and it relies on Claude remembering; on 2026-12-26 seven failures were worked around and none recorded. Claude Code is thought to have a hook for a failed command, not yet confirmed.
+  - DoD: a failed command is logged by a hook to a file git ignores, seen with one made to fail, and a dropped approach that raised no error is added by hand. The session review reads the log, and anything seen twice becomes a check or a hook.
+  - Closed 2026-12-26: the Stop hook wrote this session's failed commands, denied calls and failed edits to the log by itself; `failure_log_hook_test.dart` passes, a planted token included.
+
+- ID-1143 BLD: the release scripts stop on one failed read of GitHub, as the pull request watcher did.
+  - Known: `scripts/drive-release.sh` stops with "cannot read" when a single `run view` fails, and `release-preflight.sh` and `release-lib.sh` read GitHub the same way. The watcher now tries five times (ID-1140).
+  - DoD: all three scripts try their reads again in the same way, with a test, and nothing that changes something is repeated.
+  - Closed 2026-12-26: `release_scripts_test.dart` passes with every different read failing once, and the three promotions, both listings and the approval still run once each.
+
+- ID-1148 BLD: remove flutter_launcher_icons, which is not actively maintained, and keep the app icons as ordinary files in the project.
+  - Known: its last release was 2025-06-10, and 40 of the 80 committed icons differ slightly from what it generates today. The released build 631 holds the freshly generated Android icons, so that set is committed before the generator goes.
+  - DoD: the package, its wrapper, its hook rule and every icon step are gone, the committed icons are the freshly generated set, and the iPhone tests and a signed Simulator build pass on the MacBook. BUILDING.md is updated to match, as is anything in ARCHITECTURE.md, which says nothing about launcher icons today.
+  - Plan: [plan_launcher-icons.md](.claude/plans/plan_launcher-icons.md)
+  - Closed 2026-12-26: the generator is gone and the 40 icons that differed are replaced by the fresh set; the iPhone tests and a signed Simulator build passed on the MacBook, and the Xcode project is unchanged.
+
+- ID-375 BLD: retire `tool/launcher_icons.dart` (ID-374), which closes together with ID-1148.
+  - Known: it was to wait for a flutter_launcher_icons release fixing its damage to the Xcode project, and removing the package makes that wait unnecessary.
+  - DoD: the wrapper, every call of it in `scripts/build.ps1`, `scripts/build.sh`, `scripts/ios-tests-mac.sh` and the workflows, and its notes in BUILDING, CONTRIBUTING and `pubspec.yaml` are gone.
+  - Closed 2026-12-26: the wrapper, its test, its hook rule, all its calls and its notes are removed, and a search of the workflows, scripts and documents finds none.
+
+- ID-1158 TST: fix the font the pictures are drawn with, and extend the screen tests to fail on missing characters, clipped text or a main menu that scrolls, in every language.
+  - Known: `translated_screens_test.dart` already opens the screens in each language at 320, 360 and 412 points, router screens only as far as their login forms. Missing characters come from a style that names its own font and so drops the fallback: button styles on the main menu, and each part of an app log line.
+  - DoD: it fails on today's faults before they are fixed, and passes after.
+  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Closed 2026-12-26: every screen state in Spanish, French and Chinese is checked for missing characters and cut-off text, and the menu at font sizes 1.0 and 1.15; before the fixes 42 Chinese states, the Chinese menu and a cut-off line in Spanish and French failed.
+
+- ID-1144 BUG: in Chinese the main menu doesn't quite fit a Pixel 7 Pro and has to be scrolled slightly, while Spanish and French fit.
+  - Known: reproduced on 2026-12-26: with Android's font size one step up (1.15), where Andrew's phone is, the Chinese buttons are 51 points tall and the others 48, so only the Chinese menu scrolls. `main_menu_fit_test.dart` sets no language or font size.
+  - DoD: the menu fits without scrolling on that screen size in every language at font sizes 1.0 and 1.15, with a test that uses a Chinese font's line height.
+  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Closed 2026-12-26: menu labels have one line height in every language; `main_menu_fit_chinese_test.dart` scrolled by 9 at font size 1.15 before and fits after. Not yet seen on a phone.
+
+- ID-1146 UI: in SETTINGS > LANGUAGE, list Chinese as "Chinese, Simplified (简体中文)" so that it sorts with the others.
+  - Known: the list is sorted by each language's own name, so 简体中文 comes last.
+  - DoD: the language list and the watchdog's email language list both show that name, sorted into place.
+  - Closed 2026-12-26: both lists show "Chinese, Simplified (简体中文)", first by name; `watchdog_dialog_test.dart` checks the order.
+
+- ID-1145 BUG: in ABOUT in Chinese and in French, the link that opens the README still reads "ReadMe".
+  - Known: the Chinese and French words for it are both "ReadMe", and the Spanish is "Léeme".
+  - DoD: the link reads "自述文件" in Chinese and "Lisez-moi" in French.
+  - Closed 2026-12-26: the link reads "自述文件" in Chinese and "Lisez-moi" in French, and the whole test run passes.
+
+- ID-1147 UI: end the last line of every router email, "Log in to your router once via the app…", with a full stop.
+  - Known: the English sentence has none, and the Spanish, French and Chinese ones already end with one.
+  - DoD: the English email ends the sentence with a full stop, and the translations are marked as still matching it.
+  - Closed 2026-12-26: the English sentence ends with a full stop, and `tool/translations.dart` reports every translation made from the English as it is.
+
+- ID-1137 BUG: the Chinese README differs from the English: 4 badges where it shows 21, the build chain list as one paragraph without its links, and an extra note under the language links.
+  - Known: only the Chinese README was written differently, and no test compares their structure. The note says the changing figures are only in the English README, which the Spanish one says inside section 2.
+  - DoD: the Chinese README has the same badges, list items and links as the English, the note moves into the testing item of section 2, and a test fails when a translated README differs.
+  - Closed 2026-12-26: the Chinese README has the English badges, list items and links, and the note is in the testing item; `translated_readme_structure_test.dart` failed on it and passes. Andrew approved the Chinese wording on 2026-12-26.
+
+- ID-1037 TST: the new job permissions of the PIA key check, weekly updates, target API reminder and re-run watcher are seen to work.
+  - Known: ID-1023 moved their write permissions into jobs, and none has run with a write since the change.
+  - DoD: each has a green run from `main` since build 623, one that writes where it can be provoked.
+  - Closed 2026-12-26: all four have green runs from `main`; the weekly updates run 51866654169 opened pull request 120, which stays unmerged until build 632 is released.
+
+- ID-1163 BUG: every weekly packages pull request is a draft, because the workflow writes a file into the repository that a test refuses.
+  - Known: the run of 2026-12-26 failed `no_stray_root_file_test.dart` on `upgrade.txt`, and that test has been there since build 630.
+  - DoD: the file is written outside the checkout, with a test that fails if a workflow writes one into it.
+  - Closed 2026-12-26: it is written to the runner's own folder, and `no_stray_root_file_test.dart` failed on the old workflow and passes.
+
+- ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
+  - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
+  - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-26: on the test router GUARD-tun failed against the guard it had, which copied the wide route in, and passed against the new one; its unit test failed first too.
+
+- ID-933 SEC: README says the kill switch covers only devices pinned to a WireGuard tunnel (security review F-04, Low).
+  - Known: the app supports WireGuard only, and DEVICES already shows a device pinned to another type as, for example, "OpenVPN, not app managed". The guard leaves those pins alone by design.
+  - DoD: the README in all four languages says so in one sentence.
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Closed 2026-12-26: the sentence is in all four READMEs; Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
+
+- ID-1155 TST: give the router scripts a bad day with a stand-in router: rubbish from PIA, a full disk, power lost partway through a write, a wrong clock.
+  - Known: cron runs are staggered by slot, and a slot's backoff file stops a second rebuild within its wait; nothing checks for a running watchdog when one is deployed. A deploy clears that file, so by reading the code a save during a rebuild could start a second rebuild of the same tunnel (not reproduced).
+  - DoD: in each case, a save during a rebuild included, a pinned device is seen to stay blocked and the tunnel to end up working. Any case where it does not is reported.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Closed 2026-12-26: nine cases in `watchdog_bad_day_test.dart` pass, a save during a rebuild included. One fault was found and fixed: after the clock was put back the watchdog waited out the jump, and read an old handshake as live.
+
+- ID-882 ADD: a link opens the app on any of its screens, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
+  - Known: the app can't receive a link on either platform, and iOS already has the Associated Domains capability for saved passwords; the findings are in the plan.
+  - DoD: all fourteen screens, the main menu and the three DNS screens included, have a link that opens them on Android and iPhone, with a unit test for each. A link to WATCHDOG is seen to work from a real email read in Gmail, and no link starts an action.
+  - Plan: [plan_deep-links.md](.claude/plans/plan_deep-links.md)
+  - Partly done 2026-12-26: built for all fourteen screens, with `app_links_test.dart` passing, and Andrew's two website files are live. Remainder: ID-1165.
+
+- ID-883 DOC: README gains a "Watchdog troubleshooting" section, grouped by the reason an alert email gives, so the email can link to its own answer. Raised 2026-12-18, when the HTML alert email's five README links all went to two sections that don't answer the steps and were dropped.
+  - Known: README 5.3 (`#help-watchdog`) covers setting the watchdog up and 9.1 covers checking its script yourself, and TESTING.md holds the email troubleshooting that README points to; none covers a PIA 403, wrong credentials or a suspended account.
+  - DoD: the four READMEs have a troubleshooting section with sub-headings grouped by the reason the email gives, written from the script's real failure messages. Each step in the email links to its anchor in its language's README.
+  - Plan: [plan_watchdog-troubleshooting.md](.claude/plans/plan_watchdog-troubleshooting.md)
+  - Closed 2026-12-26: all four READMEs have the section, each WHAT TO DO step links to it in the email's language, and `email_help_links_test.dart` passes. Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
+
+- ID-1160 CHG: COPY on ROUTER LOG and APP LOG removes home network addresses too.
+  - Known: COPY removes credentials, device names and MAC addresses today, and keeps home network addresses on purpose, because they make a log readable (ID-937, ID-994). Andrew decided on 2026-12-26 that they are removed.
+  - DoD: a copied log holds no home network address, on either screen, and a test fails if one gets through.
+  - Plan: [plan_issue-report.md](.claude/plans/plan_issue-report.md)
+  - Closed 2026-12-26: a copied log labels home network addresses on both screens, the message and the four READMEs say so, and `router_log_scrub_test.dart` fails if one gets through.
+
+- ID-695 ADD: `scripts/app_store_connect.py` gains a read-only `age-rating` command that prints every age rating question Apple's API returns with its current answer, and marks each one the script doesn't answer. Raised 2026-11-24, after two new questions (Shared Location, and Dating and Relationships) had to be found from a listing run's warning.
+  - DoD: the command lists every attribute of the declaration, flags those outside `AGE_NONE`, `AGE_NO` and `AGE_NOT_ASKED`, sends nothing, and has a test on a recorded declaration.
+  - Closed 2026-12-26: `age-rating` prints every attribute, marks the ones the script doesn't answer and sends nothing, with a test on a declaration of Apple's shape. It has not been run against Apple.
+
+- ID-1156 TST: separate reviewers set up from nothing using only the quick start and README, in each language, and report where they would be stuck or choose something unsafe.
+  - Known: nothing recorded after searching the backlog. The tester's reports are the only first-time reading so far.
+  - DoD: every point is corrected or recorded, for all four languages.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Closed 2026-12-26: a separate reader for each of the four languages; each point is corrected in all four or recorded with its reason in the private review notes.
+
+- ID-1150 DOC: a second, independent read of the Chinese, French and Spanish wording in the app, emails, guides and store texts.
+  - Known: Andrew approved the Chinese safety strings and store texts, and the rest was checked only by back-translation during the build.
+  - DoD: every finding is corrected or recorded. Andrew approves any change to wording he approved, or to a store note.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Closed 2026-12-26: each finding is corrected or recorded in the private review notes, the store descriptions with Andrew's approval. The listings get them at the release.
+
+- ID-1149 DOC: check the diagrams in ARCHITECTURE against the code, and correct any that are wrong.
+  - Known: four network SVGs generated by scripts, and 13 Mermaid diagrams. The watchdog run's diagram leaves out its wait for the router's clock, and the others have not been checked.
+  - DoD: each diagram is read against the code it shows, and every difference is corrected or recorded.
+  - Closed 2026-12-26: the main menu, APPLY and watchdog run diagrams are corrected and the others match the code. Recorded: the two network drawings don't show NETWORK's address lookups or speed test.
+
+- ID-1154 TST: break the safety code on purpose, one small fault at a time, and see whether the tests notice.
+  - Known: line coverage is 97.5%, which says the code runs in a test and not that a fault in it would fail one.
+  - DoD: faults are put into the guard and watchdog scripts, and every one the tests let through gets a test or a recorded reason.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Closed 2026-12-26: all 39 guard faults and 30 of 284 watchdog faults were tried; each one that got through has a test or a reason in the plan.
+
+- ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
+  - DoD: the CI report is seen to work, SonarCloud's answer to branch data is recorded here and, if it takes it, the job passes it the full file; and the guard and watchdog files have a branch figure each in README or BUILDING.md, with a test or a CI check that fails below it.
+  - Partly done 2026-12-26: the three files have floors that `scripts/branch_floors.py` enforces in the full test script and the checks. Remainder: ID-1166.
+
+- ID-1152 BLD: measure the whole build and release pipeline, especially the waits on the iOS builds, and offer ways to shorten it.
+  - Known: recent medians in `scripts/ci-job-times.csv` are 19 minutes for the iOS simulator job on a pull request and 18 for the signed iOS build at a release, then 10 for quality and static analysis.
+  - DoD: each job's time is broken into its steps, and Andrew chooses from options that each say what they would save and what they would give up. Nothing in the pipeline is changed; that is ID-1161.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-26: the steps and options are in the plan and Andrew chose F, the causes of the re-runs.
+
+- ID-1161 BLD: make the pipeline changes Andrew chooses from ID-1152, which this continues, in build 633.
+  - Known: changes made inside build 632 would ship unreviewed, after its security review, and would change the release pipeline just before it is used.
+  - DoD: the chosen changes are tried from a branch, and their times are compared with today's.
+  - Closed 2026-12-26: in this build rather than 633, as Andrew asked for F now; `retry_download_test.dart` passes. It is seen on GitHub at the next pull request.
+
+- ID-1153 DOC: review CLAUDE.md and `.claude/CONTEXT.md`, so the rules are shorter, current and not repeated.
+  - Known: CONTEXT.md is 190,000 characters, of which the working rules are 71,000 and are read again after every summary of a long session. CLAUDE.md is 12,000 and is loaded every session.
+  - DoD: rules that a test or hook already enforces, repeats, conflicts and out-of-date statements are listed with a proposed change for each. Nothing is removed until Andrew agrees, and the tests and hooks that read these files still pass.
+  - Closed 2026-12-26: the out of date, repeated and already enforced rules are listed with a change for each in [plan_rules-review.md](.claude/plans/plan_rules-review.md). Nothing is removed.
+
+- ID-1159 ADD: ABOUT's button that creates a GitHub issue also gathers what is needed to look into a problem, with anything identifying removed.
+  - Known: today it fills in the app version and build, the router script versions, firmware, model, licence state and phone details, and no logs or settings. GitHub issues are public.
+  - DoD: a mock-up is agreed first, the button asks for the router login, and the report is shown whole with home network addresses and credentials removed. Without a login the logs are left out, and a test plants names, addresses and keys and fails if any gets through.
+  - Plan: [plan_issue-report.md](.claude/plans/plan_issue-report.md)
+  - Closed 2026-12-26: built as the third mock-up with Andrew's two text changes; `report_screen_test.dart` finds nothing planted, logged in or out. It has not been seen on a phone; Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
+
+- ID-1167 DOC: apply the rules review, so CONTEXT.md is shorter and current, which continues ID-1153.
+  - Known: the review listed the out of date, repeated and already enforced rules, and Andrew approved it on 2026-12-26.
+  - DoD: section 1 states each rule without its story, every removed line is kept word for word in another file, and the tests pass.
+  - Closed 2026-12-26: CONTEXT.md is 51,000 characters from 191,000 and its section 1 11,000 from 63,000; the older text is in `.claude/lessons.md` and `.claude/reference.md`.
+
+- ID-1157 DOC: trace every claim in the README, store listings and HELP to the code or test that does it.
+  - Known: the claims audit of 2026-09-30 found about 30 claims that the router's real state did not back, and much has been added since.
+  - DoD: each claim names its code or test, and one with neither is corrected or reported.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Partly done 2026-12-26: three readers traced the claims, the first reader's two reports are corrected in README, the listings, the review notes, the privacy page, SECURITY.md and ten text fields, and `text_fields_keep_nothing_test.dart` holds the fields. Remainder: ID-1168.
+
+- ID-1033 FTR: the store listings' search wording brings more people to the app's page.
+  - Known: about 1,000 store page visits across both stores by 2026-12-21; posts are already made (`promotion/posts.md`), so no more promotion is wanted elsewhere.
+  - DoD: Andrew approves the new store wording, and it is published to both listings.
+  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
+  - Partly done 2026-12-26: Andrew approved the wording and it is in the listing files. Remainder: ID-1169.
+
+- ID-1151 SEC: an adversarial security review of the whole of build 632, once its code is final.
+  - Known: `security/SECURITY-REPORT-2026-12.md` reviewed build 617, and its two open findings are ID-932 and ID-933.
+  - DoD: separate reviewers hunt and then try to disprove each finding, and the report is kept in a file git ignores. Findings are reported to Andrew, and none is fixed without a go.
+  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Partly done 2026-12-26: three passes hunted, the first also challenged its findings, and the report is in a file git ignores, with nothing fixed. Remainder: ID-1170.
+
+- ID-1171 BUG: a problem report holds `Instance of 'LogEntry'` in place of each app log line.
+  - Known: found on 2026-12-26 before release, and the test had only checked that planted secrets were absent.
+  - DoD: the report holds each app log line, redacted, and a test fails when it doesn't.
+  - Closed 2026-12-26: `report_screen_test.dart` failed with the fault and passes with each line in the report.
+
+- ID-1170 SEC: decide on and fix the security review's findings, which continues ID-1151.
+  - Known: `.claude/testing/SECURITY-REPORT-build-632.md` has eighteen findings, and eleven on design that nobody has yet tried to disprove. The first is that a renamed device's old name is posted in a problem report.
+  - DoD: the design findings are challenged, and each finding that stands is fixed with a test that fails without it, or set aside as Andrew decides.
+  - Partly done 2026-12-26: old device names, the mail server, split names, letter case, the trial build's listing, the bot line rules, jq's signature and the locked install's out-of-date report are built, each with a test seen to fail. Remainder: ID-1172.
+
+- ID-1168 DOC: correct the claims the last reader found unsupported, which continues ID-1157.
+  - Known: eleven findings in README 5.3.1, 5.4 to 5.10 and SECURITY.md, none serious, in `.claude/testing/claims-review-632.md`.
+  - DoD: each is corrected or dropped as Andrew decides, and he has approved the Spanish, French and Chinese wording that this and the first correction added.
+  - Partly done 2026-12-26: ten findings are corrected as Andrew approved, the eleventh needed no change, and BUILDING.md now runs the router claim check before each release. Remainder: ID-1174.
+
+- ID-1175 DOC: keep every security report in the untracked `security/` folder.
+  - Known: they were in the repository root and the private testing folder.
+  - DoD: the three reports are there, git ignores the folder and CONTEXT.md names it.
+  - Closed 2026-12-26: the three reports are in `security/`, `git check-ignore` names each, and CONTEXT.md section 1 says so.
+
+- ID-1172 SEC: decide on the security findings still open, which continues ID-1170.
+  - Known: `security/SECURITY-REPORT-build-632.md` holds them with the challenge's verdicts, and the two to weigh first are pins read back empty and a locked user who can't unpin.
+  - DoD: each open finding is fixed with a test that fails without it, or set aside as Andrew decides, the USB stick warning among them.
+  - Partly done 2026-12-26: the empty pinned list, the missing stick's log lines and guard run, the locked install's red lines and the README's COPY sentence are built; the unpin charge stays and IPv6 is not supported, and ID-1177 and ID-1178 took two parts. Remainder: ID-1176.
+
+- ID-1179 SEC: review the code the first security pass didn't read, as a report of its own, which continues ID-1151.
+  - Known: the first report's scope gaps cover most screens and widgets, parts of the watchdog, the scripts, the tools and the native code.
+  - DoD: every source file is read whole by a reader or named as left out, and the report is in `security/`.
+  - Closed 2026-12-26: five readers took the unread code, the report is in `security/`, and it names what is still not read whole.
+
+- ID-1182 BUG: the failure log cuts each message short, losing the cause.
+  - Known: every field was cut at 220 characters, seen by Andrew on 2026-12-26.
+  - DoD: a long command and message are logged whole, with a test that fails with the cut.
+  - Closed 2026-12-26: `failure_log_hook_test.dart` fails with the cut and passes without it, and this session's entries were written again in full.
+
+- ID-1183 DOC: one short page says which security findings are fixed, and every reader's report is in `security/`.
+  - Known: the two reports are long, and Andrew couldn't tell from them what was left.
+  - DoD: `security/START-HERE.md` lists what needs him, what isn't fixed and what is, and `security/readers/` holds each report.
+  - Closed 2026-12-26: the page was sent to Andrew, and 28 reports are in `security/readers/`.
+
+- ID-1176 SEC: fix the security findings still open, which continues ID-1172.
+  - Known: first-report findings 5, 6 and 9 to 17 and the third part's small ones are in `security/SECURITY-REPORT-build-632.md`.
+  - DoD: each is fixed with a test that fails without it, or set aside as Andrew decides.
+  - Partly done 2026-12-26: the first report's findings are fixed with tests or set aside as `security/START-HERE.md` lists. Remainder: ID-1184.
+
+- ID-1181 SEC: decide on and fix the second security report's findings, which continues ID-1179.
+  - Known: `security/SECURITY-REPORT-build-632-part-2.md`, none yet challenged by a second reader, with the DNS backup overwrite, the firmware read failure and the iPhone's CLEAR the first to weigh.
+  - DoD: each finding that stands is fixed with a test that fails without it, or set aside as Andrew decides.
+  - Partly done 2026-12-26: the second report's standing findings are fixed or set aside as `security/START-HERE.md` lists, and the guard changes are tested against a stand-in. Remainder: ID-1178.
+
+- ID-1178 TST: check on the router that the guard keeps its blocks when the pinned list reads empty, which continues ID-1172.
+  - Known: a shell test with a stand-in fails without the fix, and `check-claims.sh` has no check for it yet.
+  - DoD: a `check-claims.sh` check is seen to fail with the old guard and pass with the new one, and a removed USB stick is logged.
+  - Partly done 2026-12-26: the router check failed on the old guard and passed on the new one, 89 of 89, with the router restored. Remainder: ID-1185.
+
+- ID-1174 DOC: approve the new Spanish, French and Chinese wording, which continues ID-1168.
+  - Known: the back-translations are in the private testing folder.
+  - DoD: Andrew has approved each, or it is changed as he says.
+  - Closed 2026-12-26: Andrew approved the Spanish, French and Chinese wording, the saved-fingerprint message included.
+
+- ID-1188 OPS: the privacy page on the website says what the app's copy says, which continues ID-1157.
+  - Known: the page's description of the widget key was corrected on 2026-12-26, and Andrew uploads the file.
+  - DoD: the live page matches `play-store/privacy.html`.
+  - Closed 2026-12-26: Andrew uploaded it, and the live page matches `play-store/privacy.html` apart from what Cloudflare adds.
+
+- ID-1187 TST: test the three screen fixes from the security review that have no test, which continues ID-1181.
+  - Known: watchdog SAVE before the router is read, the tunnel DELETE names, and the widget key's status after a failed GENERATE.
+  - DoD: each has a test that fails without its fix.
+  - Closed 2026-12-26: the three tests pass, and each failed with its fix taken out.
+
+- ID-1177 GUI: show a missing USB stick and out-of-date router scripts on the main menu's banner, which continues ID-1172.
+  - Known: both are now in the app log and router log in red, and the banner already carries the Download Master warning.
+  - DoD: the banner shows each, as the mock-up Andrew approves has it, with HELP on the stick's opening the install steps and SETTINGS on the other opening that screen.
+  - Partly done 2026-12-26: built with Andrew's wording and both links, and `main_menu_screen_test.dart` passes. HELP finds its README section once the release reaches `main`. Remainder: ID-1190.
+
+- ID-1184 SEC: the release signing keys are on the build machine only while something is signed, which continues ID-1176.
+  - Known: they were written before the Android build, which runs other people's build code, and the App Store key has to stay while Xcode builds.
+  - DoD: the Android bundle is signed in a step after the build, and a trial build passes.
+  - Partly done 2026-12-26: the Android build is now unsigned and signed in the next step; an unsigned build signed with a throwaway key verified here, and the optional APK path was not tried. Remainder: ID-1173.
+
+- ID-1189 DOC: an answer from Andrew, or an action that falls to him, is written into its item at once.
+  - Known: on 2026-12-26 he found work items out of date, and one action of his had no item.
+  - DoD: CHANGE-PROCESS.md says so.
+  - Closed 2026-12-26: CHANGE-PROCESS.md section 6 carries the rule.
+
+- ID-1191 TST: one watchdog email test failed now and then, saying a tunnel was up an hour less than it expected.
+  - Known: it wrote its two times from separate clock readings, and a second ticking over between them showed 3d 3h.
+  - DoD: the expected time has a margin, and the full test passes.
+  - Closed 2026-12-26: the test allows a minute over, and it passes.
+
+- ID-1185 TST: see a removed USB stick noticed on the router, which continues ID-1178.
+  - Known: with the stick in, the router answers the app's question correctly, and a test with a stand-in covers the missing case.
+  - DoD: with the stick out, a connect puts the warning in the app log and router log and runs the guard.
+  - Closed 2026-12-26: with the stick ejected, the warning was on the main menu and in both logs, and the block rules were in place. The guard logs nothing when nothing changes, so its run rests on `router_script_integrity_test.dart`.
+
+- ID-1190 GUI: Andrew approves the two main menu notices, as pictures and in Spanish, French and Chinese, which continues ID-1177.
+  - Known: the pictures were sent on 2026-12-26 with the HELP and SETTINGS links, and the three translations of the notices are new.
+  - DoD: Andrew approves both pictures and each translation.
+  - Closed 2026-12-26: Andrew approved both pictures and the three translations.
+
+- ID-1192 CHG: the stores' app name becomes "cfg-pia-wg: router VPN manager", without ASUS.
+  - Closed 2026-12-26: `app-store/listing.md` holds it and `app_store_listing_test.dart` passes; ID-1169 publishes it.
+
+- ID-1193 CHG: the App Store keywords drop words the name and subtitle already carry, and keep wireguard.
+  - Closed 2026-12-26: the four listing files hold the lists Andrew approved, each within 100 characters; ID-1169 publishes them.
+
+- ID-1166 TST: see whether SonarCloud accepts branch data, which continues ID-719.
+  - Known: the job strips the branch records before SonarCloud reads the file, and trying the full file needs a pushed branch.
+  - DoD: SonarCloud's answer to the full file on a throwaway run is recorded, and if it takes it the job passes it.
+  - Closed 2026-12-26: on pull request 121 it took the file and showed 90.6% branch coverage, and the job now passes it whole.
+
+- ID-1194 BUG: a nested ternary passed the local test and would have held up the release at SonarCloud.
+  - Known: the test took a ternary inside a function call as separate.
+  - DoD: the test fails on the line SonarCloud flagged, and the line is fixed.
+  - Closed 2026-12-26: `no_nested_ternary_test.dart` failed on it and on one more, both are rewritten, and it passes.
+
+- ID-1136 BUG: redraw the pictures, because many Chinese ones show boxes with a cross in place of characters.
+  - Known: seen by Andrew and measured by shape on 2026-12-26, in the first three pictures of the Chinese store sets and 13 of the Chinese README's. The font itself is fixed in ID-1158.
+  - DoD: the check finds no boxes, the same screens show none in Chinese on the emulator, and the redrawn set is published to both stores.
+  - Partly done 2026-12-26: the set is redrawn, and the new `scripts/find_boxes.py` finds none, against 13 pictures of build 631. Remainder: ID-1196.
+
+- ID-1195 BUG: the missing USB stick notice stays on the main menu after the stick is back.
+  - Known: seen by Andrew on 2026-12-26; the app keeps one connection open and checked only on a new one.
+  - DoD: the notice goes by itself once the stick is back, with a test.
+  - Partly done 2026-12-26: the app asks every 10 seconds while the notice shows, and `router_script_check_session_test.dart` passes. Remainder: ID-1197.
+
+- ID-1164 BLD: the iPhone package pins follow a new version of the purchases package, so its weekly pull request can be merged.
+  - Known: pull request 120 moves purchases_flutter to 12.6.1, which asks for bridge 22.2.1 where both `Package.resolved` files pin 22.2.0; `ios_package_versions_test.dart` failed on it.
+  - DoD: both files pin what the merged package asks for, and the iPhone build passes.
+  - Closed 2026-12-26: the pull request's package changes are applied here and both files pin 22.2.1; the iPhone tests and a signed Simulator build passed on the MacBook.
+
+- ID-1197 TST: see the missing stick notice go by itself on the router, which continues ID-1195.
+  - Known: a test with a stand-in router sees the notice go; it has not been seen on the router.
+  - DoD: with the notice showing on the emulator, replugging the stick removes it without touching the app.
+  - Closed 2026-12-26: Andrew ejected the stick, saw the notice, plugged it back and the notice went.
+
+- ID-1142 BLD: see the App Store's new purchase-language check read Apple's real answer, which continues ID-1139.
+  - Known: it has only been run against a fake, and `promote.yml` can be run as a dry run from `dev` once pushed.
+  - DoD: a production dry run for the App Store only prints each of the purchase's languages with its state.
+  - Closed 2026-12-26: dry run 51920805314 printed every language and state, from the temporary branch, and changed nothing.
+
+- ID-1200 BUG: the App Store purchase-language check would have stopped the release, naming approved languages as missing.
+  - Known: Apple lists an approved language a second time as a draft, seen in the dry run of 2026-12-26.
+  - DoD: a language with an approved copy passes, with a test on Apple's answer.
+  - Closed 2026-12-26: `test_app_store_connect.py` failed on that answer and passes.
+
+- ID-1201 REL: Andrew sends the purchase's Chinese wording to App Review.
+  - Known: the dry run of 2026-12-26 showed zh-Hans only as a draft, so it has never been reviewed.
+  - DoD: in App Store Connect the purchase is added for review and submitted, before the production promotion.
+  - Closed 2026-12-26: nothing to send; App Store Connect already shows Chinese (Simplified) as Waiting for Review, though Apple's API called it a draft.
+
 2026-12-25 v0.8.261 build 631 - the app in Simplified Chinese, the router's DNS path and clearer emails
 
 ```play
@@ -130,6 +519,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - DoD: the whole picture set is redrawn with `python scripts/redraw-pictures.py`, the old wording is in none, and both store listings are published again.
   - Now: held until Andrew says to redraw; best done after the screen changes of ID-1111 so it is drawn once.
   - Partly done 2026-12-26: the whole set was redrawn and the checker read 359 pictures at build 631. Remainder: ID-1135.
+
+- REL: v0.8.261 (631) passed 2026-12-26 (run 51813006291): in production on Google Play and sent to App Review. The pull request was #119, the Play listing was published before the tag, the App Store listing was run 51817101394, the Play listing was published again in run 51817792371, and the promotions were runs 51818407430, 51818585061 and 51818693702. By email on 26 December 2026 (AEDT), Google Play's alpha was available at 03:37, TestFlight at 03:47 and the Play Store release at 04:22.
 
 2026-12-25 v0.8.260 build 630 - the app in French, ready for release
 

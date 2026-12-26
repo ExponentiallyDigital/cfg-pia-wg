@@ -157,6 +157,8 @@ void main() {
 
       expect(copied.single, startsWith('DNS STATUS'));
       expect(copied.single, contains('nameserver 127.0.1.1'));
+      // ID-1181: cleaned as the other logs' copies are, so no address of the home network goes with it.
+      expect(copied.single, isNot(matches(RegExp(r'192\.168\.\d+\.\d+'))));
     });
 
     testWidgets('a router that cannot be read says so, rather than showing an empty window', (tester) async {

@@ -100,9 +100,8 @@ class LogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = colour != null && onPressed != null
-        ? colour!
-        : AppButton.tint(destructive ? ButtonRole.destructive : ButtonRole.action, enabled: onPressed != null);
+    final role = destructive ? ButtonRole.destructive : ButtonRole.action;
+    final tint = colour != null && onPressed != null ? colour! : AppButton.tint(role, enabled: onPressed != null);
     return OutlinedButton(
       key: Key(keyValue),
       style: OutlinedButton.styleFrom(

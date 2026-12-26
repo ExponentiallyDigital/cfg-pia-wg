@@ -393,6 +393,15 @@ until mkdir "$LOCK" 2>/dev/null; do
   if [ -n "$OWNER" ]; then
     E=0
     grep -q "guard[.]sh" "/proc/$OWNER/cmdline" 2>/dev/null || { lock_break "$OWNER"; continue; }
+    # One that has held it far longer than any run takes is stuck in a command that never returns, and nothing would put
+    # a rule back until a restart: it and that command are ended (ID-1181). Time since boot, so no clock change counts.
+    SINCE="$(cat "$LOCK/since" 2>/dev/null)"
+    if [ -n "$SINCE" ] && [ $(($(cut -d. -f1 /proc/uptime) - SINCE)) -ge 180 ]; then
+      # Frozen first, or it would carry on with the next command as the hung one is ended.
+      kill -STOP "$OWNER" 2>/dev/null
+      for P in /proc/[0-9]*; do grep -q "^PPid:[[:space:]]*$OWNER\$" "$P/status" 2>/dev/null && kill -9 "${P#/proc/}" 2>/dev/null; done
+      kill -9 "$OWNER" 2>/dev/null; lock_break "$OWNER"; continue
+    fi
   else
     E=$((E + 1))
     [ "$E" -gt 10 ] && { lock_break ""; E=0; continue; }
@@ -406,6 +415,7 @@ until mkdir "$LOCK" 2>/dev/null; do
   sleep 1
 done
 echo $$ > "$LOCK/pid"
+cut -d. -f1 /proc/uptime > "$LOCK/since"
 trap '[ "$(lock_owner "$LOCK")" = "$$" ] && rm -rf "$LOCK"; [ -s "$GERR" ] || rm -f "$GERR"' EXIT
 trap 'exit 1' INT TERM
 
@@ -421,10 +431,17 @@ WANT=""
 ORPHAN=""
 if [ "$1" != "clear" ]; then
   CL="$(nvram get vpnc_clientlist)"; export CL
-  WANT="$(nvram get vpnc_dev_policy_list | tr '<' '\n' | awk -F'>' '
+  PL="$(nvram get vpnc_dev_policy_list)"
+  # An empty list takes every block away. That is right once the last pin has gone and wrong if the read failed, so with a
+  # block still in place it is read again before it is believed.
+  R=0
+  while [ -z "$PL" ] && [ "$R" -lt 3 ] && ip rule show | grep -q '^91:'; do
+    sleep 1; R=$((R + 1)); PL="$(nvram get vpnc_dev_policy_list)"
+  done
+  WANT="$(echo "$PL" | tr '<' '\n' | awk -F'>' '
     BEGIN { n = split(ENVIRON["CL"], r, "<"); for (i = 1; i <= n; i++) { split(r[i], f, ">"); if (f[2] == "WireGuard" && f[3] != "" && f[7] != "") s[f[7]] = 200 + f[3] } }
     $1 == "1" && $2 != "" && ($4 in s) { print $2 ">" s[$4] }')"
-  ORPHAN="$(nvram get vpnc_dev_policy_list | tr '<' '\n' | awk -F'>' '
+  ORPHAN="$(echo "$PL" | tr '<' '\n' | awk -F'>' '
     BEGIN { n = split(ENVIRON["CL"], r, "<"); for (i = 1; i <= n; i++) { split(r[i], f, ">"); if (f[7] != "") a[f[7]] = 1 } }
     $1 == "1" && $2 != "" && $4 != "" && $4 != "0" && !($4 in a) { print $2 }')"
 fi
@@ -510,7 +527,13 @@ if [ "$1" != "clear" ]; then
   case "$CHOICE" in wgc[1-5]) CARRIERT=$((200 + ${CHOICE#wgc})) ;; esac
 fi
 KEEP=' dev (br|lo|wgs|tun)[0-9.]*( |$)'
-LOCAL="$(ip route show table main | grep -E "$KEEP")"
+# An OpenVPN client of the router's own uses a tun device as the server's clients do, and takes the whole internet with a
+# default or with routes a few bits long. Those are not local, whatever device name they are on: a tun route that is a
+# default, or wider than /8, is never copied, and is taken out if it is there (ID-932).
+# Nor is any route on an OpenVPN client's own device, tun11 to tun15 (the server's are tun21 and up): a narrower one
+# left in the table with the tunnel down would carry a pinned device out through the client (ID-1181).
+WIDE='^(default|[0-9.]+/[0-7]) .*dev tun[0-9]| dev tun1[1-5]( |$)'
+LOCAL="$(ip route show table main | grep -E "$KEEP" | grep -vE "$WIDE")"
 UP="$(ip -o link show up)"
 for N in 1 2 3 4 5; do
   T=$((200 + N))
@@ -520,7 +543,8 @@ for N in 1 2 3 4 5; do
   fi
   # Anything the guard would not have put there goes, whatever put it there, so the table never
   # routes out of the WAN, with the tunnel up or down.
-  ip route show table $T 2>/dev/null | grep -vE "^default dev wgc$N( |\$)" | grep -vE "$KEEP" |
+  { ip route show table $T 2>/dev/null | grep -vE "$KEEP"; ip route show table $T 2>/dev/null | grep -E "$WIDE"; } |
+    grep -vE "^default dev wgc$N( |\$)" |
     while read -r R; do [ -n "$R" ] && ip route del $R table $T 2>/dev/null; done
   echo "$UP" | grep -q " wgc$N:" || continue
   echo "$LOCAL" | while read -r R; do [ -n "$R" ] && ip route replace $R table $T 2>/dev/null; done

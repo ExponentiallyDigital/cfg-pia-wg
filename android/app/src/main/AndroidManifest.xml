@@ -59,6 +59,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- ID-882: links that open a screen. Verified against the website's assetlinks.json, so only this app
+                 is offered them. A link only opens a screen (lib/app_links.dart). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.exponentiallydigital.com" android:pathPrefix="/app/"/>
+            </intent-filter>
         </activity>
 
         <meta-data

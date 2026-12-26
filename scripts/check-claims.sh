@@ -101,6 +101,9 @@ if [ "$MODE" != dry ]; then
   printf 'nvram commit\nservice "restart_wan_if %s"\nsleep 10\n' "$WU" >> "$RESTORE"
   cru l | grep -E '#(watchdog_|cfg_pia_wg_guard)' > "$CRUSAVE"
   while read -r L; do X="${L%#}"; printf 'cru a %s "%s"\n' "${X##*#}" "$(X2="${X%#*}"; echo "${X2% }")" >> "$RESTORE"; done < "$CRUSAVE"
+  # The two files the run swaps, if it was killed while another stood in their place.
+  printf '[ -s /tmp/check-claims-ca ] && cat /tmp/check-claims-ca > %s/pia_ca.rsa.4096.crt\n' "$D" >> "$RESTORE"
+  printf '[ -f /tmp/check-claims-ak.bak ] && cat /tmp/check-claims-ak.bak > %s/.ssh/authorized_keys\n' "$HOME" >> "$RESTORE"
 fi
 # The tunnels up at the start: the restore brings back these, and only these.
 UPSTART="$(ip -o link show up | awk -F': ' '$2 ~ /^wgc[0-9]$/ {print $2}' | tr '\n' ' ')"
@@ -166,6 +169,10 @@ restore() {
   # key file it swapped.
   cru d ccfwd 2>/dev/null
   [ -f /tmp/check-claims-ak.bak ] && { cat /tmp/check-claims-ak.bak > "$HOME/.ssh/authorized_keys"; rm -f /tmp/check-claims-ak.bak; }
+  # The stand-in OpenVPN devices, if the run stopped while one was up.
+  for B in tun99 tun11; do
+    ip link show "$B" >/dev/null 2>&1 && brctl show "$B" >/dev/null 2>&1 && { ip link set "$B" down; brctl delbr "$B"; }
+  done 2>/dev/null
   # PIA's CA certificate, if the run stopped with another in its place (ID-927).
   [ -s /tmp/check-claims-ca ] && { cat /tmp/check-claims-ca > "$D/pia_ca.rsa.4096.crt"; rm -f /tmp/check-claims-ca; }
   rm -f "$RESTORE" "$CRUSAVE" /tmp/check-claims-wd.sh
@@ -173,7 +180,11 @@ restore() {
   echo "== restored: $(cru l | grep -cE '#(watchdog_|cfg_pia_wg_guard)') schedules,$GTXT tunnels up at the start:${UPSTART:+ $UPSTART}"
   [ -z "$NOTBACK" ] || echo "== NOT RESTORED: no handshake on$NOTBACK. Enable it in MANAGE or the web interface."
 }
-trap restore EXIT INT TERM
+# HUP too: a dropped SSH session sends it, and the shell runs no EXIT trap for a signal it doesn't trap. A write to
+# the session that has gone must not end the restore.
+trap '' PIPE
+trap restore EXIT
+trap 'exit 1' INT TERM HUP
 WAN="$(nvram get wan${WU}_ifname)"
 
 logger "**CHECK-CLAIMS START** $MODE"
@@ -634,6 +645,7 @@ guard_check() {
   # The guard's tables: the tunnel's default and the router's local routes, and nothing else.
   for GSL in $(gpins | awk -F'>' '$3 ~ /^[0-9]+$/ {print $3}' | sort -u); do
     GX="$(ip route show table $((200 + GSL)) 2>/dev/null | grep -vE "^default dev wgc$GSL( |\$)" | grep -vE ' dev (br|lo|wgs|tun)[0-9.]*( |$)' | head -1)"
+    [ -n "$GX" ] || GX="$(ip route show table $((200 + GSL)) 2>/dev/null | grep -E '^(default|[0-9.]+/[0-7]) .*dev tun[0-9]' | head -1)"
     [ -z "$GX" ] || BAD="$BAD table$((200 + GSL)):$(echo "$GX" | tr ' ' '_')"
   done
   N="$GN"
@@ -1033,6 +1045,45 @@ if [ -n "$E" ]; then
     esac
   fi
 
+  # An OpenVPN client's way to the whole internet (ID-932), stood in for by a bridge with no ports named as a tun device,
+  # which carries routes and no traffic: stock has no tun support loaded and no dummy device. The wide route is in a range
+  # nothing uses (240.0.0.0/4), the narrow one in a documentation range, as a VPN server's clients would be.
+  # GUARD_UNDER_TEST names another copy of the guard, to see the check fail on one.
+  if brctl addbr tun99 2>/dev/null; then
+    ip link set tun99 up
+    ip route add 240.0.0.0/4 dev tun99 2>/dev/null
+    ip route add 198.51.100.0/24 dev tun99 2>/dev/null
+    "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+    TR="$(ip route show table "$GT" 2>&1 | grep ' dev tun99')"
+    ip link set tun99 down; brctl delbr tun99
+    "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+    case "$TR" in
+      *240.0.0.0/4*) fail GUARD-tun "a wide tun route is left out of the guard's table" "it was copied in" ;;
+      *198.51.100.0/24*) pass GUARD-tun "the guard copied a server-sized tun route and left a wide one out" ;;
+      *) fail GUARD-tun "a wide tun route is left out of the guard's table" "neither stand-in route was copied, so the check proves nothing" ;;
+    esac
+  else
+    info GUARD-tun "a stand-in device could not be made; not checked"
+  fi
+
+  # A narrower route on the router's own OpenVPN client's device, tun11 to tun15, left in the table would carry a pinned
+  # device out through the client when its tunnel is down (ID-1181). Stood in for as above, only where no client runs.
+  if ! ip link show tun11 >/dev/null 2>&1 && brctl addbr tun11 2>/dev/null; then
+    ip link set tun11 up
+    ip route add 198.51.100.0/24 dev tun11 2>/dev/null
+    "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+    TR="$(ip route show table "$GT" 2>&1)"
+    ip link set tun11 down; brctl delbr tun11
+    "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+    case "$TR" in
+      *" dev tun11"*) fail GUARD-tunclient "an OpenVPN client's route is left out of the guard's table" "it was copied in" ;;
+      *"default dev wgc"*) pass GUARD-tunclient "the guard left a route on an OpenVPN client's device out of its table" ;;
+      *) fail GUARD-tunclient "an OpenVPN client's route is left out of the guard's table" "table $GT couldn't be read, so the check proves nothing" ;;
+    esac
+  else
+    info GUARD-tunclient "tun11 is in use or a stand-in could not be made; not checked"
+  fi
+
   # The filter (ID-348, ID-362), short of this device in NVRAM and in the firewall, as a firewall
   # restart with a short list would leave it. The router's next firewall restart runs the guard, which
   # puts the list back and asks for one restart of its own; the run that one raises finds nothing to
@@ -1133,6 +1184,8 @@ if [ -n "$E" ]; then
   rm -f "$CUT"
   guard_check after-damaged
 
+  has90() { ip rule show | grep -qE "^90:.*from $IP lookup $GT( |\$)"; }
+
   # One run at a time (ID-929): a live run that holds the lock for 14 seconds. The guard must wait for it, and until build
   # 617 took the lock from it after 10.
   guard_settle
@@ -1149,10 +1202,48 @@ if [ -n "$E" ]; then
   guard_settle
   guard_check after-lock
 
+  # A run stuck in a command that never returns (ID-1181): it holds the lock, stamped as taken at start-up. The guard
+  # must end it and run, and until this build it waited a minute and gave up, leaving the rules to nobody.
+  printf 'mkdir /tmp/cfg-pia-wg-guard.lock; echo $$ > /tmp/cfg-pia-wg-guard.lock/pid; echo 0 > /tmp/cfg-pia-wg-guard.lock/since; sleep 90\n' > /tmp/check-claims-held-guard.sh
+  /bin/sh /tmp/check-claims-held-guard.sh </dev/null >/dev/null 2>&1 &
+  SP=$!
+  sleep 1
+  ST="$(date +%s)"
+  SAID="$("${GUARD_UNDER_TEST:-$D/guard.sh}" 2>&1)"
+  ST=$(($(date +%s) - ST))
+  case "$SAID" in
+    *guarded*) [ "$ST" -lt 45 ] && pass GUARD-stuck "a guard run ended one stuck with the lock, and ran" || fail GUARD-stuck "a guard run ends one stuck with the lock" "it ran only after ${ST}s" ;;
+    *) fail GUARD-stuck "a guard run ends one stuck with the lock" "it gave up after ${ST}s, saying: $SAID" ;;
+  esac
+  kill "$SP" 2>/dev/null
+  rm -rf /tmp/check-claims-held-guard.sh /tmp/cfg-pia-wg-guard.lock
+  guard_settle
+
+  # The pinned list read back empty (ID-1181): a stand-in nvram answers its first two reads with nothing, as a failed
+  # read would. The guard must read again and keep the device's rules.
+  mkdir -p /tmp/check-claims-nv
+  {
+    echo '#!/bin/sh'
+    echo 'if [ "$1 $2" = "get vpnc_dev_policy_list" ]; then'
+    echo '  N="$(cat /tmp/check-claims-nv/left 2>/dev/null)"'
+    echo '  [ "${N:-0}" -gt 0 ] && { echo $((N - 1)) > /tmp/check-claims-nv/left; exit 0; }'
+    echo 'fi'
+    # Stock's shell has no `command -v`, which left this empty and every read through the stand-in blank.
+    echo 'exec /bin/nvram "$@"'
+  } > /tmp/check-claims-nv/nvram
+  chmod 700 /tmp/check-claims-nv/nvram
+  echo 2 > /tmp/check-claims-nv/left
+  PATH="/tmp/check-claims-nv:$PATH" "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+  if has90; then pass GUARD-emptylist "a pinned list that read empty twice took no rule away"
+  else fail GUARD-emptylist "an empty read of the pinned list takes no rule away" "$IP lost its rule 90"; fi
+  rm -rf /tmp/check-claims-nv
+  "${GUARD_UNDER_TEST:-$D/guard.sh}" >/dev/null 2>&1
+  guard_settle
+  guard_check after-emptylist
+
   # The boot file, run as the firmware runs it at boot and on a firewall-start (ID-936). Rule 90 is taken out first, which
   # leaves the device refused, not out. The control is a copy that doesn't call the guard: the rule must stay gone.
   HK=/opt/etc/init.d/S50downloadmaster; BC=/tmp/check-claims-boot.sh
-  has90() { ip rule show | grep -qE "^90:.*from $IP lookup $GT( |\$)"; }
   # $1 the file, $2 the trigger, $3 seconds to wait for the rule. The schedules it puts back are taken out again.
   boot_try() {
     while ip rule del from "$IP" priority 90 2>/dev/null; do :; done

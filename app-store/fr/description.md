@@ -4,7 +4,7 @@ cfg-pia-wg maintient en service les tunnels WireGuard de PIA sur votre routeur A
 
 Configuré une fois pour toutes
 
-Un chien de garde s'exécute sur votre routeur et vérifie chaque tunnel aussi souvent que vous le choisissez. Quand une clé expire, il en obtient une nouvelle, reconstruit la connexion et vous envoie un e-mail.
+Un chien de garde s'exécute sur votre routeur et vérifie chaque tunnel aussi souvent que vous le choisissez. Quand une clé expire, il en obtient une nouvelle, reconstruit la connexion et peut vous envoyer un e-mail.
 
 Des appareils, pas des profils
 
@@ -31,7 +31,7 @@ Aucun suivi, aucun identifiant publicitaire, aucune publicité. Vos identifiants
 
 Il vous faut
 
-Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol ou en anglais, et les journaux du routeur sont en anglais.
+Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais ou en chinois simplifié, et les journaux du routeur sont en anglais.
 
 Cette appli configure le client VPN de votre propre routeur. Elle ne fournit pas de service VPN, et rien de votre iPhone ne passe par un VPN.
 

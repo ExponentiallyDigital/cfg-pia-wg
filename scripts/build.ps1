@@ -64,7 +64,7 @@ if ($args.Count -eq 0) {
     Write-Host "${CYAN}Options:${RESET}"
     Write-Host "  --no-clean   Skip running 'flutter clean'"
     Write-Host "  --skip-test  Skip running analyze and tests"
-    Write-Host "  --skip-icons Skip generating icons (use existing)"
+    Write-Host "  --skip-icons Skip generating the splash screen (use existing)"
     Write-Host "  --skip-pin   Skip pinning and checking the GitHub action SHAs"
     Write-Host ""
     Write-Host "${CYAN}Examples:${RESET}"
@@ -257,15 +257,12 @@ Write-Host "${CYAN}Fetching dependencies (versions as locked in pubspec.lock)...
 flutter pub get --enforce-lockfile
 
 if (-not $SKIP_ICONS) {
-    Write-Host "${CYAN}Generating launcher icons...${RESET}"
-    # Through the wrapper, not the tool: the tool damages the Xcode project file (ID-374).
-    dart run tool/launcher_icons.dart
-    # The splash screen is generated from the same artwork and written into the platform folders,
-    # so it belongs with the icons rather than with the build (ID-111).
+    # The splash screen is generated from the artwork and written into the platform folders,
+    # so it is made before the build (ID-111). The launcher icons are files in the project.
     Write-Host "${CYAN}Generating the native splash screen...${RESET}"
     dart run flutter_native_splash:create
 } else {
-    Write-Host "${YELLOW}Skipping icon and splash generation...${RESET}"
+    Write-Host "${YELLOW}Skipping splash screen generation...${RESET}"
 }
 
 ###############################################################################

@@ -1623,6 +1623,20 @@ void main() {
       expect(scheduled, 0);
     });
 
+    // ID-1187: a GENERATE that failed said "Not set up." though the earlier key was still on the phone and the router.
+    testWidgets('a GENERATE that fails leaves the earlier key shown as set up', (tester) async {
+      await WidgetKeyStore().save(generateWidgetKeyPair().seed);
+      store = _RefusingStore(saving: true);
+      await openDialog(tester, ssh: FakeKeysRouter('').client);
+      final before = tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data;
+      expect(before, isNot('Not set up.'));
+      await tester.tap(find.byKey(const Key('widget_key_generate')));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_note'))).data, contains('entitlement'));
+      expect(tester.widget<Text>(find.byKey(const Key('widget_key_status'))).data, before);
+    });
+
     testWidgets('a copy that cannot be deleted still ends REMOVE, and the app log says so', (tester) async {
       store = _RefusingStore(removing: true);
       final c = connected();

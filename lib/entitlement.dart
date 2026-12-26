@@ -110,7 +110,9 @@ abstract class Entitlement {
   static bool? _override;
 
   /// Test seam only - pins the answer for one test. `null` restores the real behaviour.
-  static void debugSetUnlocked(bool? value) => _override = value;
+  static void debugSetUnlocked(bool? value) {
+    if (!kReleaseMode) _override = value;
+  }
 
   /// Starts the SDK and begins reporting entitlement changes to [onChanged].
   ///

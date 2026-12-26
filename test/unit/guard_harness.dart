@@ -18,7 +18,12 @@ const String kClientlist = 'pia-nz>WireGuard>1>>password>1>9>>>0>0>cfg-pia-wg'
 
 const String kNvramStub = r'''#!/bin/sh
 case "$1" in
-  get) cat "$STATE/nv_$2" 2>/dev/null ;;
+  get)
+    # A file of this name makes that many reads of the key come back empty, as a failed read would.
+    E="$STATE/empty_reads_$2"
+    n="$(cat "$E" 2>/dev/null)"
+    if [ "${n:-0}" -gt 0 ]; then echo $((n - 1)) > "$E"; exit 0; fi
+    cat "$STATE/nv_$2" 2>/dev/null ;;
   set) k="${2%%=*}"; printf '%s' "${2#*=}" > "$STATE/nv_$k" ;;
   unset) rm -f "$STATE/nv_$2" ;;
   commit) echo x >> "$STATE/commits" ;;
@@ -254,8 +259,8 @@ class GuardRouter {
   /// The main table of a stock router with documentation addresses, as read 2026-10-03: the default,
   /// host routes to the router's own DNS servers and its gateway, and the WAN subnet, all via the
   /// WAN; the LAN and a guest bridge; the router's WireGuard server's peers; loopback.
-  void mainTable() => File('${state.path}/table_main').writeAsStringSync('''
-default via 198.51.100.1 dev eth0
+  void mainTable({List<String> extra = const []}) => File('${state.path}/table_main').writeAsStringSync('''
+${extra.map((l) => '$l\n').join()}default via 198.51.100.1 dev eth0
 1.0.0.2 via 198.51.100.1 dev eth0  metric 1
 1.1.1.2 via 198.51.100.1 dev eth0  metric 1
 10.6.0.2 dev wgs1  scope link

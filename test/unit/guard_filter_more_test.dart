@@ -201,11 +201,21 @@ void main() {
       expect('${r3.stdout}', contains('filter held 1 of 1'), reason: "the router's own restart built it from NVRAM");
     });
 
-    test('a timetable on the filter is reported', () async {
-      g.set('filter_lw_date_x', '0111110');
+    // Each of the three settings on its own: a fault in the weekend's window got through while only the days were
+    // changed here (ID-1154).
+    for (final (key, value) in [('filter_lw_date_x', '0111110'), ('filter_lw_time_x', '08001800'), ('filter_lw_time2_x', '09001700')]) {
+      test('a timetable on the filter is reported: $key', () async {
+        g.set(key, value);
+        g.set('vpnc_dev_policy_list', '1>192.0.2.20>>5>');
+        final r = await g.run();
+        expect('${r.stdout}', contains('filter scheduled'));
+      });
+    }
+
+    test('a filter with no timetable is not reported as scheduled', () async {
       g.set('vpnc_dev_policy_list', '1>192.0.2.20>>5>');
       final r = await g.run();
-      expect('${r.stdout}', contains('filter scheduled'));
+      expect('${r.stdout}', isNot(contains('filter scheduled')));
     });
 
     test('a pin to a deleted profile is listed too, and clear takes out only the app\'s entries', () async {

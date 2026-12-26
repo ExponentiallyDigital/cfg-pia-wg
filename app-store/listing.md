@@ -4,11 +4,11 @@ Drafts (ID-434). Each value is the line under its heading, exactly as it is ente
 
 ## Name (30 characters)
 
-cfg-pia-wg
+cfg-pia-wg: router VPN manager
 
 ## Subtitle (30 characters)
 
-WireGuard VPNs on ASUS routers
+ASUS WireGuard + kill switch
 
 ## Promotional text (170 characters)
 
@@ -16,7 +16,7 @@ Always-on PIA on your ASUS router, stock or Merlin: a watchdog renews dead tunne
 
 ## Keywords (100 characters, commas, no spaces after them)
 
-asus,router,wireguard,vpn,kill switch,merlin,watchdog,devices,tunnel,network,privacy,security
+wireguard,merlin,tunnel,dns,privacy,security,home,network,firmware,ssh,watchdog,wifi,devices,widget
 
 ## Primary category
 

@@ -52,7 +52,7 @@ Drop `flutter_launcher_icons`, its wrapper, the bash hook enforcement, and the C
 
 ## Recommendation
 
-Option D (closely related to Option A): it takes a third-party tool out of the build instead of swapping one generator for another, while accounting for the CI drift and leaving a clear path if artwork updates become frequent. The choice among A, B, C, and D is open.
+Option D (closely related to Option A): it takes a third-party tool out of the build instead of swapping one generator for another, while accounting for the CI drift and leaving a clear path if artwork updates become frequent. Andrew chose option D on 2026-12-26 (ID-1148).
 
 ## Before any option
 
@@ -77,3 +77,13 @@ For A, regenerate with the wrapper and commit the output first, so that what shi
 - The iPhone tests and a signed Simulator build on the MacBook, since `ios/` changes (CONTEXT.md section 1, ID-1089).
 - The icon looked at on an Android device and on an iPhone in light, dark and tinted.
 - Audit `THIRD-PARTY-NOTICES.md` / license retention notes for any static assets left behind.
+
+## Measured on 2026-12-26
+
+Generated afresh in a copy of the committed tree (Windows, the locked packages), against the 80 committed PNGs: 40 differ. iOS dark and tinted, 15 of 16 each (worst mean difference 2.8 of 255, largest single pixel 62); iOS light, 4 (largest 1); Android adaptive foreground, 5 (transparency identical, edge colours differ); one Android mipmap (largest 2). The differences are slight. Their cause is not established.
+
+**Compared with the released build 631** (its `.aab`, from the release run's artifact): all 5 freshly generated `ic_launcher.png` and all 5 foregrounds are in it pixel for pixel, against 4 and 0 of the committed ones. The five `launcher_icon.png` are in it in neither form, so the build does not keep them. iOS was not compared (its icons are compiled), so that it matches too is inferred.
+
+The fresh set is kept, untracked, in `.claude/testing/icons-fresh/`. The step before removing the generator is to copy it in and commit it.
+
+`scripts/build.ps1` and `scripts/build.sh` call the wrapper and need that line taken out, as do `scripts/ios-tests-mac.sh` and the workflows.

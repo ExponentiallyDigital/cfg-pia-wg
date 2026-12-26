@@ -4,7 +4,7 @@ cfg-pia-wg mantiene en pie los túneles WireGuard de PIA en tu router ASUS, con 
 
 Se configura una vez
 
-Un vigilante se ejecuta en tu router y revisa cada túnel con la frecuencia que elijas. Cuando caduca una clave, obtiene otra, rehace la conexión y te envía un correo.
+Un vigilante se ejecuta en tu router y revisa cada túnel con la frecuencia que elijas. Cuando caduca una clave, obtiene otra, rehace la conexión, y puede enviarte un correo.
 
 Dispositivos, no ranuras
 
@@ -31,7 +31,7 @@ Sin rastreo, sin identificador publicitario, sin anuncios. Tus accesos se quedan
 
 Necesitas
 
-Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso llegan en español o en inglés, y los registros del router están en inglés.
+Una suscripción a PIA y un router ASUS que admita clientes WireGuard y tenga SSH activado. Los correos de aviso llegan en español, inglés, francés o chino simplificado, y los registros del router están en inglés.
 
 Esta app configura el cliente VPN de tu propio router. No ofrece un servicio de VPN, y nada de tu iPhone pasa por una VPN.
 

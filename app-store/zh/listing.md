@@ -12,4 +12,4 @@ ASUS 路由器上的 WireGuard VPN
 
 ## Keywords (100 characters, commas, no spaces after them)
 
-华硕,路由器,梅林,看门狗,断网开关,隧道,隐私,wireguard,vpn,pia
+wireguard,华硕,梅林,看门狗,断网开关,隧道,隐私,pia,固件,设备,网络,安全,小组件,配置,域名解析

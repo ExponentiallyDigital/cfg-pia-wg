@@ -15,7 +15,6 @@ fail() {
 # A git repository, so the build can read a commit as it does in a checkout.
 git init -q . && git add -A > /dev/null 2>&1 && git -c user.name=ios -c user.email=ios@example.invalid commit -qm ios
 flutter pub get > pub.log 2>&1 || fail "flutter pub get" pub.log
-dart run tool/launcher_icons.dart > icons.log 2>&1 || fail "launcher icons" icons.log
 
 udid=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+' | tail -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
 [ -n "$udid" ] || fail "no iPhone simulator is available"

@@ -117,9 +117,10 @@ bool _grouping(String code, int i) {
 }
 
 /// The lines of a ternary that sits inside another one, or is chained after it, in the same
-/// expression. A ternary's `?` and `:` have a space or a line break on each side, which a nullable
+/// expression. So is one passed unnamed to a call in a branch, as SonarCloud counted one on PR #121 (ID-1194); it passes a
+/// named argument or a closure's body there. This is a little stricter than it, which has passed one such call. A ternary's `?` and `:` have a space or a line break on each side, which a nullable
 /// type (`String? x`), `?.`, `??`, a null-aware element (`?x`), a named argument and a `case` don't.
-/// A grouping parenthesis doesn't end the expression; a call's arguments, a comma and a `;` do. A list, set or map in a
+/// A grouping parenthesis doesn't end the expression; a comma and a `;` do. A list, set or map in a
 /// branch is part of it too, each item of it (ID-960: one in a list was found by SonarCloud on PR #109).
 List<int> nestedTernaryLines(String source) {
   final code = codeView(source);
@@ -128,6 +129,9 @@ List<int> nestedTernaryLines(String source) {
   final inElse = <bool>[false];
   // Whether each open bracket is itself inside a ternary's branch, which its every item then is.
   final within = <bool>[false];
+  // What each open bracket started as, and whether it is a call's: a name or `=>` in a call ends it until the next comma.
+  final began = <bool>[false];
+  final call = <bool>[false];
   var line = 1;
   for (var i = 0; i < code.length; i++) {
     final c = code[i];
@@ -137,8 +141,12 @@ List<int> nestedTernaryLines(String source) {
       pending.add(pending.last);
       inElse.add(inElse.last);
       within.add(within.last);
+      began.add(within.last);
+      call.add(false);
     } else if (c == '(' || c == '[' || c == '{') {
-      within.add(c != '(' && _grouping(code, i) && (within.last || pending.last > 0 || inElse.last));
+      within.add((c == '(' || _grouping(code, i)) && (within.last || pending.last > 0 || inElse.last));
+      began.add(within.last);
+      call.add(c == '(');
       pending.add(0);
       inElse.add(false);
     } else if (c == ')' || c == ']' || c == '}') {
@@ -146,10 +154,15 @@ List<int> nestedTernaryLines(String source) {
         pending.removeLast();
         inElse.removeLast();
         within.removeLast();
+        began.removeLast();
+        call.removeLast();
       }
     } else if (c == ',' || c == ';') {
       pending[pending.length - 1] = 0;
       inElse[inElse.length - 1] = false;
+      within[within.length - 1] = began.last;
+    } else if (call.last && ((c == ':' && i > 0 && !_ws(code[i - 1])) || code.startsWith('=>', i))) {
+      within[within.length - 1] = false;
     } else if (c == '?' && i > 0 && i + 1 < code.length && _ws(code[i - 1]) && _ws(code[i + 1])) {
       if (pending.last > 0 || inElse.last || within.last) lines.add(line);
       pending[pending.length - 1]++;
@@ -197,11 +210,17 @@ void main() {
       expect(lines('final a = x ? b : c;\nfinal l = [y ? 1 : 2];'), isEmpty);
     });
 
-    test('separate ternaries are not nested: statements, arguments, list items, a call inside a branch', () {
+    test('a ternary in the arguments of a call in a branch is nested (ID-1194)', () {
+      expect(lines('final a = x ? null : f(y ? 1 : 2, z);'), [1], reason: 'as PR #121 had it');
+      expect(lines('final a = x ? g(y ? 1 : 2) : 3;'), [1]);
+      expect(lines('final a = x ? b : Center(child: y ? 1 : 2);'), isEmpty, reason: 'named, which SonarCloud passes');
+      expect(lines('final a = x ? b : Msg((l) => y ? 1 : 2);'), isEmpty, reason: 'a closure, which SonarCloud passes');
+    });
+
+    test('separate ternaries are not nested: statements, arguments, list items', () {
       expect(lines('final a = x ? 1 : 2;\nfinal b = y ? 3 : 4;'), isEmpty);
       expect(lines('f(a: x ? 1 : 2, b: y ? 3 : 4);'), isEmpty);
       expect(lines('final l = [x ? 1 : 2, y ? 3 : 4];'), isEmpty);
-      expect(lines('final a = x ? g(y ? 1 : 2) : 3;'), isEmpty, reason: 'a call is its own expression');
     });
 
     test('what only looks like a ternary is not one', () {

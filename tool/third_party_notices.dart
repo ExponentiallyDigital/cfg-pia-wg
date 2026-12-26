@@ -221,9 +221,12 @@ class NoticeRow {
   const NoticeRow(this.name, this.version, this.licence, this.url, {this.type});
 }
 
-String _cell(String s) => s.replaceAll('|', r'\|');
+/// [s] as one table cell's text: a package's own file supplies it, so no line break, link or tag (ID-1181).
+String _cell(String s) => s.replaceAll(RegExp(r'[\r\n]+'), ' ').replaceAll(RegExp(r'[<>\[\]]'), '').replaceAll('|', r'\|');
 
-String _licenceCell(NoticeRow r) => r.url == null ? _cell(r.licence) : '[${_cell(r.licence)}](${r.url})';
+String _licenceCell(NoticeRow r) =>
+    // No link for an address with a space or a bracket in it, which would end the link early and add text of its own.
+    r.url == null || r.url!.contains(RegExp(r'[\s()<>\[\]]')) ? _cell(r.licence) : '[${_cell(r.licence)}](${r.url})';
 
 /// THIRD-PARTY-NOTICES.md. Deterministic: the same inputs give the same bytes, which is what lets the
 /// release workflow tell a stale file from a current one.

@@ -51,9 +51,10 @@ void main() {
     expect(field(listing, 'Keywords'), isNot(contains(', ')));
   });
 
-  // Andrew's decision, 2026-10-20: one name on both stores, and the same under the icon.
-  test('the App Store name is cfg-pia-wg, as on Play and under the icon', () {
-    expect(field(listing, 'Name'), 'cfg-pia-wg');
+  // Andrew's decisions: one name on both stores and under the icon (2026-10-20), and in the stores it is followed by
+  // what the app is for (ID-1033, 2026-12-26).
+  test('the App Store name is the approved one, and the icon says cfg-pia-wg', () {
+    expect(field(listing, 'Name'), 'cfg-pia-wg: router VPN manager');
     expect(File('ios/Runner/Info.plist').readAsStringSync(), contains('<string>cfg-pia-wg</string>'));
   });
 

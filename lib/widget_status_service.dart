@@ -40,18 +40,23 @@ const String _marker = '@@CFGPIAWG-WIDGET@@';
 /// quotes, not double.
 const String _sep = "'$_marker'";
 
+/// Stock's profile list with each profile's user name and password blanked: a phone holding the widget's key reads
+/// nothing it could log in with (ID-1181). The app's parser uses neither.
+const String _kProfilesWithoutLogins = r"""nvram get vpnc_clientlist | awk 'BEGIN { RS = "<"; ORS = ""; FS = ">"; OFS = ">" } { sub(/\n$/, ""); if (NF > 4) { $4 = ""; $5 = "" } print (NR > 1 ? "<" : "") $0 } END { print "\n" }'""";
+
 /// One round trip: everything [buildWidgetStatus] needs, in the order [WidgetStatusService.read]
 /// expects it back. Merlin's part comes last (ID-570, ID-571), so a widget key made before it reads
 /// the stock part as it always has; on stock, that part is empty.
-const String kWidgetStatusCommand = 'echo $_sep; nvram get vpnc_clientlist; '
+const String kWidgetStatusCommand = 'echo $_sep; $_kProfilesWithoutLogins; '
     'echo $_sep; nvram get vpnc_dev_policy_list; '
     'echo $_sep; $kUpInterfacesCommand; '
     'echo $_sep; $kHandshakeAgesCommand; '
     'echo $_sep; nvram get dhcp_staticlist; '
     'echo $_sep; nvram get custom_clientlist; '
     'echo $_sep; nvram get cfg_device_list; '
-    'echo $_sep; cat /jffs/nmp_cl_json.js 2>/dev/null; '
-    'echo $_sep; cat /tmp/nmp_cache.js 2>/dev/null; '
+    // A device names itself in these, so the marker is taken out of them: one in a name would shift every later section.
+    'echo $_sep; cat /jffs/nmp_cl_json.js 2>/dev/null | sed \'s/$_marker//g\'; '
+    'echo $_sep; cat /tmp/nmp_cache.js 2>/dev/null | sed \'s/$_marker//g\'; '
     // ID-488: the watchdogs' schedules and scripts, so a broken watchdog shows. A key made before
     // this build runs the read without them, which reads as nothing broken until GENERATE is run again.
     'echo $_sep; cru l 2>/dev/null; '

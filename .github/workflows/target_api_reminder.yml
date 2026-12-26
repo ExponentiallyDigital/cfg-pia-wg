@@ -50,7 +50,6 @@ jobs:
       - name: Debug build
         run: |
           flutter pub get --enforce-lockfile
-          dart run tool/launcher_icons.dart
           flutter build apk --debug
 
       - name: Read the SDK levels from the build

@@ -84,9 +84,8 @@ AuthKey_*
 # Written by release.yml's changelog parser at build time, and by any local test of it.
 github_release_notes.txt
 
-# Andrew's offline security report: kept locally, never committed (build 489).
-SECURITY-REPORT.md
-SECURITY-REPORT-2026-12.md
+# Security reports: kept locally, never committed (build 489, ID-1175).
+/security/
 
 # Claude Code hook marker: the last full flutter test that passed (ID-691)
 .claude/full-test-passed

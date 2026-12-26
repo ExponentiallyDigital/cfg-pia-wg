@@ -494,10 +494,24 @@ nslookup() { ${lookupOk ? "echo 'Name:      x'" : 'return 1'}; }
       final out = await run(dnsApplyCommand({'dns_norebind': '0'}, 0, time: 'T0'));
       expect(out, contains('@@LOOKUP ok'), reason: out);
       expect(nv('dns_norebind'), '0');
-      expect(File('${dir.path}/jffs/dns-backup').readAsStringSync().replaceAll('\r', ''), '# T0\ndns_norebind=1\n');
+      expect(File('${dir.path}/jffs/dns-backup').readAsStringSync().replaceAll('\r', ''), matches(r'^# T0\n#save=\d+\ndns_norebind=1\n$'));
       expect(log(), contains('service restart_dnsmasq'));
       expect(log(), contains('commit'));
       expect(log(), contains('logger -t cfg-pia-wg DNS SETTINGS: saving dns_norebind'));
+    });
+
+    // ID-1181: a connection lost during the service restart sends the whole command again, after the values are set.
+    test('the same save run twice keeps the values from before it in the backup', () async {
+      if (shell == null) return markTestSkipped('no POSIX shell');
+      Directory('${dir.path}/nv').createSync();
+      File('${dir.path}/nv/dns_norebind').writeAsStringSync('1\n');
+      final command = dnsApplyCommand({'dns_norebind': '0'}, 0, time: 'T0');
+      await run(command);
+      await run(command);
+      expect(File('${dir.path}/jffs/dns-backup').readAsStringSync(), contains('dns_norebind=1'));
+      // The next save is a new one, and backs up what the router has by then.
+      await run(dnsApplyCommand({'dns_norebind': '1'}, 0, time: 'T1'));
+      expect(File('${dir.path}/jffs/dns-backup').readAsStringSync(), contains('dns_norebind=0'));
     });
 
     test('a restore puts the backup back, applies it, and removes it', () async {

@@ -296,7 +296,7 @@ class BinaryInstaller {
     final download = '$tmp/${binary.name}.download';
     final needKb = (asset.bytes * kFreeSpaceMultiple) ~/ 1024;
 
-    await run('rm -rf ${shellSingleQuote(tmp)}; mkdir -p ${shellSingleQuote(tmp)}');
+    await run('rm -rf ${shellSingleQuote(tmp)}; mkdir -p -m 700 ${shellSingleQuote(tmp)}');
     try {
       // Space first: failing here costs nothing, whereas failing mid-write leaves a truncated
       // file occupying the space that made it fail.

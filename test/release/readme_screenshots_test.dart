@@ -54,6 +54,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../router_dns_fixtures.dart';
+import '../screen_checks.dart';
 import '../watchdog_test_utils.dart';
 import 'picture_build.dart';
 
@@ -87,6 +88,7 @@ var _realShot = 'images/02.0-router-slot-management.png';
 /// Draws what is on screen to [path], and records the build it was drawn at: test/unit/picture_builds_test.dart fails when they differ.
 Future<void> _draw(String path) async {
   if (_language != '') expect(currentL10n.localeName, _language, reason: '$path was not built in it');
+  expect(textFaults('CjkFallback'), isEmpty, reason: path); // ID-1158
   if (_fitLanguage != '') return;
   if (_storeLanguage != '') path = _translated(path);
   await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));

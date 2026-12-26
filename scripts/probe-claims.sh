@@ -149,7 +149,9 @@ part_b() {
   OLDUNIT="$(nvram get vpnc_unit)"
   pause_watchdogs
   # Whatever happens, the tunnel comes back, vpnc_unit is put back and the watchdogs resume.
-  trap 'restore_b' EXIT INT TERM
+  trap '' PIPE
+trap restore_b EXIT
+trap 'exit 1' INT TERM HUP
   dns_state "b0_up"
 
   # B1: the peer is gone but the interface stays up - what an expired key or dead server looks like.

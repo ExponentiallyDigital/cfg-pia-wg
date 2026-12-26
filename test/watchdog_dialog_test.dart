@@ -111,6 +111,48 @@ void main() {
   // ID-750: the way out was CLOSE, at the right, as wide as its label; it is CANCEL and as wide as SAVE & DEPLOY above it.
   // ID-808 (Andrew, 2026-12-03): HELP and CANCEL, not CLOSE, share the row under SAVE & DEPLOY, each half the width, HELP at the
   // left; together as wide as SAVE & DEPLOY (ID-750). They were each full width, one above the other (ID-739).
+  // ID-1181: CLEAR wipes, then closes the form, which must not put back what was typed. It did until the count of wipes
+  // was read when the form opened instead of when it closed.
+  // ID-1187: when the form's first read of the router failed, SAVE went ahead with nothing checked.
+  testWidgets('a form whose first read failed reads again before it saves, and refuses a router without jq', (tester) async {
+    final c = _controller();
+    addTearDown(c.dispose);
+    final ssh = RecordingSSHClient(responder: (_) => '');
+    var reads = 0;
+    await tester.pumpWidget(_host(ssh, c, connect: () async => reads++ == 0 ? throw Exception('lost') : ssh));
+    // By time: the failed read's popup sits over a spinner, which never settles.
+    Future<void> wait() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    // The failed read's own popup, shut by its button.
+    await tester.tap(find.byKey(const Key('error_ok')));
+    await wait();
+    await tester.ensureVisible(find.byKey(const Key('wd_save')));
+    await tester.tap(find.byKey(const Key('wd_save')));
+    await wait();
+
+    expect(ssh.ran('cru a'), isFalse, reason: 'nothing was deployed');
+    expect(find.textContaining('jq'), findsWidgets);
+  });
+
+  testWidgets('a form closed by CLEAR puts no password back', (tester) async {
+    final c = _controller();
+    addTearDown(c.dispose);
+    final ssh = RecordingSSHClient(responder: _stockReady);
+    await tester.pumpWidget(_host(ssh, c, piaUser: '', piaPass: ''));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('wd_pia_user')), 'p9999999');
+    await tester.enterText(find.byKey(const Key('wd_pia_pass')), 'typedpass');
+    await c.wipeAll();
+    await tester.pumpWidget(const SizedBox());
+    expect(c.piaPassword, isEmpty);
+    expect(c.piaUsername, isEmpty);
+  });
+
   testWidgets('HELP and CANCEL, not CLOSE, share the row under SAVE & DEPLOY, together as wide as it', (tester) async {
     final c = _controller();
     addTearDown(c.dispose);
@@ -444,8 +486,8 @@ void main() {
       await tester.pumpAndSettle();
       final picker = tester.widget<DropdownButton<String>>(
           find.descendant(of: find.byKey(const Key('wd_email_language')), matching: find.byType(DropdownButton<String>)));
-      expect({'en': 'English', 'es': 'Español', 'fr': 'Français', 'zh': '简体中文'}[picker.value], shown);
-      expect([for (final i in picker.items!) (i.child as Text).data], ['English', 'Español', 'Français', '简体中文'], reason: 'each in its own name');
+      expect({'en': 'English', 'es': 'Español', 'fr': 'Français', 'zh': 'Chinese, Simplified (简体中文)'}[picker.value], shown);
+      expect([for (final i in picker.items!) (i.child as Text).data], ['Chinese, Simplified (简体中文)', 'English', 'Español', 'Français'], reason: 'by name, Chinese with its English name first (ID-1146)');
     });
   }
 

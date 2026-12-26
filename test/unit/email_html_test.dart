@@ -211,8 +211,11 @@ void main() {
       expect(test, isNot(contains('You are receiving this email')));
     });
 
-    test('there is no README link: the steps went to sections that do not answer them', () {
-      expect(html, isNot(contains('README')));
+    // The README links of builds before 617 went to sections that did not answer the steps; these go to the section
+    // written for them (ID-883).
+    test('the only README links are the steps\' own, one each, to the troubleshooting section', () {
+      final links = RegExp('README[^"]*').allMatches(html).map((m) => m[0]!).toList();
+      expect(links, [for (final a in kEmailHelpAnchors) 'README.md#$a']);
     });
   });
 

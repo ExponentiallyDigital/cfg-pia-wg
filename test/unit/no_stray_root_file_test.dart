@@ -14,6 +14,18 @@ List<String> strayRootFiles(String repo) {
 }
 
 void main() {
+  // ID-1163: the weekly workflow tee'd its upgrade's output into the checkout and then ran the tests, so this test failed
+  // there and every packages pull request was opened as a draft.
+  test('the weekly workflow, which runs the tests afterwards, tees nothing into the checkout', () {
+    final run = File('.github/workflows/weekly_updates.yml').readAsLinesSync().where((l) => !l.trimLeft().startsWith('#'));
+    final targets = [
+      for (final l in run)
+        for (final m in RegExp(r'\|\s*tee\s+(?:-a\s+)?("[^"]*"|\S+)').allMatches(l)) m[1]!.replaceAll('"', ''),
+    ];
+    expect(targets, isNotEmpty);
+    expect(targets.where((t) => !t.startsWith(r'$') && !t.startsWith('/')), isEmpty);
+  });
+
   test('the repository root holds no file git does not know about', () {
     expect(strayRootFiles('.'), isEmpty, reason: 'git add it if it belongs in the project, or delete it');
   });

@@ -14,27 +14,39 @@ login_gh() { env -u GITHUB_TOKEN -u GH_TOKEN -u AI_AGENT -u CLAUDECODE gh "$@"; 
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
+# A read of GitHub, tried up to five times: one "error connecting to api.github.com" ended the watch of pull request 119
+# (ID-1140, and the driver and the preflight with ID-1143). For reads only: a command that changes something is never repeated.
+read_gh() {
+  t=1
+  while :; do
+    out=$(login_gh "$@") && { printf '%s\n' "$out"; return 0; }
+    [ "$t" -lt 5 ] || return 1
+    t=$((t + 1))
+    sleep "${INTERVAL:-${WATCH_INTERVAL:-20}}"
+  done
+}
+
 # Whether run $1, read as ended, is running again: rerun_unacquired.yml, or a person, started a re-run between two looks. Every
 # later look then shows the new attempt, with no log and none of the old one's annotations, so this is asked before either is
 # judged (ID-1098: on 2026-12-24 watch-pr.sh stopped with an empty log while the re-run was starting).
 rerun_started() {
-  now=$(login_gh run view "$1" --repo "$REPO" --json status --jq .status 2>/dev/null)
+  now=$(read_gh run view "$1" --repo "$REPO" --json status --jq .status 2>/dev/null)
   [ -n "$now" ] && [ "$now" != "completed" ] || return 1
   say "run $1: a re-run has already started, so watching on"
 }
 
 # Whether run $1 has a job that no runner took. GitHub says so only in an annotation: the job never started, so it has no log,
 # and a search of the failed jobs' log never found it (ID-1083).
-no_runner() { login_gh run view "$1" --repo "$REPO" 2>/dev/null | grep -q 'was not acquired by Runner'; }
+no_runner() { read_gh run view "$1" --repo "$REPO" 2>/dev/null | grep -q 'was not acquired by Runner'; }
 
 # Re-runs the failed jobs of run $1 for want of a runner, on its first four attempts, the bound rerun_unacquired.yml keeps too.
 # That workflow may have re-run it already, and then the refusal is nothing to stop on.
 rerun_for_runner() {
-  attempt=$(login_gh run view "$1" --repo "$REPO" --json attempt --jq .attempt)
+  attempt=$(read_gh run view "$1" --repo "$REPO" --json attempt --jq .attempt)
   [ "${attempt:-99}" -le 4 ] || return 1
   say "run $1: no runner took a job (attempt $attempt of 5): re-running its failed jobs"
   login_gh run rerun "$1" --repo "$REPO" --failed && return 0
-  [ "$(login_gh run view "$1" --repo "$REPO" --json status --jq .status)" != "completed" ]
+  [ "$(read_gh run view "$1" --repo "$REPO" --json status --jq .status)" != "completed" ]
 }
 
 # The newest release block of the CHANGELOG on stdin, its header line included.

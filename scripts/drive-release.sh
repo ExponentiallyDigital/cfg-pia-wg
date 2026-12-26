@@ -33,7 +33,7 @@ stop() { say "STOP: $*"; exit 1; }
 [ -n "$BUILD" ] || { echo "usage: sh scripts/drive-release.sh BUILD [auto|yes|no]" >&2; exit 2; }
 case "$LISTINGS" in auto | yes | no) ;; *) echo "the second argument is auto, yes or no" >&2; exit 2 ;; esac
 
-latest_id() { login_gh run list --repo "$REPO" --workflow "$1" --limit 1 --json databaseId --jq '.[0].databaseId'; }
+latest_id() { read_gh run list --repo "$REPO" --workflow "$1" --limit 1 --json databaseId --jq '.[0].databaseId'; }
 
 # The id of the first run of workflow $1 newer than $2, after looking for up to fifteen intervals; fails when none appears.
 wait_new_run() {
@@ -55,8 +55,8 @@ watch_run() {
   w_last=""
   w_start=$(date +%s)
   while :; do
-    st=$(login_gh run view "$w_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"') || stop "cannot read $w_label (run $w_id)"
-    jobs=$(login_gh run view "$w_id" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped")) | "\(.name | split(" / ") | last):\(.status):\(.conclusion)"] | join(" | ")' 2>/dev/null)
+    st=$(read_gh run view "$w_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"') || stop "cannot read $w_label (run $w_id)"
+    jobs=$(read_gh run view "$w_id" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped")) | "\(.name | split(" / ") | last):\(.status):\(.conclusion)"] | join(" | ")' 2>/dev/null)
     cur="$st $jobs"
     if [ "$cur" != "$w_last" ]; then say "$w_label (run $w_id): $st${jobs:+ | $jobs}"; w_last=$cur; fi
     case "$st" in
@@ -80,7 +80,7 @@ settle() {
     watch_run "$s_id" "$s_label"
     if [ "$WATCH_CONCLUSION" = "success" ]; then say "$s_label: passed"; return 0; fi
     if rerun_started "$s_id"; then sleep "$INTERVAL"; continue; fi
-    s_log=$(login_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+    s_log=$(read_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
     # A run with no log at all and a job no runner took is re-run up to four times (ID-1083).
     if [ -z "$s_log" ] && { { no_runner "$s_id" && rerun_for_runner "$s_id"; } || rerun_started "$s_id"; }; then sleep "$INTERVAL"; continue; fi
     if [ "$s_rerun" -eq 0 ] && printf '%s\n' "$s_log" | grep -Eqi "$s_causes"; then
@@ -109,7 +109,7 @@ approve() {
   a_id=$1
   n=0
   while [ "$n" -lt 15 ]; do
-    waiting=$(login_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq 'length' 2>/dev/null)
+    waiting=$(read_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq 'length' 2>/dev/null)
     [ "${waiting:-0}" -gt 0 ] && break
     sleep "$INTERVAL"
     n=$((n + 1))
@@ -118,7 +118,7 @@ approve() {
     say "run $a_id is not waiting for an approval, so none is given"
     return 0
   fi
-  env_id=$(login_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq '.[0].environment.id') || stop "could not read the environment run $a_id waits for"
+  env_id=$(read_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq '.[0].environment.id') || stop "could not read the environment run $a_id waits for"
   if login_gh api -X POST "repos/$REPO/actions/runs/$a_id/pending_deployments" -F "environment_ids[]=$env_id" -f state=approved \
     -f comment="Release of build $BUILD asked for by Andrew" >/dev/null 2>"${TMPDIR:-/tmp}/drive-release-approve.$$"; then
     say "production approved for run $a_id with the gh login"
@@ -138,7 +138,7 @@ promote() {
   # workflow's name is not yet an answer about what the run is.
   n=0
   while :; do
-    title=$(login_gh run view "$PROMOTE_ID" --repo "$REPO" --json displayTitle --jq .displayTitle)
+    title=$(read_gh run view "$PROMOTE_ID" --repo "$REPO" --json displayTitle --jq .displayTitle)
     if [ "$title" != "Promote release" ] || [ "$n" -ge 15 ]; then break; fi
     sleep "$INTERVAL"
     n=$((n + 1))
@@ -158,7 +158,7 @@ spec=$(git show origin/main:pubspec.yaml | pubspec_version)
 [ "${spec#*+}" = "$BUILD" ] || stop "build $BUILD was given, and pubspec.yaml on origin/main says '${spec}': the merge has not happened, or the build number is wrong"
 TAG="v${spec%+*}"
 prev=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1)
-busy=$(login_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
 [ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running; one at a time (BUILDING.md 2.1.10 step 2)"
 if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
   say "tag $TAG is already on origin; it is not made again"
@@ -171,7 +171,7 @@ fi
 rid=""
 n=0
 while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
-  line=$(login_gh run list --repo "$REPO" --workflow release.yml --limit 1 --json databaseId,headBranch --jq '.[0] | "\(.databaseId) \(.headBranch)"')
+  line=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 1 --json databaseId,headBranch --jq '.[0] | "\(.databaseId) \(.headBranch)"')
   case "$line" in *" $TAG") rid=${line%% *} ;; esac
   if [ -z "$rid" ]; then sleep "$INTERVAL"; n=$((n + 1)); fi
 done
@@ -199,7 +199,7 @@ promote beta '** PRODUCTION **'
 PROD_ID=$PROMOTE_ID
 
 # ---- 5. the read-back ----
-prod_log=$(login_gh run view "$PROD_ID" --repo "$REPO" --log 2>&1)
+prod_log=$(read_gh run view "$PROD_ID" --repo "$REPO" --log 2>&1)
 play_line=$(printf '%s\n' "$prod_log" | grep -E "Promoted $BUILD \(v" | head -n 1 | sed -E 's/^.*(Promoted )/\1/')
 apple_line=$(printf '%s\n' "$prod_log" | grep -E "Sent .*\($BUILD\) to App Review" | head -n 1 | sed -E 's/^.*(Sent )/\1/')
 [ -n "$play_line" ] || stop "the production run passed, but its log has no 'Promoted $BUILD' line from Google Play, so production is not confirmed"

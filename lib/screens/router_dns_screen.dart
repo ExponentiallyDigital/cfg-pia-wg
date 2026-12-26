@@ -31,6 +31,7 @@ import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/common_fields.dart' show SlotBadge, VisualLineSelectionDelegate;
 import '../widgets/log_buttons.dart';
+import '../widgets/log_copy.dart';
 import '../widgets/slot_text.dart';
 
 class DnsReportScreen extends StatefulWidget {
@@ -131,9 +132,8 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
   Future<void> _copy() async {
     final blocks = _blocks;
     if (blocks == null) return;
-    // Not a secret: copying must not arm the 60s auto-clear, which would wipe what was just copied.
-    await _c.copyToClipboard(dnsReportText(widget.title, blocks), armAutoClear: false);
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(currentL10n.copiedTitle(widget.title))));
+    // Scrubbed like the other logs' copies (ID-1181): the report holds the router's own files.
+    await copyScrubbedLog(context, _c, dnsReportText(widget.title, blocks), helpAnchor: kHelpDns);
   }
 
   @override

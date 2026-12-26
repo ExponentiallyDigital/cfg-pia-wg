@@ -17,11 +17,14 @@
 // windows that used to be on SETTINGS, DNS STATUS and DNS PATHS. Reading is free; the options
 // screen's writes are paywalled. Each button has a line under it saying what it does, as SETTINGS does.
 
-import '../l10n.dart';
+import 'dart:async';
+
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../app_links.dart';
+import '../l10n.dart';
 import '../router_slot_service.dart' show openSshClient;
 import '../session_controller.dart';
 import '../widgets/app_button.dart';
@@ -32,7 +35,11 @@ import 'router_dns_screen.dart';
 import '../help_anchors.dart';
 
 class DnsScreen extends StatefulWidget {
-  const DnsScreen({super.key, this.testClientFactory});
+  const DnsScreen({super.key, this.testClientFactory, this.open});
+
+  /// The screen under DNS to go straight on to, as a link asks (ID-882): the same step as tapping its row, the router
+  /// login included.
+  final DnsPage? open;
 
   /// Replaces the SSH connection in tests.
   final Future<SSHClient> Function(String ip, String user, String pass)? testClientFactory;
@@ -49,6 +56,22 @@ class _DnsScreenState extends State<DnsScreen> {
     super.didChangeDependencies();
     _c = SessionScope.of(context);
   }
+
+  @override
+  void initState() {
+    super.initState();
+    final page = widget.open;
+    if (page == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_openPage(page));
+    });
+  }
+
+  Future<void> _openPage(DnsPage page) => _open((client, onLoaded) => switch (page) {
+        DnsPage.settings => DnsOptionsScreen(client: client, onLoaded: onLoaded),
+        DnsPage.status => DnsReportScreen.resolver(client: client, onLoaded: onLoaded),
+        DnsPage.paths => DnsReportScreen.routing(client: client, onLoaded: onLoaded),
+      });
 
   /// The router login, asked for when the session has none; null when the user dismisses the prompt, which is a decision
   /// and not a failure to report.
@@ -82,21 +105,21 @@ class _DnsScreenState extends State<DnsScreen> {
           currentL10n.dnsSettingsName,
           currentL10n.dnsSettingsNote,
           Icons.tune,
-          () => _open((client, onLoaded) => DnsOptionsScreen(client: client, onLoaded: onLoaded)),
+          () => _openPage(DnsPage.settings),
         ),
         _row(
           'dns_resolver_status',
           currentL10n.dnsStatusName,
           currentL10n.dnsStatusNote,
           Icons.troubleshoot_outlined,
-          () => _open((client, onLoaded) => DnsReportScreen.resolver(client: client, onLoaded: onLoaded)),
+          () => _openPage(DnsPage.status),
         ),
         _row(
           'dns_routing',
           currentL10n.dnsPathsName,
           currentL10n.dnsPathsNote,
           Icons.alt_route_outlined,
-          () => _open((client, onLoaded) => DnsReportScreen.routing(client: client, onLoaded: onLoaded)),
+          () => _openPage(DnsPage.paths),
         ),
       ]),
     );

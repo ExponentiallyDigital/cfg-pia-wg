@@ -28,7 +28,7 @@ wan0_dnsenable_x=0''';
 const kFilesFixture = '''@@FILE /etc/dnsmasq.conf 01:56
 pid-file=/var/run/dnsmasq.pid
 servers-file=/tmp/resolv.dnsmasq
-dhcp-host=00:11:32:4A:6C:1E,set:00:11:32:4A:6C:1E,FamilyNAS,192.168.1.200
+dhcp-host=AA:BB:CC:DD:EE:12,set:AA:BB:CC:DD:EE:12,INVENTED-NAS,192.168.1.200
 @@FILE /etc/hosts 12:10
 127.0.0.1 localhost.localdomain localhost
 @@FILE /tmp/resolv.dnsmasq 02:04

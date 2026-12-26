@@ -105,7 +105,7 @@ backoff_for() {
     test('the wait is looked up before the gate, and the gate compares against it', () {
       final s = script();
       expect(s, contains(r'WAIT="$(backoff_for "$CNT")"'));
-      expect(s, contains(r'if [ "$LAST" -ne 0 ] && [ "$ELAPSED" -lt "$WAIT" ]; then'));
+      expect(s, contains(r'if [ "$LAST" -ne 0 ] && [ "$ELAPSED" -ge 0 ] && [ "$ELAPSED" -lt "$WAIT" ]; then'));
     });
 
     // A run turned away by the backoff must leave the counter alone. Incrementing there is what

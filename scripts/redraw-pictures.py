@@ -40,6 +40,7 @@ def main():
         [sys.executable, 'scripts/widget-pictures.py'],
     ]
     if sys.platform == 'win32':
+        steps.append([sys.executable, 'scripts/find_boxes.py', 'images/**/*.png'])
         steps.append([sys.executable, 'scripts/check_pictures.py'])
     else:
         print('NOT CHECKED: reading the pictures back needs Windows; run scripts/check_pictures.py there')

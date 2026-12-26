@@ -870,7 +870,8 @@ void main() {
       expect(row.width, tester.getRect(history).width, reason: 'the row spans the column, so centring means something');
     });
 
-    testWidgets('opens the new-issue form prefilled with the running build', (tester) async {
+    // ID-1159: the button asks for the router login, shows the report, and opens GitHub from there.
+    testWidgets('shows the report, then opens the new-issue form asking for it to be pasted', (tester) async {
       final launched = <String>[];
       const channel = MethodChannel('plugins.flutter.io/url_launcher');
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -885,10 +886,19 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('about_create_issue')));
       await tester.tap(find.byKey(const Key('about_create_issue')));
       await tester.pumpAndSettle();
+      // No login given: the report holds the build details alone.
+      await tester.tap(find.byKey(const Key('about_ssh_cancel')));
+      await tester.pumpAndSettle();
+      final report = tester.widget<SelectableText>(find.byKey(const Key('report_text'))).data!;
+      expect(report, contains('cfg-pia-wg: v9.9.9 build 999'));
+      expect(launched, isEmpty);
 
+      await tester.ensureVisible(find.byKey(const Key('report_send')));
+      await tester.tap(find.byKey(const Key('report_send')));
+      await tester.pumpAndSettle();
       expect(launched, hasLength(1));
       expect(launched.single, startsWith('https://github.com/ExponentiallyDigital/cfg-pia-wg/issues/new?'));
-      expect(Uri.parse(launched.single).queryParameters['body'], contains('cfg-pia-wg: v9.9.9 build 999'));
+      expect(Uri.parse(launched.single).queryParameters['body'], contains('Paste the report here.'));
     });
   });
 

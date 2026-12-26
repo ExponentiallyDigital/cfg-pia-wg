@@ -67,7 +67,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`plugin_platform_interface`](https://pub.dev/packages/plugin_platform_interface) | 2.1.8 | [BSD-3-Clause](https://pub.dev/packages/plugin_platform_interface/license) | transitive |
 | [`pointycastle`](https://pub.dev/packages/pointycastle) | 4.0.0 | [MIT](https://pub.dev/packages/pointycastle/license) | direct |
 | [`pub_semver`](https://pub.dev/packages/pub_semver) | 2.2.1 | [BSD-3-Clause](https://pub.dev/packages/pub_semver/license) | transitive |
-| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.6.0 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
+| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.6.1 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
 | [`record_use`](https://pub.dev/packages/record_use) | 1.1.1 | [BSD-3-Clause](https://pub.dev/packages/record_use/license) | transitive |
 | [`share_plus`](https://pub.dev/packages/share_plus) | 13.3.1 | [BSD-3-Clause](https://pub.dev/packages/share_plus/license) | direct |
 | [`share_plus_platform_interface`](https://pub.dev/packages/share_plus_platform_interface) | 7.2.0 | [BSD-3-Clause](https://pub.dev/packages/share_plus_platform_interface/license) | transitive |
@@ -194,8 +194,8 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `com.google.firebase:firebase-encoders-proto` | 16.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.guava:listenablefuture` | 1.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.revenuecat.purchases:purchases` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-hybrid-common` | 22.2.0 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-hybrid-common-store-amazon` | 22.2.0 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common` | 22.2.1 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common-store-amazon` | 22.2.1 | [MIT](http://opensource.org/licenses/MIT) |
 | `com.revenuecat.purchases:purchases-store-amazon` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
 | `dev.drewhamilton.poko:poko-annotations` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `dev.drewhamilton.poko:poko-annotations-jvm` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
@@ -225,7 +225,6 @@ The dev dependencies in `pubspec.yaml`, used to build and test the project and n
 | --- | ---: | --- |
 | [`analyzer`](https://pub.dev/packages/analyzer) | 14.8.0 | [BSD-3-Clause](https://pub.dev/packages/analyzer/license) |
 | [`dart_pubspec_licenses`](https://pub.dev/packages/dart_pubspec_licenses) | 3.2.0 | [MIT](https://pub.dev/packages/dart_pubspec_licenses/license) |
-| [`flutter_launcher_icons`](https://pub.dev/packages/flutter_launcher_icons) | 0.14.4 | [MIT](https://pub.dev/packages/flutter_launcher_icons/license) |
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | [BSD-3-Clause](https://pub.dev/packages/flutter_lints/license) |
 | [`flutter_native_splash`](https://pub.dev/packages/flutter_native_splash) | 2.4.8 | [MIT](https://pub.dev/packages/flutter_native_splash/license) |
 | [`flutter_secure_storage_platform_interface`](https://pub.dev/packages/flutter_secure_storage_platform_interface) | 2.1.1 | [BSD-3-Clause](https://pub.dev/packages/flutter_secure_storage_platform_interface/license) |

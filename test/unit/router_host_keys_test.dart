@@ -13,7 +13,7 @@ import 'package:cfg_pia_wg/router_session.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const fpA = 'SHA256:StPU/egv83uSyL1i4btJa72Etm9uxOcS77H+/trtjyo';
+const fpA = 'SHA256:InventedFingerprintForTestsOnly00000000000A';
 const fpB = 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 void main() {
@@ -80,9 +80,26 @@ void main() {
     expect(File('${dir.path}/$kRouterHostKeysFile').existsSync(), isFalse);
   });
 
-  test('a hand-edited line that is not a fingerprint is ignored, not trusted', () async {
-    File('${dir.path}/$kRouterHostKeysFile').writeAsStringSync('192.168.1.1:22 anything\n192.168.1.2:22 $fpA\n');
+  // ID-1181: an unreadable record read as "none recorded", so the next key was trusted and sent the password.
+  test('a record that can\'t be read refuses the connection, and FORGET still clears it', () async {
+    final file = File('${dir.path}/$kRouterHostKeysFile');
+    file.writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
+    await expectLater(keys.recorded('192.168.1.1:22'), throwsA(isA<RouterHostKeyUnreadable>()));
+    expect(await keys.record('192.168.1.2:22', fpA), isFalse, reason: 'the file is not written over');
+    expect(await keys.forgetAll(), isTrue);
     expect(await keys.recorded('192.168.1.1:22'), isNull);
+  });
+
+  test('recording one router\'s key keeps another\'s line, readable or not', () async {
+    final file = File('${dir.path}/$kRouterHostKeysFile');
+    file.writeAsStringSync('192.168.1.9:22 not-a-fingerprint\n');
+    expect(await keys.record('192.168.1.1:22', fpA), isTrue);
+    expect(file.readAsStringSync(), contains('192.168.1.9:22 not-a-fingerprint'));
+  });
+
+  test('a hand-edited line that is not a fingerprint refuses that router, and no other', () async {
+    File('${dir.path}/$kRouterHostKeysFile').writeAsStringSync('192.168.1.1:22 anything\n192.168.1.2:22 $fpA\n');
+    await expectLater(keys.recorded('192.168.1.1:22'), throwsA(isA<RouterHostKeyUnreadable>()));
     expect(await keys.recorded('192.168.1.2:22'), fpA);
   });
 

@@ -113,6 +113,7 @@ void main() {
       'screens/dns_screen.dart': {'kHelpDns'},
       'screens/log_screen.dart': {'kHelpAppLog'},
       'screens/network_screen.dart': {'kHelpNetwork'},
+      'screens/report_screen.dart': {'kHelpAbout'},
       'screens/router_dns_screen.dart': {'kHelpDns'},
       'screens/router_log_screen.dart': {'kHelpRouterLog'},
       'screens/settings_screen.dart': {'kHelpSettings', 'kHelpWidgetKey'},

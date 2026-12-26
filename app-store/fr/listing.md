@@ -12,4 +12,4 @@ PIA toujours active sur votre routeur ASUS : un chien de garde refait les tunnel
 
 ## Keywords (100 characters, commas, no spaces after them)
 
-asus,routeur,wireguard,vpn,merlin,pia,appareils,tunnel,réseau,confidentialité,sécurité,dns
+wireguard,merlin,pia,appareils,tunnel,réseau,confidentialité,sécurité,dns,chien de garde,widget
