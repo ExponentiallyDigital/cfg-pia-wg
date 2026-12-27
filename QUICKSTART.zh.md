@@ -3,7 +3,7 @@
   &nbsp;CFG-PIA-WG
 </h1>
 
-[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Français](QUICKSTART.fr.md) | [Nederlands](QUICKSTART.nl.md) | **简体中文** | [繁體中文](QUICKSTART.zh_Hant.md)
+[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Français](QUICKSTART.fr.md) | [Italiano](QUICKSTART.it.md) | [日本語](QUICKSTART.ja.md) | [Nederlands](QUICKSTART.nl.md) | [Português](QUICKSTART.pt.md) | [Русский](QUICKSTART.ru.md) | **简体中文** | [繁體中文](QUICKSTART.zh_Hant.md)
 
 ## 快速入门
 
@@ -43,7 +43,7 @@
 
 5. **管理：** 把预填的地址换成您路由器的 IP 地址，例如 `192.168.50.1`（路由器网页的 局域网 → 局域网 IP 中的 **IP 地址**一栏），并填写登录路由器网页用的用户名和密码。如果改过 SSH 端口，在地址后用冒号加上：`192.168.50.1:2222`。然后点**连接路由器**。在原厂固件上，应用会请求安装两个小的辅助程序：请允许（[4.1.4](README.zh.md#414-installing-the-helper-binaries)）。它只在应用解锁后才询问，所以您可能到第 7 步才看到。
 6. 在 **wgc5** 上**创建** VPN：选择地区，按提示填写 PIA 用户名和密码，保留它建议的两个 ping 目标，然后点**启用**。请让 VPN 的 DNS 服务器与路由器自己的不同，否则隧道一停，所有设备都可能无法解析域名（[5.2.2](README.zh.md#522-dns-where-your-lookups-go)）。显示 **● 运行中** 即表示就绪（[5.2](README.zh.md#52-manage---manage-router-pia-wireguard-configuration)）。
-7. **看门狗**（主菜单中）：它按您选择的间隔检查隧道，当 PIA 的密钥定期过期时重新建立。选 **wgc5**，点**创建**。（可选）开启邮件提醒，这样发生时会告诉您：填写发件人和收件人（您的邮箱地址）、SMTP 服务器 `smtp.gmail.com:465`、SMTP 用户名（您的邮箱地址）以及一个**应用专用密码**（[5.3.1](README.zh.md#531-email-alerts)），而不是平常的密码，然后点**发送测试邮件**。最后点**保存并部署**（[5.3](README.zh.md#53-watchdog---watchdog-wireguard-configuration)）。路由器会保存您的 PIA 和邮箱密码，使看门狗不依赖应用也能工作。
+7. **看门狗**（主菜单中）：它按您选择的间隔检查隧道，当 PIA 的密钥定期过期时重新建立。选 **wgc5**，点**创建/编辑**。（可选）开启邮件提醒，这样发生时会告诉您：填写发件人和收件人（您的邮箱地址）、SMTP 服务器 `smtp.gmail.com:465`、SMTP 用户名（您的邮箱地址）以及一个**应用专用密码**（[5.3.1](README.zh.md#531-email-alerts)），而不是平常的密码，然后点**发送测试邮件**。最后点**保存并部署**（[5.3](README.zh.md#53-watchdog---watchdog-wireguard-configuration)）。路由器会保存您的 PIA 和邮箱密码，使看门狗不依赖应用也能工作。
 8. **设备：** 点一台设备，选 **wgc5**，滚动到底部点**应用**。应用可能会提示将给设备分配固定地址：路由器记住这个地址让设备一直使用它，因为指定是跟着地址走，而不是跟着设备走（[5.4.2](README.zh.md#542-a-practical-how-to)）。指定到隧道的设备要么走那条隧道，要么不上网，不会走您裸露的互联网连接（[5.4](README.zh.md#54-devices---assign-rename-disable-and-delete)）。在原厂固件上，路由器重启的几秒内它仍能 ping 通互联网，除非在“设置”中开启**启动防护**；使用移动数据的手机则完全不经过您的路由器。想让其他一切也走 VPN？在顶部设置**默认连接**（[5.4.3](README.zh.md#543-the-default-connection)）。更改它会重启所有隧道，使用 VPN 的设备最长断网一分钟。
 9. **检查：** 在应用中打开**网络**。它显示每条隧道的出口以及此设备正在使用的地址，因此不需要外部网页。指定过的设备应显示您的 PIA 地区而不是您的运营商，常用网站和登录照常可用。速度如何？**路由器**卡片上的**测速**测量不走 VPN 的互联网连接，隧道卡片上的**测速**测量该 VPN。每次测试会用掉大量流量，会先征求您同意（[5.5](README.zh.md#55-network---public-addresses)）。
 10. **DNS（可选）：** 在主菜单打开 **DNS**，然后点 **DNS 设置**。在**解析器**下选一个，检查**加密**，然后点**保存**。应用随后测试一次域名查询，失败则恢复原设置（[5.6](README.zh.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)）。推荐设置见 [4.2](README.zh.md#42-router-dns-settings)。

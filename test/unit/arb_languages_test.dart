@@ -77,13 +77,14 @@ void main() {
 
   // Many strings are joined to others on screen: fourteen lost their space in Spanish (ID-1059).
   test("each translation keeps the space the English string has at its start and end", () {
-    // Chinese is written without spaces between words, so a joined piece has none to keep (ID-1124).
-    for (final code in others.where((c) => !c.startsWith('zh'))) {
+    // Chinese and Japanese are written without spaces between words, so a joined piece has none to keep (ID-1124, ID-1049).
+    for (final code in others.where((c) => !c.startsWith('zh') && c != 'ja')) {
       final theirs = _strings(code);
       final wrong = [
         for (final e in english.entries)
           if (theirs[e.key] case final t?)
-            if (e.value.startsWith(' ') != t.startsWith(' ') || e.value.endsWith(' ') != t.endsWith(' ')) e.key,
+            // These two are never shown: lines are matched by them, and Italian's are Nessun, Nessuno and Nessuna.
+            if (!const {'uninstallNonePrefix', 'uninstallLeftPrefix'}.contains(e.key) && (e.value.startsWith(' ') != t.startsWith(' ') || e.value.endsWith(' ') != t.endsWith(' '))) e.key,
       ];
       expect(wrong, isEmpty, reason: code);
     }

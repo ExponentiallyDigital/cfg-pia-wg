@@ -132,4 +132,34 @@ void main() {
     expect(find.text('Español'), findsOneWidget);
     expect(find.text('CANCELAR'), findsOneWidget);
   });
+
+  // ID-1264: the space between two names is half of the platform's list row, and the whole row can still be tapped.
+  testWidgets('the languages are listed close together, and each can be picked', (tester) async {
+    String? picked;
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Column(children: [
+            const ListTile(title: Text('plain', style: TextStyle(fontSize: 13))),
+            TextButton(onPressed: () async => picked = await showLanguageDialog(context, ''), child: const Text('open')),
+          ]),
+        ),
+      ),
+    ));
+    final text = tester.getSize(find.text('plain')).height;
+    final before = tester.getSize(find.byType(ListTile)).height - text;
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final names = [for (final code in languageCodesByName()) tester.getRect(find.text(kAppLanguages[code]!))];
+    expect(names, hasLength(kAppLanguages.length));
+    for (var i = 1; i < names.length; i++) {
+      expect(names[i].top - names[i - 1].bottom, closeTo(before / 2, 1), reason: 'between names ${i - 1} and $i');
+    }
+    await tester.tapAt(tester.getRect(find.byKey(const Key('language_de'))).topRight + const Offset(-4, 4));
+    await tester.pumpAndSettle();
+    expect(picked, 'de');
+  });
 }

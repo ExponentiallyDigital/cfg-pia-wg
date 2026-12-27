@@ -356,7 +356,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         isExpanded: true,
         // A long choice takes a second line in the list; the closed box has a fixed height, so there it shrinks (ID-1232).
         itemHeight: null,
-        selectedItemBuilder: (context) => _dohChoices(context.l10n).map(_closedDohChoice).toList(),
+        selectedItemBuilder: (context) => [for (final c in _dohChoices(context.l10n)) _closedChoice(c.$2)],
         dropdownColor: kSurface,
         // Named, as the platform's font it already was on Android (and is anyway on iOS, which has no
         // Roboto), so a test draws it too, not as blocks (ID-517).
@@ -938,6 +938,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
           dropdownColor: kSurface,
           style: TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context)),
           decoration: InputDecoration(labelText: context.l10n.emailLanguage),
+          selectedItemBuilder: (_) => [for (final c in languageCodesByName()) _closedChoice(kAppLanguages[c]!)],
           items: [for (final c in languageCodesByName()) DropdownMenuItem(value: c, child: Text(kAppLanguages[c]!))],
           onChanged: (value) => setState(() => _emailLanguage = value ?? _emailLanguage),
         ),
@@ -1032,8 +1033,8 @@ DropdownMenuItem<String> _openDohChoice((String, String) choice) =>
 
 /// The choice in the closed box, which shrinks for its width only: Arabic letters are a little taller than the box, and would
 /// shrink for that too.
-Widget _closedDohChoice((String, String) choice) =>
-    OverflowBox(maxHeight: double.infinity, alignment: AlignmentDirectional.centerStart, child: FittedLabel(choice.$2));
+Widget _closedChoice(String text) =>
+    OverflowBox(maxHeight: double.infinity, alignment: AlignmentDirectional.centerStart, child: FittedLabel(text));
 
 /// [english], a resolver's name in the list, in the app's language. The names themselves are the ids.
 String dohResolverLabel(AppLocalizations l, String english) => switch (english) {

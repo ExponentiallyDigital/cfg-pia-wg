@@ -35,7 +35,7 @@ Bekijken is gratis: profielen, apparaten, DNS, status en logboeken. Losse config
 
 Wat u nodig hebt
 
-Een PIA-abonnement en een ASUS-router die de WireGuard-client ondersteunt en waarop SSH is ingeschakeld. De e-mailmeldingen komen in het Nederlands, Arabisch, Duits, Engels, Frans, Spaans of vereenvoudigd of traditioneel Chinees; de logboeken van de router zijn in het Engels.
+Een PIA-abonnement en een ASUS-router die de WireGuard-client ondersteunt en waarop SSH is ingeschakeld. De e-mailmeldingen komen in het Nederlands, Arabisch, Duits, Engels, Frans, Italiaans, Japans, Portugees, Russisch, Spaans of vereenvoudigd of traditioneel Chinees; de logboeken van de router zijn in het Engels.
 
 Deze app is niet verbonden aan Private Internet Access, WireGuard of ASUS en wordt door hen niet ondersteund of aanbevolen. WireGuard® is een geregistreerd handelsmerk van Jason A. Donenfeld. PIA en ASUS zijn handelsmerken van hun respectieve eigenaren.
 

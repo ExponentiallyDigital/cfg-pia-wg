@@ -31,7 +31,7 @@ Kein Tracking, keine Werbe-ID, keine Werbung. Ihre Zugangsdaten bleiben im Arbei
 
 Was Sie brauchen
 
-Ein PIA-Abo und einen ASUS-Router, der den WireGuard-Client unterstützt und auf dem SSH aktiviert ist. Die E-Mail-Benachrichtigungen kommen auf Arabisch, Deutsch, Englisch, Französisch, Niederländisch, Spanisch oder in vereinfachtem oder traditionellem Chinesisch; die Protokolle des Routers sind auf Englisch.
+Ein PIA-Abo und einen ASUS-Router, der den WireGuard-Client unterstützt und auf dem SSH aktiviert ist. Die E-Mail-Benachrichtigungen kommen auf Arabisch, Deutsch, Englisch, Französisch, Italienisch, Japanisch, Niederländisch, Portugiesisch, Russisch, Spanisch oder in vereinfachtem oder traditionellem Chinesisch; die Protokolle des Routers sind auf Englisch.
 
 Diese App konfiguriert den VPN-Client Ihres eigenen Routers. Sie bietet selbst keinen VPN-Dienst an, und nichts von Ihrem iPhone wird durch ein VPN geleitet.
 

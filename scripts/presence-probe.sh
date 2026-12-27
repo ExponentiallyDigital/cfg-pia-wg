@@ -74,10 +74,12 @@ echo "== candidate files"
 ls -l /jffs/nmp_*.js /tmp/nmp_*.js /tmp/clientlist.json /tmp/*client*.js* 2>/dev/null
 
 # Remembers each source's last answer and prints only a change. The first pass prints them all.
+# shellcheck disable=SC2034 # read by name in report
 P_cl_json="" P_cache="" P_clientlist="" P_neigh="" P_wifi="" P_lease=""
 report() {
   name="$1" now="$2" file="$3"
   eval "was=\$P_$name"
+  # shellcheck disable=SC2154 # set by the eval above
   [ "$now" = "$was" ] && return
   eval "P_$name=\$now"
   line="$(date '+%H:%M:%S') $name: ${was:-(start)} -> $now"

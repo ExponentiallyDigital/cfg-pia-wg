@@ -26,7 +26,9 @@ jobs:
     name: Update the store listings
     runs-on: ubuntu-latest
     environment: store-upload
-    timeout-minutes: 10
+    # Every listing sends 24 pictures, in about 75 seconds: eleven of them ran past 10 minutes on 2026-12-27 (ID-1243).
+    # test/unit/workflow_timeouts_test.dart keeps this at two minutes a listing or more.
+    timeout-minutes: 45
     env:
       PACKAGE_NAME: com.exponentiallydigital.pia_wireguard_cfga
       LISTING_LANGUAGE: en-AU
@@ -144,7 +146,8 @@ jobs:
               call -X DELETE "$api/edits/$edit_id/listings/$language/$type" > /dev/null
               n=0
               for f in "$dir"/*.png; do
-                curl -sS --fail-with-body -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png" \
+                # One 503 among 264 pictures ended a run on 2026-12-27, so a passing failure is tried again (ID-1243).
+                curl -sS --fail-with-body --retry 4 -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png" \
                   --data-binary @"$f" "$upload/edits/$edit_id/listings/$language/$type?uploadType=media" > /dev/null
                 n=$((n + 1))
               done

@@ -64,6 +64,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D1A0000100000000000000DD /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000ED /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000DC /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000EC /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000D7 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000E7 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000D5 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D1A0000100000000000000E5 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1A0000100000000000000E8 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1A0000100000000000000E2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D1A0000100000000000000E4 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -283,6 +291,10 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ru,
+				pt,
+				ja,
+				it,
 				de,
 				es,
 				fr,
@@ -432,6 +444,10 @@
 		D1A0000100000000000000E1 /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				D1A0000100000000000000ED /* ru */,
+				D1A0000100000000000000EC /* pt */,
+				D1A0000100000000000000E7 /* ja */,
+				D1A0000100000000000000E5 /* it */,
 				D1A0000100000000000000E8 /* de */,
 				D1A0000100000000000000E2 /* es */,
 				D1A0000100000000000000E4 /* fr */,
@@ -446,6 +462,10 @@
 		D1A0000100000000000000D1 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				D1A0000100000000000000DD /* ru */,
+				D1A0000100000000000000DC /* pt */,
+				D1A0000100000000000000D7 /* ja */,
+				D1A0000100000000000000D5 /* it */,
 				D1A0000100000000000000D8 /* de */,
 				D1A0000100000000000000D2 /* es */,
 				D1A0000100000000000000D4 /* fr */,

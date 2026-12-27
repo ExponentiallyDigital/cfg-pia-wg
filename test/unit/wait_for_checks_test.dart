@@ -86,7 +86,7 @@ void main() {
   }, skip: skip);
 
   test('a skipped check counts as passed, for the builds the release run leaves out', () async {
-    set('jobs', '${ok}skipped Quality & security checks / iOS simulator build\n');
+    set('jobs', '${ok}skipped Quality & security checks / Build release bundle\n');
     final r = await wait();
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
   }, skip: skip);

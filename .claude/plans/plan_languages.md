@@ -15,7 +15,7 @@ Written 2026-12-23, replacing the draft of 2026-12-22, after a review of that dr
 
 **The languages, in order:** Spanish; then French, Portuguese (Brazil) and German; then Russian, Turkish and Italian; then Simplified Chinese, Traditional Chinese, Japanese, Korean and Thai. That is 12, and section 1 shows how the list was reached. Mandarin has the most speakers of all and still comes late, for the reasons in 1.3.
 
-**Decided by Andrew, 2026-12-26, replacing the order above for what is left:** three batches, each in the order written: German, Arabic, Dutch, Traditional Chinese (ID-1050); Portuguese (Brazil), Turkish, Japanese, Korean (ID-1049); Russian, Italian, Thai, Vietnamese (ID-1052).
+**Decided by Andrew, 2026-12-26, replacing the order above for what is left:** three batches, each in the order written: German, Arabic, Dutch, Traditional Chinese (ID-1050); Portuguese (Brazil), Turkish, Japanese, Korean (ID-1049); Russian, Italian, Thai, Vietnamese (ID-1052). The last two batches changed on 2026-12-27, by market size: Portuguese (Brazil), Russian, Japanese, Italian; then Korean, Turkish, Thai, Vietnamese ([plan_language-playbook.md](plan_language-playbook.md)).
 
 **What a language is for (Andrew, 2026-12-26):** not only where the unlock sells, but making the app usable by people who read that language. Where ASUS's router pages lack it, as with Arabic, the app opens that market, since day to day they need only the app.
 
@@ -404,6 +404,8 @@ Confirmed by Andrew, 2026-12-27. German addresses the user as "Sie", Dutch as "u
 
 ### Adding the next language (as French was added, 2026-12-24)
 
+**The process to follow is [plan_language-playbook.md](plan_language-playbook.md) (2026-12-27).** What is below is the detail and the reasons behind it.
+
 **Simplified Chinese was built on 2026-12-26 (ID-1124), ahead of the order above.** It added what the list below names, plus a Chinese fallback font for the drawn pictures and captions, iOS folders named `zh-Hans`, and a letter converter in the router script that no longer grows with the alphabet.
 
 **Draw the pictures last.** The next language's screenshots are drawn only after its back-translation has been read and every wording fix is in. For French they were drawn first, and 24 published pictures show wording that changed afterwards (ID-1130).
@@ -440,7 +442,7 @@ Confirmed by Andrew, 2026-12-27. German addresses the user as "Sie", Dutch as "u
 - The Android widget needed `android:supportsRtl` in the manifest. The iPhone's follows the phone.
 - The Arabic README names no direction of its own. GitHub is thought to work that out for itself; this is inferred and not checked, so look at the page once it is on GitHub.
 - The mock-ups are the real screens, drawn by the picture test at 412 and 360 points wide (`MOCK_WIDTH`), and the four alert emails drawn by Chrome (`ar/mail_mock.py`). Andrew looked at them on 2026-12-27 and found two faults, both corrected: the watchdog log's picture showed `$1` for its dates (ID-1233), and the ReadMe link on ABOUT was still in English.
-- A language in another alphabet can put the watchdog script's fault email past the 7,940th byte. Arabic's was 10,949 bytes; `compactLetters` writes a run of letters once, and the router's own awk gave every Arabic mail string back byte for byte (read-only, 2026-12-27, one run). It leaves the other languages' scripts as they were.
+- A language in another alphabet can put the watchdog script's fault email past the 7,940th byte. Arabic's was 10,949 bytes; `compactLetters` writes a run of letters once, and the router's own awk gave every Arabic mail string back byte for byte (read-only, 2026-12-27, one run). It leaves the other languages' scripts as they were. Japanese kana are shortened the same way since ID-1049, and the router printed every Russian and Japanese mail string byte for byte too (155 each, read-only, 2026-12-27, one run).
 - Traditional Chinese went over the same limit, at 8,419 bytes, because its fault messages had not been tightened as the Simplified ones were. Which strings are in that part is read from the script itself, not from the source: the first attempt shortened eleven strings that weren't in it.
 
 New files: `lib/l10n/app_<code>.arb` and `source_<code>.json`, the glossary's column, `android/.../values-<code>/strings.xml`, `ios/Runner/<code>.lproj/InfoPlist.strings`, `ios/CfgPiaWgWidget/<code>.lproj/Localizable.strings`, `play-store/<code>/` and `app-store/<code>/` (description and short fields), `README.<code>.md`, `QUICKSTART.<code>.md`, and a `play-<code>` fence in each release block. Lines to add: `kAppLanguages` in `lib/app_language.dart`, `lib/l10n/languages.json`, `locales_config.xml`, both `Info.plist` files, `project.pbxproj`, the captions in `scripts/play-screenshots.py`, the APP LOG lines in `test/release/readme_screenshots_test.dart`, and the language links at the top of the other READMEs and quick starts. `scripts/widget-pictures.py` repaints the widget picture from the English one with the new words. Nothing else should need editing: the pictures, emails, release notes and tests follow `languages.json` and `kAppLanguages`.
@@ -493,6 +495,8 @@ Steps: check App Store Connect offers each of the twelve; write the two lines in
 | Italian | Funzioni del router | Acquisto una tantum: consente modifiche al router. |
 | Thai | ฟีเจอร์เราเตอร์ | การซื้อครั้งเดียว: เปลี่ยนการตั้งค่าเราเตอร์ได้ |
 | Vietnamese | Tính năng bộ định tuyến | Giao dịch mua một lần: đổi cài đặt bộ định tuyến. |
+
+**Submitted 27 December 2026, 04:12 UTC:** the Chinese was withdrawn after a day with App Review, still "In Review"; the twelve were added, read back against this table by script, all the same, and sent with it as one submission. All thirteen then read "Waiting for Review" on the purchase's page.
 
 To check first: what a phone set to one of these languages shows while the app itself is still in English. Google Play has no such check, so its purchase translations go with each batch.
 

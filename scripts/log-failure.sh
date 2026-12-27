@@ -6,7 +6,7 @@
 #
 #   log-failure.sh stop                 Claude Code Stop hook (.claude/settings.json), with the hook's JSON on stdin.
 #                                       Reads what the session's transcript gained since the last run and logs every
-#                                       tool call that came back as an error.
+#                                       tool call that came back as an error, but for a search that found nothing.
 #   log-failure.sh add "what and why"   By hand, for what raises no error: an approach dropped, a check that passed
 #                                       and was wrong, a failure hidden by a pipe.
 #
@@ -61,11 +61,24 @@ grep -E '"type":"tool_use"|"is_error":true' "$chunk" | jq -Rrn '
   # Whole, however long: the cause is often at the end (ID-1182).
   def line: redact | gsub("[\\s|]+"; " ");
   def text: if type == "string" then . else [.[]? | .text? // empty] | join(" ") end;
+  # A search that found nothing is an answer, not a failure (ID-1253). grep ends with 1 for that and with 2 for an error, and a
+  # command ends as its last statement does. So: exit code 1, and the last statement is one pipeline ending in grep, reached
+  # whatever came before. Quoted text is taken out first, since it can hold any of these signs. A doubtful one is logged.
+  def found_nothing($command; $said):
+    ($said | test("^Exit code 1(\\s|$)"))
+    and ($command
+      | gsub("\\\\\n"; " ") | gsub("\u0027[^\u0027]*\u0027"; "Q") | gsub("\"(\\\\.|[^\"\\\\])*\""; "Q")
+      | (test("(^|[\\s;])set -[a-z]*e|pipefail") | not)
+        and ([splits("[;\n]")] | map(select(test("\\S"))) | last // ""
+          | sub("^\\s*cd\\s+\\S+\\s*&&"; "")
+          | (test("&&|\\|\\||[()`{}]|\\$\\(") | not)
+            and ([splits("\\|")] | last | test("^\\s*(git\\s+grep|[ef]?grep|rg)\\s"))));
   reduce (inputs | fromjson?) as $m ({calls: {}, out: []};
     reduce ($m.message.content? | if type == "array" then .[] else empty end) as $b (.;
       if $b.type == "tool_use" then
         .calls[$b.id] = {name: $b.name, what: ($b.input.command // $b.input.file_path // ($b.input | tostring))}
-      elif $m.type == "user" and $b.type == "tool_result" and $b.is_error == true then
+      elif $m.type == "user" and $b.type == "tool_result" and $b.is_error == true
+        and (found_nothing(.calls[$b.tool_use_id].what // ""; $b.content | text) | not) then
         .out += [[($m.timestamp // ""), (.calls[$b.tool_use_id].name // "?"),
                   (.calls[$b.tool_use_id].what // "" | line), ($b.content | text | line)] | join(" | ")]
       else . end))

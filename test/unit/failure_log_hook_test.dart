@@ -40,6 +40,25 @@ String _result(String id, String text, {bool error = true, String type = 'user'}
       },
     });
 
+/// Commands whose exit code 1 is a search that found nothing, and ones where it may be a real failure (ID-1253).
+const List<String> kFoundNothing = [
+  'grep -n planted lib/a.dart',
+  "cat a.txt | grep -E 'one|two; three'",
+  'ls; echo "=== a && b"\ngrep -c x a.txt 2>&1',
+  'cd "C:/a b" && grep x a.txt',
+  'git grep -n x',
+];
+const List<String> kRealFailure = [
+  'python build.py',
+  'python build.py && grep x a.txt',
+  'grep x a.txt | python count.py',
+  'grep x a.txt; false',
+  'set -e; python build.py; grep x a.txt',
+  'set -o pipefail; python build.py | grep x',
+  'sh -c "python build.py; grep x a.txt"',
+  'if true; then false; fi # grep x',
+];
+
 void main() {
   final ok = _toolsPresent();
   final skip = ok ? false : 'needs git, jq and sh';
@@ -117,6 +136,25 @@ void main() {
     expect(entries(), hasLength(1));
     expect(entries().single, contains('END-OF-COMMAND'));
     expect(entries().single, endsWith('END-OF-MESSAGE'));
+  }, skip: skip);
+
+  // ID-1253: 58 of 272 entries were in the catch-all kind on 2026-12-27, empty searches among them.
+  test('a search that found nothing is not logged, and a failure with the same exit code is', () {
+    var n = 0;
+    append([
+      for (final c in [...kFoundNothing, ...kRealFailure]) ...[
+        _call('t${++n}', 'Bash', {'command': c}),
+        _result('t$n', 'Exit code 1\nsome output'),
+      ],
+      _call('e', 'Bash', {'command': 'grep x missing.txt'}),
+      _result('e', 'Exit code 2\ngrep: missing.txt: No such file or directory'),
+      _call('h', 'Bash', {'command': 'grep x a.txt'}),
+      _result('h', 'PreToolUse:Bash hook error: refused'),
+    ]);
+    stop();
+    expect(entries(), hasLength(kRealFailure.length + 2), reason: entries().join('\n'));
+    expect(entries().map((e) => e.split(' | ').last).toSet(),
+        {'Exit code 1 some output', 'Exit code 2 grep: missing.txt: No such file or directory', 'PreToolUse:Bash hook error: refused'});
   }, skip: skip);
 
   test('each failure is logged once, and a line still being written waits', () {

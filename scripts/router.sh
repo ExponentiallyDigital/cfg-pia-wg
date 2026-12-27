@@ -31,6 +31,7 @@ case "$mode" in run) [ $# -eq 2 ] || usage ;; put) [ $# -eq 3 ] || usage ;; *) u
 
 login=$(sed -n 's/^ROUTER_LOGIN=//p' "$login_file" | tr -d '\r' | head -1)
 key=$(sed -n 's/^ROUTER_KEY=//p' "$login_file" | tr -d '\r' | head -1)
+# shellcheck disable=SC2088 # expanded by the shell that runs ssh
 [ -n "$key" ] || key='~/.ssh/id_ed25519'
 # Both go into a command line, so nothing but what a login and a path are made of is let through.
 printf '%s' "$login" | grep -Eq '^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$' || stop "ROUTER_LOGIN in $login_file is not name@address"

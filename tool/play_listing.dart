@@ -41,8 +41,17 @@ Map<String, String> readListings() {
   };
 }
 
-/// The app's name in the store, which Google Play needs when a language is new to it.
-const String kListingTitle = 'cfg-pia-wg';
+/// The app's name in the language of [folder], such as `play-store/de`, sent with every translated listing, since those are put
+/// whole. It is the App Store's, from that language's `listing.md`, so both stores have one name (ID-1192): while this file held
+/// a name of its own, publishing build 633's listings put the old one back in ten of them (ID-1244). Empty when it has none.
+String listingName(String folder) {
+  final file = File('${folder.replaceFirst('play-store', 'app-store')}/listing.md');
+  if (!file.existsSync()) return '';
+  return RegExp(r'^## Name[^\n]*\n\n([^\n#]+)', multiLine: true).firstMatch(listingText(file.readAsStringSync()))?.group(1)?.trim() ?? '';
+}
+
+/// Google Play's limit on the app's name.
+const int kNameMax = 30;
 
 /// Google Play's own limit on the full description.
 const int kPlayFullDescriptionLimit = 4000;
@@ -63,11 +72,17 @@ int characterCount(String text) => text.runes.length;
 String _n(int value) => value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// Why the listing must not be sent, or an empty list when it can be.
-List<String> checkListing({required String full, required String short, String folder = 'play-store'}) {
+List<String> checkListing({required String full, required String short, required String name, String folder = 'play-store'}) {
   final fullPath = '$folder/description.md', shortPath = '$folder/description_short.md';
   final errors = <String>[];
   final fullCount = characterCount(full);
   final shortCount = characterCount(short);
+  final nameCount = characterCount(name);
+
+  if (nameCount == 0 || nameCount > kNameMax) {
+    errors.add('The app name for $folder, in its App Store listing.md, is $nameCount characters. Google Play takes 1 to $kNameMax. '
+        'Nothing was sent to Google Play.');
+  }
 
   if (fullCount == 0) {
     errors.add('$fullPath is empty. Nothing was sent to Google Play.');
@@ -90,9 +105,10 @@ List<String> checkListing({required String full, required String short, String f
 
 /// The body for the Android Publisher API's listing of [language]: patched for the default language, whose title is left as
 /// Play has it, and put whole, title included, for the others.
-String listingRequestBody({required String full, required String short, String language = kListingLanguage}) => jsonEncode({
+String listingRequestBody({required String full, required String short, required String name, String language = kListingLanguage}) =>
+    jsonEncode({
       'language': language,
-      if (language != kListingLanguage) 'title': kListingTitle,
+      if (language != kListingLanguage) 'title': name,
       'fullDescription': full,
       'shortDescription': short,
     });
@@ -120,10 +136,11 @@ void main(List<String> args) {
   for (final MapEntry(key: language, value: folder) in listings.entries) {
     final full = read('$folder/description.md');
     final short = read('$folder/description_short.md');
+    final name = listingName(folder);
     stdout.writeln('$language: $folder/description.md ${_n(characterCount(full))} of at most ${_n(kFullDescriptionMax)} characters, '
         'description_short.md ${_n(characterCount(short))} of at most ${_n(kShortDescriptionMax)}');
-    errors.addAll(checkListing(full: full, short: short, folder: folder));
-    bodies[language] = listingRequestBody(full: full, short: short, language: language);
+    errors.addAll(checkListing(full: full, short: short, name: name, folder: folder));
+    bodies[language] = listingRequestBody(full: full, short: short, name: name, language: language);
   }
   if (errors.isNotEmpty) {
     for (final e in errors) {

@@ -2,6 +2,10 @@
 
 The fields a language has of its own; the rest come from `../listing.md`. Used for fr-FR and fr-CA (ID-443).
 
+## Name (30 characters)
+
+cfg-pia-wg: gérer routeur VPN
+
 ## Subtitle (30 characters)
 
 VPN WireGuard, routeurs ASUS

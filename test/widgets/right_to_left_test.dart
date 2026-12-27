@@ -116,13 +116,17 @@ void main() {
     });
   });
 
-  test('a run of Arabic or Russian letters is written once, and any other script is left as it is', () {
+  test('a run of Arabic, Russian or Japanese letters is written once, and any other script is left as it is', () {
     String ascii(String t) => compactLetters(shellText(t));
     expect(ascii('خطأ'), '~6:2e3723~');
     expect(ascii('ab خطأ، خط.'), 'ab ~6:2e37230c 2e37~.');
     expect(ascii('Да'), '~4:1430~');
     expect(ascii('é ü'), '~233~ ~252~');
     expect(ascii('中文'), '~20013~~25991~');
+    // Japanese kana are a run too, and Chinese, whose full stop and quotes are in the kana's block, is as it was.
+    expect(ascii('アプリ'), '~48:a2d7ea~');
+    expect(ascii('「アプリ」中。'), '~48:0ca2d7ea0d~~20013~~48:02~');
+    expect(ascii('「中」。'), '~12300~~20013~~12301~~12290~');
     expect(ascii('«خط»'), '~171~~6:2e37~~187~');
   });
 }

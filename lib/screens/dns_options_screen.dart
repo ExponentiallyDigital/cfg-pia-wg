@@ -259,6 +259,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         style: _text(13),
         dropdownColor: kSurface,
         value: e.resolver.isEmpty ? null : e.resolver,
+        itemHeight: null, // as tall as its text, which takes a third line on a narrow phone (ID-1255)
         hint: Text(currentL10n.dnsChooseResolver),
         items: _resolverItems(s, e),
         onChanged: _saving
@@ -308,7 +309,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
 
   List<DropdownMenuItem<String>> _resolverItems(DnsSettings s, DnsEdit e) {
     final items = <DropdownMenuItem<String>>[
-      DropdownMenuItem(value: kDnsIsp, child: Text(currentL10n.dnsIspChoice, style: const TextStyle(color: kWarn))),
+      DropdownMenuItem(value: kDnsIsp, child: _choice(currentL10n.dnsIspChoice, colour: kWarn)),
     ];
     for (final offer in DnsOffer.values) {
       items.add(DropdownMenuItem(
@@ -317,16 +318,20 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         child: Text(dnsPresetText(offer.title).toUpperCase(), style: TextStyle(color: kHighlight, fontSize: 11, letterSpacing: spacedLetters(1.2))),
       ));
       for (final p in kDnsPresets.where((p) => p.offer == offer)) {
-        items.add(DropdownMenuItem(value: p.label, child: Text(leftToRight(p.shown))));
+        items.add(DropdownMenuItem(value: p.label, child: _choice(leftToRight(p.shown))));
       }
     }
     if (s.resolverId == kDnsCustom) {
       final n = s.dotServers.length;
-      items.add(DropdownMenuItem(value: kDnsCustom, child: Text(currentL10n.dnsCustomEntries(n))));
+      items.add(DropdownMenuItem(value: kDnsCustom, child: _choice(currentL10n.dnsCustomEntries(n))));
     }
-    items.add(DropdownMenuItem(value: kDnsOther, child: Text(currentL10n.dnsOtherChoice)));
+    items.add(DropdownMenuItem(value: kDnsOther, child: _choice(currentL10n.dnsOtherChoice)));
     return items;
   }
+
+  /// A resolver in the picker, kept off its neighbours when it takes more lines than the row's usual height holds.
+  Widget _choice(String text, {Color? colour}) =>
+      Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(text, style: TextStyle(color: colour)));
 
   Widget _field(String keyValue, String label, TextEditingController c, {bool enabled = true}) => TextField(
         key: Key(keyValue),
@@ -427,6 +432,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       style: _text(13),
       dropdownColor: kSurface,
       value: selected,
+      itemHeight: null, // as the resolver's
       hint: Text(currentL10n.dnsTlsHostname),
       items: [
         for (final h in hosts) DropdownMenuItem(value: h, child: Text(h)),

@@ -2,6 +2,10 @@
 
 The fields a language has of its own; the rest come from `../listing.md`. Used for zh-Hant (ID-1050).
 
+## Name (30 characters)
+
+cfg-pia-wg: 路由器 VPN 管理器
+
 ## Subtitle (30 characters)
 
 ASUS 路由器上的 WireGuard VPN

@@ -17,8 +17,10 @@
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
 #               since the last full test run that passed started (scripts/full-test.sh records it), or since `flutter analyze --fatal-infos` over the whole
 #               project last showed no issue, which is what CI runs (build 602's pull request failed on one info).
-#             - is `git commit` with a change under ios/ that the iPhone tests have not been recorded for, or with a
-#               screen or widget change in it and no recorded Simulator run (scripts/ios-tests.sh, ID-1106);
+#             - is `git commit` with a change under ios/ or to the packages (pubspec.lock, or pubspec.yaml beyond its
+#               version line) that the iPhone tests have not been recorded for, or with a screen or widget change beside
+#               one in ios/ and no recorded Simulator run (scripts/ios-tests.sh, ID-1106, ID-1251);
+#             - runs watch-pr.sh or drive-release.sh in the background or into a file, where nobody reads it (ID-1252);
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
 #   post    PostToolUse on Bash. Records `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
@@ -67,6 +69,15 @@ changed_under() {
     git status --porcelain -- "$@" 2> /dev/null
     git diff --name-only origin/dev..HEAD -- "$@" 2> /dev/null
   } | grep -q .
+}
+
+# Whether the packages the app is built with changed: the lockfile, or pubspec.yaml beyond its version line.
+packages_changed() {
+  changed_under pubspec.lock && return 0
+  {
+    git diff HEAD -- pubspec.yaml 2> /dev/null
+    git diff origin/dev..HEAD -- pubspec.yaml 2> /dev/null
+  } | grep -E '^[+-][^+-]' | grep -qvE '^[+-]version:'
 }
 
 tests_fresh() { fresh_since .claude/full-test-passed; }
@@ -163,6 +174,17 @@ case "$mode" in
       deny "ID-1210: no watcher of your own. For a pull request use sh scripts/watch-pr.sh <number>, which reads each step, cancels a run with a failed step and re-runs it once. Poll a release run in short steps with gh run view <id> --json status,jobs, and report each one."
     fi
 
+    # A release watcher where nobody reads it (ID-1252). On 26 and 27 December 2026 a failed step and a stuck one were
+    # reported by Andrew first. The Monitor tool delivers each line as it comes, and is not a Bash command.
+    watcher='(^|[;&|(]|[[:space:]])(sh|bash)[[:space:]]+[^[:space:];&|]*(watch-pr|drive-release)\.sh([[:space:]][^;|]*)?'
+    if printf '%s' "$cmd" | grep -Eq "$watcher"; then
+      part=$(printf '%s' "$cmd" | grep -Eo "$watcher" | sed -E 's/[0-9]?>&[0-9]//g')
+      background=$(printf '%s' "$input" | jq -r '.tool_input.run_in_background // false' 2> /dev/null | tr -d '\r')
+      if [ "$background" = true ] || printf '%s' "$part" | grep -Eq '>|&[[:space:]]*$' || printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])nohup[[:space:]]'; then
+        deny "ID-1252: a release watcher is run with the Monitor tool, which delivers each line as it comes, never in the background or into a file nobody reads. Give Monitor the command, such as sh scripts/watch-pr.sh <number>, with timeout_ms 1800000, and tell Andrew what each line says."
+      fi
+    fi
+
     # A Git Bash path handed to Python as written (ID-1218): Python looks for C:\c\Users. Git Bash converts an argument
     # unless MSYS_NO_PATHCONV is set, and never converts one inside -c code.
     if printf '%s' "$cmd" | grep -Eq '(MSYS_NO_PATHCONV=1[^;&|]*|export[[:space:]]+MSYS_NO_PATHCONV=1.*)[[:space:]]python3?(\.exe)?[[:space:]]([^;&|]*[[:space:]"'"'"'=])?/[A-Za-z]/' ||
@@ -191,10 +213,13 @@ case "$mode" in
               deny "CHANGE-PROCESS.md section 8 step 1: the commit subject must be the block header word for word: '$expected'. The subject given was: '$subject'."
             fi
           fi
-          if changed_under ios && . "$lib"; then
+          # A record that no longer fits is refused whatever this commit changes: a bot's update merged on GitHub arrives
+          # with a pull, and is in no commit made here (ID-1251).
+          # shellcheck disable=SC1090 # ios-record-lib.sh, checked as a file of its own
+          if . "$lib" && { changed_under ios || packages_changed || [ -f "$IOS_TESTS_RECORD" ]; }; then
             [ "$(cat "$IOS_TESTS_RECORD" 2> /dev/null)" = "$(ios_tests_digest)" ] ||
-              deny "ID-1106: this commit changes ios/, and the iPhone tests are not recorded for those files as they are now. Run sh scripts/ios-tests.sh (add --simulator for a screen or widget change)."
-            if changed_under ios/CfgPiaWgWidget lib/screens lib/widgets; then
+              deny "ID-1106, ID-1251: ios/ or the packages (pubspec.lock, pubspec.yaml) changed, and the iPhone tests are not recorded for them as they are now. Run sh scripts/ios-tests.sh (add --simulator for a screen or widget change)."
+            if changed_under ios && changed_under ios/CfgPiaWgWidget lib/screens lib/widgets; then
               [ "$(cat "$IOS_SIMULATOR_RECORD" 2> /dev/null)" = "$(ios_simulator_digest)" ] ||
                 deny "ID-1106: this commit changes ios/ and a screen or widget, and no signed Simulator run is recorded for those files as they are now. Run sh scripts/ios-tests.sh --simulator."
             fi
@@ -217,6 +242,16 @@ case "$mode" in
         [ -z "$left" ] || deny "ID-1059: commit before pushing: '$left' is modified and not committed, so CI would build a tree that was never tested, as it did on 2026-12-23."
       fi
     fi
+
+    # A store workflow started from a branch the store keys are not given to (ID-1249): GitHub starts it, then refuses every
+    # job. It happened on 2026-12-22 and 2026-12-26. With no --ref it runs from main, which is allowed.
+    for call in $(printf '%s' "$cmd" | grep -Eo 'gh[[:space:]]+workflow[[:space:]]+run[^;&|]*(release|promote|play_listing|app_store_listing)\.yml[^;&|]*' | tr ' \t' '\037\037'); do
+      ref=$(printf '%s' "$call" | tr '\037' ' ' | grep -Eo '(--ref|-r)[ =]+[^ ]+' | head -1 | sed -E "s/^(--ref|-r)[ =]+//; s/[\"']//g")
+      case "$ref" in
+        '' | main | dev | v[0-9]* | '$'*) ;;
+        *) deny "ID-1249: '$ref' may not use the store keys, so GitHub would refuse every job of this workflow. Only main, dev and a v* tag may (the store-upload environment, BUILDING.md). Run it with --ref dev." ;;
+      esac
+    done
 
     # A trial build: release.yml's signed builds, publishing nothing.
     if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then

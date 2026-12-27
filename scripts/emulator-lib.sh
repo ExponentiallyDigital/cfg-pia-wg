@@ -35,7 +35,7 @@ has() { grep -q "$1" "$UI"; }
 # The centre, "x y", of the first node whose text or content-desc is exactly $1; status 1 when there is none.
 center_of() {
   b=$(tr '>' '\n' < "$UI" | grep -F -e "content-desc=\"$1\"" -e "text=\"$1\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9][0-9]*' | tr '\n' ' ')
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # split into words on purpose
   set -- $b
   [ $# -eq 4 ] || return 1
   echo "$((($1 + $3) / 2)) $((($2 + $4) / 2))"
@@ -47,7 +47,7 @@ tap() {
     echo "!! no \"$1\" on screen" >&2
     return 1
   }
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086 # split into words on purpose
   emu shell input tap $xy
 }
 

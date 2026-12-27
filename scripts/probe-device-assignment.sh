@@ -37,7 +37,7 @@ mkdir -p "$OUT" || exit 1
 
 # Stock has no diff. If you had to install one it is probably beside the app's other binaries.
 if diff /dev/null /dev/null >/dev/null 2>&1; then
-    DIFF=diff
+    DIFF="diff"
 elif [ -x /jffs/cfg-pia-wg/diff ]; then
     DIFF=/jffs/cfg-pia-wg/diff
 else

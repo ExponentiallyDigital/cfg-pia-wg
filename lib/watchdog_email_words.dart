@@ -68,42 +68,49 @@ const String _kUtf8RunsAwk = 'u8() { LC_ALL=C awk \'function b(c){return c<2048?
     'if(!(i=index(r,":")))o=o b(r+0);else while(x=substr(r,++i,1))'
     'o=o ((k=index(h,x))?b(256*r+16*k+index(h,substr(r,++i,1))-17):x)}print o s}\'; }';
 
-/// The blocks of 256 letters that hold a whole alphabet of two-byte letters: Cyrillic and Arabic.
-const Set<int> _kRunBlocks = {0x04, 0x06};
+/// The blocks of 256 letters that hold a whole alphabet: Cyrillic, Arabic, and the Japanese kana where [letters] have any. Chinese
+/// has its full stop and quotes in the kana's block, and is left as it was (ID-1049).
+Set<int> _runBlocks(Iterable<int> letters) => {0x04, 0x06, if (letters.any((r) => r > 0x3040 && r < 0x3100)) 0x30};
 
 /// [script] with each run of letters from one such alphabet, and the spaces and plain punctuation in it, written once: `~6:27 44~` for `~1575~ ~1604~`.
 /// Arabic at six characters a letter put the fault email past the 7,940th byte (ID-1050). A script in another alphabet is left as
 /// it is, to the byte. Only for text the script reads through `u8`.
-String compactLetters(String script) => script.replaceAllMapped(RegExp(r'~\d+~(?:[ .,()-]*~\d+~)*'), (m) {
-      final out = StringBuffer();
-      var block = -1;
-      void end() {
-        if (block >= 0) out.write('~');
-        block = -1;
-      }
+String compactLetters(String script) {
+  final blocks = _runBlocks(RegExp(r'~(\d+)~').allMatches(script).map((m) => int.parse(m[1]!)));
+  return script.replaceAllMapped(RegExp(r'~\d+~(?:[ .,()-]*~\d+~)*'), (m) => _compactRun(m[0]!, blocks));
+}
 
-      for (final part in RegExp(r'([ .,()-]*)~(\d+)~').allMatches(m[0]!)) {
-        final code = int.parse(part[2]!), its = code >> 8;
-        if (its != block) end();
-        out.write(part[1]);
-        if (!_kRunBlocks.contains(its)) {
-          out.write('~$code~');
-          continue;
-        }
-        if (block < 0) out.write('~$its:');
-        block = its;
-        out.write((code & 0xFF).toRadixString(16).padLeft(2, '0'));
-      }
-      end();
-      return out.toString();
-    });
+String _compactRun(String run, Set<int> blocks) {
+  final out = StringBuffer();
+  var block = -1;
+  void end() {
+    if (block >= 0) out.write('~');
+    block = -1;
+  }
+
+  for (final part in RegExp(r'([ .,()-]*)~(\d+)~').allMatches(run)) {
+    final code = int.parse(part[2]!), its = code >> 8;
+    if (its != block) end();
+    out.write(part[1]);
+    if (!blocks.contains(its)) {
+      out.write('~$code~');
+      continue;
+    }
+    if (block < 0) out.write('~$its:');
+    block = its;
+    out.write((code & 0xFF).toRadixString(16).padLeft(2, '0'));
+  }
+  end();
+  return out.toString();
+}
 
 /// The shell function that turns each `~233~` in what it reads into that letter's UTF-8 bytes, so the script stays ASCII.
 /// With no such letter in [texts], it passes what it reads straight on.
 String utf8ShellFunction(Iterable<String> texts) {
   final letters = texts.expand((t) => t.runes).where((r) => r > 126 && (r < _kPrivate || r >= _kPrivate + 128));
   if (letters.isEmpty) return 'u8() { cat; }';
-  return letters.any((r) => _kRunBlocks.contains(r >> 8)) ? _kUtf8RunsAwk : _kUtf8Awk;
+  final blocks = _runBlocks(letters);
+  return letters.any((r) => blocks.contains(r >> 8)) ? _kUtf8RunsAwk : _kUtf8Awk;
 }
 
 final RegExp _marker = RegExp(r'\{\{(en:)?(\w+)\}\}');

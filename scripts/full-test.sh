@@ -20,6 +20,7 @@ for a in "$@"; do
 done
 
 root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 2
+guard=$(cd "$(dirname "$0")" && pwd)/full-test-guard.sh
 cd "$root" || exit 2
 mkdir -p .claude
 log=.claude/full-test.log
@@ -27,8 +28,29 @@ marker=.claude/full-test-passed
 stamp=.claude/full-test-started.$$
 rm -f "$marker"
 
+# Stopping this script doesn't stop Flutter, so a guard does it (ID-1250). Each Flutter run has a file here while it goes;
+# the folder is taken away at the end only when it is empty, so a run that is left over is still the guard's to end.
+going=$PWD/.claude/full-test.run.$$
+mkdir -p "$going"
+trap 'rmdir "$going" 2> /dev/null' EXIT
+# From a subshell that ends at once: started directly, the guard was stopped with this script (seen 2026-12-27).
+(sh "$guard" "$$" "$going" "$PWD/$stamp" > /dev/null 2>&1 < /dev/null &)
+
+# run_flutter FILE ARGS...: flutter ARGS, its output in FILE, known to the guard until it ends.
+run_flutter() {
+  out=$1
+  shift
+  flutter "$@" > "$out" 2>&1 &
+  p=$!
+  : > "$going/$p"
+  wait "$p"
+  ended=$?
+  rm -f "$going/$p"
+  return "$ended"
+}
+
 # Before the stamp: pub get may rewrite pubspec.lock, which would make the run's own record stale.
-if ! flutter pub get > "$log" 2>&1; then
+if ! run_flutter "$log" pub get; then
   tail -20 "$log"
   echo "full-test.sh: flutter pub get failed, so nothing was run or recorded." >&2
   exit 1
@@ -38,7 +60,7 @@ fi
 branches=
 case " $* " in *" --coverage "*) branches=--branch-coverage ;; esac
 : > "$stamp"
-flutter test --no-pub "$@" $branches > "$log" 2>&1
+run_flutter "$log" test --no-pub "$@" $branches
 status=$?
 
 if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\]' "$log"; then
@@ -74,14 +96,17 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
   # it needs the fonts a Windows or macOS machine has, and says it skipped where they aren't. The languages run side by side.
   if [ -f test/release/readme_screenshots_test.dart ]; then
     rm -f "$log".fit.*
+    fits=
     for arb in lib/l10n/app_*.arb; do
       code=${arb##*app_}
       code=${code%.arb}
       for width in 0 320 360 412; do
-        flutter test --no-pub --dart-define=README_SHOT=true "--dart-define=FIT_LANGUAGE=$code" "--dart-define=MOCK_WIDTH=$width" test/release/readme_screenshots_test.dart > "$log.fit.$code.$width" 2>&1
+        run_flutter "$log.fit.$code.$width" test --no-pub --dart-define=README_SHOT=true "--dart-define=FIT_LANGUAGE=$code" "--dart-define=MOCK_WIDTH=$width" test/release/readme_screenshots_test.dart
       done &
+      fits="$fits $!"
     done
-    wait
+    # Each language by number: a plain wait would wait for the guard, which waits for this script.
+    wait $fits
     cut=
     for arb in lib/l10n/app_*.arb; do
       code=${arb##*app_}
@@ -93,7 +118,7 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
           echo "full-test.sh: the screens were not checked in '$code': the fonts the picture test needs are not on this machine."
         elif ! grep -q 'All tests passed!' "$fit"; then
           echo "In '$code' at width $width (0 is the pictures' own):"
-          grep -E ' \[E\]|missing characters:|clipped:|overflowed by' "$fit" | head -10
+          grep -E ' \[E\]|missing characters:|clipped:|cropped:|overflowed by' "$fit" | head -10
           cut=1
         fi
       done

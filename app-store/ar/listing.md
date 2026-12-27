@@ -2,6 +2,10 @@
 
 The fields a language has of its own; the rest come from `../listing.md`. Used for ar-SA (ID-1050).
 
+## Name (30 characters)
+
+إدارة VPN للراوتر: cfg-pia-wg
+
 ## Subtitle (30 characters)
 
 WireGuard وVPN على راوتر ASUS

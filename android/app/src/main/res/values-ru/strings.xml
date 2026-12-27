@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">Состояние каждого туннеля, где он выходит в сеть, и блокировка при сбое</string>
+    <string name="widget_compact_description">Краткая сводка всего этого в одну строку</string>
+    <string name="widget_protected">Защищено</string>
+    <string name="widget_not_checked">Не проверено</string>
+    <string name="widget_check_now">Проверить роутер сейчас</string>
+</resources>

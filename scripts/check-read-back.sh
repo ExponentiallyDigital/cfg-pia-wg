@@ -64,7 +64,7 @@ deny() {
   exit 0
 }
 
-case "$tool" in PowerShell) lang=ps ;; *) lang=sh ;; esac
+case "$tool" in PowerShell) lang="ps" ;; *) lang="sh" ;; esac
 printf '%s\n' "$command" | unread "$lang" && deny "This command"
 case "$command" in
   *python*" -c"*) printf '%s\n' "$command" | unread py && deny "This inline Python" ;;
@@ -75,7 +75,7 @@ for word in $(printf '%s' "$command" | tr -s ' \t\n;&|()<>"'"'" '\n' | grep -E '
   file=$(printf '%s' "$word" | tr '\\' '/')
   [ -f "$file" ] || continue
   git ls-files --error-unmatch -- "$file" >/dev/null 2>&1 && continue
-  case "$file" in *.py) kind=py ;; *.ps1) kind=ps ;; *) kind=sh ;; esac
+  case "$file" in *.py) kind="py" ;; *.ps1) kind="ps" ;; *) kind="sh" ;; esac
   unread "$kind" <"$file" && deny "The script $word"
 done
 exit 0

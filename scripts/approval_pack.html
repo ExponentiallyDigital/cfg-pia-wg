@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A sign-off page for an app's translations. The reader taps Approve or writes a comment on each decision, then on each language's warnings, store listings, guides and other strings, with the English beside what the translation says. It has a search, pictures of the app's screens and a store note for each language. White and cobalt, made for a phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0f1c,#eceffb);--zone:light-dark(#eef2ff,#151b30);--link:light-dark(#1240e0,#9db4ff);--soft:light-dark(#4a5270,#a9b2d0);--line:light-dark(#cfd7f5,#2a3354)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,7vw,46px)}h2{font-size:28px;margin-top:32px}h3{font-size:19px}
+header{background:#1240e0;color:#fff;padding:28px max(5vw,16px)}
+header p{max-width:60ch;margin:10px 0 0}
+main{max-width:900px;margin:auto;padding:0 max(4vw,16px) 72px}
+#tabs{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+#tabs button{flex:none}
+button{font:600 16px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--link);background:none;color:var(--link);cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:#1240e0;border-color:#1240e0;color:#fff}
+textarea,input{font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+.ask{border-top:1px solid var(--line);padding:16px 0}.ask p{margin:4px 0 0}
+.reply{display:grid;gap:8px;margin-top:10px;justify-items:start}
+.state{font-size:14px;color:var(--soft);min-height:21px;margin:0}
+.soft{color:var(--soft)}
+details{border-top:1px solid var(--line)}
+summary{padding:14px 0;font-weight:700;font-size:18px;cursor:pointer}
+details details summary{font-size:16px;font-weight:600}
+.row{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+.row p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.row .tr{grid-column:1/-1;color:var(--soft);display:none}
+.show .row .tr{display:block}
+.end{background:var(--zone);padding:14px 16px;border-radius:10px;margin:14px 0}
+.note{white-space:pre-wrap;background:var(--zone);padding:12px 14px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+.pics{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 0}
+.pics figure{flex:none;width:min(300px,78vw);margin:0;scroll-snap-align:start}
+.pics img{width:100%;border:1px solid var(--line);border-radius:8px;display:block}
+figcaption{font-size:14px;color:var(--soft);padding-top:6px}
+.tools{display:grid;gap:10px;margin:14px 0}.tools button{justify-self:start}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.row .b{border-inline-start:3px solid var(--line);padding-inline-start:10px}}
+</style></head><body>
+<header><h1 id="title"></h1><p id="intro"></p><p id="count" role="status"></p></header>
+<nav id="tabs" role="tablist" aria-label="Languages"></nav>
+<main id="main"></main>
+<script id="pack" type="application/json">__PACK__</script>
+<script>
+{
+const P = JSON.parse(document.getElementById('pack').textContent);
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ids = [], saved = {}, touched = {}, queue = {}, data = {}, STEP = 60;
+let db = null;
+const reply = (id, yes) => { ids.push(id); return `<div class="reply" data-id="${id}"><button type="button" id="b-${id}" aria-pressed="false">${esc(yes)}</button><textarea id="n-${id}" rows="1" aria-label="Comment" placeholder="Or say what you want instead"></textarea><p class="state" id="s-${id}" role="status"></p></div>`; };
+const pics = code => P.pictures.filter(p => p[0] === code).map(([, h, rows]) => `<h2>${esc(h)}</h2><div class="pics" tabindex="0">${rows.map(([f, c]) => `<figure><img loading="lazy" src="${encodeURI(f)}" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`).join('');
+const name = code => P.languages.find(l => l[0] === code)[1];
+$('title').textContent = P.title; $('intro').textContent = P.intro;
+$('tabs').innerHTML = `<button type="button" role="tab" data-tab="start">Decisions</button>` + P.languages.map(([c, n]) => `<button type="button" role="tab" data-tab="${c}">${esc(n)}</button>`).join('');
+$('main').innerHTML = `<section id="t-start"><h2>Decisions</h2>${P.decisions.map(([id, h, t, yes]) => `<div class="ask"><h3>${esc(h)}</h3><p>${esc(t)}</p>${reply(id, yes || 'Yes')}</div>`).join('')}${P.olderNotes.length ? '<h2>The store note in the languages the app already has</h2>' : ''}${P.olderNotes.map(([c, n, note, back]) => `<div class="ask"><h3>${esc(n)}</h3><div class="note" lang="${c.replace('_', '-')}" dir="auto">${esc(note)}</div><p class="soft">It says, in English:</p><div class="note">${esc(back)}</div>${reply('note-' + c, 'Approve the store note')}</div>`).join('')}${pics('')}</section>` +
+ P.languages.map(([c, n, counts]) => `<section id="t-${c}" hidden><h2>${esc(n)}</h2>
+ ${P.notes[c] ? `<h3 style="margin-top:18px">Store note</h3><div class="note" lang="${c}" dir="auto">${esc(P.notes[c][0])}</div><p class="soft">It says, in English:</p><div class="note">${esc(P.notes[c][1])}</div>${reply('note-' + c, 'Approve the store note')}` : ''}
+ ${pics(c)}
+ <div class="tools"><input type="search" id="q-${c}" placeholder="Search the English or the ${esc(n)}" aria-label="Search ${esc(n)}"><button type="button" class="see" aria-pressed="false">Show the ${esc(n)} words</button></div>
+ <div id="found-${c}"></div>
+ ${P.groups.map(([g, title]) => `<details data-code="${c}" data-group="${g}"><summary>${esc(title)}: ${counts[g][0]} read differently</summary><div class="rows"></div>
+  <details class="same"><summary>${counts[g][1]} read back in the same words</summary><div class="rows"></div></details>
+  <div class="end"><b>${esc(n)}: ${esc(title.toLowerCase())}</b>${reply(`${c}-${g}`, 'Approve')}</div></details>`).join('')}</section>`).join('');
+
+const row = (code, [n, en, tr, back]) => `<div class="row"><p>${esc(en)}</p><p class="b">${esc(back)}</p><p class="tr" lang="${code}" dir="auto">${n}. ${esc(tr)}</p></div>`;
+const fill = (box, code, rows, from = 0) => {
+  box.insertAdjacentHTML('beforeend', rows.slice(from, from + STEP).map(r => row(code, r)).join(''));
+  if (from + STEP < rows.length) {
+    const more = document.createElement('button');
+    more.type = 'button'; more.textContent = `Show ${Math.min(STEP, rows.length - from - STEP)} more of ${rows.length}`;
+    more.onclick = () => { more.remove(); fill(box, code, rows, from + STEP); };
+    box.append(more);
+  }
+};
+const load = code => data[code] ||= fetch(code + '.json').then(r => { if (!r.ok) throw 0; return r.json(); });
+document.addEventListener('toggle', async e => {
+  const d = e.target, same = d.classList?.contains('same'), group = d.closest?.('[data-group]');
+  const box = d.querySelector?.(':scope > .rows');
+  if (!d.open || !box || !group || box.dataset.done) return;
+  box.dataset.done = 1;
+  try { fill(box, group.dataset.code, (await load(group.dataset.code))[group.dataset.group][same ? 'same' : 'differ']); }
+  catch { box.textContent = 'This didn’t load. Close it and open it again.'; delete box.dataset.done; delete data[group.dataset.code]; }
+}, true);
+for (const [code] of P.languages) {
+  let timer;
+  $('q-' + code).addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(async () => {
+    const want = e.target.value.trim().toLowerCase(), box = $('found-' + code);
+    if (want.length < 2) { box.textContent = ''; return; }
+    const all = Object.values(await load(code)).flatMap(g => [...g.differ, ...g.same]).filter(r => r.slice(1).some(t => t.toLowerCase().includes(want)));
+    box.innerHTML = `<p class="soft">${all.length} found</p>`;
+    fill(box, code, all);
+  }, 250); });
+}
+document.querySelectorAll('.see').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', String(b.closest('section').classList.toggle('show'))));
+const tab = t => { for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); $('t-' + b.dataset.tab).hidden = !on; } };
+$('tabs').onclick = e => { const t = e.target.dataset.tab; if (t) { tab(t); scrollTo(0, $('tabs').offsetTop); } };
+tab('start');
+
+const count = () => { $('count').textContent = `${ids.filter(i => saved[i] && (saved[i].ok || saved[i].note)).length} of ${ids.length} answered`; };
+const paint = id => {
+  const a = saved[id] || {};
+  $('b-' + id).setAttribute('aria-pressed', String(!!a.ok));
+  if (!touched[id] && document.activeElement !== $('n-' + id)) $('n-' + id).value = a.note || '';
+  count();
+};
+// One write at a time for each answer; the last state wins.
+const save = id => {
+  const state = { ok: $('b-' + id).getAttribute('aria-pressed') === 'true', note: $('n-' + id).value.trim() };
+  if (!db) { $('s-' + id).textContent = 'Not saved: this view can’t save. Answer in the chat instead.'; return; }
+  $('s-' + id).textContent = 'Saving';
+  queue[id] = (queue[id] || Promise.resolve()).then(() => db.doc('answers/' + id).set(state))
+    .then(() => { saved[id] = state; touched[id] = false; $('s-' + id).textContent = 'Saved'; count(); })
+    .catch(() => { $('s-' + id).textContent = 'Not saved. Try again, or answer in the chat.'; });
+};
+for (const id of ids) {
+  $('b-' + id).addEventListener('click', e => { e.currentTarget.setAttribute('aria-pressed', String(e.currentTarget.getAttribute('aria-pressed') !== 'true')); save(id); });
+  let timer;
+  $('n-' + id).addEventListener('input', () => { touched[id] = true; $('s-' + id).textContent = ''; clearTimeout(timer); timer = setTimeout(() => save(id), 900); });
+}
+count();
+(async () => {
+  try { db = window.claude && await window.claude.use('db'); } catch { db = null; }
+  if (!db) { $('count').textContent = 'This view can’t save answers. Read here, and answer in the chat.'; return; }
+  db.collection('answers').onSnapshot(s => { for (const d of s.docs) if (ids.includes(d.id)) { saved[d.id] = d.data(); paint(d.id); } }, () => { $('count').textContent = 'Saved answers didn’t load. Open the page again.'; });
+})();
+}
+</script></body></html>

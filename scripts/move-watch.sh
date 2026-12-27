@@ -128,6 +128,7 @@ count_ensure >/dev/null
 PREV=""
 while [ "$(( $(date +%s) - T0 ))" -lt "$DUR" ]; do
   if [ "$(count_ensure)" = 1 ]; then RESETS=$((RESETS + 1)); LO=0; LI=0; fi
+  # shellcheck disable=SC2046 # split into words on purpose
   set -- $(count_read); CO="${1:-0}"; CI="${2:-0}"
   # A counter lower than last time was reset under us; count from zero again.
   [ "$CO" -lt "$LO" ] && LO=0

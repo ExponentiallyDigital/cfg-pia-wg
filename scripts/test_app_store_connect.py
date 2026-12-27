@@ -29,6 +29,51 @@ class Quiet(unittest.TestCase):
         sys.stdout = self._stdout
 
 
+class WaitingAtApple(Quiet):
+    """The list of 2026-12-26: an app version, two beta builds and a purchase language, where two were reported (ID-1256)."""
+
+    def answers(self):
+        def build(n, state):
+            return ({'id': f'b{n}', 'attributes': {'version': str(n)}, 'relationships': {'buildBetaDetail': {'data': {'type': 'buildBetaDetails', 'id': f'd{n}'}}}},
+                    {'type': 'buildBetaDetails', 'id': f'd{n}', 'attributes': {'externalBuildState': state}})
+
+        builds = [build(633, 'WAITING_FOR_BETA_REVIEW'), build(632, 'IN_BETA_REVIEW'), build(631, 'IN_BETA_TESTING')]
+        return {
+            '/v1/apps': {'data': [{'id': 'app'}]},
+            '/v1/apps/app/appStoreVersions': {'data': [
+                {'attributes': {'versionString': '0.8.263', 'appVersionState': 'WAITING_FOR_REVIEW'}},
+                {'attributes': {'versionString': '0.8.262', 'appVersionState': 'READY_FOR_DISTRIBUTION'}}]},
+            '/v1/builds': {'data': [b for b, _ in builds], 'included': [d for _, d in builds]},
+            '/v1/apps/app/inAppPurchasesV2': {'data': [{'id': 'iap'}]},
+            '/v2/inAppPurchases/iap/inAppPurchaseLocalizations': {'data': [
+                {'attributes': {'locale': 'de-DE', 'state': 'WAITING_FOR_REVIEW'}},
+                {'attributes': {'locale': 'ja', 'state': 'PREPARE_FOR_SUBMISSION'}},
+                {'attributes': {'locale': 'en-AU', 'state': 'APPROVED'}}]},
+        }
+
+    def test_all_four_are_listed_and_a_draft_is_marked_as_not_settled(self):
+        api = FakeApi(self.answers())
+        asc.cmd_waiting(None, api)
+        said = self.printed.getvalue()
+        self.assertIn('Waiting at Apple: 4', said)
+        for line in ('app version 0.8.263', 'beta build 633', 'beta build 632', 'purchase wording de-DE', '? purchase wording ja'):
+            self.assertIn(line, said)
+        for line in ('0.8.262', '631', 'en-AU'):
+            self.assertNotIn(line, said)
+        self.assertEqual(api.sent, [])
+
+    def test_a_build_with_no_state_is_said_and_not_left_out(self):
+        answers = self.answers()
+        answers['/v1/builds']['included'] = []
+        asc.cmd_waiting(None, FakeApi(answers))
+        self.assertIn('? beta build 633', self.printed.getvalue())
+
+    def test_the_command_has_no_way_to_change_anything(self):
+        api = asc.ReadOnly(FakeApi({}))
+        for name in ('call', 'post', 'patch'):
+            self.assertFalse(hasattr(api, name))
+
+
 class FakeApi:
     """GETs answered from [answers] by path; every other call recorded in [sent]."""
 
@@ -474,7 +519,7 @@ LISTING_PLAN = {
                'Keywords': 'k', 'Promotional text': 'p', 'Support URL': 'https://example.com/s',
                'Marketing URL': 'https://example.com/m'},
     'description': 'd', 'notes': 'n', 'screenshots': {},
-    'others': {'es-ES': {'fields': {'Subtitle': 's-es', 'Promotional text': 'p-es', 'Keywords': 'k-es'}, 'description': 'd-es'}},
+    'others': {'es-ES': {'fields': {'Name': 'n-es', 'Subtitle': 's-es', 'Promotional text': 'p-es', 'Keywords': 'k-es'}, 'description': 'd-es'}},
 }
 
 
@@ -486,7 +531,7 @@ class ListingOnALiveApp(Quiet):
         asc.publish_listing(api, 'app', LISTING_PLAN, '0.8.203')
         self.assertIn(('PATCH', 'appInfoLocalizations', {'name': 'cfg-pia-wg', 'subtitle': 'sub',
                                                          'privacyPolicyUrl': 'https://example.com/p'}), api.sent)
-        self.assertIn(('PATCH', 'appInfoLocalizations', {'name': 'cfg-pia-wg', 'subtitle': 's-es',
+        self.assertIn(('PATCH', 'appInfoLocalizations', {'name': 'n-es', 'subtitle': 's-es',
                                                          'privacyPolicyUrl': 'https://example.com/p'}), api.sent)
         self.assertIn(('PATCH', 'appStoreVersionLocalizations', {
             'description': 'd-es', 'keywords': 'k-es', 'promotionalText': 'p-es',

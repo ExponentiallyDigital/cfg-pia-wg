@@ -14,9 +14,12 @@
 #   4. the block's ```play fence exists and is 500 characters or fewer (CONTEXT.md section 1);
 #   5. SonarCloud shows no new issue and no new duplicated line on the pull request (CHANGE-PROCESS.md 8 step 5);
 #   6. the store screenshots against the previous tag: a change makes both listing workflows part of the release (ID-979);
-#   7. Snyk's code scan shows nothing beyond scripts/snyk-known.txt, when code has changed since the previous tag (ID-1010).
+#   7. Snyk's code scan shows nothing beyond scripts/snyk-known.txt, when code has changed since the previous tag (ID-1010);
+#   8. the iPhone tests are recorded for ios/ and the packages as they are at REF, since no pull request check builds the
+#      iPhone app (ID-1251).
 set -u
 . "$(dirname "$0")/release-lib.sh"
+. "$(dirname "$0")/ios-record-lib.sh"
 
 PR="${1:-}"
 REF="${2:-origin/dev}"
@@ -167,6 +170,15 @@ snyk_check() {
   fi
 }
 snyk_check
+
+# 8. the iPhone tests, run on the MacBook
+if [ -z "$(git ls-tree -r --name-only "$REF" -- ios | head -n 1)" ]; then
+  say "skip: there is no iPhone app at $REF"
+elif [ "$(cat "$(git rev-parse --show-toplevel)/$IOS_TESTS_RECORD" 2>/dev/null)" = "$(ios_tests_digest_at "$REF")" ]; then
+  ok "the iPhone tests are recorded for ios/ and the packages at $REF"
+else
+  fail "the iPhone tests are not recorded for ios/ and the packages at $REF: run sh scripts/ios-tests.sh with that commit checked out"
+fi
 
 if [ "$fails" -eq 0 ]; then say "PREFLIGHT PASSED"; exit 0; fi
 say "PREFLIGHT FAILED: $fails problem(s) above"

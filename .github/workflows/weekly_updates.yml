@@ -289,7 +289,7 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
         run: |
           locks=true
-          git diff --quiet -- $(git ls-files 'android/*.lockfile') && locks=false
+          git diff --quiet -- 'android/*.lockfile' && locks=false
           # The title and body, in plain words: tool/bot_pr.dart (ID-828).
           dart run tool/bot_pr.dart packages --upgrade "$RUNNER_TEMP/upgrade.txt" --pubspec pubspec.yaml --lockfiles-changed "$locks" \
             --checks "analyze=$ANALYZE;tests=$TEST;debug build=$BUILD"
@@ -469,7 +469,7 @@ jobs:
             --checks "lockfiles=$LOCKS;analyze=$ANALYZE;tests=$TEST;debug build=$BUILD;licence notices=$NOTICES"
           d="$RUNNER_TEMP/proposal"
           mkdir -p "$d"
-          git diff -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile') > "$d/change.patch"
+          git diff -- android/gradle/wrapper/gradle-wrapper.properties android/settings.gradle.kts tool/android_tools.dart THIRD-PARTY-NOTICES.md 'android/*.lockfile' > "$d/change.patch"
           echo "$BRANCH" > "$d/branch.txt"
           mv title.txt body.md "$d/"
 

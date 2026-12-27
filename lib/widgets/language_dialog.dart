@@ -49,6 +49,9 @@ Future<String?> showLanguageDialog(BuildContext context, String current) => show
                 ListTile(
                   key: Key('language_$code'),
                   contentPadding: EdgeInsets.zero,
+                  // 18 between two names, where a standard row leaves 36 (ID-1264).
+                  minTileHeight: 0,
+                  minVerticalPadding: 9,
                   leading: Icon(code == current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                       color: kHighlight, size: 20),
                   title: Text(languageChoiceName(code), style: const TextStyle(color: kText, fontSize: 13)),

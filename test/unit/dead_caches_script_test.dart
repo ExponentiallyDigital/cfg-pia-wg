@@ -15,6 +15,9 @@ echo "$*" >> "$D/calls"
 case "$*" in
   "api --paginate "*) if [ -f "$D/no_list" ]; then echo "HTTP 500" >&2; exit 1; fi; cat "$D/caches" ;;
   "api -X DELETE "*) if [ -f "$D/no_delete" ]; then cat "$D/no_delete" >&2; exit 1; fi ;;
+  *branch=v0.8.262*) echo success ;;
+  *branch=v0.8.263*) echo failure ;;
+  *branch=v0.8.264*) echo "HTTP 502" >&2; exit 1 ;;
   *pulls/5*) echo closed ;;
   *pulls/6*) echo open ;;
   *pulls/7*) echo "HTTP 502" >&2; exit 1 ;;
@@ -34,6 +37,8 @@ const Map<String, String> kCaches = {
   '7': 'refs/heads/unsure',
   '8': 'refs/pull/5/merge',
   '9': 'refs/something/else',
+  '10': 'refs/heads/refs/tags/v0.8.263',
+  '11': 'refs/heads/refs/tags/v0.8.264',
 };
 
 bool _toolsPresent() {
@@ -67,12 +72,12 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('a closed pull request and a deleted branch lose their caches, and nothing else does', () {
+  test('a closed pull request, a deleted branch and a release that passed lose their caches, and nothing else does', () {
     final r = run(['--delete']);
     expect(r.exitCode, 0, reason: '${r.stderr}');
-    expect(deleted(), ['2', '4', '8']);
-    expect(r.stdout, contains('deleted 3 cache(s), 3 MB, of 9 looked at'));
-    for (final kept in ['refs/heads/main', 'refs/pull/6/merge', 'refs/heads/refs/tags/v0.8.262', 'refs/pull/7/merge', 'refs/heads/unsure', 'refs/something/else']) {
+    expect(deleted(), ['2', '4', '5', '8']);
+    expect(r.stdout, contains('deleted 4 cache(s), 4 MB, of 11 looked at'));
+    for (final kept in ['refs/heads/main', 'refs/pull/6/merge', 'refs/heads/refs/tags/v0.8.263', 'refs/heads/refs/tags/v0.8.264', 'refs/pull/7/merge', 'refs/heads/unsure', 'refs/something/else']) {
       expect(r.stdout, contains('kept: $kept\n'));
     }
   }, skip: skip);
@@ -80,7 +85,7 @@ void main() {
   test('without --delete it only says so', () {
     final r = run();
     expect(r.exitCode, 0, reason: '${r.stderr}');
-    expect(r.stdout, contains('would delete 3 cache(s)'));
+    expect(r.stdout, contains('would delete 4 cache(s)'));
     expect(deleted(), isEmpty);
   }, skip: skip);
 
