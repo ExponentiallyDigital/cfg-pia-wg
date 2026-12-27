@@ -1181,7 +1181,7 @@ String _withoutEarlyComments(String script) {
       .replaceAll(RegExp(r'^ +', multiLine: true), '')
       .replaceAll(RegExp(r'^\n', multiLine: true), '')
       .replaceAll(RegExp(r' -{4,}$', multiLine: true), '');
-  return '${script.substring(0, from)}$early${script.substring(to)}';
+  return '${script.substring(0, from)}${compactLetters(early)}${script.substring(to)}';
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────────

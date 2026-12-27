@@ -1,31 +1,31 @@
 # Glossary for translations
 
-One row for each term the app uses more than once. A translation uses these words, so a screen, a warning and the README all say the same thing. Spanish is neutral, for Spain and Latin America, and addresses the user as "tú". French addresses the user as "vous". Simplified Chinese addresses the user as "您", has no capitals, so a button or screen name in a sentence goes in “ ” quotes, and uses the router maker's own words where it has them.
+One row for each term the app uses more than once. A translation uses these words, so a screen, a warning and the README all say the same thing. Spanish is neutral, for Spain and Latin America, and addresses the user as "tú". French addresses the user as "vous". German addresses the user as "Sie". Arabic addresses the user in the masculine singular, has no capitals, so a button or screen name in a sentence goes in « », and keeps router text and addresses left to right. Simplified Chinese addresses the user as "您", has no capitals, so a button or screen name in a sentence goes in “ ” quotes, and uses the router maker's own words where it has them. Traditional Chinese is written as in Taiwan, addresses the user as "您" and puts a button or screen name in 「 」.
 
-| English | Spanish (es) | French (fr) | Simplified Chinese (zh) | Note |
-| --- | --- | --- | --- | --- |
-| tunnel | túnel | tunnel | 隧道 |  |
-| slot | ranura | profil | 配置文件 | One of the router's five WireGuard profiles |
-| watchdog | vigilante | chien de garde | 看门狗 | The script on the router that rebuilds a tunnel |
-| kill switch | corte de seguridad | coupe-circuit | 断网开关 |  |
-| stock firmware | firmware de fábrica | firmware d'usine | 原厂固件 | Not "original" |
-| fail-closed guard | protección de fallo cerrado | protection bloquante en cas de panne | 故障阻断防护 |  |
-| pinned or assigned device | dispositivo asignado | appareil attribué | 指定的设备 |  |
-| default connection | conexión predeterminada | connexion par défaut | 默认连接 |  |
-| internet connection (no VPN) | conexión a internet | connexion Internet | 互联网连接 |  |
-| lookup (DNS) | consulta | requête | 查询 |  |
-| resolver | servidor de nombres | résolveur DNS | DNS 解析器 |  |
-| handshake | handshake | handshake | 握手 | As the WireGuard tools say it |
-| router log | registro del router | journal du routeur | 路由器日志 |  |
-| app log | registro de la app | journal de l'appli | 应用日志 |  |
-| widget | widget | widget | 小组件 |  |
-| unlock (purchase) | desbloqueo | déverrouillage | 解锁 |  |
-| firmware | firmware | firmware | 固件 |  |
-| web interface | web del router | interface web du routeur | 路由器网页管理界面 |  |
-| forwarder (stubby) | reenviador | relais DNS | 转发器 | |
-| server (PIA region) | servidor | serveur | 服务器 | |
-| email alert | alerta por correo | alerte par e-mail | 邮件提醒 | |
-| SECURE STARTUP | ARRANQUE SEGURO | DÉMARRAGE SÉCURISÉ | 启动防护 | |
+| English | Spanish (es) | French (fr) | Simplified Chinese (zh) | German (de) | Dutch (nl) | Traditional Chinese (zh_Hant) | Arabic (ar) | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| tunnel | túnel | tunnel | 隧道 | Tunnel | tunnel | 通道 | نفق |  |
+| slot | ranura | profil | 配置文件 | Profil | profiel | 設定檔 | ملف تعريف | One of the router's five WireGuard profiles |
+| watchdog | vigilante | chien de garde | 看门狗 | Watchdog | watchdog | 看門狗 | المراقب | The script on the router that rebuilds a tunnel |
+| kill switch | corte de seguridad | coupe-circuit | 断网开关 | Kill-Switch | kill switch | 斷網開關 | مفتاح القطع |  |
+| stock firmware | firmware de fábrica | firmware d'usine | 原厂固件 | Werksfirmware | fabrieksfirmware | 原廠韌體 | برنامج المصنع الثابت | Not "original" |
+| fail-closed guard | protección de fallo cerrado | protection bloquante en cas de panne | 故障阻断防护 | Ausfallsperre | blokkering bij uitval | 故障阻斷防護 | حماية الحظر عند التعطل |  |
+| pinned or assigned device | dispositivo asignado | appareil attribué | 指定的设备 | zugewiesenes Gerät | toegewezen apparaat | 指定的裝置 | جهاز معيّن |  |
+| default connection | conexión predeterminada | connexion par défaut | 默认连接 | Standardverbindung | standaardverbinding | 預設連線 | الاتصال الافتراضي |  |
+| internet connection (no VPN) | conexión a internet | connexion Internet | 互联网连接 | Internetverbindung | internetverbinding | 網際網路連線 | اتصال الإنترنت |  |
+| lookup (DNS) | consulta | requête | 查询 | DNS-Abfrage | DNS-verzoek | DNS 查詢 | استعلام DNS |  |
+| resolver | servidor de nombres | résolveur DNS | DNS 解析器 | DNS-Resolver | DNS-resolver | DNS 解析器 | محلّل DNS |  |
+| handshake | handshake | handshake | 握手 | Handshake | handshake | 交握 | مصافحة | As the WireGuard tools say it |
+| router log | registro del router | journal du routeur | 路由器日志 | Router-Protokoll | routerlogboek | 路由器記錄 | سجل الراوتر |  |
+| app log | registro de la app | journal de l'appli | 应用日志 | App-Protokoll | app-logboek | 應用程式記錄 | سجل التطبيق |  |
+| widget | widget | widget | 小组件 | Widget | widget | 小工具 | أداة |  |
+| unlock (purchase) | desbloqueo | déverrouillage | 解锁 | Freischaltung | ontgrendeling | 解鎖 | فتح الميزات |  |
+| firmware | firmware | firmware | 固件 | Firmware | firmware | 韌體 | البرنامج الثابت |  |
+| web interface | web del router | interface web du routeur | 路由器网页管理界面 | Weboberfläche des Routers | webinterface van de router | 路由器網頁管理介面 | واجهة الويب للراوتر |  |
+| forwarder (stubby) | reenviador | relais DNS | 转发器 | DNS-Weiterleitung | DNS-doorstuurder | DNS 轉送器 | مُعيد توجيه DNS | |
+| server (PIA region) | servidor | serveur | 服务器 | Server | server | 伺服器 | خادم | |
+| email alert | alerta por correo | alerte par e-mail | 邮件提醒 | E-Mail-Benachrichtigung | e-mailmelding | 電子郵件通知 | تنبيه بالبريد الإلكتروني | |
+| SECURE STARTUP | ARRANQUE SEGURO | DÉMARRAGE SÉCURISÉ | 启动防护 | SICHERER START | VEILIG OPSTARTEN | 啟動防護 | بدء التشغيل الآمن | |
 
 ## Never translated
 

@@ -31,7 +31,7 @@ Aucun suivi, aucun identifiant publicitaire, aucune publicité. Vos identifiants
 
 Il vous faut
 
-Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais ou en chinois simplifié, et les journaux du routeur sont en anglais.
+Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais, en allemand, en arabe, en néerlandais ou en chinois simplifié ou traditionnel, et les journaux du routeur sont en anglais.
 
 Cette appli configure le client VPN de votre propre routeur. Elle ne fournit pas de service VPN, et rien de votre iPhone ne passe par un VPN.
 

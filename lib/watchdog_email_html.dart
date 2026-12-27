@@ -137,7 +137,7 @@ const String _kGood = '$_kTick  ';
 const String _kBad = '$_kCross  ';
 
 /// The page's opening: the document, the page colour and the card's own table, up to where its rows begin.
-String _docOpen(AlertEmail e, AppLocalizations l) => '<!DOCTYPE html>\n<html lang="${l.localeName}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+String _docOpen(AlertEmail e, AppLocalizations l) => '<!DOCTYPE html>\n<html lang="${l.localeName.replaceAll('_', '-')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     '<meta name="color-scheme" content="dark"><title>${escapeHtml(e.slotLabel)}</title></head>\n'
     '<body${_st('margin:0;padding:0;background:${_c(kBg)};font-family:$_sans;')}>\n'
     '$_kTableOpen bgcolor="${_c(kBg)}"><tr><td align="center"${_st('padding:12px;')}>\n'
@@ -369,8 +369,35 @@ String _footer(AlertEmail e, AppLocalizations l) {
       '$why<br><br>$report</div>', pad: '4px 24px 22px 24px');
 }
 
+final RegExp _styled = RegExp(r' style="([^"]*)"');
+/// A labelled row's value with only ASCII in it: what the router says of itself, such as its uptime.
+final RegExp _asciiValue =
+    RegExp('(<td valign="top"${_st('padding:10px 0 0 0;color:${_c(kText)};')}>)([\\x20-\\x7E]+?)(</td></tr>)');
+final RegExp _fourSides = RegExp(r'padding:(\S+) (\S+) (\S+) ([^\s;]+);');
+
+/// [html], a piece of the page or the whole of it, as [l] is read: in Arabic from the right, so the left and right of every inset change
+/// places, no gap is put between letters, which join, and the router's log and a row's value in ASCII stay left to right. The direction is on the card's own
+/// table too, because some mail apps drop what the page's first tags say. In every other language, [html] itself (ID-1050).
+String _asRead(String html, AppLocalizations l) {
+  if (!isRightToLeft(l)) return html;
+  const rtl = 'dir="rtl"';
+  return html
+      .replaceFirst('<html ', '<html $rtl ')
+      .replaceFirst('<body ', '<body $rtl ')
+      .replaceFirst('<table role="presentation" width="600"', '<table $rtl role="presentation" width="600"')
+      .replaceAll('<td bgcolor="${_c(kConfigBg)}"', '<td dir="ltr" bgcolor="${_c(kConfigBg)}"')
+      .replaceAllMapped(_asciiValue, (m) => '${m[1]}<bdi dir="ltr">${m[2]}</bdi>${m[3]}')
+      .replaceAllMapped(
+          _styled,
+          (m) => _st(m[1]!
+              .replaceAll(RegExp(r'letter-spacing:[\d.]+px;'), '')
+              .replaceAll('padding-left', 'padding-right')
+              .replaceAllMapped(_fourSides, (p) => 'padding:${p[1]} ${p[4]} ${p[3]} ${p[2]};')));
+}
+
 /// The HTML version of [e], a whole document, with the page's own words in [l]. The values in [e] are already in them.
-String buildEmailHtml(AlertEmail e, AppLocalizations l) => [
+String buildEmailHtml(AlertEmail e, AppLocalizations l) => _asRead(
+    [
       _docOpen(e, l),
       _header(e, l),
       _banner(e, l),
@@ -388,7 +415,8 @@ String buildEmailHtml(AlertEmail e, AppLocalizations l) => [
       _footer(e, l),
       _reminder(l),
       _docClose(),
-    ].join();
+    ].join(),
+    l);
 
 // ─── The same pieces, as shell functions (ID-885) ────────────────────────────────────────────────────────────────────────────────
 
@@ -396,7 +424,7 @@ String buildEmailHtml(AlertEmail e, AppLocalizations l) => [
 /// coloured as well; `h` is HTML that is already safe. Private-use characters, which no piece contains and escaping leaves alone.
 String _mark(int n, [String kind = 't']) => '$n$kind';
 
-final RegExp _markerPattern = RegExp('([1-9])([tsh])');
+final RegExp _markerPattern = RegExp('([1-9])([tshv])');
 
 /// What [build] makes with a stand-in where its variable part goes, split into what comes before and after the stand-in.
 (String, String) _around(String Function(String stand) build) {
@@ -428,6 +456,7 @@ String _shellFunction(String name, String html) {
     args.add(switch (m.group(2)) {
       't' => '"\$(hx "\$$n")"',
       's' => '"\$(hxs "\$$n")"',
+      'v' => '"\$(hxv "\$$n")"',
       _ => '"\$$n"',
     });
     from = m.end;
@@ -450,6 +479,18 @@ hxs() {
 }
 ''';
 }
+
+/// For a language read from the right, `hxv`: a row's value as `hxs` writes it, kept left to right when it holds none of the language's
+/// letters, which the script writes between tildes (ID-1050). As [_asRead] does.
+String _shellValueHelper(AppLocalizations l) => !isRightToLeft(l)
+    ? ''
+    : r'''hxv() {
+  case "$1" in
+    *~*) hxs "$1" ;;
+    *) printf '<bdi dir="ltr">%s</bdi>' "$(hxs "$1")" ;;
+  esac
+}
+''';
 
 /// The headings and texts the script passes the functions that are not in the pieces: one per place a status can show.
 Map<String, String> emailShellHeadlines(AppLocalizations l) => {
@@ -527,7 +568,7 @@ String emailShellFunctions(int slot, AppLocalizations l) {
     'h_ul': _ul(m(1, 'h')),
     'h_sec_open': secOpen,
     'h_sec_close': secClose,
-    'h_lrow': _labelRowParts(m(1), m(2, 's')),
+    'h_lrow': _labelRowParts(m(1), m(2, isRightToLeft(l) ? 'v' : 's')),
     'h_note': _noteBar(m(1), m(2)),
     'h_check': _checkRow(m(1, 'h'), m(2, 'h'), m(3)),
     'h_whattodo': _whatToDo(
@@ -563,5 +604,5 @@ String emailShellFunctions(int slot, AppLocalizations l) {
     'h_footer': _footer(footer, l),
     'h_close': _reminder(l) + _docClose(),
   };
-  return emailShellHelpers() + _shellConstants(l) + fns.entries.map((e) => _shellFunction(e.key, e.value)).join();
+  return emailShellHelpers() + _shellValueHelper(l) + _shellConstants(l) + fns.entries.map((e) => _shellFunction(e.key, _asRead(e.value, l))).join();
 }

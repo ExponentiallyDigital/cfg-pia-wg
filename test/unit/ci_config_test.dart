@@ -163,6 +163,30 @@ void main() {
         contains("python3 -m unittest discover -s scripts -p 'test_*.py'"));
   });
 
+  // ID-1211: the step's own script is run, as GitHub runs it, for every pair of tracks.
+  test('Promote release refuses production from any track but beta', () {
+    final lines = File('.github/workflows/promote.yml').readAsStringSync().replaceAll('\r\n', '\n').split('\n');
+    final from = lines.indexWhere((l) => l.trim() == 'run: |', lines.indexWhere((l) => l.contains('- name: Validate inputs')));
+    final script = [for (final l in lines.skip(from + 1).takeWhile((l) => l.startsWith('          '))) l.substring(10)].join('\n');
+    expect(script, contains('FROM_TRACK'));
+    final file = File('${Directory.systemTemp.createTempSync('promote_check_').path}/check.sh')..writeAsStringSync('$script\n');
+    try {
+      for (final (source, target, allowed) in [
+        ('internal', 'alpha', true),
+        ('alpha', 'beta', true),
+        ('beta', 'production', true),
+        ('internal', 'production', false),
+        ('alpha', 'production', false),
+        ('beta', 'beta', false),
+      ]) {
+        final r = Process.runSync('sh', [file.path.replaceAll(r'\', '/')], environment: {'FROM_TRACK': source, 'TO_TRACK': target, 'BUILD': '5'});
+        expect(r.exitCode == 0, allowed, reason: '$source to $target: ${r.stdout}${r.stderr}');
+      }
+    } finally {
+      file.parent.deleteSync(recursive: true);
+    }
+  });
+
   test("Dependabot's PRs go to dev, not straight to main", () {
     final config = File('.github/dependabot.yml').readAsStringSync();
     final ecosystems = RegExp(r'^\s+- package-ecosystem:', multiLine: true).allMatches(config).length;

@@ -132,7 +132,7 @@ const _allowed = <String, Set<String>>{
     '\n\nAPP LOG\n',
     '\n\nROUTER LOG ( lines)\n',
   },
-  'lib/app_language.dart': {'English', 'Español', 'Français', 'Chinese, Simplified (简体中文)', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
+  'lib/app_language.dart': {'English', 'Arabic (العربية)', 'Deutsch', 'Español', 'Français', 'Nederlands', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'zh_Hant', 'Hant', 'Hans', 'TW', 'HK', 'MO', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
   // Names of a key, a service, a font or a company, and examples that are addresses.
   'lib/session_controller.dart': {'(?<![A-Za-z0-9])(?![A-Za-z0-9])', '<redacted>', 'No SessionScope found in the widget tree.'},
   'lib/entitlement.dart': {'REVENUECAT_ANDROID_KEY', 'REVENUECAT_IOS_KEY', 'Google Play'},

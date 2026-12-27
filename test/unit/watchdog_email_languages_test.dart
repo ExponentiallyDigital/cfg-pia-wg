@@ -236,8 +236,8 @@ void main() {
 
     test('no mail string was left in English', () {
       final english = _mailStrings('en');
-      // The same word in both: names, and what Spanish calls these too.
-      const same = {'mailRouter', 'mailRowRouter', 'mailModelValue', 'mailStatusError'};
+      // The same word in both: names, and what Spanish, German and Dutch call these too.
+      const same = {'mailRouter', 'mailRowRouter', 'mailModelValue', 'mailStatusError', 'mailRowName', 'mailRowWatchdog', 'mailRowKillSwitch', 'mailRowInterval', 'mailRowModel', 'mailTileWasServer'};
       for (final code in kAppLanguages.keys.where((c) => c != 'en')) {
         final theirs = _mailStrings(code);
         expect([for (final e in english.entries) if (theirs[e.key] == e.value && !same.contains(e.key)) e.key], isEmpty, reason: code);

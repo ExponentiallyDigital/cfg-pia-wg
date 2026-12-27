@@ -30,11 +30,20 @@ def moving(releases: list, wanted: str) -> list:
     return named if wanted and named else releases
 
 
+def refusal(source: str, target: str) -> str:
+    """Why [source] can't be promoted to [target], or nothing: production comes only from beta (ID-1211)."""
+    if target == 'production' and source != 'beta':
+        return f'production is promoted only from beta, not from {source}, so nothing was promoted.'
+    return ''
+
+
 def main() -> None:
     package = os.environ['PACKAGE_NAME']
     source = os.environ['FROM_TRACK']
     target = os.environ['TO_TRACK']
     dry_run = os.environ.get('DRY_RUN') == 'true'
+    if refusal(source, target):
+        sys.exit(f'::error::{refusal(source, target)}')
 
     creds = service_account.Credentials.from_service_account_info(
         json.loads(os.environ['PLAY_JSON']), scopes=['https://www.googleapis.com/auth/androidpublisher'])

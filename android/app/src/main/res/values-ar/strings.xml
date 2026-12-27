@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">حالة كل نفق ومكان خروجه، وحماية الحظر عند التعطل</string>
+    <string name="widget_compact_description">ملخّص للأنفاق في سطر واحد</string>
+    <string name="widget_protected">محمي</string>
+    <string name="widget_not_checked">لم يُفحص</string>
+    <string name="widget_check_now">فحص الراوتر الآن</string>
+</resources>

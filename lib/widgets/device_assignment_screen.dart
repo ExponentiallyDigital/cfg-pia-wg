@@ -689,7 +689,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
             foregroundColor: kText,
             side: const BorderSide(color: kBorder),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
           ),
           onPressed: () => Navigator.pop(ctx, value),
           child: Row(children: [
@@ -1275,7 +1275,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
           if (off.isNotEmpty) ...[
             const SizedBox(height: 10),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: InkWell(
                 key: const Key('rules_delete_switched_off'),
                 onTap: _busy ? null : () => setState(() {
@@ -1357,7 +1357,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
 
   /// DELETE at the right of a rule's tile, or KEEP once it is marked for deletion.
   Widget _ruleDeleteButton(int index, {required bool deleted}) => Align(
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         child: AppButton(
           keyValue: 'rule_delete_$index',
           label: deleted ? currentL10n.devKeep : currentL10n.buttonDelete,
@@ -1742,7 +1742,7 @@ class _DeviceRow extends StatelessWidget {
     // The name and its exceptions on the first line, the address and MAC on the second (ID-032). The MAC is what
     // tells apart two devices the router gives the same name, and what matches the router's own client list.
     final head = tags.isEmpty ? name : '$name - ${tags.join(' | ')}';
-    final address = [if (device.ip != null) device.ip!, device.mac].join(' ');
+    final address = leftToRight([if (device.ip != null) device.ip!, device.mac].join(' '));
     // The offline row is dimmed in two parts with DELETE between them, at the right of the name and address and level with their
     // middle, as Andrew placed it (2026-12-21): a button dimmed with its row reads as disabled.
     final dim = device.online ? 1.0 : 0.55;
@@ -1867,7 +1867,7 @@ class _PickerButton extends StatelessWidget {
           // Grey, not kBorder: at kBorder the outline all but vanished and the picker read as text.
           side: BorderSide(color: changed ? kWarn : kMuted),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
         ),
         onPressed: onTap,
         child: Row(children: [
@@ -1892,9 +1892,10 @@ class _PickerButton extends StatelessWidget {
           overflow: TextOverflow.ellipsis);
     }
     // A slot shows in its own colour, `default - wgc5:...` included (ID-515); Internet keeps the
-    // button's colour, as does a staged change, in amber, and a muted row, in grey.
-    if (changed || muted) return Text(label, overflow: TextOverflow.ellipsis);
-    return SlotText(label, overflow: TextOverflow.ellipsis);
+    // button's colour, as does a staged change, in amber, and a muted row, in grey. A long one takes a second line: the end is what
+    // names the tunnel (ID-1232).
+    if (changed || muted) return Text(label);
+    return SlotText(label);
   }
 }
 

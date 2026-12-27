@@ -27,7 +27,7 @@ import 'help_button.dart';
 /// What [code] is called: a language in its own words, or "Phone's language" and the language that gives.
 String languageChoiceName(String code) =>
     kAppLanguages[code] ??
-    currentL10n.languagePhone(kAppLanguages[resolveLanguage('', PlatformDispatcher.instance.locales).languageCode]!);
+    currentL10n.languagePhone(kAppLanguages[resolveLanguageCode('', PlatformDispatcher.instance.locales)]!);
 
 /// The languages' codes in the order of their own names, which is the order they are listed in.
 List<String> languageCodesByName([Map<String, String> languages = kAppLanguages]) =>

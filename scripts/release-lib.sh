@@ -79,7 +79,7 @@ play_fence_chars() {
 
 # The codes of the languages other than English that have a store listing, one a line, from languages.json on stdin.
 store_languages() {
-  sed -n -E 's/^ *"([a-z]+)": *\{ *"storeFolder": *"[^"]+".*/\1/p'
+  sed -n -E 's/^ *"([a-zA-Z_]+)": *\{ *"storeFolder": *"[^"]+".*/\1/p'
 }
 
 # The highest version tag.

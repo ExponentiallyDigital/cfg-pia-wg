@@ -24,6 +24,16 @@ class PlayTest(unittest.TestCase):
     def test_only_the_build_named_is_promoted(self):
         self.assertEqual([r['name'] for r in play_promote.moving(RELEASES, '632')], ['new'])
 
+    def test_production_is_promoted_only_from_beta(self):
+        for source in ('internal', 'alpha'):
+            self.assertIn('only from beta', play_promote.refusal(source, 'production'))
+            with mock.patch.dict(os.environ, {'PACKAGE_NAME': 'x', 'FROM_TRACK': source, 'TO_TRACK': 'production'}):
+                with self.assertRaises(SystemExit) as stopped:  # before the key is read, so before anything is sent
+                    play_promote.main()
+            self.assertIn('only from beta', str(stopped.exception))
+        self.assertEqual(play_promote.refusal('beta', 'production'), '')
+        self.assertEqual(play_promote.refusal('internal', 'alpha'), '')
+
     def test_with_no_build_named_everything_moves_and_an_unknown_one_is_left_to_be_refused(self):
         self.assertEqual(play_promote.moving(RELEASES, ''), RELEASES)
         self.assertEqual(play_promote.moving(RELEASES, '999'), RELEASES)

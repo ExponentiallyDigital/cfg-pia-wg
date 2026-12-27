@@ -29,7 +29,7 @@ import '../session_controller.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
 import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
-import '../widgets/common_fields.dart' show SlotBadge, VisualLineSelectionDelegate;
+import '../widgets/common_fields.dart' show RouterText, SlotBadge, VisualLineSelectionDelegate;
 import '../widgets/log_buttons.dart';
 import '../widgets/log_copy.dart';
 import '../widgets/slot_text.dart';
@@ -215,7 +215,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
   // space, as wide as a character, still separates a line from its tags.
   static const _space = Text(' ', style: TextStyle(fontSize: 12));
 
-  static Widget _t(String text, TextStyle style) => Text(text, style: style);
+  static Widget _t(String text, TextStyle style) => Text(leftToRight(text), style: style);
 
   /// [text] with any section heading it names in the headings' own teal, so a pointer to a section
   /// reads as one (ID-581).
@@ -233,11 +233,11 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             padding: const EdgeInsets.only(top: 4),
             decoration: _boxed(next) ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: kBorder))),
             child: _t(title,
-                const TextStyle(color: kHighlight, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                TextStyle(color: kHighlight, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: spacedLetters(1.2))),
           ),
         DnsVerdict(:final text, :final lead) => Container(
-            padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-            decoration: BoxDecoration(border: Border(left: BorderSide(color: kHighlight, width: lead ? 3 : 2))),
+            padding: const EdgeInsetsDirectional.only(start: 10, top: 2, bottom: 2),
+            decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: kHighlight, width: lead ? 3 : 2))),
             child: _t(
                 text,
                 lead
@@ -250,7 +250,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         DnsFlow(:final lines) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 6), child: _line(l)),
+              for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 6), child: RouterText(_line(l))),
             ],
           ),
         DnsKey(:final rows, :final note) => _key(rows, note),
@@ -267,7 +267,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
               // Tops aligned, so a tag sits level with the first line of what it means however far that wraps, and every tag starts at the same
               // left edge and the same distance from its row's top.
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 176, child: Align(alignment: Alignment.topLeft, child: _tag(tag))),
+                SizedBox(width: 176, child: Align(alignment: AlignmentDirectional.topStart, child: _tag(tag))),
                 Expanded(
                     child: Padding(
                         padding: const EdgeInsets.only(top: 1),
@@ -281,18 +281,18 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
   Widget _file(DnsFile f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-              child: Text('${f.name} ', style: const TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w700))),
+              child: Text(leftToRight('${f.name} '), style: const TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w700))),
           if (f.written != null) Text(currentL10n.dnsWritten(f.written!), style: const TextStyle(color: kHighlight, fontSize: 12)),
         ]),
         const SizedBox(height: 4),
-        _withHeadings(f.role, _note),
+        _withHeadings(leftToRight(f.role), _note),
         if (f.caution != null) _t(f.caution!, const TextStyle(color: kWarn, fontSize: 12, height: 1.45)),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: kConfigBg, borderRadius: BorderRadius.circular(6)),
           // Long lines scroll sideways rather than wrap: a wrapped config line reads as two settings.
-          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: _withHeadings(f.content, _data)),
+          child: RouterText(SingleChildScrollView(scrollDirection: Axis.horizontal, child: _withHeadings(f.content, _data))),
         ),
       ]);
 
@@ -311,7 +311,7 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
             TextSpan(text: currentL10n.dnsLiveCheck),
             const TextSpan(text: 'example.com', style: TextStyle(color: kText)),
             TextSpan(text: currentL10n.dnsThroughResolvers),
-            if (c.resolvers.isNotEmpty) ...[TextSpan(text: c.resolvers, style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
+            if (c.resolvers.isNotEmpty) ...[TextSpan(text: leftToRight(c.resolvers), style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
             TextSpan(text: currentL10n.dnsAsDevices),
           ])),
           for (final r in c.rows) ...[
@@ -336,8 +336,8 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         // One text per row: the addresses, why it failed, and the running line, each on its own
         // line when copied.
         Text.rich(TextSpan(style: const TextStyle(color: kText, fontSize: 12, height: 1.5), children: [
-          if (r.addresses.isNotEmpty) TextSpan(text: '${r.addresses.join('\n')}\n'),
-          if (r.detail.isNotEmpty) TextSpan(text: '${r.detail}\n'),
+          if (r.addresses.isNotEmpty) TextSpan(text: '${leftToRight(r.addresses.join('\n'))}\n'),
+          if (r.detail.isNotEmpty) TextSpan(text: '${leftToRight(r.detail)}\n'),
           if (r.running != null || r.ms != null)
             TextSpan(
               text: [

@@ -22,17 +22,14 @@ command -v jq >/dev/null 2>&1 || exit 0
 transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null | tr '\\' '/' | tr -d '\r')
 [ -f "$transcript" ] || exit 0
 
-# The line where this turn began: the last user line that is not a tool result.
-turn_line=$(grep -n '"type":"user"' "$transcript" | grep -v 'tool_result' | tail -1 | cut -d: -f1)
-[ -n "$turn_line" ] || exit 0
+. "$(dirname "$0")/correction-words.sh"
 
-# Andrew's words in that message: a string, or the text blocks of a list.
-said=$(sed -n "${turn_line}p" "$transcript" |
-  jq -r '.message.content | if type == "string" then . else map(.text? // "") | join(" ") end' 2>/dev/null)
-printf '%s' "$said" | grep -q -i -E 'unacceptable|you should have|again and again|same mistakes?|keeps? (on )?(happening|making)|you (keep|continue) (to )?(ignor|mak|break)|not following|ignor(e|ed|ing) (the |explicit|documented|written)|i told you|stop making' || exit 0
+turn=$(turn_line "$transcript")
+[ -n "$turn" ] || exit 0
+sent_words_on "$transcript" "$turn" | is_correction || exit 0
 
 # The reply since: the text of every assistant message after that line.
-reply=$(tail -n +"$turn_line" "$transcript" |
+reply=$(tail -n +"$turn" "$transcript" |
   jq -rR 'fromjson? | select(.type == "assistant") | .message.content[]? | select(.type == "text") | .text' 2>/dev/null)
 printf '%s' "$reply" | grep -q -i 'review' && exit 0
 

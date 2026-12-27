@@ -373,6 +373,35 @@ The other states:
 
 French terms, from 2026-12-24: the English "slot" is Andrew's shorthand for a profile, so French says "profil" (not "emplacement"). Andrew confirmed all the other terms offered that day. In SETTINGS > LANGUAGE the languages are listed alphabetically by their own names, with "Phone's language" always first. DNS STATUS (ID-1115), when the forwarder is running and there is no file to read, says "Forwarder active with no local config file".
 
+### Key terms for German, Arabic, Dutch and Traditional Chinese
+
+Confirmed by Andrew, 2026-12-27. German addresses the user as "Sie", Dutch as "u", Traditional Chinese as "您". Each column moves into `lib/l10n/glossary.md` when its language is added.
+
+| English | German | Arabic | Dutch | Chinese (Traditional) |
+| --- | --- | --- | --- | --- |
+| tunnel | Tunnel | نفق | tunnel | 通道 |
+| slot | Profil | ملف تعريف | profiel | 設定檔 |
+| watchdog | Watchdog | المراقب | watchdog | 看門狗 |
+| kill switch | Kill-Switch | مفتاح القطع | kill switch | 斷網開關 |
+| stock firmware | Werksfirmware | برنامج المصنع الثابت | fabrieksfirmware | 原廠韌體 |
+| fail-closed guard | Ausfallsperre | حماية الحظر عند التعطل | blokkering bij uitval | 故障阻斷防護 |
+| pinned or assigned device | zugewiesenes Gerät | جهاز معيّن | toegewezen apparaat | 指定的裝置 |
+| default connection | Standardverbindung | الاتصال الافتراضي | standaardverbinding | 預設連線 |
+| internet connection (no VPN) | Internetverbindung | اتصال الإنترنت | internetverbinding | 網際網路連線 |
+| lookup (DNS) | DNS-Abfrage | استعلام DNS | DNS-verzoek | DNS 查詢 |
+| resolver | DNS-Resolver | محلّل DNS | DNS-resolver | DNS 解析器 |
+| handshake | Handshake | مصافحة | handshake | 交握 |
+| router log | Router-Protokoll | سجل الراوتر | routerlogboek | 路由器記錄 |
+| app log | App-Protokoll | سجل التطبيق | app-logboek | 應用程式記錄 |
+| widget | Widget | أداة | widget | 小工具 |
+| unlock (purchase) | Freischaltung | فتح الميزات | ontgrendeling | 解鎖 |
+| firmware | Firmware | البرنامج الثابت | firmware | 韌體 |
+| web interface | Weboberfläche des Routers | واجهة الويب للراوتر | webinterface van de router | 路由器網頁管理介面 |
+| forwarder (stubby) | DNS-Weiterleitung | مُعيد توجيه DNS | DNS-doorstuurder | DNS 轉送器 |
+| server (PIA region) | Server | خادم | server | 伺服器 |
+| email alert | E-Mail-Benachrichtigung | تنبيه بالبريد الإلكتروني | e-mailmelding | 電子郵件通知 |
+| SECURE STARTUP | SICHERER START | بدء التشغيل الآمن | VEILIG OPSTARTEN | 啟動防護 |
+
 ### Adding the next language (as French was added, 2026-12-24)
 
 **Simplified Chinese was built on 2026-12-26 (ID-1124), ahead of the order above.** It added what the list below names, plus a Chinese fallback font for the drawn pictures and captions, iOS folders named `zh-Hans`, and a letter converter in the router script that no longer grows with the alphabet.
@@ -382,6 +411,37 @@ French terms, from 2026-12-24: the English "slot" is Andrew's shorthand for a pr
 **Fit the emails before asking for approval.** Draft the router email strings first and run `flutter test test/unit/watchdog_email_languages_test.dart` with them: the part of the script that reports a damaged script has to end within 7,940 bytes. For Chinese this was measured after the approval, and six approved strings changed (ID-1141).
 
 **Read the guides back as their own step.** The README and quick start are translated back blind and read against the English, safety sentences first, before they are committed; `tool/translations.dart reviewed` covers the app's strings only. For Chinese they were nearly committed unread, and one sentence read as turning the guard off (ID-1141).
+
+**Take the router's own words from the router.** A guide or message that names a page or setting of the ASUS web interface uses the name the reader sees there. The router keeps every language's names in `/www/<XX>.dict`, one per line in the same order, so the line number of the English name in `/www/EN.dict` finds the translated one (read with `sh scripts/router.sh run`). For Dutch, several guessed names were wrong until this was done, such as Filter netwerkservices for the Network Services Filter (2026-12-27). There is no Arabic file.
+
+**Read the guides in parts, in two steps.** Each reader gets one part, writes the English reading to a file before opening the original, then compares the two clause by clause, safety sentences first, and lists each correction as old and new text. The corrections go into the finished guide with a script that refuses any old text it doesn't find exactly once; don't build the guide again from its parts afterwards, as that would lose them (2026-12-27, German and Dutch).
+
+**Read each confirmed term inside its sentences, not only on its own.** In Dutch "the app's guard" first became "de blokkering bij uitval van de app", which a blind reader took as a block for when the app fails; it is now "de door de app geregelde blokkering bij uitval", the block on failure that the app arranges (2026-12-27).
+
+**The next language is built in a copy of the project until its pictures are drawn.** `picture_builds_test.dart` fails without `images/<code>/` and the App Store listing script stops without its screenshots, so a language enters the project, its pictures drawn, only when Andrew says to draw them. German and Dutch are kept in `.claude/testing/languages-2026-12-27` (git-ignored), with the review pages.
+
+**To bring German or Dutch in, once Andrew has approved it and said to draw the pictures:**
+
+1. From the project's root, `git apply --check --whitespace=nowarn` and then `git apply --whitespace=nowarn` with `patches/1-german.patch`, then `patches/2-dutch.patch`. Both applied cleanly to the project as it stood on 2026-12-27, and gave the reviewed files exactly. Dutch is made to go on top of German; Dutch alone needs its patch made again.
+   Traditional Chinese and Arabic go on top of Dutch: `patches/3-traditional-chinese.patch`, then `patches/4-arabic.patch`. If Arabic goes in without Traditional Chinese, use `patches/3-arabic-alone.patch` instead. `mk_patches.sh` made them and tried all three routes on a copy of the project on 2026-12-27, and each gave the reviewed files.
+2. If a patch no longer applies, merge that hunk by hand. Never copy a shared file (README.md, a test, `project.pbxproj`) from the kept copies over the project's, as that would undo later work, and never build README.de.md or README.nl.md again from its parts.
+3. The patches leave out CHANGELOG.md and BACKLOG.md. The store notes are `de/play_notes.md` for German alone, `nl/play_notes.md` for German and Dutch, and `notes/all_four.md` for all four, and go under the open block's header once Andrew has approved the words.
+4. Run `flutter gen-l10n`, put the current testing figures in the new README, draw the pictures (`python scripts/redraw-pictures.py`), then run `sh scripts/full-test.sh --coverage` and `sh scripts/ios-tests.sh --simulator`.
+
+**Traditional Chinese has its own code beside `zh`.** `resolveLanguage` compares only the language code, so without this a phone set to Traditional Chinese would get the Simplified words. Added on 2026-12-27: the code `zh_Hant` in `kAppLanguages`, `app_zh_Hant.arb`, `languageLocale` that turns a code into a `Locale`, and a phone locale with script Hant, or with region TW, HK or MO and no script, choosing it. The files are named with the code as it is (`README.zh_Hant.md`, `play-store/zh_Hant/`, a `play-zh_Hant` fence), and `tool/release_notes.dart` and `scripts/release-lib.sh` had to learn a code with a script in it. The stores' codes are zh-TW and zh-HK (Google Play) and zh-Hant (App Store).
+
+**All four are in the project (2026-12-27).** Andrew approved the words of each, the Arabic layout and the all-four store note, for build 633. The patches and the bring-in steps above are how it was done, and are not needed again.
+
+**Arabic, how it was built:**
+
+- Flutter turns rows, lists, the drawer and the arrows round from the language alone. What named left or right was changed to start and end, letter spacing is taken off (`spacedLetters`), because a gap breaks a joined Arabic word, and text that comes from the router stays left to right (`RouterText`).
+- An address, a web link or a path inside an Arabic sentence would show its parts out of order, so `leftToRight` in `lib/l10n.dart` wraps each in the characters that keep it together. A copy made across several lines drops them (`withoutDirectionMarks`). The picture test fails on any screen that draws one without them, and that check found four places that reading the code had missed (2026-12-27).
+- The alert emails are turned round in one place, `_asRead` in `lib/watchdog_email_html.dart`, for the app's test email and the router's script alike. The other languages' emails are untouched.
+- The Android widget needed `android:supportsRtl` in the manifest. The iPhone's follows the phone.
+- The Arabic README names no direction of its own. GitHub is thought to work that out for itself; this is inferred and not checked, so look at the page once it is on GitHub.
+- The mock-ups are the real screens, drawn by the picture test at 412 and 360 points wide (`MOCK_WIDTH`), and the four alert emails drawn by Chrome (`ar/mail_mock.py`). Andrew looked at them on 2026-12-27 and found two faults, both corrected: the watchdog log's picture showed `$1` for its dates (ID-1233), and the ReadMe link on ABOUT was still in English.
+- A language in another alphabet can put the watchdog script's fault email past the 7,940th byte. Arabic's was 10,949 bytes; `compactLetters` writes a run of letters once, and the router's own awk gave every Arabic mail string back byte for byte (read-only, 2026-12-27, one run). It leaves the other languages' scripts as they were.
+- Traditional Chinese went over the same limit, at 8,419 bytes, because its fault messages had not been tightened as the Simplified ones were. Which strings are in that part is read from the script itself, not from the source: the first attempt shortened eleven strings that weren't in it.
 
 New files: `lib/l10n/app_<code>.arb` and `source_<code>.json`, the glossary's column, `android/.../values-<code>/strings.xml`, `ios/Runner/<code>.lproj/InfoPlist.strings`, `ios/CfgPiaWgWidget/<code>.lproj/Localizable.strings`, `play-store/<code>/` and `app-store/<code>/` (description and short fields), `README.<code>.md`, `QUICKSTART.<code>.md`, and a `play-<code>` fence in each release block. Lines to add: `kAppLanguages` in `lib/app_language.dart`, `lib/l10n/languages.json`, `locales_config.xml`, both `Info.plist` files, `project.pbxproj`, the captions in `scripts/play-screenshots.py`, the APP LOG lines in `test/release/readme_screenshots_test.dart`, and the language links at the top of the other READMEs and quick starts. `scripts/widget-pictures.py` repaints the widget picture from the English one with the new words. Nothing else should need editing: the pictures, emails, release notes and tests follow `languages.json` and `kAppLanguages`.
 
@@ -408,6 +468,33 @@ Both lists were read on 2026-12-23 (Play Console Help, "Translate and localize y
 - **The unlock's name and description** are held in each store's product settings, not in the listing or the app, and appear on the purchase sheet. They need each language too.
 - **Google's own automatic translation stays off.** Play Console offers to translate an app's strings with Gemini (Play Console Help, "Translate and localize your app"). That would put unchecked wording on the safety warnings. Andrew looks at the setting before Spanish ships.
 - Andrew approves each listing's English base, and is shown a back-translation of each language.
+
+### 5.1 The purchase's wording, sent ahead (ID-1224, Andrew, 2026-12-26)
+
+The App Store's unlock purchase has its own name and description in each language, and App Review approves them apart from the app. They go in for all twelve planned languages at once, ahead of each batch: German, Arabic, Dutch, Traditional Chinese, Portuguese (Brazil), Turkish, Japanese, Korean, Russian, Italian, Thai and Vietnamese.
+
+Why: Chinese was left unsent at build 631 (ID-1139), and at build 632 it was with App Review while Apple's API still called it a draft, which failed the promotion (ID-1209).
+
+Steps: check App Store Connect offers each of the twelve; write the two lines in each and read each back into English for Andrew's approval, taking "router" and "unlock" from the glossary and ASUS's dictionary; add them to the purchase; Add for Review, Submit for Review; read the states on the website. Chinese was sent this way without a new app build (inferred from the submission list).
+
+**Approved by Andrew, 2026-12-27,** with leave to add them and submit them to App Review once Apple allows it. The opening is to read as "one-time purchase", not "buy once" or "single payment". On 2026-12-27 App Store Connect showed no button to add a language while Chinese was "Waiting for Review", so that comes first.
+
+| Language | Name | Description |
+| --- | --- | --- |
+| German | Router-Funktionen | Einmaliger Kauf: Router-Änderungen freischalten. |
+| Arabic | ميزات الراوتر | شراء لمرة واحدة: يتيح تعديل إعدادات الراوتر. |
+| Dutch | Routerfuncties | Eenmalige aankoop: uw router aanpassen. |
+| Chinese (Traditional) | 路由器功能 | 一次性購買：解鎖對路由器的寫入功能。 |
+| Portuguese (Brazil) | Funções do roteador | Compra única: altere as configurações do roteador. |
+| Turkish | Yönlendirici özellikleri | Tek seferlik satın alma: yönlendirici ayarları. |
+| Japanese | ルーター機能 | 1回限りの購入で、ルーターの設定を変更できます。 |
+| Korean | 라우터 기능 | 일회성 구매: 라우터 설정을 변경할 수 있습니다. |
+| Russian | Функции роутера | Разовая покупка: изменение настроек роутера. |
+| Italian | Funzioni del router | Acquisto una tantum: consente modifiche al router. |
+| Thai | ฟีเจอร์เราเตอร์ | การซื้อครั้งเดียว: เปลี่ยนการตั้งค่าเราเตอร์ได้ |
+| Vietnamese | Tính năng bộ định tuyến | Giao dịch mua một lần: đổi cài đặt bộ định tuyến. |
+
+To check first: what a phone set to one of these languages shows while the app itself is still in English. Google Play has no such check, so its purchase translations go with each batch.
 
 ## 6. Making sure the translation is right
 
@@ -520,6 +607,19 @@ ID-462 in full, as it stood in the backlog: Split from ID-430 on 2026-10-20, And
 - ID-446: both stores rather than Play alone, translated by Claude from the shorter base text.
 - ID-1041 to ID-1045, a screen or two each, were folded into ID-442 on the day they were written.
 
+### 9.5 Slips in the English README (ID-1231)
+
+Found on 2026-12-27 by the German translation, which has each of them right. The line numbers are README.md's on that day.
+
+- 4.2: "browsers like as Firefox" (322), "chose your own adventure", and the quotation around "land mine" that never closes (302).
+- 5.3: "DNS STATUS in SETTINGS shows the detail" (512). DNS STATUS is under DNS.
+- 5.3.1: "so you can see the what happened" (568).
+- 5.4.1: the link reads 4.1 and goes to section 4 (711).
+- 5.9: `pia-cfg-wg` for `cfg-pia-wg`, "suppport" (1009), and a comma missing before "your "Don't ask again" choice".
+- 5.10: `unlicenced` (1026).
+- 5.14: "helps me fixing".
+- Contents: 5.4.8 is missing.
+
 ## 10. What it costs afterwards
 
 - A new or changed string needs its English, its description and every shipped language in the same build. The tests fail until they are there.
@@ -535,3 +635,5 @@ ID-462 in full, as it stood in the backlog: Split from ID-430 on 2026-10-20, And
 - Whether generated code is there in time in every CI job, SonarCloud's included (the pilot).
 - Whether a language change on Android redraws the app without dropping the router session (the pilot).
 - How long Spanish runs against English here. The fit test measures it.
+
+- 2026-12-27: Andrew approved build 633's summary, for its header and commit subject, and the extra store note line on narrow phones. The summary is "the app in German, Dutch, Traditional Chinese and Arabic, and no text cut off on narrow phones". He said not to commit yet.

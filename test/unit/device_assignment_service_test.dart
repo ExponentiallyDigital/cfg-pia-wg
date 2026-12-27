@@ -5,11 +5,11 @@
 // apply untouched, and an apply must refuse outright if the router changed under it.
 //
 // MACs are invented - see test/unit/no_lan_identifiers_test.dart.
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/device_assignment.dart' show kSavePolicyListTmpCommand;
 import 'package:cfg_pia_wg/device_assignment_service.dart';
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
 import 'package:cfg_pia_wg/l10n.dart';
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_test_utils.dart';
@@ -688,7 +688,7 @@ void main() {
     }
 
     Future<List<String>> sent(String code, RecordingSSHClient c) async {
-      currentL10n = lookupAppLocalizations(Locale(code));
+      currentL10n = lookupAppLocalizations(languageLocale(code));
       try {
         await _svc(c).apply(base: await _state(c), request: request());
       } catch (_) {

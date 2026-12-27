@@ -73,3 +73,26 @@ class MsgException implements Exception {
   @override
   String toString() => 'Exception: ${msg.english}';
 }
+
+/// The space between a heading's or a button's letters: [space], and none in Arabic, whose letters join, so a gap breaks a word (ID-1050).
+double spacedLetters(double space) => isRightToLeft(currentL10n) ? 0 : space;
+
+/// Whether [l] is a language read from the right.
+bool isRightToLeft(AppLocalizations l) => l.localeName == 'ar';
+
+/// A web address, a MAC, an IPv6 address or a file's path: what a right-to-left sentence would show with its parts out of order,
+/// because it holds digits before a letter, or starts or ends with a mark. A time, `14:05:02`, is only digits and is left alone.
+final RegExp _leftToRightPart = RegExp(r'https?://[A-Za-z0-9._~:/?#@%&=+-]*[A-Za-z0-9/]'
+    r'|(?<![\w:.])(?!\d+:\d+:\d+(?![\w:]))(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:/\d+)?(?![\w:])'
+    r'|(?<![\w/.\u2066])/[A-Za-z0-9._*/-]*[A-Za-z0-9*/]');
+
+/// [text] with each address and path in it kept in its own order in Arabic, by the characters that isolate a left-to-right part
+/// (U+2066 and U+2069); in every other language, [text] itself (ID-1050). [l] is the language, the app's own unless given.
+String leftToRight(String text, [AppLocalizations? l]) =>
+    text.replaceAllMapped(_leftToRightPart, (m) => leftToRightPart(m[0]!, l ?? currentL10n));
+
+/// [part], all of it, kept in its own order as [leftToRight] does.
+String leftToRightPart(String part, AppLocalizations l) => isRightToLeft(l) ? '\u2066$part\u2069' : part;
+
+/// [text] without the characters [leftToRight] adds, for a copy: pasted into a settings page, they would make an address wrong.
+String withoutDirectionMarks(String text) => text.replaceAll(RegExp('[\u2066\u2069]'), '');

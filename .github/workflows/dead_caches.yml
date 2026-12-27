@@ -1,0 +1,52 @@
+# =================================================================
+# GitHub Actions Workflow: delete the caches of closed pull requests and deleted branches (ID-1213)
+# =================================================================
+# A run reads the caches of its own ref and of main only, so a closed pull request's are of no use to anyone, and
+# they push main's out: on 26 December 2026 7.3 GB of them put the repository at 11.6 GB of its 10, and a macOS
+# job found no cache. scripts/dead-caches.sh says how each one is judged, and leaves alone whatever isn't plainly dead.
+#
+# It runs main's copy of the script, never the pull request's. A pull request from a fork gets a token that can't
+# delete, so its caches wait for the next run, which looks at every cache.
+name: "Delete dead caches"
+
+on:
+  pull_request:
+    types: [closed]
+  delete:
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: "Delete them; otherwise only say what would be deleted"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: dead-caches
+  cancel-in-progress: false
+
+jobs:
+  dead-caches:
+    name: Delete dead caches
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # to delete a cache
+      contents: read # to see whether a branch is still there
+      pull-requests: read # to see whether a pull request is closed
+    steps:
+      - name: Checkout main's copy of the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/dead-caches.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Delete the caches nobody can use
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ (github.event_name != 'workflow_dispatch' || inputs.delete) && '--delete' || '' }}
+        run: sh scripts/dead-caches.sh ${MODE:+"$MODE"}

@@ -5,7 +5,6 @@
 // every other picture, which then has Chrome draw build/email_pictures/*.html into images/ (scripts/email-pictures.py).
 // Skipped unless asked for, as readme_screenshots_test.dart is.
 import 'dart:io';
-import 'dart:ui' show Locale;
 
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/app_language.dart';
@@ -145,7 +144,7 @@ Map<String, AlertEmail> exampleEmails(AppLocalizations l) {
 /// Each language of the app, with the folder its pictures go in: none for English.
 Iterable<(String, AppLocalizations)> _languages() sync* {
   for (final code in kAppLanguages.keys) {
-    yield (code == 'en' ? '' : '$code/', lookupAppLocalizations(Locale(code)));
+    yield (code == 'en' ? '' : '$code/', lookupAppLocalizations(languageLocale(code)));
   }
 }
 

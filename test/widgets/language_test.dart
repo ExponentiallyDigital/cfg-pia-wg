@@ -27,13 +27,30 @@ void main() {
   });
 
   test("a pick wins, then the first of the phone's languages the app has, then English", () {
-    const french = Locale('fr', 'FR'), spanish = Locale('es', 'MX'), english = Locale('en', 'AU'), german = Locale('de');
+    const french = Locale('fr', 'FR'), spanish = Locale('es', 'MX'), english = Locale('en', 'AU'), finnish = Locale('fi');
     expect(resolveLanguage('es', [english]).languageCode, 'es');
     expect(resolveLanguage('en', [spanish]).languageCode, 'en');
     expect(resolveLanguage('', [french, spanish, english]).languageCode, 'fr');
-    expect(resolveLanguage('', [german, spanish]).languageCode, 'es');
-    expect(resolveLanguage('', [german]).languageCode, 'en');
+    expect(resolveLanguage('', [finnish, spanish]).languageCode, 'es');
+    expect(resolveLanguage('', [finnish]).languageCode, 'en');
     expect(resolveLanguage('xx', []).languageCode, 'en');
+  });
+
+  // A phone names Chinese by its script, its region or both, and an app that took the language alone would show a reader
+  // in Taiwan the simplified script (ID-1050).
+  test('Chinese follows the script the phone names, and the region when it names none', () {
+    Locale chinese({String? script, String? region}) => Locale.fromSubtags(languageCode: 'zh', scriptCode: script, countryCode: region);
+    String shown(Locale phone) => resolveLanguageCode('', [phone]);
+    for (final l in [chinese(script: 'Hant'), chinese(region: 'TW'), chinese(region: 'HK'), chinese(region: 'MO'), chinese(script: 'Hant', region: 'TW')]) {
+      expect(shown(l), 'zh_Hant', reason: '$l');
+    }
+    for (final l in [chinese(), chinese(region: 'CN'), chinese(region: 'SG'), chinese(script: 'Hans'), chinese(script: 'Hans', region: 'HK')]) {
+      expect(shown(l), 'zh', reason: '$l');
+    }
+    for (final code in kAppLanguages.keys) {
+      expect(languageLocale(code).toString(), code);
+      expect(resolveLanguageCode(code, const []), code);
+    }
   });
 
   test('a pick is kept, and the phone\'s language is no file at all', () async {

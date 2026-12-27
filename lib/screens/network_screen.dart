@@ -527,7 +527,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         padding: const EdgeInsets.only(top: 4),
         child: Text.rich(TextSpan(children: [
           TextSpan(text: '$label: ', style: const TextStyle(color: kMuted)),
-          TextSpan(text: value.isEmpty ? currentL10n.netNotGiven : value, style: const TextStyle(color: kText)),
+          TextSpan(text: value.isEmpty ? currentL10n.netNotGiven : leftToRight(value), style: const TextStyle(color: kText)),
         ])),
       );
 

@@ -39,7 +39,7 @@ cfg-pia-wg 用您的手机让 PIA 的 WireGuard 隧道在 ASUS 路由器上持�
 
 您需要
 
-PIA 订阅，以及支持 WireGuard 客户端并已启用 SSH 的 ASUS 路由器。提醒邮件有中文、英语、法语和西班牙语，路由器日志为英语。
+PIA 订阅，以及支持 WireGuard 客户端并已启用 SSH 的 ASUS 路由器。提醒邮件有简体中文、繁体中文、英语、阿拉伯语、法语、德语、荷兰语和西班牙语，路由器日志为英语。
 
 本应用与 Private Internet Access、WireGuard 或 ASUS 没有隶属关系，也未获其认可或与之关联。WireGuard® 是 Jason A. Donenfeld 的注册商标。PIA 和 ASUS 是各自所有者的商标。
 

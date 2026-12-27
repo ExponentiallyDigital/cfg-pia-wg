@@ -3,7 +3,7 @@
   &nbsp;CFG-PIA-WG
 </h1>
 
-[English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Français](QUICKSTART.fr.md) | **简体中文**
+[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Français](QUICKSTART.fr.md) | [Nederlands](QUICKSTART.nl.md) | **简体中文** | [繁體中文](QUICKSTART.zh_Hant.md)
 
 ## 快速入门
 

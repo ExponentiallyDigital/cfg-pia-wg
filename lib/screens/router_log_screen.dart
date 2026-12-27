@@ -282,6 +282,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
         for (var i = 0; i < lines.length; i++) _line(lines[i], last: i == lines.length - 1),
       ]),
       style: base,
+      textDirection: TextDirection.ltr,
     );
   }
 

@@ -11,6 +11,256 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-26 v0.8.263 build 633 - the app in German, Dutch, Traditional Chinese and Arabic, and no text cut off on narrow phones
+
+```play
+• Arabic, German, Dutch and Traditional Chinese: the app, its widgets, alert emails, HELP and the quick start. SETTINGS > LANGUAGE picks one.
+• Small phones: long tunnel names and labels are no longer cut off.
+• Behind the scenes: safer steps for publishing a release, and iPhone tests that recover from a stall.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ar
+• العربية والألمانية والهولندية والصينية التقليدية: التطبيق وأدوات الشاشة الرئيسية ورسائل التنبيه بالبريد الإلكتروني والمساعدة والبداية السريعة. تختار اللغة من «الإعدادات» > «اللغة».
+• الهواتف الصغيرة: لم تعد أسماء الأنفاق والتسميات الطويلة تُقطع.
+• خلف الكواليس: خطوات أكثر أمانًا لنشر الإصدارات، واختبارات iPhone تتعافى بعد التوقف.
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-de
+• Arabisch, Deutsch, Niederländisch und traditionelles Chinesisch: die App, ihre Widgets, E-Mail-Benachrichtigungen, HILFE und der Schnellstart. Auswahl unter EINSTELLUNGEN > SPRACHE.
+• Kleine Handys: Lange Tunnelnamen und Beschriftungen werden nicht mehr abgeschnitten.
+• Hinter den Kulissen: sicherere Schritte beim Veröffentlichen und iPhone-Tests, die sich nach einem Stillstand erholen.
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• Árabe, alemán, neerlandés y chino tradicional: la app, sus widgets, correos de aviso, AYUDA y guía rápida. Se elige en AJUSTES > IDIOMA.
+• Móviles pequeños: los nombres de túneles y las etiquetas largas ya no se cortan.
+• Entre bastidores: pasos más seguros para publicar y pruebas de iPhone que se recuperan de un bloqueo.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• En arabe, en allemand, en néerlandais et en chinois traditionnel : l'appli, ses widgets, e-mails d'alerte, AIDE et démarrage rapide. RÉGLAGES > LANGUE.
+• Petits téléphones : les noms de tunnels et les libellés longs ne sont plus coupés.
+• En coulisses : des étapes de publication plus sûres et des tests iPhone qui se remettent d'un blocage.
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-nl
+• Arabisch, Duits, Nederlands en traditioneel Chinees: de app, de widgets, e-mailmeldingen, HULP en de snelstartgids. Kies de taal via INSTELLINGEN > TAAL.
+• Kleine telefoons: lange tunnelnamen en labels worden niet meer afgekapt.
+• Achter de schermen: veiligere stappen om een nieuwe versie uit te brengen, en iPhone-tests die zich van een vastloper herstellen.
+• Wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 阿拉伯语、德语、荷兰语和繁体中文：应用、小组件、提醒邮件、帮助和快速入门。可在“设置”>“语言”中选择。
+• 小屏手机：较长的隧道名称和标签不再被截断。
+• 幕后改进：发布步骤更安全，iPhone 测试停滞后可自行恢复。
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh_Hant
+• 繁體中文、阿拉伯文、德文和荷蘭文：應用程式、小工具、電子郵件通知、說明和快速入門。可在「設定」>「語言」中選擇。
+• 小螢幕手機：較長的通道名稱和標籤不再被截斷。
+• 幕後改進：發布步驟更安全，iPhone 測試停滯後可自行恢復。
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1202 DOC: say that buying in the iOS simulator now needs a RevenueCat setting, and what that setting stops.
+  - Known: seen on 2026-12-26, when the purchase was refused; RevenueCat restricts local purchases after an app's first real sale.
+  - DoD: TESTING.md IOB and BUILDING.md say so.
+  - Closed 2026-12-26: both say it, with the warning to set it back.
+
+- ID-1203 DOC: a setting changed in an outside service for a test is written down the same day.
+  - Known: a RevenueCat setting was changed for a simulator purchase a few days before 2026-12-26 and put back, with no record.
+  - DoD: CONTEXT.md carries the rule, and TESTING.md says the change was made.
+  - Closed 2026-12-26: both do.
+
+- ID-1199 BLD: close pull request 120 once build 632 is on `dev`, without merging it.
+  - Known: its package changes are already in build 632 as ID-1164, and merging it would clash with them.
+  - DoD: the pull request is closed, and no package change it held is missing from `dev`.
+  - Closed 2026-12-26: closed unmerged; purchases_flutter 12.6.1, the bridge 22.2.1 and its other two packages are on `dev`.
+
+- ID-1205 BLD: the release preflight accepts a Snyk finding in the branch coverage script as a false alarm.
+  - Known: build 632's preflight failed on it; the script opens the file named on its command line, which only CI and the developer give.
+  - DoD: the finding is listed with its reason, and the preflight passes.
+  - Closed 2026-12-26: listed in `scripts/snyk-known.txt`; build 632 was released with this line not yet committed.
+
+- ID-1206 DOC: note the two declarations the Play Console asked for when the listing was published.
+  - Known: the trader status one had not held back an earlier release, and nothing in the project mentioned either.
+  - DoD: BUILDING.md says what appeared, what was answered and who answers it.
+  - Closed 2026-12-26: it is under step 6 of BUILDING.md 2.1.10.
+
+- ID-1173 TST: see the release and weekly workflow changes work on GitHub, which continues ID-1170.
+  - Known: tests read the workflow files, and nothing has run them, jq's signature check and the signing after the build included.
+  - DoD: a trial build with the listing box only checks the files, a weekly run verifies jq, and a re-run release skips an upload Play already has.
+  - Partly done 2026-12-26: the trial build and the skipped upload were seen, and jq's check passed on the real binaries here and refused a tampered one. Remainder: ID-1207.
+
+- ID-1165 ADD: see the links open the released app, from a real alert email too, which continues ID-882.
+  - Known: a debug build can't verify a link, and the fallback page has been live at all fourteen addresses since 2026-12-26.
+  - DoD: the page is live at each address, a released build opens its screens on Android and iPhone, and a link to WATCHDOG is seen to work from an email read in Gmail.
+  - Closed 2026-12-26: Andrew tapped the WATCHDOG and DEVICES links in Gmail on the Android phone and D1, on build 632, and each opened its screen.
+
+- ID-1198 TST: try a purchase and a restore with the new purchases package, which continues ID-1164.
+  - Known: the package's store code for Apple and Google is unchanged, and a simulator purchase now needs a RevenueCat setting that also affects App Review.
+  - DoD: D1 restores on the TestFlight build, and Android completes a purchase and a restore on the internal track, before promotion.
+  - Closed 2026-12-26: D1 and the Android phone each restored and reinstalled unlocked on build 632; Andrew dropped both purchases, the phone being already bought.
+
+- ID-1214 DOC: the session review's two rules are written: a test for absence checks presence too, and Andrew's wording is never cut to fit.
+  - Known: a broken problem report passed its test, and a word was removed from his "What's new" text to make it fit.
+  - DoD: CONTEXT.md section 1 carries both.
+  - Closed 2026-12-26: both are in section 1, on Andrew's go.
+
+- ID-1222 DOC: a work item that holds something learned gets its plan file when it is written.
+  - Known: on 2026-12-26 fourteen items were written without one, and Andrew had to ask.
+  - DoD: CHANGE-PROCESS.md says so, and the items of that day have their plans.
+  - Closed 2026-12-26: section 3 says so, and six plans in `.claude/plans/` cover the fourteen open items that needed one.
+
+- ID-1225 DOC: four ways of working Andrew corrected become rules.
+  - Known: each had been acted on at the time or only logged, so nothing stopped it happening again.
+  - DoD: CONTEXT.md section 1 carries the four.
+  - Closed 2026-12-26: they are under "Working with Andrew", and a rule broken again becomes a hook.
+
+- ID-1220 BLD: one tested tool adds, moves, closes and updates work items.
+  - Known: most throwaway scripts on 2026-12-26 only moved or added items, and the full test caught their mistakes late.
+  - DoD: it picks the next ID, refuses a long line or a missing `Known:` line, keeps the order, and has tests.
+  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Closed 2026-12-27: `scripts/work_item.py` adds, moves, closes and updates items, and this line was written with it. Its 16 tests cover the next ID, the order and each refusal.
+
+- ID-1223 BLD: work item status lines go stale during a long session, and nothing notices.
+  - Known: on 2026-12-26 approvals, finished work and an action of Andrew's were not reflected until he asked; ID-1189 added a rule for his answers only.
+  - DoD: after a commit, a release step or an answer with `BACKLOG.md` unchanged, a hook lists the open `Now:` lines, with a test.
+  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Closed 2026-12-27: a `Stop` hook, `scripts/check-records-current.sh`, lists the open lines after a commit, a release step or an answer when `BACKLOG.md` is unchanged. Its tests block a stale turn and let an updated one through.
+
+- ID-1226 BLD: every correction of Andrew's is logged with where it was captured, and a turn can't end with one that isn't.
+  - Known: on 2026-12-26 four corrections were acted on or only logged, and Andrew found them by asking what "most" left out.
+  - DoD: a hook refuses to end a turn while a correction line in the failures log names no rule, item or hook, and the review lists them, with tests.
+  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Closed 2026-12-27: the same hook refuses to end a turn while a correction names no place it was captured, or none was logged for one, with tests. `scripts/failure_count.py` lists them for the review.
+
+- ID-1215 BLD: a hook that runs straight after a memory summary and lists what to read before anything is edited.
+  - Known: 26 edits and commands were refused from 19 to 26 December for not having re-read the rules.
+  - DoD: the hook names each file and its lines, with a test, and the refusals stop appearing in the failures log.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Partly done 2026-12-27: `scripts/list-docs-to-read.sh` runs after a summary and names each file and its lines, tested against the ranges the other hooks ask for. Remainder: ID-1227.
+
+- ID-1210 BLD: a hook refuses `gh run watch` and `gh pr checks --watch`, and points to `scripts/watch-pr.sh`.
+  - Known: on 2026-12-26 own watchers missed a failed iPhone step that the script acts on, and a release run was left unwatched on 2026-12-18.
+  - DoD: `check-bash-rules.sh` refuses both, with a test seen to fail without the rule.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Closed 2026-12-27: `check-bash-rules.sh` refuses both and names `scripts/watch-pr.sh`. The test failed with the rule taken out and passes with it.
+
+- ID-1218 BLD: a hook refuses a Git Bash path such as `/c/Users` handed to Python.
+  - Known: it broke a script twice on 2026-12-25, and Python takes `C:/` paths.
+  - DoD: `check-bash-rules.sh` refuses it, with a test seen to fail without the rule.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Closed 2026-12-27: `check-bash-rules.sh` refuses it, in an argument or in code. The test failed with the rule taken out and passes with it.
+
+- ID-1216 BLD: one script runs every router command, with `/bin/sh`, only tools the router has and the login kept out of the repository.
+  - Known: six hand-written commands were refused for using what the router lacks, and the login has changed twice.
+  - DoD: the script reads the login from an ignored file, and a hook refuses a router command written any other way.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Closed 2026-12-27: `scripts/router.sh` ran commands and copied a file on the router on 2026-12-27, with the login in a file git ignores. The hook refuses any other way in, and its test failed with the rule taken out.
+
+- ID-1211 BLD: production is promoted only from beta, and the release script can stop for Andrew's checks before it.
+  - Known: on 2026-12-26 internal was promoted straight to production by hand, because `drive-release.sh` runs tag to production in one go.
+  - DoD: `promote.yml` refuses production from any other track, and the script runs tag, listings and each promotion as separate stages, with tests.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Partly done 2026-12-27: `promote.yml` and `play_promote.py` refuse production from any track but beta, and `drive-release.sh` runs one stage at a time, with tests. Remainder: ID-1228.
+
+- ID-1208 BLD: `scripts/app_store_connect.py` answers Apple's dating and shared location age rating questions, both No.
+  - Known: Andrew answered both No by hand on 2026-11-23 (ID-694), and ID-695 only lists them, so every listing run still warns.
+  - DoD: a listing run sends both answers and warns of neither.
+  - Plan: [plan_app-store-script.md](.claude/plans/plan_app-store-script.md)
+  - Partly done 2026-12-27: `listing` sends both as No, which Apple's documentation lists as yes or no questions, with tests. Remainder: ID-1228.
+
+- ID-1221 BLD: the failures log is counted by kind at each release.
+  - Known: on 2026-12-26 the review was first written from a filtered part of the log.
+  - DoD: a tested script prints every entry's kind with its count by day, and the release steps run it.
+  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Closed 2026-12-27: `scripts/failure_count.py` put all 224 entries of the log into kinds that add up, with tests. BUILDING.md 2.1.10 step 8 runs it.
+
+- ID-1212 DOC: the release steps list every setting changed outside the repository, with what it was and whether it went back.
+  - Known: the written rule is in CONTEXT.md (ID-1203), and nothing asks for the list at a release.
+  - DoD: BUILDING.md 2.1.10 has the step, and the release report carries the list.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Closed 2026-12-27: BUILDING.md 2.1.10 step 9 asks for the list, with what 26 December's would have held.
+
+- ID-1217 DOC: the release report names where each store's state was read.
+  - Known: on 2026-12-26 Apple's API alone was reported as fact, and the website showed otherwise.
+  - DoD: BUILDING.md 2.1.10 step 8 asks for it.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Closed 2026-12-27: BUILDING.md 2.1.10 step 9 asks for it; the count of failures took step 8.
+
+- ID-1219 DOC: the build guide says which branches may use the signing keys and store logins.
+  - Known: on 2026-12-26 three workflows were refused from a temporary branch that the `store-upload` environment didn't allow.
+  - DoD: BUILDING.md says it, with how a trial from another branch is allowed and taken away again.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Closed 2026-12-27: BUILDING.md's environments section says it, with how a branch is allowed, taken away and checked.
+
+- ID-1209 BUG: the App Store promotion fails on a purchase language that is with App Review but not yet approved.
+  - Known: on 2026-12-26 Apple's API said PREPARE_FOR_SUBMISSION for Chinese while App Store Connect showed Waiting for Review. ID-1224 sends the planned languages early, so this bites only a language added later.
+  - DoD: a language that is waiting for review does not fail the promotion, with a test on Apple's answer.
+  - Plan: [plan_app-store-script.md](.claude/plans/plan_app-store-script.md)
+  - Closed 2026-12-27: a language Apple calls a draft is a warning, on Andrew's choice of 2026-12-27, and a refused or unknown one still fails. Tests use Apple's answer of 2026-12-26.
+
+- ID-1204 BLD: make the iPhone simulator tests on GitHub stall less.
+  - Known: on 2026-12-26 the test step stopped twice with the simulator unable to connect, on the same simulator that passed that morning; ID-909 removed an earlier cause.
+  - DoD: the simulator is fully booted before the tests start, and a stall is stopped within minutes, leaves the simulator's own logs and is retried once, seen on the MacBook with a faked stall. The next five ordinary pull request checks then run with no stalled job.
+  - Plan: [plan_ios-test-stall.md](.claude/plans/plan_ios-test-stall.md)
+  - Partly done 2026-12-27: the simulator is booted before the tests, and a stall is stopped, logged and retried once: a faked stall on the MacBook stopped at 61 seconds against a limit of 60, left its logs and passed on the second try. Remainder: ID-1230.
+
+- ID-1213 BLD: the caches of closed pull requests and deleted branches are deleted before they crowd out the live ones.
+  - Known: on 2026-12-26 7.3 GB of dead caches put the 10 GB limit at 11.6, and they were deleted by hand.
+  - DoD: a workflow deletes them when a pull request closes or a branch goes, and is seen to leave live caches alone.
+  - Plan: [plan_dead-caches.md](.claude/plans/plan_dead-caches.md)
+  - Partly done 2026-12-27: a workflow deletes the caches of a closed pull request or a deleted branch; a dry run on 2026-12-27 named the 6 caches of pull request 122 and left main's and the tags' alone. Remainder: ID-1229.
+
+- ID-1233 FIX: the watchdog log picture shows its dates, not $1, in every language.
+  - Known: Andrew saw it on 2026-12-27 in English and Arabic; the picture script used a replacement Dart does not fill in, and the app itself was right.
+  - DoD: the picture shows the dates, and the picture test fails on an unfilled $1.
+  - Closed 2026-12-27: the new check failed on the old picture script and passes on the corrected one. The redrawn pictures were read back as text in every language with no fault found.
+
+- ID-1050 ADD: the app, its emails, README and both listings in German, Arabic, Dutch and Traditional Chinese, in that order.
+  - Known: as ID-443; Arabic reads right to left, which changes the layout of every screen. ASUS has no Arabic router pages, so the app gives Arabic readers a way to run their VPNs day to day without them.
+  - DoD: as ID-443, for each of the four. Andrew confirms each language's key terms before its translating starts.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Partly done 2026-12-27: Andrew approved the four languages and their store notes, and all 4,762 tests passed with them in the project; their pictures are drawn, Arabic captions through `scripts/arabic_text.py`, and the picture check found nothing wrong in 711. Remainder: ID-1234.
+
+- ID-1231 DOC: correct the slips in the English README that the German translation turned up
+  - Known: found on 2026-12-27 while translating: misspellings and slips in 4.2, 5.3.1, 5.4.1, 5.9, 5.10 and 5.14, 5.4.8 missing from the contents, and 5.3 sending the reader to SETTINGS for DNS STATUS, which is under DNS. The list is in the plan.
+  - DoD: each is corrected, and the translated guides still match.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-27: every slip on the plan's list is corrected, with those the translated guides shared, and the structure, label and link tests pass. ABOUT's own "unlicenced" is now "unlicensed" too.
+
+- ID-1235 TST: the picture check reads the Traditional Chinese pictures, and no longer takes an address after the word build for a build number.
+  - Known: on 2026-12-27 it reported build 192 in five log pictures, where 192.0.2.52 had been read after a wrapped line.
+  - DoD: the check reads every zh_Hant folder, and a test holds both the address and a real wrong build.
+  - Closed 2026-12-27: `scripts/test_check_pictures.py` passes with both cases. The check read 711 pictures, Traditional Chinese among them, and found nothing wrong.
+
+- ID-1236 GUI: ABOUT's ReadMe link says Liesmich in German and Leesmij in Dutch.
+  - Known: Andrew chose the two words on 2026-12-27; the other languages already had their own.
+  - DoD: ABOUT shows the word in each language, and the pictures of ABOUT are redrawn.
+  - Closed 2026-12-27: the two pictures of ABOUT read back as Liesmich and Leesmij with Tesseract, and the whole set was redrawn.
+
+- ID-1237 BLD: the picture script prints its help when given an option, and draws nothing.
+  - Known: on 2026-12-27 it ignored --help, deleted its record of builds and redrew nine pictures.
+  - DoD: an option it does not know changes no file.
+  - Closed 2026-12-27: `--help` printed the help, and the build record's size and time were unchanged.
+
+- ID-1238 DOC: a before and after shows each changed part close up.
+  - Known: on 2026-12-27 a page of whole screens showed Andrew only the header change, as most of the cut text was further down the screens.
+  - DoD: CONTEXT.md section 1.0.4 carries the rule.
+  - Closed 2026-12-27: the rule is in CONTEXT.md section 1.0.4, read back.
+
+- ID-1232 BUG: on a narrow phone the header's maker line runs past its place, and DEVICES cuts a long tunnel name.
+  - Known: seen on 2026-12-27 in the picture test drawn at other widths, not on a phone: at 320 points the header is 24 too wide in English and 30 in Spanish, and at 360 "default - wgc5:pia-aus_melbourne" is cut. `translated_screens_test.dart` opens router screens at those widths only as far as their login forms.
+  - DoD: every screen the picture test builds fits at 320, 360 and 412 points in every language, and the full test run checks it.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-27: every screen the picture test builds passed in eight languages at 320, 360 and 412 wide, in the full test run, which now checks them each time. The new header test failed in all eight on the old code.
+
+- ID-1240 DOC: CONTEXT.md names the tools installed in WSL.
+  - Known: Andrew installed them on 2026-12-27.
+  - DoD: section 1.0.6 names them, and each was seen to run.
+  - Closed 2026-12-27: each printed its version from WSL, and Tesseract listed all the languages.
+
 2026-12-26 v0.8.262 build 632 - a warning when the router's USB stick is gone, and a security pass
 
 ```play
@@ -105,7 +355,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Known: reproduced on 2026-12-26: with Android's font size one step up (1.15), where Andrew's phone is, the Chinese buttons are 51 points tall and the others 48, so only the Chinese menu scrolls. `main_menu_fit_test.dart` sets no language or font size.
   - DoD: the menu fits without scrolling on that screen size in every language at font sizes 1.0 and 1.15, with a test that uses a Chinese font's line height.
   - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
-  - Closed 2026-12-26: menu labels have one line height in every language; `main_menu_fit_chinese_test.dart` scrolled by 9 at font size 1.15 before and fits after. Not yet seen on a phone.
+  - Closed 2026-12-26: menu labels have one line height in every language; `main_menu_fit_chinese_test.dart` scrolled by 9 at font size 1.15 before and fits after, and Andrew later saw on build 632 that the menu no longer scrolls.
 
 - ID-1146 UI: in SETTINGS > LANGUAGE, list Chinese as "Chinese, Simplified (简体中文)" so that it sorts with the others.
   - Known: the list is sorted by each language's own name, so 简体中文 comes last.
@@ -399,6 +649,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Known: the dry run of 2026-12-26 showed zh-Hans only as a draft, so it has never been reviewed.
   - DoD: in App Store Connect the purchase is added for review and submitted, before the production promotion.
   - Closed 2026-12-26: nothing to send; App Store Connect already shows Chinese (Simplified) as Waiting for Review, though Apple's API called it a draft.
+
+- REL: v0.8.262 (632) passed 2026-12-26 (run 51935341314): in production on Google Play and sent to App Review. The pull request was #122, both listings were published, and production was first promoted before alpha and beta, against the documented order, then again from beta (run 51941299838). Google's email that the update is live in the store reached Andrew on 2026-12-26.
 
 2026-12-25 v0.8.261 build 631 - the app in Simplified Chinese, the router's DNS path and clearer emails
 

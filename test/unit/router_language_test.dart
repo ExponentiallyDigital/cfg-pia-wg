@@ -1,6 +1,7 @@
 // What the app sends to the router doesn't depend on the app's language (ID-442): the router log, the scripts and every
 // setting stay in English. Each action is run in English and again in Spanish, and the commands must be the same.
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/merlin_guard.dart' show kAllGuardRules;
 import 'package:cfg_pia_wg/fail_closed_guard.dart';
@@ -9,7 +10,6 @@ import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/widget_key_service.dart';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_test_utils.dart';
@@ -59,7 +59,7 @@ String _steady(String command) =>
 
 Future<(List<String>, Object?)> _runIn(
     String code, Future<void> Function(RecordingSSHClient c) action, RecordingSSHClient c) async {
-  currentL10n = lookupAppLocalizations(Locale(code));
+  currentL10n = lookupAppLocalizations(languageLocale(code));
   Object? error;
   try {
     await action(c);

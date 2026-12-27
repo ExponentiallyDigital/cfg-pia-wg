@@ -9,7 +9,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const String kWorkflows = '.github/workflows';
-const String kSimulatorStep = 'xcodebuild test';
+const String kSimulatorStep = 'sh scripts/ios-sim-tests.sh';
 
 List<String> _lines(String yaml) => yaml.replaceAll('\r\n', '\n').split('\n');
 
@@ -88,8 +88,7 @@ void main() {
 
   // ID-909: both kept logs of a stall ended with xcodebuild's copy of the simulator unable to connect.
   test('the iOS simulator tests run on the simulator itself, not on a copy of it', () {
-    final yaml = File('$kWorkflows/quality_and_security.yml').readAsStringSync();
-    expect(stepContaining(yaml, kSimulatorStep).join('\n'), contains('-parallel-testing-enabled NO'));
+    expect(File('scripts/ios-sim-tests.sh').readAsStringSync(), contains('-parallel-testing-enabled NO'));
   });
 
   test('the iOS simulator test step has a limit of its own, and its log is kept whatever the result', () {

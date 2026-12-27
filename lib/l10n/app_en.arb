@@ -2842,7 +2842,7 @@
   "@dnsWhichDown": {"description": "SAFETY. DNS PATHS: a tunnel a rule names that is not running.", "placeholders": {"name": {"type": "String"}}},
   "aboutLicensed": "licensed",
   "@aboutLicensed": {"description": "ABOUT, License status: this installation holds the unlock."},
-  "aboutUnlicenced": "unlicenced",
+  "aboutUnlicenced": "unlicensed",
   "@aboutUnlicenced": {"description": "ABOUT, License status: no unlock."},
   "aboutHomegrown": "homegrown",
   "@aboutHomegrown": {"description": "ABOUT, License status: built without a store key."},

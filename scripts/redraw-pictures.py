@@ -18,6 +18,8 @@ BUILDS = os.path.join(ROOT, 'test', 'release', 'picture_builds.json')
 
 
 def main():
+    if len(sys.argv) > 1:  # it once drew over the pictures when asked for --help
+        sys.exit(__doc__)
     flutter = shutil.which('flutter')
     if not flutter:
         sys.exit('flutter is not on the PATH')

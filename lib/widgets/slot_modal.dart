@@ -1290,6 +1290,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
           enableSuggestions: false,
           key: const Key('enable_primary_ip'),
           controller: _primaryCtrl,
+          textDirection: TextDirection.ltr,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),
           decoration: InputDecoration(labelText: context.l10n.primaryPing),
         ),
@@ -1300,6 +1301,7 @@ class _PingTargetsDialogState extends State<_PingTargetsDialog> {
           enableSuggestions: false,
           key: const Key('enable_secondary_ip'),
           controller: _secondaryCtrl,
+          textDirection: TextDirection.ltr,
           style: const TextStyle(color: kText, fontFamily: 'monospace'),
           decoration: InputDecoration(labelText: context.l10n.secondaryPing),
         ),
@@ -1468,7 +1470,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
           builder: (ctx) => AlertDialog(
             backgroundColor: kSurface,
             title: SlotText(context.l10n.clearWatchdogLogTitle(label), style: const TextStyle(color: kText, fontSize: 15)),
-            content: Text(context.l10n.clearWatchdogLogBody(slot), style: const TextStyle(color: kMuted, fontSize: 13)),
+            content: Text(leftToRight(context.l10n.clearWatchdogLogBody(slot)), style: const TextStyle(color: kMuted, fontSize: 13)),
             actions: dialogActions(kHelpWatchdog, [
               AppButton(label: context.l10n.buttonCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(ctx, false)),
               AppButton(
@@ -1524,6 +1526,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
                             ],
                           ),
                           key: const Key('watchdog_log_text'),
+                          textDirection: TextDirection.ltr,
                           style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
                         ),
                       ),

@@ -5,14 +5,19 @@ Usage:  python scripts/widget-pictures.py   (run by scripts/redraw-pictures.py)
 
 A widget is drawn by the phone's system, not by the app, so no test can draw it. images/home-screen-widgets.png was made
 from real screenshots; each language's copy is that picture with its lines of text repainted in the app's own words, at
-the positions below. Region names and the invented device names stay. If the English picture is replaced, read the new
+the positions below. Region names and the invented device names stay, and so do the
+positions in Arabic, where a phone would turn the widget round. If the English picture is replaced, read the new
 positions from it and change LINES. Needs Flutter (for its Roboto fonts) and Pillow.
 """
 import json
 import os
 import shutil
+import sys
 
 from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import arabic_text  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGLISH = os.path.join(ROOT, 'images', 'home-screen-widgets.png')
@@ -90,9 +95,15 @@ def paint(code, font_folder):
                 break
             size += 1
         font = ImageFont.truetype(face, size)
-        text = fit(new, font.getlength, limit - x)
-        draw.rectangle((x - 2, y - 4, max(x2, x + font.getlength(text)) + 3, y2 + 7), fill=background)
-        draw.text((x, y - font.getbbox(old or 'wgc5')[1]), text, font=font, fill=ink)
+        arabic = arabic_text.has_arabic(new)
+        weight = 500 if old == 'Protected' else 400
+        width_of = (lambda t: arabic_text.width(t, size, weight)) if arabic else font.getlength
+        text = fit(new, width_of, limit - x)
+        draw.rectangle((x - 2, y - 4, max(x2, x + width_of(text)) + 3, y2 + 7), fill=background)
+        if arabic:
+            arabic_text.draw(image, x, (y + y2) / 2, text, size, ink, weight)
+        else:
+            draw.text((x, y - font.getbbox(old or 'wgc5')[1]), text, font=font, fill=ink)
     target = os.path.join(ROOT, 'images', code, 'home-screen-widgets.png')
     os.makedirs(os.path.dirname(target), exist_ok=True)
     image.save(target, optimize=True)

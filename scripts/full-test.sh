@@ -69,27 +69,41 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
       exit 1
     fi
   fi
-  # Every screen, popup and router state in each other language, for text cut off and characters the fonts can't draw
-  # (ID-1158). The picture test builds them and draws nothing; it needs the fonts a Windows or macOS machine has, and says
-  # it skipped where they aren't.
+  # Every screen, popup and router state in every language, at the pictures' own width and on phones 320, 360 and 412 wide,
+  # for text cut off and characters the fonts can't draw (ID-1158, ID-1232). The picture test builds them and draws nothing;
+  # it needs the fonts a Windows or macOS machine has, and says it skipped where they aren't. The languages run side by side.
   if [ -f test/release/readme_screenshots_test.dart ]; then
+    rm -f "$log".fit.*
     for arb in lib/l10n/app_*.arb; do
       code=${arb##*app_}
       code=${code%.arb}
-      [ "$code" = "en" ] && continue
-      flutter test --no-pub --dart-define=README_SHOT=true "--dart-define=FIT_LANGUAGE=$code" test/release/readme_screenshots_test.dart > "$log.fit" 2>&1
-      cat "$log.fit" >> "$log"
-      if grep -q 'All tests skipped' "$log.fit"; then
-        echo "full-test.sh: the screens were not checked in '$code': the fonts the picture test needs are not on this machine."
-      elif ! grep -q 'All tests passed!' "$log.fit"; then
-        rm -f "$stamp"
-        grep -E ' \[E\]|missing characters:|clipped:' "$log.fit" | head -30
-        rm -f "$log.fit"
-        echo "full-test.sh: not recorded, the screens in '$code' did not pass. The whole output is in $log." >&2
-        exit 1
-      fi
+      for width in 0 320 360 412; do
+        flutter test --no-pub --dart-define=README_SHOT=true "--dart-define=FIT_LANGUAGE=$code" "--dart-define=MOCK_WIDTH=$width" test/release/readme_screenshots_test.dart > "$log.fit.$code.$width" 2>&1
+      done &
     done
-    rm -f "$log.fit"
+    wait
+    cut=
+    for arb in lib/l10n/app_*.arb; do
+      code=${arb##*app_}
+      code=${code%.arb}
+      for width in 0 320 360 412; do
+        fit=$log.fit.$code.$width
+        cat "$fit" >> "$log"
+        if grep -q 'All tests skipped' "$fit"; then
+          echo "full-test.sh: the screens were not checked in '$code': the fonts the picture test needs are not on this machine."
+        elif ! grep -q 'All tests passed!' "$fit"; then
+          echo "In '$code' at width $width (0 is the pictures' own):"
+          grep -E ' \[E\]|missing characters:|clipped:|overflowed by' "$fit" | head -10
+          cut=1
+        fi
+      done
+    done
+    rm -f "$log".fit.*
+    if [ -n "$cut" ]; then
+      rm -f "$stamp"
+      echo "full-test.sh: not recorded, the screens above did not pass. The whole output is in $log." >&2
+      exit 1
+    fi
   fi
   mv "$stamp" "$marker"
   tail -3 "$log"

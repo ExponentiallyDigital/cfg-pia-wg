@@ -70,14 +70,14 @@ String? checkDohUrl(String raw) {
   final uri = Uri.tryParse(v);
   if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
     return isValidIpv4(v) || addressesIn(v).every(isValidIpv4)
-        ? currentL10n.checkDohIsAddress(v)
-        : currentL10n.checkDohHttps;
+        ? leftToRight(currentL10n.checkDohIsAddress(v))
+        : leftToRight(currentL10n.checkDohHttps);
   }
   if (isValidIpv4(uri.host)) return currentL10n.checkDohHostname;
   // The URL is written into the watchdog script inside double quotes, so a `$`, backtick, quote or
   // backslash in its path would run as shell on every check. No DoH URL needs any of them.
   if (!_dohUrlShape.hasMatch(v) || !isHostname(uri.host)) {
-    return currentL10n.checkDohChars;
+    return leftToRight(currentL10n.checkDohChars);
   }
   return null;
 }

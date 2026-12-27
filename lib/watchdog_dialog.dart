@@ -27,7 +27,7 @@ import 'widgets/app_button.dart';
 import 'widgets/applying_panel.dart';
 
 import 'app_colors.dart';
-import 'app_language.dart' show kAppLanguages, resolveLanguage;
+import 'app_language.dart' show kAppLanguages, resolveLanguageCode;
 import 'widgets/language_dialog.dart' show languageCodesByName;
 import 'l10n.dart';
 import 'firmware.dart';
@@ -121,7 +121,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
 
   /// The language of this watchdog's emails (ID-1051): a new one starts on the phone's, not the one picked in SETTINGS; a saved
   /// one on what was saved.
-  String _emailLanguage = resolveLanguage('', WidgetsBinding.instance.platformDispatcher.locales).languageCode;
+  String _emailLanguage = resolveLanguageCode('', WidgetsBinding.instance.platformDispatcher.locales);
   bool _loading = false;
 
   /// Set with [_loading] while SAVE & DEPLOY changes the router: the overlay then says so (ID-246).
@@ -354,15 +354,15 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         initialValue: known.url.isEmpty ? '' : known.url,
         // Without this the menu sizes to its longest label and overflows a narrow phone.
         isExpanded: true,
+        // A long choice takes a second line in the list; the closed box has a fixed height, so there it shrinks (ID-1232).
+        itemHeight: null,
+        selectedItemBuilder: (context) => _dohChoices(context.l10n).map(_closedDohChoice).toList(),
         dropdownColor: kSurface,
         // Named, as the platform's font it already was on Android (and is anyway on iOS, which has no
         // Roboto), so a test draws it too, not as blocks (ID-517).
         style: TextStyle(color: kText, fontSize: 13, fontFamily: 'Roboto', fontFamilyFallback: fontFallbackOf(context)),
         decoration: const InputDecoration(isDense: true),
-        items: [
-          for (final r in kDohResolvers) DropdownMenuItem(value: r.url, child: Text(dohResolverLabel(context.l10n, r.label), overflow: TextOverflow.ellipsis)),
-          DropdownMenuItem(value: '', child: Text(context.l10n.dohOther)),
-        ],
+        items: _dohChoices(context.l10n).map(_openDohChoice).toList(),
         onChanged: (value) => setState(() {
           final chosen = kDohResolvers.where((r) => r.url == value);
           if (chosen.isEmpty) {
@@ -1001,6 +1001,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
       child: TextField(
         key: key,
         controller: ctrl,
+        textDirection: TextDirection.ltr,
         obscureText: obscure,
         autofillHints: autofillHints,
 //        enableInteractiveSelection: enableInteractiveSelection, // disable copy if password field is revealed
@@ -1021,6 +1022,18 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     );
   }
 }
+
+/// The encrypted DNS list: each resolver's address and its name in the app's language, then "something else".
+List<(String, String)> _dohChoices(AppLocalizations l) => [for (final r in kDohResolvers) (r.url, dohResolverLabel(l, r.label)), ('', l.dohOther)];
+
+/// A choice in the open list, where a long one takes a second line (ID-1232).
+DropdownMenuItem<String> _openDohChoice((String, String) choice) =>
+    DropdownMenuItem(value: choice.$1, child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(choice.$2)));
+
+/// The choice in the closed box, which shrinks for its width only: Arabic letters are a little taller than the box, and would
+/// shrink for that too.
+Widget _closedDohChoice((String, String) choice) =>
+    OverflowBox(maxHeight: double.infinity, alignment: AlignmentDirectional.centerStart, child: FittedLabel(choice.$2));
 
 /// [english], a resolver's name in the list, in the app's language. The names themselves are the ids.
 String dohResolverLabel(AppLocalizations l, String english) => switch (english) {

@@ -573,11 +573,74 @@ void main() {
       expect(_pre(repo, "R <<'EOF'\nseq 1 3\nEOF"), contains(kDeny));
     }, skip: skip);
 
-    test('what the router has, the local wrapper and other ssh hosts are allowed', () {
-      expect(_pre(repo, viaWsl('cmp /tmp/a /tmp/b && /bin/sh /tmp/x.sh; i=0; while [ \$i -lt 3 ]; do i=\$((i+1)); done')), isEmpty);
-      expect(_pre(repo, viaWsl('curl -s --resolve www.example.com:443:1.2.3.4 https://www.example.com/')), isEmpty);
+    // ID-1216: a command built by hand is denied even when the router could run it, and sent to the script instead.
+    test('what the router has is not called missing, and is sent to the router script', () {
+      for (final body in [
+        'cmp /tmp/a /tmp/b && /bin/sh /tmp/x.sh; i=0; while [ \$i -lt 3 ]; do i=\$((i+1)); done',
+        'curl -s --resolve www.example.com:443:1.2.3.4 https://www.example.com/',
+      ]) {
+        final out = _pre(repo, viaWsl(body));
+        expect(out, allOf(contains(kDeny), contains('ID-1216'), contains('scripts/router.sh')), reason: body);
+        expect(out, isNot(contains('ID-855')), reason: body);
+      }
+    }, skip: skip);
+
+    test('any ssh to the login the router script reads is denied, and nothing else is', () {
+      expect(_pre(repo, 'ssh someone@router.test uptime'), isEmpty, reason: 'control: the login is not known yet');
+      File('${repo.path}/.claude/testing/router-login')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('ROUTER_LOGIN=someone@router.test\n');
+      expect(_pre(repo, 'ssh someone@router.test uptime'), contains('ID-1216'));
+      expect(_pre(repo, "wsl.exe -e sh -c 'ssh -i k other@router.test uptime'"), contains('ID-1216'));
+      expect(_pre(repo, 'sh scripts/router.sh run /tmp/x.sh'), isEmpty);
+      expect(_pre(repo, "ROUTER_SSH='ssh someone@router.test' sh scripts/check-reboot.sh"), isEmpty, reason: 'the project check takes the way in');
+      expect(_pre(repo, 'ping router.test'), isEmpty);
+      expect(_pre(repo, 'ssh macbook uptime'), isEmpty);
+    }, skip: skip);
+
+    test('other ssh hosts and local commands are allowed', () {
       expect(_pre(repo, 'ssh macbook "diff a b; sh x.sh"'), isEmpty, reason: 'not the router');
       expect(_pre(repo, 'diff a b; timeout 5 ls'), isEmpty, reason: 'local');
+    }, skip: skip);
+  });
+
+  // ID-1210: on 2026-12-26 watchers of Claude's own missed a failed step that scripts/watch-pr.sh acts on.
+  group('watching a run', () {
+    test('gh run watch and gh pr checks --watch are denied, and the script is named', () {
+      for (final c in ['gh run watch 123', 'cd x && gh run watch', 'GH_TOKEN= gh pr checks 122 --watch', 'gh pr checks 122 --interval 30 --watch | tail']) {
+        expect(_pre(repo, c), allOf(contains(kDeny), contains('scripts/watch-pr.sh')), reason: c);
+      }
+    }, skip: skip);
+
+    test('a single look, the script, and the words in a search are allowed', () {
+      for (final c in ['gh pr checks 122', 'gh run view 123 --json status', 'sh scripts/watch-pr.sh 122', 'grep -rn "gh run watch" scripts']) {
+        expect(_pre(repo, c), isEmpty, reason: c);
+      }
+    }, skip: skip);
+  });
+
+  // ID-1218: seen twice on 2026-12-25. Git Bash turns /c/Users into C:/Users for a program's arguments, except with
+  // MSYS_NO_PATHCONV set, and never inside code.
+  group('a Git Bash path given to Python', () {
+    test('is denied where nothing converts it', () {
+      for (final c in [
+        'MSYS_NO_PATHCONV=1 python /c/Users/a/x.py',
+        'export MSYS_NO_PATHCONV=1; ls; python3 x.py --in=/c/Users/a',
+        'python -c "print(open(\'/c/Users/a/x\').read())"',
+      ]) {
+        expect(_pre(repo, c), allOf(contains(kDeny), contains('ID-1218')), reason: c);
+      }
+    }, skip: skip);
+
+    test('is allowed where Git Bash converts it, and a drive path always is', () {
+      for (final c in [
+        'python /c/Users/a/x.py',
+        'MSYS_NO_PATHCONV=1 python C:/Users/a/x.py',
+        'MSYS_NO_PATHCONV=1 wsl.exe -e ls /c/x; python x.py',
+        'python -c "print(1)"',
+      ]) {
+        expect(_pre(repo, c), isEmpty, reason: c);
+      }
     }, skip: skip);
   });
 

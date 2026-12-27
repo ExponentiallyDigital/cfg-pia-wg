@@ -10,7 +10,7 @@ import 'package:cfg_pia_wg/widget_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The folder iOS keeps a language in: it names Chinese with its script.
-String _lproj(String code) => code == 'zh' ? 'zh-Hans' : code;
+String _lproj(String code) => code == 'zh' ? 'zh-Hans' : code.replaceAll('_', '-');
 
 void main() {
   final others = kAppLanguages.keys.where((c) => c != 'en');
