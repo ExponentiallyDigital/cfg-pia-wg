@@ -127,9 +127,19 @@ void main() {
     expect(r.stdout, contains('expected 4 iPhone tests to pass'));
   }, skip: skip);
 
-  test('the workflow and the MacBook run this script, and git ignores what it leaves', () {
-    expect(File('.github/workflows/quality_and_security.yml').readAsStringSync(), contains('sh scripts/ios-sim-tests.sh "\$udid"'));
+  test('the MacBook runs this script, and git ignores what it leaves', () {
     expect(File('scripts/ios-tests-mac.sh').readAsStringSync(), contains('sh scripts/ios-sim-tests.sh "\$udid"'));
     expect(File('.gitignore').readAsStringSync(), contains('ios-sim-logs/'));
+  });
+
+  // ID-1251: GitHub's simulator check read these back, and it was removed. ios_build_info_test.dart ties the names to the app.
+  test('the MacBook run reads back every build detail the stamp writes, and checks the Flutter version', () {
+    final mac = File('scripts/ios-tests-mac.sh').readAsStringSync();
+    final written = RegExp(r'^stamp (Cfg\w+) ', multiLine: true).allMatches(File('ios/stamp_build_info.sh').readAsStringSync()).map((m) => m[1]!);
+    expect(written, hasLength(6));
+    final read = RegExp(r'^for key in (.*); do$', multiLine: true).firstMatch(mac)![1]!.split(' ');
+    expect(read, containsAll(written));
+    expect(mac, contains('flutter pub get --enforce-lockfile'));
+    expect(mac, contains(r'[ "$have" = "$want" ] || fail'));
   });
 }

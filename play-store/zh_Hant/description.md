@@ -39,7 +39,7 @@ cfg-pia-wg 用您的手機讓 PIA 的 WireGuard 通道在 ASUS 路由器上持�
 
 您需要
 
-PIA 訂閱，以及支援 WireGuard 用戶端並已啟用 SSH 的 ASUS 路由器。電子郵件通知有中文、阿拉伯文、英文、法文、德文、荷蘭文和西班牙文，路由器記錄為英文。
+PIA 訂閱，以及支援 WireGuard 用戶端並已啟用 SSH 的 ASUS 路由器。電子郵件通知有中文、阿拉伯文、英文、法文、德文、荷蘭文、西班牙文、義大利文、日文、葡萄牙文和俄文，路由器記錄為英文。
 
 本應用程式與 Private Internet Access、WireGuard 或 ASUS 沒有隸屬關係，也未獲其認可或與之關聯。WireGuard® 是 Jason A. Donenfeld 的註冊商標。PIA 和 ASUS 是各自擁有者的商標。
 

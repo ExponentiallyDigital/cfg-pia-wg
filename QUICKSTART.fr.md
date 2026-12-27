@@ -3,7 +3,7 @@
   &nbsp;CFG-PIA-WG
 </h1>
 
-[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | **Français** | [Nederlands](QUICKSTART.nl.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [简体中文](QUICKSTART.zh.md) | [繁體中文](QUICKSTART.zh_Hant.md)
+[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | **Français** | [Italiano](QUICKSTART.it.md) | [日本語](QUICKSTART.ja.md) | [Nederlands](QUICKSTART.nl.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Português](QUICKSTART.pt.md) | [Русский](QUICKSTART.ru.md) | [简体中文](QUICKSTART.zh.md) | [繁體中文](QUICKSTART.zh_Hant.md)
 
 ## Démarrage rapide
 

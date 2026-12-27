@@ -116,7 +116,8 @@ List<String> _nameSentences(AppLocalizations l) => [
       l.devInternetAccess(_who, _what),
       l.deletedRecord(_who),
       l.reservationsRemoved(1, _who),
-      l.reservationsRemoved(_code, _who).replaceAll('$_code', _what),
+      l.reservationsRemoved(2, _who),
+      for (final n in _pluralCounts) l.reservationsRemoved(n, _who).replaceAll('$n', _what),
       l.reservationsKept(_who),
       l.writtenNotHeldNames(_what, _who),
       l.stoppedOffTailNames(_what, _who),
@@ -131,6 +132,9 @@ List<String> _hostSentences(AppLocalizations l) =>
 
 /// Stands in for the one sentence value that is a number.
 const int _code = 424242;
+
+/// A count for each way a language words one: Arabic goes by the last two digits, Russian by those and the last alone (ID-1261).
+const List<int> _pluralCounts = [424200, 424205, 424241, _code];
 
 /// [sentence] as a pattern, its names captured. A sentence that ends in a name is held to the end of its line.
 RegExp _pattern(String sentence) {

@@ -49,6 +49,32 @@ rerun_for_runner() {
   [ "$(read_gh run view "$1" --repo "$REPO" --json status --jq .status)" != "completed" ]
 }
 
+# Says, once for each, which steps of run $1 are running well past their recorded times (scripts/ci-step-times.csv). It only says:
+# nothing is cancelled for being slow (ID-1241, after a step ran 17 minutes against a usual one and only Andrew noticed).
+SLOW_SAID=""
+slow_steps() {
+  # Windows has a python3 that only opens the Store, so the one used is one that runs.
+  py=python3
+  "$py" -c "" >/dev/null 2>&1 || py=python
+  slow_now=$(read_gh run view "$1" --repo "$REPO" --json workflowName,jobs 2>/dev/null | "$py" "$(dirname "$0")/ci-job-times.py" --slow - 2>/dev/null)
+  while IFS= read -r slow_line; do
+    slow_key="$1 ${slow_line%% has run *}"
+    [ -n "$slow_line" ] || continue
+    case "$SLOW_SAID" in *"<$slow_key>"*) continue ;; esac
+    SLOW_SAID="$SLOW_SAID<$slow_key>"
+    say "SLOW STEP in run $1, left running: $slow_line"
+  done <<EOF
+$slow_now
+EOF
+}
+
+# Names each job that has begun to fail far more than it did, from the record ci-job-times.py keeps (ID-1248).
+failing_more() {
+  py=python3
+  "$py" -c "" >/dev/null 2>&1 || py=python
+  "$py" "$(dirname "$0")/ci-job-times.py" --trend 2>/dev/null | while IFS= read -r failing_line; do say "FAILING MORE: $failing_line"; done
+}
+
 # The newest release block of the CHANGELOG on stdin, its header line included.
 newest_block() {
   awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] v[0-9.]+ build [0-9]+ - / { if (n++) exit } n'

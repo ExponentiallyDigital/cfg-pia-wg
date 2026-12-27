@@ -82,6 +82,9 @@ final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifac
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
 final _cjk = Platform.isWindows ? 'C:/Windows/Fonts/msyh.ttc' : '/System/Library/Fonts/PingFang.ttc';
+final _japanese = Platform.isWindows
+    ? ['C:/Windows/Fonts/YuGothM.ttc', 'C:/Windows/Fonts/YuGothB.ttc']
+    : ['/System/Library/Fonts/Hiragino Sans GB.ttc'];
 final _arabic = Platform.isWindows
     ? ['C:/Windows/Fonts/NotoSansArabic-Regular.ttf', 'C:/Windows/Fonts/NotoSansArabic-Bold.ttf']
     : ['/System/Library/Fonts/SFArabic.ttf'];
@@ -306,6 +309,42 @@ const _appLog = <String, List<String>>{
     '故障阻斷防護已對 wgc1 上的 2 台裝置生效。',
     'wgc3:pia-sg 10 秒內沒有建立起來，因此又關閉了。',
   ],
+  'it': [
+    'Connesso al router su 192.168.1.1, firmware di fabbrica.',
+    'wgc5:pia-aus_melbourne attivato. Traffico attraverso il tunnel confermato.',
+    'Watchdog installato per wgc5:pia-aus_melbourne, controlla ogni 5 minuti.',
+    'wgc1:pia-uk: il server di PIA ha risposto dopo 4 secondi.',
+    'Dispositivi: TABLET predefinita -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Blocco in caso di guasto attivo per 2 dispositivi su wgc1.',
+    'wgc3:pia-sg non è diventato attivo entro 10 secondi, quindi è stato disattivato di nuovo.',
+  ],
+  'ja': [
+    '192.168.1.1 のルーターに接続しました。純正ファームウェアです。',
+    'wgc5:pia-aus_melbourne を有効化しました。トンネル経由の通信を確認しました。',
+    'wgc5:pia-aus_melbourne にウォッチドッグを導入しました。5分ごとにチェックします。',
+    'wgc1:pia-uk: PIA サーバーは4秒後に応答しました。',
+    'デバイス: TABLET 既定 -> wgc1:pia-uk、LAPTOP インターネット -> wgc1:pia-uk。',
+    'wgc1 の2台のデバイスで障害時遮断が有効です。',
+    'wgc3:pia-sg は10秒以内に稼働しなかったため、再びオフにしました。',
+  ],
+  'pt': [
+    'Conectado ao roteador em 192.168.1.1, firmware de fábrica.',
+    'wgc5:pia-aus_melbourne ativado. Tráfego pelo túnel confirmado.',
+    'Watchdog instalado para wgc5:pia-aus_melbourne, verifica a cada 5 minutos.',
+    'wgc1:pia-uk: o servidor da PIA respondeu depois de 4 segundos.',
+    'Dispositivos: TABLET padrão -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Bloqueio em caso de falha ativo para 2 dispositivos no wgc1.',
+    'wgc3:pia-sg não ficou ativo em 10 segundos, então foi desativado de novo.',
+  ],
+  'ru': [
+    'Подключено к роутеру 192.168.1.1, заводская прошивка.',
+    'wgc5:pia-aus_melbourne включён. Трафик через туннель подтверждён.',
+    'Сторож для wgc5:pia-aus_melbourne установлен, проверка каждые 5 минут.',
+    'wgc1:pia-uk: сервер PIA ответил через 4 секунды.',
+    'Устройства: TABLET по умолчанию -> wgc1:pia-uk, LAPTOP Интернет -> wgc1:pia-uk.',
+    'Блокировка при сбое включена для 2 устройств на wgc1.',
+    'wgc3:pia-sg не заработал за 10 секунд, поэтому снова отключён.',
+  ],
 };
 
 void main() {
@@ -325,6 +364,8 @@ void main() {
     await _load('SymbolsFallback', [_symbols]);
     // Chinese, which neither Roboto nor the monospace stand-in has and a phone takes from its own fonts (ID-1124).
     if (_language.startsWith('zh')) await _load('CjkFallback', [_cjk]);
+    // Japanese has its own shapes for many of the same characters (ID-1049).
+    if (_language == 'ja') await _load('CjkFallback', _japanese);
     // Arabic, the same way; Noto Sans Arabic is what an Android phone draws it with (ID-1050).
     if (_language == 'ar') await _load('CjkFallback', _arabic);
     await _load('MaterialIcons', ['$_flutterFonts/MaterialIcons-Regular.otf']);

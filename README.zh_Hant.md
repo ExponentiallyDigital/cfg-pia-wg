@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-[العربية](README.ar.md) | [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Nederlands](README.nl.md) | [简体中文](README.zh.md) | **繁體中文**
+[العربية](README.ar.md) | [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [日本語](README.ja.md) | [Nederlands](README.nl.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [简体中文](README.zh.md) | **繁體中文**
 
 ---
 
@@ -587,7 +587,7 @@ PIA 的 WireGuard 設定是暫時性的，會毫無預警地過期。OpenVPN 雖
 - **SMTP 使用者名稱**：通常是您完整的電子郵件地址。
 - **SMTP 密碼**：您的**應用程式**密碼，而不是您平常的密碼。
 - **主旨**：已為您填入。如果您想改，可以自行修改。
-- **電子郵件語言**：繁體中文、簡體中文、阿拉伯文、英文、德文、荷蘭文、西班牙文或法文。新的看門狗會預設使用您手機的語言。語言也會改變主旨中的結果字詞（在荷蘭文中，FAILED 會變成 MISLUKT；德文為 FEHLGESCHLAGEN；西班牙文為 FALLO；法文為 ÉCHEC），因此如果您有任何郵件規則是比對英文字詞的，請一併修改。
+- **電子郵件語言**：繁體中文、簡體中文、阿拉伯文、英文、德文、荷蘭文、西班牙文、法文、義大利文、日文、葡萄牙文或俄文。新的看門狗會預設使用您手機的語言。語言也會改變主旨中的結果字詞（在荷蘭文中，FAILED 會變成 MISLUKT；德文為 FEHLGESCHLAGEN；西班牙文為 FALLO；法文為 ÉCHEC），因此如果您有任何郵件規則是比對英文字詞的，請一併修改。
 
 在 **儲存並部署** 之前，點一下 **傳送測試郵件**。如果測試失敗，**應用程式記錄** 會說明原因。
 
@@ -773,7 +773,7 @@ PIA 的 WireGuard 設定是暫時性的，會毫無預警地過期。OpenVPN 雖
 <br>
 <p align="center">
   <img src="./images/04.03-assign-stopped-tunnel.png" alt="為裝置選擇未運作的通道" width="300">
-  <img src="./images/04.031-assign-stopped-tunnel.png" alt="APPLY 警告裝置將無法上網" width="300">
+  <img src="./images/04.031-assign-stopped-tunnel.png" alt="「套用」會警告裝置將無法上網" width="300">
   <br>
   將 TABLET 指定到未在運作的 wgc3：「套用」會說明在 wgc3 啟用之前它將無法上網，而不是讓它改走其他路線出去
 </p><br>
@@ -859,7 +859,7 @@ PIA 的 WireGuard 設定是暫時性的，會毫無預警地過期。OpenVPN 雖
 3. **隨機化的 MAC 位址會靜悄悄地讓指派失效。** 這些裝置在清單中會標示 `隨機 MAC`。許多手機預設會依每個網路隨機化 MAC 位址，下次位址輪替時，指派就會停止生效，而且不會有任何提示。[5.4.4](#544-phones-and-random-mac-addresses) 提供各款手機的設定方式，教您如何更改。
 4. **把一條通道「停用」，會讓它的指定裝置離線。** 它們會保留指派，在您把通道「**啟用**」或把它們移走之前都無法上網；應用程式會在您確認之前說出它們的名稱。刪除設定檔則不同：應用程式會把它的裝置移到網際網路連線，並告訴您是哪些裝置；如果那條通道是預設連線，則會把預設連線改回「網際網路」。
 5. **訪客網路上的裝置永遠不會出現。** 一般來說，它們無法連到您的 LAN，所以把它們放到 VPN 上是另一種用途。
-6. **指定到 VPN 的裝置只會使用該 VPN 的第一台 DNS 伺服器。** 路由器會把這台裝置的每一次查詢都送往您設定檔中列出的第一個 DNS 伺服器位址，從不會試第二個。路由器自己的查詢則可以兩個都用。這是真的，也是設計如此。如果第一台伺服器透過該通道不再回應，裝置通常還能連到 IP 位址，但無法解析網域名稱。您可以用 MANAGE，再點 EDIT，更換第一台伺服器。
+6. **指定到 VPN 的裝置只會使用該 VPN 的第一台 DNS 伺服器。** 路由器會把這台裝置的每一次查詢都送往您設定檔中列出的第一個 DNS 伺服器位址，從不會試第二個。路由器自己的查詢則可以兩個都用。這是真的，也是設計如此。如果第一台伺服器透過該通道不再回應，裝置通常還能連到 IP 位址，但無法解析網域名稱。您可以在「**管理**」中點「**編輯**」，更換第一台伺服器。
 
 <a id="544-phones-and-random-mac-addresses"></a>
 
@@ -1089,7 +1089,7 @@ Android 手機還有兩種可能會讓位址輪替，如果某台裝置的位址
   - 「**VPN 同時運作上限**」：讓您在路由器上執行超過兩個同時運作的 VPN 用戶端。這完全不受支援。您有讀過授權合約吧？如果沒有，它在「關於」裡，因為我們都喜歡讀法律文件。
   - 「**恢復購買**」：如果您在另一台裝置上安裝，這個按鈕會把您為 `cfg-pia-wg` 一次付費、永久使用的 Google Play 商店權利找回來。您有買過吧？請支持獨立的開源軟體開發。如果都對不上，應用程式會依您裝置目前登入的 Play 商店帳號告訴您。這個按鈕只在您安裝了官方 Play 商店版本時才會出現。
   - 「**解除安裝部署到路由器的功能**」：完全移除所有看門狗、它們的輔助程式，以及部署到路由器上的所有應用程式設定；已設定的 WireGuard VPN 會保留。見[我的路由器會被應用程式做什麼？](#7-what-does-the-app-do-to-my-router)。它會詢問兩次。「愛爾蘭式」做法，依然健在。真的全部移除，什麼都不會留下，沒有任何殘留的細絲堵塞您裝置的儲存空間。這是良好的軟體實務，我希望更多人這樣做。
-  - 「**語言**」：應用程式的語言，可選擇手機的語言、繁體中文、簡體中文、阿拉伯文、英文、德文、荷蘭文、西班牙文或法文。路由器自己的記錄保持英文；每台看門狗的通知電子郵件，則使用它的表單上所選的語言。
+  - 「**語言**」：應用程式的語言，可選擇手機的語言、繁體中文、簡體中文、阿拉伯文、英文、德文、荷蘭文、西班牙文、法文、義大利文、日文、葡萄牙文或俄文。路由器自己的記錄保持英文；每台看門狗的通知電子郵件，則使用它的表單上所選的語言。
 
 <a id="help-about"></a>
 
@@ -1265,7 +1265,7 @@ Android 手機還有兩種可能會讓位址輪替，如果某台裝置的位址
 
 **為什麼要付費？** 我獨自開發這個應用程式，花了數百小時，也花了真金白銀：路由器、手機和開發者帳號。原始碼在 GitHub 上，歡迎您自己建置。您付的錢，是為了讓您不必自己動手；而您的購買，也正是幫助我修正與改進它的力量。
 
-**已經買過了？** 在購買畫面點「**恢復購買**」，或在「設定」中點「**恢復購買**」（RESTORE PURCHASE）。購買記錄屬於您的 Google 或 Apple 帳號，所以換新手機或重新安裝時，無需付費即可拿回。它無法跨越不同的商店。
+**已經買過了？** 在購買畫面點「**還原**」，或在「設定」中點「**恢復購買**」。購買記錄屬於您的 Google 或 Apple 帳號，所以換新手機或重新安裝時，無需付費即可拿回。它無法跨越不同的商店。
 
 ---
 
@@ -1321,15 +1321,15 @@ Android 手機還有兩種可能會讓位址輪替，如果某台裝置的位址
 - 在原廠韌體上，只有第 4 節所述的兩個輔助程式，會放到同一個資料夾中
 - 讓這些排程能在重新開機後繼續運作的設定：在 Merlin 上，是路由器自己的啟動指令碼中的兩行；在原廠韌體上，由於沒有對應的功能，則是下載大師提供的啟動區域。**它取代的任何東西都會保留在原檔旁邊，並在解除安裝時還原。**
 
-**儲存 DNS 設定時**，它只會把您變更過的 DNS 設定寫入路由器的 NVRAM（DNS 伺服器、DNS-over-TLS 清單及其設定檔，以及防護項目），並以路由器自己的 DNS 頁面所用的方式套用：它會重新啟動 DNS 服務，但從不重新啟動 WAN。在此之前，它會把即將變更的值寫入 `/jffs/cfg-pia-wg/dns-backup`，之後再測試一次網域名稱查詢，若查詢失敗就把這些值放回去。如果您選擇由誰負責路由器的查詢（Merlin），它會把這項選擇寫入 `/jffs/cfg-pia-wg/dns-carrier`，而故障阻斷防護會為路由器自己的每個 DNS 位址，各保留優先順序為 1010 與 1011 的兩條路由規則；這些規則存在路由器的記憶體中，並由故障阻斷防護放回去。UNINSTALL 會移除這些規則與該選擇，但會把您的 DNS 設定維持原樣。
+**儲存 DNS 設定時**，它只會把您變更過的 DNS 設定寫入路由器的 NVRAM（DNS 伺服器、DNS-over-TLS 清單及其設定檔，以及防護項目），並以路由器自己的 DNS 頁面所用的方式套用：它會重新啟動 DNS 服務，但從不重新啟動 WAN。在此之前，它會把即將變更的值寫入 `/jffs/cfg-pia-wg/dns-backup`，之後再測試一次網域名稱查詢，若查詢失敗就把這些值放回去。如果您選擇由誰負責路由器的查詢（Merlin），它會把這項選擇寫入 `/jffs/cfg-pia-wg/dns-carrier`，而故障阻斷防護會為路由器自己的每個 DNS 位址，各保留優先順序為 1010 與 1011 的兩條路由規則；這些規則存在路由器的記憶體中，並由故障阻斷防護放回去。「**解除安裝**」會移除這些規則與該選擇，但會把您的 DNS 設定維持原樣。
 
-**在 DEVICES 中指定裝置時**，在原廠韌體上，它會像路由器的網頁介面一樣寫入指定本身，以及故障阻斷防護（[5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)）：
+**在「裝置」中指定裝置時**，在原廠韌體上，它會像路由器的網頁介面一樣寫入指定本身，以及故障阻斷防護（[5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)）：
 
 - 每台指定裝置兩條路由規則，優先順序為 90 與 91，另外為每條有裝置指定其上的通道建立一張路由表；這些存在路由器的記憶體中，並由防護指令碼在開機時以及路由器每次重新啟動防火牆時放回去
 - 在路由器的「網路服務過濾」中，為每台指定裝置加入一筆 TCP 項目與一筆 UDP 項目；若過濾原本是關閉的，且裡面沒有您的項目，就會將它開啟。只會變更應用程式自己的項目，而且應用程式會記住哪些是它的。唯一的例外在 5.4.1 中說明：若該紀錄遺失，以應用程式建立項目的方式建立、用於「裝置」中某台裝置的項目，會被視為應用程式的項目
 - 如果您在「設定」中開啟「**啟動防護**」，則會在該過濾的 ICMP 設定中，為每台裝置加入 ICMP echo request
 
-**在 Merlin 上**，DEVICES 會依照其網頁寫入的方式，寫入 VPN Director 的規則檔案 `/jffs/openvpn/vpndirector_rulelist`，並加以套用。在它旁邊，它還會寫入自己的防護（[5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)）：
+**在 Merlin 上**，「裝置」會依照其網頁寫入的方式，寫入 VPN Director 的規則檔案 `/jffs/openvpn/vpndirector_rulelist`，並加以套用。在它旁邊，它還會寫入自己的防護（[5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)）：
 
 - 一支指令碼 `/jffs/cfg-pia-wg/merlin-guard.sh`，以及 Merlin 的 `services-start` 與 `wgclient-start` 指令碼中各一行，用來在開機時以及每條通道啟動時執行它。如果 Merlin 的 JFFS 自訂指令碼設定是關閉的，就會把它開啟，因為沒有這項設定，Merlin 就不會執行這兩支指令碼
 - 為 VPN Director 送往某條通道的每台裝置，各加一條路由規則；當某條規則涵蓋整個網路時，則為路由器自己的位址加一條。這些規則存在路由器的記憶體中

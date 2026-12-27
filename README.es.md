@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-[العربية](README.ar.md) | [Deutsch](README.de.md) | **Español** | [English](README.md) | [Français](README.fr.md) | [Nederlands](README.nl.md) | [简体中文](README.zh.md) | [繁體中文](README.zh_Hant.md)
+[العربية](README.ar.md) | [Deutsch](README.de.md) | **Español** | [English](README.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [日本語](README.ja.md) | [Nederlands](README.nl.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [简体中文](README.zh.md) | [繁體中文](README.zh_Hant.md)
 
 ---
 
@@ -579,7 +579,7 @@ Los campos:
 - **Usuario SMTP:** normalmente tu dirección de correo completa.
 - **Contraseña SMTP:** tu contraseña de **aplicación**, no la normal.
 - **Asunto:** ya viene rellenado. Cámbialo si quieres.
-- **Idioma del correo:** inglés, alemán, árabe, español, francés, neerlandés o chino simplificado o tradicional. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO en español, ÉCHEC en francés, FEHLGESCHLAGEN en alemán y MISLUKT en neerlandés), así que cambia cualquier regla de correo que busque la palabra en inglés.
+- **Idioma del correo:** inglés, alemán, árabe, español, francés, italiano, japonés, neerlandés, portugués, ruso o chino simplificado o tradicional. Un vigilante nuevo empieza en el idioma del teléfono. También cambia la palabra de resultado del asunto (FAILED pasa a ser FALLO en español, ÉCHEC en francés, FEHLGESCHLAGEN en alemán y MISLUKT en neerlandés), así que cambia cualquier regla de correo que busque la palabra en inglés.
 
 Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **REGISTRO DE LA APP** dice por qué.
 
@@ -591,38 +591,38 @@ Toca **PROBAR CORREO** antes de **GUARDAR E INSTALAR**. Si la prueba falla, **RE
 
 Usa el botón **PROBAR CORREO**, como en la captura de arriba, antes de guardar el vigilante. Así te aseguras de recibir los avisos con fiabilidad. El correo de prueba usa el mismo tipo de mensaje y el mismo camino que los avisos, así que una prueba que llega es un buen indicio de que los avisos también llegarán. Pero oye, no soy cartero :-).
 
-Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó y, si es un fallo, la causa probable; dos recuadros con las cifras que importan; qué pasó; qué hacer (solo en los fallos); las comprobaciones hechas tras reconstruir (solo en SUCCESS); una cronología; de qué router se trata; un recuento de lo bien que el vigilante se está ganando el sueldo; y, si es un fallo, el final del registro del router.
+Todos los correos tienen las mismas secciones: un encabezado que dice qué pasó y, si es un fallo, la causa probable; dos recuadros con las cifras que importan; qué pasó; qué hacer (solo en los fallos); las comprobaciones hechas tras reconstruir (solo en CORRECTO); una cronología; de qué router se trata; un recuento de lo bien que el vigilante se está ganando el sueldo; y, si es un fallo, el final del registro del router.
 
 **Cuando se reconstruye un túnel:**
 
 <br>
 <p align="center">
-  <img src="./images/es/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
+  <img src="./images/es/alert-email-success.png" alt="El correo CORRECTO, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
   <br>
-  Un correo SUCCESS, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
+  Un correo CORRECTO, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
 
 **Cuando no se puede reconstruir** se rellenan dos secciones más: qué probar y el final del registro del vigilante en el router, para que veas qué pasó en lugar de fiarte del resumen:
 
 <br>
 <p align="center">
-  <img src="./images/es/alert-email-failed.png" alt="El correo FAILED, con la causa probable, qué hacer y el final del registro del router" width="600">
+  <img src="./images/es/alert-email-failed.png" alt="El correo FALLO, con la causa probable, qué hacer y el final del registro del router" width="600">
   <br>
-  Un correo FAILED, con la causa probable, los pasos a seguir y el final del registro del router
+  Un correo FALLO, con la causa probable, los pasos a seguir y el final del registro del router
 </p><br>
 
-**Cuando un túnel se arregla solo** después de que te avisaran de que no se podía reconstruir, recibes un correo más, para que un aviso FAILED nunca se quede abierto. Ocurre cuando el túnel VPN vuelve a estar en marcha después de un fallo: no había nada que reconstruir, así que no se envía un correo SUCCESS. Dice cuánto tiempo estuvo caído el túnel y cuántos intentos fallaron:
+**Cuando un túnel se arregla solo** después de que te avisaran de que no se podía reconstruir, recibes un correo más, para que un aviso FALLO nunca se quede abierto. Ocurre cuando el túnel VPN vuelve a estar en marcha después de un fallo: no había nada que reconstruir, así que no se envía un correo CORRECTO. Dice cuánto tiempo estuvo caído el túnel y cuántos intentos fallaron:
 
 <br>
 <p align="center">
-  <img src="./images/es/alert-email-recovered.png" alt="El correo RECOVERED, que dice cuánto estuvo caído el túnel y cuántas reconstrucciones fallaron" width="600">
+  <img src="./images/es/alert-email-recovered.png" alt="El correo RECUPERADO, que dice cuánto estuvo caído el túnel y cuántas reconstrucciones fallaron" width="600">
   <br>
-  Un correo RECOVERED
+  Un correo RECUPERADO
 </p><br>
 
 Cómo interpretar estos correos:
 
-- **Kill switch** responde a la pregunta que más suele importar cuando cae un túnel: ¿salió algo del router sin protección, sin cifrar, por así decirlo? La línea cuenta el estado en el que estaba de verdad tu router, no un aviso genérico.
+- **Corte de seguridad** responde a la pregunta que más suele importar cuando cae un túnel: ¿salió algo del router sin protección, sin cifrar, por así decirlo? La línea cuenta el estado en el que estaba de verdad tu router, no un aviso genérico.
   - En **Merlin**, que tiene un corte de seguridad: activado, o disponible pero sin activar.
   - En el **de fábrica**, que no tiene, informa de la protección propia de la app ([5.4.1](#541-pinned-means-pinned-the-fail-closed-guard)): los dispositivos asignados a ese túnel que mantuvo sin internet, por los nombres que muestra DISPOSITIVOS, o que no hay ninguno asignado. Si falta parte de la protección, por ejemplo tras un reinicio antes de que la app o un vigilante la hayan repuesto, lo dice y te explica cómo arreglarlo.
 - **El intervalo** se lee del router, así que nunca puede presumir de una programación que no está funcionando.
@@ -760,7 +760,7 @@ En Merlin ocurre algo parecido, por otra razón. La página VPN Director de Merl
 - DESACTIVAR en una ranura nombra en ámbar todos los dispositivos asignados a ella y dice que no tendrán internet hasta que la ACTIVES de nuevo o los muevas. No pasa nada hasta que confirmes.
 - DESACTIVAR y ELIMINAR comprueban primero la protección. Si no retiene todos los dispositivos asignados, paran antes de tocar el túnel y te dicen cuáles no están retenidos. APLICAR en DISPOSITIVOS hace la misma comprobación al final y termina con un error que nombra cualquier dispositivo no retenido.
 - REGISTRO DEL ROUTER muestra "Fail-closed guard on for" con el dispositivo, por nombre y dirección, cuando se añade la protección, y "Fail-closed guard removed for" cuando ya no la necesita. "Network Services Filter: N pinned device(s) kept off the internet connection outside their tunnel" indica que la segunda capa cambió, y la página Firewall, Network Services Filter de tu router muestra cada dispositivo asignado dos veces, TCP y UDP.
-- El correo de aviso de un vigilante tiene una línea **Kill switch** que nombra los dispositivos que la protección mantuvo sin internet mientras el túnel estaba caído. Si falta parte de la protección, la misma línea lo dice y cómo reponerla.
+- El correo de aviso de un vigilante tiene una línea **Corte de seguridad** que nombra los dispositivos que la protección mantuvo sin internet mientras el túnel estaba caído. Si falta parte de la protección, la misma línea lo dice y cómo reponerla.
 
 <br>
 <p align="center">
@@ -781,9 +781,9 @@ Y el correo que envió esa reconstrucción:
 
 <br>
 <p align="center">
-  <img src="./images/es/alert-email-success.png" alt="El correo SUCCESS, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
+  <img src="./images/es/alert-email-success.png" alt="El correo CORRECTO, con los recuadros, lo que pasó, las comprobaciones tras reconstruir y la cronología" width="600">
   <br>
-  Un correo SUCCESS, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
+  Un correo CORRECTO, tal como se ve en una app de correo. El nombre del router, las direcciones y el dispositivo son inventados.
 </p><br>
 
 **Lo que no cubre.**
@@ -1059,7 +1059,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
   Ajustes
 </p>
 
-  - **REINICIAR EL ROUTER**: sorprendentemente, hace exactamente lo que dice. Reinicia tu router, tras pedir confirmación. Con una cuenta atrás. Una cosa sobre los teléfonos: mientras el router se reinicia, su Wi-Fi no tiene internet, así que un teléfono puede pasar a datos móviles y seguir usándolos cuando vuelva el Wi-Fi. La app no llega al router así, y la cuenta atrás termina con "El router no ha respondido" aunque el router haya vuelto. Apaga los datos móviles, vuelve a conectarte al Wi-Fi y abre la app otra vez. Vi justo eso en mi teléfono.
+  - **REINICIAR ROUTER**: sorprendentemente, hace exactamente lo que dice. Reinicia tu router, tras pedir confirmación. Con una cuenta atrás. Una cosa sobre los teléfonos: mientras el router se reinicia, su Wi-Fi no tiene internet, así que un teléfono puede pasar a datos móviles y seguir usándolos cuando vuelva el Wi-Fi. La app no llega al router así, y la cuenta atrás termina con "El router no ha respondido" aunque el router haya vuelto. Apaga los datos móviles, vuelve a conectarte al Wi-Fi y abre la app otra vez. Vi justo eso en mi teléfono.
   <p align="center">
   <img src="./images/es/06.02-reboot-countdown.png" alt="Reiniciar el router" width="300">
   <br>
@@ -1074,7 +1074,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
   - **MÁXIMO DE VPN ACTIVAS**: permite tener más de dos clientes VPN simultáneos en tu router. Sin ningún soporte. Leíste el acuerdo de licencia, ¿verdad? Si no, está en ACERCA DE, porque a todos nos encanta leer documentos legales.
   - **RESTAURAR COMPRA**: si instalas en otro dispositivo, recupera en Google Play tu derecho de la compra única de por vida de `cfg-pia-wg`; la hiciste, ¿no? Ayuda a apoyar el desarrollo de software libre independiente. Si no hay nada que coincida con la cuenta de Play Store con la sesión iniciada, también te lo dirá. Este botón solo aparece si instalaste la versión oficial de Play Store.
   - **DESINSTALAR LO INSTALADO EN EL ROUTER**: quita por completo los vigilantes, sus programas auxiliares y toda la configuración que la app puso en tu router; las VPN WireGuard configuradas se conservan. Consulta [¿Qué hace la app en mi router?](#7-what-does-the-app-do-to-my-router). Pregunta dos veces. De verdad se quita todo, no queda nada atrás ni restos sueltos que llenen el almacenamiento. Es buena práctica de software, ojalá la siguiera más gente.
-  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, alemán, árabe, español, francés, neerlandés o chino simplificado o tradicional. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
+  - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, alemán, árabe, español, francés, italiano, japonés, neerlandés, portugués, ruso o chino simplificado o tradicional. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
 
 <a id="help-about"></a>
 
@@ -1105,7 +1105,7 @@ Todos los detalles de qué versión tienes, quién la construyó y un montón de
   Actualiza fácilmente los scripts de vigilante instalados
 </p><br>
 
-- **Actualizar la versión del vigilante**: si la versión del vigilante del router es más antigua que la actual, actualízala tocando aquí. El botón solo aparece cuando hay diferencia de versión.
+- **ACTUALIZAR VERSIÓN DEL VIGILANTE**: si la versión del vigilante del router es más antigua que la actual, actualízala tocando aquí. El botón solo aparece cuando hay diferencia de versión.
 
 > [!TIP]
 > Desde el 2026-11-01 (v0.8.185 compilación 555 (2026-11-01)), los scripts del vigilante se actualizan solos cuando te conectas al router. Después de actualizar la app, entra una vez en tu router para que sus scripts también se actualicen: hasta entonces el router ejecuta los antiguos y envía sus correos. Solo una copia desbloqueada los actualiza; la que no lo está anota en el registro de la app y en el del router que están desactualizados.

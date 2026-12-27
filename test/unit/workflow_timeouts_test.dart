@@ -4,6 +4,7 @@
 // cancelled job kept no log, so the cause could not be read (ID-902). Two things fail here. A job with no `timeout-minutes`
 // at all, which GitHub lets run for six hours. And the simulator test step without a limit of its own, or whose log is kept
 // only when the step passes: the job limit alone cancelled the whole job and took the log with it.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,17 @@ List<String> stepContaining(String yaml, String needle) {
 }
 
 void main() {
+  // ID-1243: the time a listing run takes grows with each language, and build 633's was ended by its limit at the eighth of eleven.
+  test('each listing workflow has two minutes or more for every listing it sends', () {
+    final languages = (jsonDecode(File('lib/l10n/languages.json').readAsStringSync()) as Map<String, dynamic>).values;
+    for (final (workflow, store) in [('play_listing.yml', 'googlePlay'), ('app_store_listing.yml', 'appStore')]) {
+      final listings = languages.expand((l) => (l as Map<String, dynamic>)[store] as List).length;
+      final limit = RegExp(r'^    timeout-minutes: (\d+)$', multiLine: true).firstMatch(_lines(File('$kWorkflows/$workflow').readAsStringSync()).join('\n'));
+      expect(listings, greaterThan(9), reason: 'the listings were read');
+      expect(int.parse(limit!.group(1)!), greaterThanOrEqualTo(2 * listings), reason: '$workflow sends $listings listings');
+    }
+  });
+
   test('the job check itself: a job with no limit is named, one with a limit or a reusable workflow is not', () {
     const yaml = 'on: push\njobs:\n  a:\n    runs-on: x\n    steps: []\n  b:\n    timeout-minutes: 5\n    runs-on: x\n  c:\n    uses: ./w.yml\n';
     expect(jobsWithoutTimeout(yaml), ['a']);
@@ -89,15 +101,5 @@ void main() {
   // ID-909: both kept logs of a stall ended with xcodebuild's copy of the simulator unable to connect.
   test('the iOS simulator tests run on the simulator itself, not on a copy of it', () {
     expect(File('scripts/ios-sim-tests.sh').readAsStringSync(), contains('-parallel-testing-enabled NO'));
-  });
-
-  test('the iOS simulator test step has a limit of its own, and its log is kept whatever the result', () {
-    final yaml = File('$kWorkflows/quality_and_security.yml').readAsStringSync();
-    final step = stepContaining(yaml, kSimulatorStep).join('\n');
-    expect(step, isNotEmpty, reason: 'the simulator test step moved: update kSimulatorStep');
-    expect(step, contains('timeout-minutes:'), reason: 'without it the job limit cancels the whole job and the log goes with it (ID-902)');
-    final keep = stepContaining(yaml, 'name: xcodebuild-test-log').join('\n');
-    expect(keep, isNotEmpty, reason: 'the step that keeps the xcodebuild log moved');
-    expect(keep, contains('if: always()'), reason: 'the log is kept only when the tests pass otherwise, and a stall is not a pass');
   });
 }

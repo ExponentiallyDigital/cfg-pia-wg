@@ -2,6 +2,10 @@
 
 The fields a language has of its own; the rest come from `../listing.md`. Used for nl-NL (ID-1050).
 
+## Name (30 characters)
+
+cfg-pia-wg: router-VPN-manager
+
 ## Subtitle (30 characters)
 
 WireGuard-VPN op ASUS-routers

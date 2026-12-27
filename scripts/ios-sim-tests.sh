@@ -1,6 +1,6 @@
 #!/bin/sh
 # ios-sim-tests.sh - the iPhone tests (ios/RunnerTests) on a simulator that is known to be running, with one second try when
-# it stalls (ID-1204). On a Mac: quality_and_security.yml runs it, and so does scripts/ios-tests-mac.sh.
+# it stalls (ID-1204). On the MacBook, from scripts/ios-tests-mac.sh. Until ID-1251 a GitHub check ran it too.
 #
 #   sh scripts/ios-sim-tests.sh SIMULATOR_ID
 #

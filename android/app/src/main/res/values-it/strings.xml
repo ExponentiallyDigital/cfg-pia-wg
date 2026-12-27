@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">Stato di ciascun tunnel\', dove esce e il blocco in caso di guasto</string>
+    <string name="widget_compact_description">Un riepilogo in una riga di quanto sopra</string>
+    <string name="widget_protected">Protetto</string>
+    <string name="widget_not_checked">Non controllato</string>
+    <string name="widget_check_now">Controlla ora il router</string>
+</resources>

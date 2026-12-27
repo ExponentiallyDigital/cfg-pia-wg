@@ -4,7 +4,11 @@
   "en": {"storeFolder": "", "googlePlay": ["en-AU"], "appStore": ["en-AU"]},
   "es": {"storeFolder": "es", "googlePlay": ["es-419", "es-ES"], "appStore": ["es-MX", "es-ES"]},
   "fr": {"storeFolder": "fr", "googlePlay": ["fr-FR", "fr-CA"], "appStore": ["fr-FR", "fr-CA"]},
+  "it": {"storeFolder": "it", "googlePlay": ["it-IT"], "appStore": ["it"]},
+  "ja": {"storeFolder": "ja", "googlePlay": ["ja-JP"], "appStore": ["ja"]},
   "nl": {"storeFolder": "nl", "googlePlay": ["nl-NL"], "appStore": ["nl-NL"]},
+  "pt": {"storeFolder": "pt", "googlePlay": ["pt-BR"], "appStore": ["pt-BR"]},
+  "ru": {"storeFolder": "ru", "googlePlay": ["ru-RU"], "appStore": ["ru"]},
   "zh": {"storeFolder": "zh", "googlePlay": ["zh-CN"], "appStore": ["zh-Hans"]},
   "zh_Hant": {"storeFolder": "zh_Hant", "googlePlay": ["zh-TW", "zh-HK"], "appStore": ["zh-Hant"]}
 }

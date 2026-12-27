@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 const Set<String> _notTheApps = {'AZULES', 'MORADA'};
 
 final _named = RegExp(r'\*\*([^*\n]+)\*\*|`([^`\n]+)`');
-final _capitals = RegExp(r'^[A-ZÁÉÍÓÚÑÄÖÜËÏ0-9 /()&\-]{3,}$');
+final _capitals = RegExp(r'^[A-ZÀ-ÖØ-ÞА-ЯЁ0-9 /()&\-]{3,}$');
 
 /// The names in capitals that [text] gives and no string of [strings] holds.
 List<String> namesNotInApp(String text, Iterable<String> strings) {
@@ -26,7 +26,7 @@ void main() {
     expect(namesNotInApp('Toca **GUARDAR** y **OLVIDAR LA IP**.', ['GUARDAR', 'OLVIDAR IP']), ['OLVIDAR LA IP']);
   });
 
-  for (final language in ['de', 'es', 'nl']) {
+  for (final language in ['de', 'es', 'it', 'nl', 'pt', 'ru']) {
     test('the $language documents name buttons and screens as the app does', () {
       final arb = jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
       final strings = [for (final e in arb.entries) if (!e.key.startsWith('@')) e.value as String];

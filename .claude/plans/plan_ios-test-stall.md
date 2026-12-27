@@ -44,6 +44,14 @@ On the MacBook:
 - A normal run: the first test started 36 seconds after boot, 4 passed, exit 0.
 - A faked stall, with the limit set to 60 seconds: stopped at 61 seconds, the logs kept (4 files), the second try passed all 4 tests, exit 0, nothing left running.
 
+## A stall in another place (27 December 2026, UTC)
+
+Pull request 123, run 52032914329. The simulator tests passed at 01:04:57, in 12 minutes 24 seconds. The step after them, "Post Set up Flutter", started at 01:05:13 and was still running at 01:32:36. In the eleven runs recorded it took 2 to 83 seconds.
+
+What it does: `subosito/flutter-action` with `cache: true` saves two caches when the job ends. GitHub's cache list showed the 44 MB one, the Dart packages, saved at 01:05:48. The other, Flutter itself (2,022 MB for pull request 122), was not in the list for 123, so it is inferred that its upload is what stalled. Why it stalled is not known.
+
+What the 2 GB cache is worth: GitHub keeps a pull request's cache to that pull request, so each new one uploads its own. "Set up Flutter" took 50 to 108 seconds in all eleven runs. The action has a separate `pub-cache` input, so the packages can be cached without Flutter itself.
+
 ## Not covered
 
 The cause is unknown. Whether the wait for the simulator prevents the stall on GitHub's machines is not known until the next five pull request checks have run.

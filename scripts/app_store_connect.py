@@ -4,6 +4,7 @@
   python scripts/app_store_connect.py listing [--check]   the listing, screenshots, age rating, review notes (ID-455)
   python scripts/app_store_connect.py testers             an internal TestFlight group with Andrew in it (ID-465)
   python scripts/app_store_connect.py age-rating          every age rating question and its answer, read only (ID-695)
+  python scripts/app_store_connect.py waiting             everything waiting at Apple, beta builds included, read only (ID-1256)
   python scripts/app_store_connect.py whats-new --build N --notes FILE   a build's TestFlight notes (ID-432)
   python scripts/app_store_connect.py attach-build --build N   the build the App Store version is submitted with (ID-436)
   python scripts/app_store_connect.py has-build --build N      whether Apple already has that build number (ID-468)
@@ -33,7 +34,7 @@ APP_STORE = os.path.join(ROOT, 'app-store')
 BUNDLE_ID = 'com.exponentiallydigital.cfgpiawg'
 LOCALE = 'en-AU'
 # The fields a language has of its own in its listing.md, with Apple's limits.
-OWN_FIELDS = {'Subtitle': 30, 'Promotional text': 170, 'Keywords': 100}
+OWN_FIELDS = {'Name': 30, 'Subtitle': 30, 'Promotional text': 170, 'Keywords': 100}
 BASE = 'https://api.appstoreconnect.apple.com'
 
 # App Store Connect's own ids for the categories listing.md names.
@@ -178,7 +179,8 @@ def show(plan):
     for slot, files in plan['screenshots'].items():
         print(f'  {slot}: {len(files)} screenshots')
     for locale, other in plan['others'].items():
-        print(f'  {locale}: description {len(other["description"])} characters, subtitle "{other["fields"]["Subtitle"]}"')
+        print(f'  {locale}: description {len(other["description"])} characters, name "{other["fields"]["Name"]}", '
+              f'subtitle "{other["fields"]["Subtitle"]}"')
     print(f'  {IAP_PRODUCT}: review screenshot {os.path.basename(IAP_SCREENSHOT)}')
 
 
@@ -366,13 +368,13 @@ def publish_listing(api, app, plan, version_string):
     })
     print('  description, keywords, promotional text and URLs set')
 
-    # Each other language: its own words and screenshots, and the shared name and URLs (ID-1048, ID-1080).
+    # Each other language: its own name, words and screenshots, and the shared URLs (ID-1048, ID-1080, ID-1245).
     localizations = {LOCALE: vloc}
     for locale, other in plan['others'].items():
         own = other['fields']
         info_loc = localization(api, f'/v1/appInfos/{info}/appInfoLocalizations', 'appInfoLocalizations', 'appInfo', info,
-                                {'name': f['Name']}, locale)
-        api.patch('appInfoLocalizations', info_loc, {'name': f['Name'], 'subtitle': own['Subtitle'],
+                                {'name': own['Name']}, locale)
+        api.patch('appInfoLocalizations', info_loc, {'name': own['Name'], 'subtitle': own['Subtitle'],
                                                      'privacyPolicyUrl': f['Privacy policy URL']})
         other_vloc = localization(api, f'/v1/appStoreVersions/{version}/appStoreVersionLocalizations',
                                   'appStoreVersionLocalizations', 'appStoreVersion', version, {}, locale)
@@ -458,6 +460,57 @@ def unsent_iap_languages(api, app):
     # Apple lists an approved language twice once the purchase has a draft, so one copy with App Review is enough (ID-1200).
     sent = {locale for locale, state in read if state in WITH_APPLE}
     return [f'{locale} ({state})' for locale, state in read if locale not in sent]
+
+
+class ReadOnly:
+    """[api] with everything but GET taken away, for a command that must change nothing."""
+
+    def __init__(self, api):
+        self.get = api.get
+
+
+WAITING = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'WAITING_FOR_EXPORT_COMPLIANCE', 'PENDING_APPLE_RELEASE', 'PROCESSING_FOR_DISTRIBUTION',
+           'PROCESSING_FOR_APP_STORE'}
+
+
+def waiting_at_apple(api, app):
+    """What Apple has and has not decided: one line for each app version, beta build and purchase wording, and lines that
+    start with "?" for what Apple's API doesn't settle. On 2026-12-26 two were reported and four were waiting: the text of
+    App Store Connect's page leaves its beta rows out (ID-1256)."""
+    lines, unsure = [], []
+    for v in api.get(f'/v1/apps/{app}/appStoreVersions', **{'filter[platform]': 'IOS', 'limit': 200})['data']:
+        state = v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')
+        if state in WAITING:
+            lines.append(f'app version {v["attributes"].get("versionString")}: {state}')
+    # Newest first, and only those a tester could still get: an expired build's review no longer matters.
+    builds = api.get('/v1/builds', **{'filter[app]': app, 'filter[expired]': 'false', 'sort': '-uploadedDate', 'limit': 200,
+                                      'include': 'buildBetaDetail'})
+    details = {d['id']: d['attributes'].get('externalBuildState') for d in builds.get('included', []) if d['type'] == 'buildBetaDetails'}
+    for b in builds['data']:
+        detail = ((b.get('relationships') or {}).get('buildBetaDetail') or {}).get('data') or {}
+        state = details.get(detail.get('id'))
+        if state is None:
+            unsure.append(f'? beta build {b["attributes"].get("version")}: Apple gave no TestFlight state')
+        elif state in ('WAITING_FOR_BETA_REVIEW', 'IN_BETA_REVIEW'):
+            lines.append(f'beta build {b["attributes"].get("version")}: {state}')
+    for p in api.get(f'/v1/apps/{app}/inAppPurchasesV2', **{'filter[productId]': IAP_PRODUCT})['data']:
+        listed = api.get(f'/v2/inAppPurchases/{p["id"]}/inAppPurchaseLocalizations', limit=200)['data']
+        for locale, state in sorted((l['attributes'].get('locale') or '?', l['attributes'].get('state') or 'no state') for l in listed):
+            if state in ('WAITING_FOR_REVIEW', 'IN_REVIEW'):
+                lines.append(f'purchase wording {locale}: {state}')
+            elif state != 'APPROVED':
+                # The API says PREPARE_FOR_SUBMISSION of one that is waiting, too (ID-1209).
+                unsure.append(f'? purchase wording {locale}: {state}. Read it on the purchase\'s page')
+    return lines, unsure
+
+
+def cmd_waiting(args, api=None):
+    """Lists what is waiting at Apple, and changes nothing."""
+    api = ReadOnly(api or Api())
+    lines, unsure = waiting_at_apple(api, app_id(api))
+    print(f'Waiting at Apple: {len(lines)}')
+    for line in lines + unsure:
+        print(f'  {line}')
 
 
 def cmd_age_rating(args, api=None):
@@ -880,6 +933,7 @@ def main():
     l.add_argument('--check', action='store_true')
     sub.add_parser('testers')
     sub.add_parser('age-rating')
+    sub.add_parser('waiting')
     w = sub.add_parser('whats-new')
     w.add_argument('--build', required=True)
     w.add_argument('--notes', required=True)
@@ -896,7 +950,7 @@ def main():
     rc = sub.add_parser('revoke-new-certificates')
     rc.add_argument('--since', required=True)
     args = p.parse_args()
-    {'listing': cmd_listing, 'age-rating': cmd_age_rating, 'testers': cmd_testers, 'whats-new': cmd_whats_new,
+    {'listing': cmd_listing, 'age-rating': cmd_age_rating, 'testers': cmd_testers, 'waiting': cmd_waiting, 'whats-new': cmd_whats_new,
      'attach-build': cmd_attach_build, 'has-build': cmd_has_build, 'promote': cmd_promote,
      'note-certificates': cmd_note_certificates, 'revoke-new-certificates': cmd_revoke_new_certificates}[args.cmd](args)
 

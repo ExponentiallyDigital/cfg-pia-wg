@@ -18,9 +18,9 @@ on:
     - cron: "25 17 * * 1"
   workflow_call:
     inputs:
-      # release.yml's call (ID-630). Its signed builds are stricter than the debug APK, the release bundle
-      # and the iOS simulator build, and run beside these checks, so the release run leaves those three out
-      # (and MobSF) and the checks that remain are the ones that decide.
+      # release.yml's call (ID-630). Its signed builds are stricter than the debug APK and the release bundle, and
+      # run beside these checks, so the release run leaves those two out (and MobSF) and the checks that remain
+      # are the ones that decide.
       release_run:
         description: "A release run: leave out the builds the signed release builds replace"
         type: boolean
@@ -31,6 +31,9 @@ on:
       SONAR_TOKEN:
         required: false
   workflow_dispatch:
+
+# ID-1242: Flutter itself is never stored, only the Dart packages (pub-cache). Its copy was 1.6 GB on Linux, where it saved
+# about 10 seconds a job, and 2 GB on a Mac, where a pull request saved one that no other could read, and stalled doing it.
 
 # One run per ref at a time. Pushing three times in a minute used to start three fifteen-minute
 # runs that all scanned code already superseded, which is how the CPU-minute limit was reached in
@@ -46,49 +49,6 @@ permissions:
   packages: read
 
 jobs:
-  # ============================================================
-  # Job 0: Did the iOS side change (ID-630)
-  # ============================================================
-  # The iOS simulator build takes 14 to 19 minutes on the one macOS runner that queues longest, and a
-  # change to Dart or the Android side cannot break it in a way the signed iOS build of the release would
-  # not also find. So on a pull request it runs only when ios/, pubspec.yaml, pubspec.lock or the workflow
-  # itself changed. Every other trigger (a push, a manual run) builds it, and the weekly scan and a
-  # release run leave it out, as ios-build's own condition says.
-  changes:
-    name: Did iOS change
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      ios: ${{ steps.filter.outputs.ios }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Compare with the base of the pull request
-        id: filter
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "ios=true" >> "$GITHUB_OUTPUT"
-            echo "Not a pull request: the iOS build runs."
-            exit 0
-          fi
-          CHANGED="$(git diff --name-only "$BASE_SHA" HEAD)"
-          echo "Changed in this pull request:"
-          echo "$CHANGED"
-          if echo "$CHANGED" | grep -qE '^(ios/|pubspec\.yaml$|pubspec\.lock$|\.github/workflows/quality_and_security\.yml$)'; then
-            echo "ios=true" >> "$GITHUB_OUTPUT"
-            echo "The iOS side changed: the iOS build runs."
-          else
-            echo "ios=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the iOS build reads changed: it is left out."
-          fi
-
   # ============================================================
   # Job 1: Static analysis, tests, and code quality
   # ============================================================
@@ -115,7 +75,8 @@ jobs:
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
+          pub-cache: true
 
       - name: Fetch dependencies
         run: flutter pub get --enforce-lockfile
@@ -203,7 +164,8 @@ jobs:
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
+          pub-cache: true
 
       - name: Fetch dependencies
         run: flutter pub get --enforce-lockfile
@@ -258,7 +220,8 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
+          pub-cache: true
 
       - name: Fetch dependencies
         run: flutter pub get --enforce-lockfile
@@ -273,90 +236,10 @@ jobs:
       - name: Build release bundle
         run: sh scripts/retry-download.sh flutter build appbundle --release --dart-define=REVENUECAT_ANDROID_KEY=ci-check
 
-  # ============================================================
-  # Job 2b: iOS simulator build (ID-405)
-  # ============================================================
-  # Builds the iOS app on macOS, so a change that breaks iOS - the Swift side, a plugin's pod, the Xcode
-  # project - shows on the release PR rather than on Andrew's Mac. Unsigned and for the simulator, so it
-  # needs no Apple certificate; signing and the App Store are ID-418. macOS runners cost nothing for a
-  # public repository.
-  #
-  # The tests stay in the quality job on Linux. They run in the Dart VM whatever the host, and the ones
-  # written for iOS run as iOS there (debugDefaultTargetPlatformOverride); here the script tests would
-  # meet macOS's BSD sed and awk, which neither the router's BusyBox nor CI's Linux has.
-  ios-build:
-    name: iOS simulator build
-    needs: [osv-scan, changes]
-    # Only when the iOS side changed, never in a release run or the weekly scan (ID-630): the release's signed
-    # iOS build is stricter, and the scan looks for new vulnerabilities in code that has not changed.
-    if: ${{ needs.changes.outputs.ios == 'true' && inputs.release_run != true && github.event_name != 'schedule' }}
-    # xcode-27 carries Xcode 27 and the iOS 27 SDK, which Apple requires from April 2027 (ID-631).
-    runs-on: xcode-27
-    timeout-minutes: 45
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
-          flutter-version-file: pubspec.yaml
-          cache: true
-
-      - name: Toolchain versions
-        run: |
-          flutter --version
-          xcodebuild -version
-          sw_vers
-
-      - name: Fetch dependencies
-        run: flutter pub get --enforce-lockfile
-
-      - name: Build for the iOS simulator
-        run: flutter build ios --simulator --debug --no-codesign
-
-      # ID-395: ABOUT reads these from the built app's Info.plist, written by ios/stamp_build_info.sh.
-      # A key that isn't there would only show as "unknown" on an iPhone, so read them back here.
-      - name: Check the build info was stamped into the app
-        run: |
-          plist=build/ios/iphonesimulator/Runner.app/Info.plist
-          for key in CfgGitCommit CfgGitCommitDate CfgGitBranch CfgRunnerId CfgBuildTimestamp CfgBuildType DTPlatformVersion DTXcode; do
-            value=$(plutil -extract "$key" raw "$plist") || { echo "::error title=Build info not stamped::$key is missing from $plist"; exit 1; }
-            echo "$key = $value"
-          done
-          [ "$(plutil -extract CfgRunnerId raw "$plist")" = "$GITHUB_RUN_ID" ] || { echo "::error::CfgRunnerId is not this run's id"; exit 1; }
-          [ "$(plutil -extract CfgGitCommit raw "$plist")" = "$(git log -1 --abbrev=7 --format=%h)" ] || { echo "::error::CfgGitCommit is not this commit"; exit 1; }
-
-      # ID-404: ios/RunnerTests drives the clipboard channel's Swift handler inside the app on a simulator -
-      # copy, clear, read back nothing, and the copy's own expiry. The build above leaves what xcodebuild needs.
-      # ID-909: parallel testing runs on a copy of the simulator, "Clone 1 of ...", and in both stalls kept (2026-12-20 and
-      # 2026-12-22) the copy's device service was unable to connect after 120 seconds. Four tests need no copy.
-      - name: Run the iOS tests on a simulator
-        shell: bash
-        # On the xcode-27 runner this step ran past the job's 45 minutes with no log (ID-631), so it has its own
-        # limit, and the simulators are listed first, so a hang leaves something to read. The script boots the simulator
-        # before testing and stops a stall itself, within minutes, for one more try (ID-1204); this is the net under it.
-        timeout-minutes: 25
-        run: |
-          xcrun simctl list runtimes
-          xcrun simctl list devices available
-          udid=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
-          [ -n "$udid" ] || { echo "::error::no iPhone simulator available"; xcrun simctl list devices available; exit 1; }
-          echo "Simulator: $(xcrun simctl list devices available | grep "$udid" | sed 's/^ *//')"
-          sh scripts/ios-sim-tests.sh "$udid"
-
-      - name: Keep the xcodebuild log
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: xcodebuild-test-log
-          path: |
-            xcodebuild-test.log
-            ios-sim-logs/
-          retention-days: 7
+  # No iOS build here since 27 December 2026 (ID-1251). In 139 attempts the simulator check found no fault in the app, and 32 of
+  # them failed for want of a machine or a stall. The iPhone tests run on the MacBook, recorded, before a commit that changes
+  # ios/ or the packages (scripts/check-bash-rules.sh) and before a release (scripts/release-preflight.sh); the signed build in
+  # release.yml compiles the app.
 
   # ============================================================
   # Job 3: OSV dependency vulnerability scan - every other job waits on it
@@ -472,7 +355,8 @@ jobs:
         with:
           # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
           flutter-version-file: pubspec.yaml
-          cache: true
+          cache: false
+          pub-cache: true
 
       - name: Fetch dependencies
         if: matrix.language == 'java-kotlin'

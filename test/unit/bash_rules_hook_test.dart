@@ -521,6 +521,67 @@ void main() {
       write('lib/screens/a.dart', '// a\n');
       expect(commit(), isEmpty);
     }, skip: skip);
+
+    // ID-1251: GitHub's simulator check built the app for these, and it was removed.
+    test('a package or Flutter update needs the iPhone tests, and a new version number does not', () {
+      write('pubspec.yaml', 'name: a\nversion: 0.0.1+1\nenvironment:\n  flutter: 3.0.0\n');
+      write('pubspec.lock', 'a: 1\n');
+      expect(commit(), allOf(contains(kDeny), contains('ios-tests.sh')), reason: 'a new lockfile');
+      expect(iosTests().exitCode, 0);
+      expect(commit(), isEmpty);
+      write('pubspec.yaml', 'name: a\nversion: 0.0.2+2\nenvironment:\n  flutter: 3.0.0\n');
+      expect(commit(), isEmpty, reason: 'the version line alone');
+      write('pubspec.yaml', 'name: a\nversion: 0.0.2+2\nenvironment:\n  flutter: 3.0.1\n');
+      expect(commit(), contains(kDeny), reason: 'a Flutter update');
+      expect(iosTests().exitCode, 0);
+      write('pubspec.lock', 'a: 2\n');
+      expect(commit(), contains(kDeny), reason: 'a package update');
+    }, skip: skip);
+
+    test("an update merged on GitHub and pulled is caught, though this commit doesn't change it", () {
+      write('pubspec.lock', 'a: 1\n');
+      expect(iosTests().exitCode, 0);
+      write('pubspec.lock', 'a: 2\n');
+      for (final args in [
+        ['add', '-A'],
+        ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'a bot'],
+        ['update-ref', 'refs/remotes/origin/dev', 'HEAD'],
+      ]) {
+        expect(Process.runSync('git', args, workingDirectory: repo.path).exitCode, 0, reason: '$args');
+      }
+      write('lib/a.dart', '// this commit\n');
+      expect(commit(), allOf(contains(kDeny), contains('ios-tests.sh')));
+    }, skip: skip);
+  });
+
+  // ID-1252: on 26 and 27 December 2026 Andrew saw a failed step and a stuck one before Claude did.
+  group('a release watcher is run where its lines are read', () {
+    String pre(String command, {bool background = false}) => _run(repo, 'pre',
+        stdin: jsonEncode({
+          'tool_input': {'command': command, 'run_in_background': background}
+        }));
+
+    test('in the background or into a file it is refused, and pointed at the Monitor tool', () {
+      for (final script in ['sh scripts/watch-pr.sh 123', 'sh scripts/drive-release.sh 633 auto tag']) {
+        expect(pre(script, background: true), allOf(contains(kDeny), contains('Monitor')), reason: script);
+        for (final cmd in ['$script > a.log 2>&1', '$script >> a.log', '$script &', 'nohup $script', 'cd x && $script 2>&1 > /dev/null; echo done']) {
+          expect(pre(cmd), allOf(contains(kDeny), contains('ID-1252')), reason: cmd);
+        }
+      }
+    }, skip: skip);
+
+    test('in the foreground, and any command that only names it, is let through', () {
+      for (final cmd in [
+        'sh scripts/watch-pr.sh 123',
+        'sh scripts/watch-pr.sh 123 2>&1',
+        'sh scripts/drive-release.sh 633 auto tag && echo done',
+        'grep -n STOP scripts/watch-pr.sh > a.txt',
+        'cat scripts/drive-release.sh',
+      ]) {
+        expect(pre(cmd), isEmpty, reason: cmd);
+      }
+      expect(pre('sleep 1; echo ok', background: true), isEmpty);
+    }, skip: skip);
   });
 
   group('the rules no machine can see', () {
@@ -615,6 +676,32 @@ void main() {
     test('a single look, the script, and the words in a search are allowed', () {
       for (final c in ['gh pr checks 122', 'gh run view 123 --json status', 'sh scripts/watch-pr.sh 122', 'grep -rn "gh run watch" scripts']) {
         expect(_pre(repo, c), isEmpty, reason: c);
+      }
+    }, skip: skip);
+  });
+
+  // ID-1249: GitHub starts such a run and then refuses each job, as on 2026-12-22 and 2026-12-26.
+  group('a store workflow from a branch without the store keys', () {
+    test('is denied, naming the branch', () {
+      for (final c in [
+        'gh workflow run promote.yml --ref try/build-632 -f build=632',
+        'ls; gh workflow run play_listing.yml -f check_only=true --ref=try/spanish',
+        'env -u GH_TOKEN gh workflow run app_store_listing.yml -r "try/x"',
+      ]) {
+        expect(_pre(repo, c), allOf(contains(kDeny), contains('ID-1249'), contains('try/')), reason: c);
+      }
+    }, skip: skip);
+
+    test('from main, dev or a tag, or of another workflow, it is allowed', () {
+      for (final c in [
+        'gh workflow run promote.yml -f build=632',
+        'gh workflow run play_listing.yml --ref main',
+        'gh workflow run app_store_listing.yml --ref dev',
+        'gh workflow run promote.yml --ref v0.8.263',
+        'gh workflow run quality_and_security.yml --ref try/mac',
+        'gh workflow run quality_and_security.yml --ref try/mac; gh workflow run promote.yml --ref main',
+      ]) {
+        expect(_pre(repo, c), isNot(contains('ID-1249')), reason: c);
       }
     }, skip: skip);
   });

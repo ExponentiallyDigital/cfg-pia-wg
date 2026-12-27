@@ -136,6 +136,7 @@ takeover_clean() {
     iptables -t nat -S POSTROUTING 2>/dev/null | grep -- "-o wgc$TN" | sed 's/^-A/-D/' | while read -r TL; do iptables -t nat $TL; done
   done
   iptables -t raw -D OUTPUT -d 203.0.113.9 ! -o wgc+ -j DROP 2>/dev/null
+  # shellcheck disable=SC2034 # names for the rule's words, to reach the ones used
   ip rule show | grep -E '^104[5-9]:.*to 203[.]0[.]113[.]9' | while read -r TP TF TA TTO TADDR TREST; do ip rule del priority "${TP%:}" to "$TADDR" iif lo lookup "${TREST##* }" 2>/dev/null; done
   TOSLOTS=""
 }
@@ -319,7 +320,8 @@ elif ! grep -q '^list_verified()' "$W0"; then
   info SIGLIST "the deployed watchdog has no signature check (it is from before build 497): SAVE & DEPLOY it again"
 else
   sed -n '/^list_key()/,/^}$/p; /^list_verified()/,/^}$/p' "$W0" > "$SLDIR/fn.sh"
-  SLKEY="$SLDIR/key.pem"; SLDATA="$SLDIR/data"; SLSIG="$SLDIR/sig"
+  # shellcheck disable=SC2034 # read by the watchdog's own code in fn.sh
+  { SLKEY="$SLDIR/key.pem"; SLDATA="$SLDIR/data"; SLSIG="$SLDIR/sig"; }
   . "$SLDIR/fn.sh"
   T=30; bounded curl -s --fail --max-time 25 -o "$SLDIR/list" https://serverlist.piaservers.net/vpninfo/servers/v6
   if [ "$RC" != 0 ]; then
@@ -329,6 +331,7 @@ else
   else
     pass SIGLIST-0 "control: PIA's list as it arrives today passes the deployed watchdog's check ($(wc -c < "$SLDIR/list" | tr -d ' ') bytes)"
     cp "$SLDIR/list" "$SLDIR/moved"
+    # shellcheck disable=SC2034 # read by tamper.sh
     TMPSRVRAW="$SLDIR/moved"; . "$SLDIR/tamper.sh"
     if ! grep -q '"country":"ZZ"' "$SLDIR/moved"; then
       info SIGLIST-moved "today's list has no country to change; not checked"
@@ -367,6 +370,7 @@ else
   ca_try() {
     ( . /tmp/check-claims-ca.sh
       log() { echo "log: $1"; }
+      # shellcheck disable=SC2034 # read by the watchdog's own code sourced above
       CACERT="$CAT"
       [ "$2" = off ] && ca_is_pias() { return 0; }
       cat "$1" > "$CAT"
@@ -399,6 +403,7 @@ open_to_others() {  # $1 a folder: prints what in it, and itself, a process othe
   done
 }
 R="$(open_to_others "$D" | tr '\n' ' ')"
+# shellcheck disable=SC2010 # a count of names, none of which is used
 [ -z "$R" ] && pass FILES-modes "only root can change the app's folder and the $(ls "$D" | grep -c .) files in it" || fail FILES-modes "only root can change the app's folder and files" "open to others: $R"
 mkdir -p /tmp/check-claims-modes/d; echo x > /tmp/check-claims-modes/d/f
 chmod 755 /tmp/check-claims-modes/d; chmod 777 /tmp/check-claims-modes/d/f; R="$(open_to_others /tmp/check-claims-modes/d)"
@@ -1775,6 +1780,7 @@ doh_del() { for V in $VIPS; do while iptables -D OUTPUT -d "$V" -p tcp --dport 4
 doh_watch() {  # until told to stop, writes: the packets counted so far, and how often the rules had to be put back
   DWANT="$(echo $VIPS | wc -w)"; DCARRY=0; DLAST=0; DG=0
   while [ ! -f /tmp/check-claims.stop ]; do
+    # shellcheck disable=SC2046 # split into words on purpose
     set -- $(doh_rules)
     [ "$1" -gt "$DLAST" ] && DLAST="$1"
     if [ "$2" -lt "$DWANT" ]; then DCARRY=$((DCARRY + DLAST)); DLAST=0; DG=$((DG + 1)); doh_del; doh_add; fi
@@ -1822,6 +1828,7 @@ rebuild() {  # $1 label, $2 expected: enc | plain | honest
     signocheck) [ "$OKRB" = 1 ] && [ "$SIGFAIL" = 0 ] && [ "$SIGSEL" = 1 ] && pass "SIG-nocheck" "control: with the check taken out, the same tampered list was used, so SIG-refused can tell" || fail "SIG-nocheck" "control: with the check taken out, the tampered list is used" "rebuilt=$OKRB refused=$SIGFAIL server_chosen=$SIGSEL; without this the checks above prove nothing" ;;
   esac
   # Put the tunnel back for the next setup, whatever happened, and read it back.
+  # shellcheck disable=SC2034 # only counts the tries
   for TRY in 1 2; do
     handshake "$WS" && break
     tunnel_start "$WSL"

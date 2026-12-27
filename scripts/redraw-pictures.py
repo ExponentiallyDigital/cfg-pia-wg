@@ -44,6 +44,7 @@ def main():
     if sys.platform == 'win32':
         steps.append([sys.executable, 'scripts/find_boxes.py', 'images/**/*.png'])
         steps.append([sys.executable, 'scripts/check_pictures.py'])
+        steps.append([sys.executable, 'scripts/picture_languages.py'])
     else:
         print('NOT CHECKED: reading the pictures back needs Windows; run scripts/check_pictures.py there')
     for step in steps:

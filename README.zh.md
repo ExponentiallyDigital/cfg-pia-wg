@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-[العربية](README.ar.md) | [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Nederlands](README.nl.md) | **简体中文** | [繁體中文](README.zh_Hant.md)
+[العربية](README.ar.md) | [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [日本語](README.ja.md) | [Nederlands](README.nl.md) | [Português](README.pt.md) | [Русский](README.ru.md) | **简体中文** | [繁體中文](README.zh_Hant.md)
 
 ---
 
@@ -573,7 +573,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 - **SMTP 用户名：** 通常是您的完整邮箱地址。
 - **SMTP 密码：** 您的**应用**专用密码，不是普通密码。
 - **主题：** 已为您填好。想改可以改。
-- **邮件语言：** 简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语或法语。新看门狗默认使用手机语言。它也会改变主题中的结果词（FAILED 在西班牙语中变成 FALLO，法语中变成 ÉCHEC，德语中变成 FEHLGESCHLAGEN，荷兰语中变成 MISLUKT，中文中变成“失败”），因此请修改按英语词匹配的邮件规则。
+- **邮件语言：** 简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语、法语、意大利语、日语、葡萄牙语或俄语。新看门狗默认使用手机语言。它也会改变主题中的结果词（FAILED 在西班牙语中变成 FALLO，法语中变成 ÉCHEC，德语中变成 FEHLGESCHLAGEN，荷兰语中变成 MISLUKT，中文中变成“失败”），因此请修改按英语词匹配的邮件规则。
 
 在**保存并部署**之前点**发送测试邮件**。测试失败时，**应用日志**会说明原因。
 
@@ -1060,7 +1060,7 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
   - **最大活动 VPN 数**——让路由器同时运行超过两个 VPN 客户端。绝对不受支持。您读过许可协议吧？没读的话在“关于”里，因为大家都爱读法律文件。
   - **恢复购买**——在另一台设备上安装时，找回您一次性永久购买的 `cfg-pia-wg` 的 Google Play 商店权益，您买了吧？请支持独立开源软件开发。如果按设备当前登录的 Play 账户没有匹配项，也会告知。此按钮仅在安装官方 Play 商店版本时显示。
   - **卸载部署到路由器的功能**——彻底删除部署到路由器的看门狗、其辅助程序和全部应用配置；已配置的 WireGuard VPN 保留。见[应用对我的路由器做了什么？](#7-what-does-the-app-do-to-my-router)。它会问两次。“爱尔兰”做法依然在。一切确实都删掉，什么都不留，没有残渣占用设备存储。这是好的软件习惯，希望更多人这么做。
-  - **语言**——应用语言：手机语言、简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语或法语。路由器自己的日志保持英语；每个看门狗的提醒邮件用其表单上选的语言。
+  - **语言**——应用语言：手机语言、简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语、法语、意大利语、日语、葡萄牙语或俄语。路由器自己的日志保持英语；每个看门狗的提醒邮件用其表单上选的语言。
 
 <a id="help-about"></a>
 <a id="510-about"></a>

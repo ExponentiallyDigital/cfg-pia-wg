@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">各トンネル\'の状態、出口、アプリが設定する障害時遮断</string>
+    <string name="widget_compact_description">上記の内容を 1行にまとめたもの</string>
+    <string name="widget_protected">保護中</string>
+    <string name="widget_not_checked">未チェック</string>
+    <string name="widget_check_now">今すぐルーターをチェック</string>
+</resources>

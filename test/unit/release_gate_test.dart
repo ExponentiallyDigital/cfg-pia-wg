@@ -228,8 +228,8 @@ void main() {
   });
 
   group('ID-630: what a release run and a pull request leave out', () {
-    test('the debug APK, the release bundle, MobSF and the iOS simulator build are left out of a release run', () {
-      for (final name in ['build-debug', 'build-release', 'ios-build', 'security']) {
+    test('the debug APK, the release bundle and MobSF are left out of a release run', () {
+      for (final name in ['build-debug', 'build-release', 'security']) {
         expect(jobBlock(checks, name), contains('inputs.release_run != true'), reason: name);
       }
     });
@@ -240,36 +240,17 @@ void main() {
       }
     });
 
-    test('the iOS simulator build runs only when the iOS side changed, and never in the weekly scan', () {
-      final job = jobBlock(checks, 'ios-build');
-      expect(job, contains('needs: [osv-scan, changes]'));
-      expect(job, contains("needs.changes.outputs.ios == 'true'"));
-      expect(job, contains("github.event_name != 'schedule'"));
-    });
-
-    test('the filter says ios for anything but a pull request, and for ios/, the lockfiles and the workflow', () {
-      final job = jobBlock(checks, 'changes');
-      expect(job, contains('[ "\$EVENT" != "pull_request" ]'));
-      for (final path in ['ios/', r'pubspec\.yaml$', r'pubspec\.lock$', r'\.github/workflows/quality_and_security\.yml$']) {
-        expect(job, contains(path), reason: path);
-      }
-      expect(job, contains('git diff --name-only "\$BASE_SHA" HEAD'));
-    });
-
-    test('the weekly scan leaves out both big builds and keeps everything that looks for a new vulnerability', () {
+    test('the weekly scan leaves out the release bundle and keeps everything that looks for a new vulnerability', () {
       expect(jobBlock(checks, 'build-release'), contains("github.event_name != 'schedule'"));
-      expect(jobBlock(checks, 'ios-build'), contains("github.event_name != 'schedule'"));
       expect(checks, contains('cron: "25 17 * * 1"'));
       expect(jobBlock(checks, 'codeql'), isNot(contains('schedule')));
       expect(jobBlock(checks, 'osv-scan'), isNot(contains('schedule')));
     });
 
-    test('control: a job without its release_run condition, or an iOS build with no filter, fails the check', () {
+    test('control: a job without its release_run condition fails the check', () {
       // build-debug is the job with the 20-minute limit (ID-906), so its condition is found by that and not by the steps after it.
       expect(jobBlock(checks.replaceFirst("if: \${{ inputs.release_run != true }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n", "runs-on: ubuntu-latest\n    timeout-minutes: 20\n"), 'build-debug'),
           isNot(contains('release_run')));
-      expect(jobBlock(checks.replaceFirst("needs.changes.outputs.ios == 'true' && ", ''), 'ios-build'),
-          isNot(contains("needs.changes.outputs.ios == 'true'")));
     });
   });
 

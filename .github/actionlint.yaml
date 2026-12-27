@@ -1,0 +1,5 @@
+# Read by actionlint, which test/unit/lint_tools_test.dart runs (ID-1239).
+self-hosted-runner:
+  # GitHub's own machine with Xcode 27, newer than the list in actionlint 1.7.12.
+  labels:
+    - xcode-27

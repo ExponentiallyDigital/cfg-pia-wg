@@ -58,7 +58,7 @@ Nothing is pushed straight to `main`. It changes by pull request only, and GitHu
 - **CodeQL** over the GitHub Actions workflows, the Android app's own Kotlin and the Python release scripts. CodeQL doesn't read Dart, which is most of the app, so there the analyser, SonarCloud and the tests do the work.
 - **`mobsfscan`** over the Android and iOS source, and **zizmor** over the workflows. Their findings go to the repository's Security tab to be read, and don't stop a merge by themselves.
 - **OSV-Scanner** over the dependencies (section 5).
-- **Real builds:** a debug app, a release bundle and an iOS simulator build with its own tests, when a change can affect it.
+- **Real builds:** a debug app and a release bundle, when a change can affect them. The iPhone app and its tests run on a Mac before a change to it is committed.
 
 The same checks run again for a release, unless they have already passed for exactly the same files, except the `mobsfscan` scan and the test builds, which the signed builds replace. A change to the router's scripts has one more: a check in [`scripts/check-claims.sh`](scripts/check-claims.sh) that breaks the protection on a real router and has to be seen to fail. It is run during testing and before each release.
 

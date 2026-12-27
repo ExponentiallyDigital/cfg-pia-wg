@@ -78,6 +78,7 @@ watch_run() {
     case "$st" in
       completed\|*) WATCH_CONCLUSION=${st#completed|}; return 0 ;;
     esac
+    slow_steps "$w_id"
     if [ $(($(date +%s) - w_start)) -gt $((STALL_MIN * 60)) ]; then
       stop "$w_label (run $w_id) has run for more than $STALL_MIN minutes. Nothing was cancelled; read its steps with: gh run view $w_id --json jobs"
     fi

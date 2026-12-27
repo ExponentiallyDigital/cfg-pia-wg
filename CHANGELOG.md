@@ -11,6 +11,248 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-27 v0.8.264 build 634 - the app in Portuguese, Russian, Japanese and Italian, and more private problem reports
+
+```play
+• Italian, Japanese, Portuguese and Russian: the app, its widgets, alert emails, HELP and the quick start. SETTINGS > LANGUAGE picks one.
+• Problem reports in Arabic: device names in one kind of log line could stay in a report. They are now taken out.
+• Small phones: names on two more screens are no longer cut off.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ar
+• الإيطالية واليابانية والبرتغالية والروسية: التطبيق وأدوات الشاشة الرئيسية ورسائل التنبيه بالبريد الإلكتروني والمساعدة والبداية السريعة. تختار اللغة من «الإعدادات» > «اللغة».
+• بلاغات المشكلات بالعربية: كان يمكن أن تبقى أسماء الأجهزة الواردة في نوع واحد من سطور السجل داخل البلاغ. تُحذف الآن.
+• الهواتف الصغيرة: لم تعد الأسماء تُقطع في شاشتين أخريين.
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-de
+• Italienisch, Japanisch, Portugiesisch und Russisch: die App, ihre Widgets, E-Mail-Benachrichtigungen, HILFE und der Schnellstart. Auswahl unter EINSTELLUNGEN > SPRACHE.
+• Problemberichte auf Arabisch: Gerätenamen aus einer Art von Protokollzeile konnten im Bericht bleiben. Sie werden jetzt entfernt.
+• Kleine Handys: Namen werden auf zwei weiteren Bildschirmen nicht mehr abgeschnitten.
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• Italiano, japonés, portugués y ruso: la app, sus widgets, correos de aviso, AYUDA y guía rápida. Se elige en AJUSTES > IDIOMA.
+• Informes de problemas en árabe: los nombres de dispositivos de un tipo de línea del registro podían quedar en el informe. Ahora se quitan.
+• Móviles pequeños: los nombres ya no se cortan en otras dos pantallas.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• En italien, en japonais, en portugais et en russe : l'appli, ses widgets, e-mails d'alerte, AIDE et démarrage rapide. RÉGLAGES > LANGUE.
+• Rapports de problème en arabe : les noms d'appareils d'un type de ligne du journal pouvaient rester dans le rapport. Ils sont maintenant retirés.
+• Petits téléphones : les noms ne sont plus coupés sur deux autres écrans.
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-it
+• Italiano, giapponese, portoghese e russo: l'app, i suoi widget, le email di avviso, AIUTO e la guida rapida. Si sceglie in IMPOSTAZIONI > LINGUA.
+• Segnalazioni di problemi in arabo: i nomi dei dispositivi in un tipo di riga del registro potevano restare nella segnalazione. Ora vengono tolti.
+• Telefoni piccoli: i nomi non sono più tagliati in altre due schermate.
+• Registro delle modifiche https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ja
+• イタリア語、日本語、ポルトガル語、ロシア語:アプリ、ウィジェット、アラートメール、ヘルプ、クイックスタート。「設定」>「言語」で選べます。
+• アラビア語での問題の報告:ある種類のログ行にあるデバイス名が、報告に残ることがありました。今は取り除かれます。
+• 小さなスマートフォン:さらに 2 つの画面で、名前が途中で切れなくなりました。
+• すべての変更履歴 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-nl
+• Italiaans, Japans, Portugees en Russisch: de app, de widgets, e-mailmeldingen, HULP en de snelstartgids. Kies de taal via INSTELLINGEN > TAAL.
+• Probleemrapporten in het Arabisch: apparaatnamen uit één soort logregel konden in het rapport blijven staan. Ze worden nu verwijderd.
+• Kleine telefoons: namen worden op nog twee schermen niet meer afgekapt.
+• Wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-pt
+• Italiano, japonês, português e russo: o app, os widgets, os e-mails de alerta, a AJUDA e o guia rápido. Escolha em CONFIGURAÇÕES > IDIOMA.
+• Relatos de problemas em árabe: nomes de dispositivos de um tipo de linha do registro podiam ficar no relato. Agora são retirados.
+• Celulares pequenos: os nomes não são mais cortados em outras duas telas.
+• Registro de alterações https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ru
+• Итальянский, японский, португальский и русский: приложение, виджеты, письма с оповещениями, СПРАВКА и краткое руководство. Выбор в НАСТРОЙКИ > ЯЗЫК.
+• Отчёты о проблемах на арабском: имена устройств из одного вида строк журнала могли остаться в отчёте. Теперь они удаляются.
+• Маленькие телефоны: названия больше не обрезаются ещё на двух экранах.
+• Все изменения https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 意大利语、日语、葡萄牙语和俄语：应用、小组件、提醒邮件、帮助和快速入门。可在“设置”>“语言”中选择。
+• 阿拉伯语的问题报告：某一类日志行中的设备名称可能会留在报告里，现在会被删除。
+• 小屏手机：又有两个屏幕的名称不再被截断。
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh_Hant
+• 義大利文、日文、葡萄牙文和俄文：應用程式、小工具、電子郵件通知、說明和快速入門。可在「設定」>「語言」中選擇。
+• 阿拉伯文的問題回報：某一類記錄行中的裝置名稱可能會留在回報裡，現在會被移除。
+• 小螢幕手機：又有兩個畫面的名稱不再被截斷。
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1241 BLD: the scripts that watch GitHub runs know how long each step usually takes, and say so when one runs well past it
+  - Known: scripts/ci-job-times.csv (ID-1032) holds each job's time, not its steps', and watch-pr.sh acts only on a failed step or its own 75-minute limit. On 2026-12-27 the step 'Post Set up Flutter' ran over 17 minutes against 2 to 83 seconds in the ten runs before, and Andrew noticed it, not Claude.
+  - DoD: each step's recent times are in a tracked file, and watch-pr.sh and drive-release.sh name a step that is past its usual and longest time, once, and cancel nothing for it. A test sees the warning for a slow step and none for a normal one.
+  - Closed 2026-12-28: tests see a step well past its recorded times named once and left running, and a normal one not named. The steps' last twenty times are in scripts/ci-step-times.csv.
+
+- ID-1229 TST: the cache cleaner is seen working on GitHub (the rest of ID-1213).
+  - Known: GitHub runs a workflow on a closed pull request only once it is on main, so it can't be seen before build 633 is merged (inferred from GitHub's rules, not tried).
+  - DoD: a closed pull request's caches are gone and main's are still there, read from the cache list before and after.
+  - Plan: [plan_dead-caches.md](.claude/plans/plan_dead-caches.md)
+  - Closed 2026-12-27: pull request 123 merged at 03:00 UTC: the cache list read before and after shows its four caches gone, and main's nine and the v0.8.262 tag's four still there (run 52047804543).
+
+- ID-1243 FIX: the Google Play listing run has time to send every language's pictures
+  - Known: on 2026-12-27 the run for build 633 was ended by its own 10-minute limit while sending the eighth of eleven listings. Google Play was left unchanged, since a listing is committed only when all of it is sent.
+  - DoD: the job's limit allows two minutes a listing, a test fails when the languages outgrow it, and a run publishes all eleven.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Partly done 2026-12-28: the limit is 45 minutes, a picture that gets a passing failure is sent again, and tests hold both. Remainder: ID-1262.
+
+- ID-1244 FIX: the translated Google Play listings carry the approved app name
+  - Known: ID-1192 set one name for both stores, but tool/play_listing.dart still sent "cfg-pia-wg" for every language but English. Publishing build 633's listings on 2026-12-27 put that back in ten listings, seen in the Play Console.
+  - DoD: the tool sends "cfg-pia-wg: router VPN manager", a test holds it to the App Store's name, and all eleven listings show it.
+  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
+  - Partly done 2026-12-27: tool/play_listing.dart takes each language's name from the same listing.md as the App Store, and a test holds all eight names and the 30-character limit. Remainder: ID-1246.
+
+- ID-1228 TST: see the changed release steps work on the next real release, which continues ID-1211 and ID-1208.
+  - Known: tests cover the stages, the refusal and the two answers; no release or listing run has used them.
+  - DoD: a release is run stage by stage, or Andrew asks for it in one go, and its App Store listing run warns of no age rating question.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Closed 2026-12-27: build 633 was released stage by stage with drive-release.sh. Its App Store listing run 52050315197 answered 26 age rating questions and warned of none.
+
+- ID-1227 TST: see that nothing is refused for unread rules after a memory summary, which continues ID-1215.
+  - Known: the hook and its test are built; the log held 32 such refusals up to 2026-12-26.
+  - DoD: the failures log, read at the next release, shows none in a session that was summarised after 2026-12-27.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Closed 2026-12-27: the failures log, read after build 633's release, has no refusal for unread rules on 2026-12-27, in a session summarised that day.
+
+- ID-1169 ADD: publish the approved search wording to both store listings, which continues ID-1033.
+  - Known: the wording is in the files, and Google Play's title is set by hand in its console because the listing workflow keeps the old one.
+  - DoD: both store pages show the new name, short description, subtitle and keywords.
+  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
+  - Partly done 2026-12-27: the ten approved Google Play names were sent for Google's review at 05:30 UTC and read back there as ten app-name changes and nothing else, and the other wording went out with builds 632 and 633. Remainder: ID-1246.
+
+- ID-1245 ADD: the App Store shows the app's approved name in each language, sent with the next release.
+  - Known: Andrew approved the six translated names on 2026-12-27, and 0.8.263 went to App Review with the English name in all ten listings. App Store Connect takes a new name only with a new version (inferred).
+  - DoD: the listing script sends each language its own name, a test holds each to 30 characters, and the public App Store pages show them.
+  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
+  - Partly done 2026-12-27: scripts/app_store_connect.py sends each language the name in its own listing.md, shown by its check run for all nine, and its test failed with the English name put back. Remainder: ID-1246.
+
+- ID-1196 TST: check the Chinese screens for boxes on the emulator and publish the redrawn pictures, which continues ID-1136.
+  - Known: `scripts/find_boxes.py` finds none in the drawings, which are made on the PC and not on a phone.
+  - DoD: no boxes in Chinese on the emulator, and both stores show the redrawn set.
+  - Closed 2026-12-27: 14 screens of build 633 in Chinese on the emulator have no boxes, with a planted one found, and the live Chinese pictures on both stores match the redrawn set, compared with the files
+
+- ID-1242 BLD: the iPhone check stops saving a 2 GB copy of Flutter that no other pull request can use
+  - Known: on 2026-12-27 that save stalled pull request 123 for over 27 minutes after its tests had passed. The Dart packages, 44 MB, can be cached on their own with the action's pub-cache setting.
+  - DoD: the iPhone job in quality_and_security.yml caches the packages only, tried by dispatch first, and its last steps take under a minute.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-27: trial run 52078699406 on a throwaway branch read the 45 MB of Dart packages from main and saved nothing. The steps after the iPhone tests took 40 seconds in all.
+
+- ID-1247 BLD: the pull request's iPhone check runs on macos-latest again, not on the xcode-27 machines
+  - Known: from 18 to 27 December 2026, 25 of its 49 attempts on xcode-27 got no machine or stalled, against 3 of 90 on macos-latest before (ID-631). None of the 139 failed for a fault in the app, and Apple's April 2027 rule is about the signed build.
+  - DoD: the check passes on macos-latest, tried on a throwaway branch first, and the signed build stays on xcode-27.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-27: run 52078699406 on a throwaway branch passed on macos-latest, 4 of 4 tests, and the signed build stays on xcode-27. ID-1251 removes the check altogether.
+
+- ID-1248 BLD: how every attempt of each GitHub job ended is recorded, and a job that begins to fail is named
+  - Known: the record of ID-1032 kept a run's last attempt only, so it had the iPhone check failing 4 times in 44 when it was 25 in 48.
+  - DoD: every attempt is recorded with its machine, the warning comes with each update and at the start of watch-pr.sh, and replayed on the record it names the iPhone check within days of 18 December.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-28: every attempt is recorded with its machine in scripts/ci-job-outcomes.csv, and tests see a job that begins to fail named. Replayed on the record, the warning names the iPhone check on 22 December.
+
+- ID-1249 BLD: a store workflow started from a branch that may not use the store keys is refused before it starts
+  - Known: GitHub starts such a run and then refuses each of its jobs, as on 2026-12-22 and 2026-12-26. Only main, dev and a v* tag may (ID-919).
+  - DoD: the hook denies it, naming the branch, and allows main, dev and a tag, each tested.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-28: tests see the hook refuse a store workflow from another branch, naming it, and allow main, dev and a tag.
+
+- ID-1230 TST: five pull request checks in a row run with no stalled iPhone job (the rest of ID-1204).
+  - Known: the stop, the logs and the retry were seen on the MacBook with a faked stall; before that, 4 of 28 runs from 18 to 26 December 2026 stalled.
+  - DoD: the next five pull request checks that run anyway, read from every attempt, have no iPhone job that hit its limit.
+  - Plan: [plan_ios-test-stall.md](.claude/plans/plan_ios-test-stall.md)
+  - Closed 2026-12-27: replaced by ID-1251, which removes the check it was watching. Two of three attempts on pull request 123 had hit the limit, and no run of five was reached.
+
+- ID-1257 DOC: CHANGE-PROCESS.md says what Andrew means by sequence the backlog
+  - Known: section 1 gave the order as descending importance, which is not always the best order to build in.
+  - DoD: the rule is in section 1, where the order of Current Release is described.
+  - Closed 2026-12-27: the rule was read back in CHANGE-PROCESS.md section 1.
+
+- ID-1250 TST: stopping the full test run also stops Flutter underneath it
+  - Known: on 2026-12-26 stopping a background full-test.sh ended its shell only, and Flutter went on writing the shared log beside the next run.
+  - DoD: a full run stopped part way leaves none of its own processes running and records no pass, seen on Windows. Flutter runs it did not start are left alone.
+  - Closed 2026-12-27: a real full test stopped part way on Windows left no process and no record, and its log stopped growing. full_test_stop_test.dart fails with the guard taken out, and sees another run left alone.
+
+- ID-1251 BLD: remove the iPhone simulator check from GitHub, so the MacBook is where the iPhone tests run
+  - Known: in 139 attempts from 1 November to 27 December 2026 it found no fault in the app, and the signed release build compiles the same code. The MacBook rule in check-bash-rules.sh fires only on a change under ios/, so a Flutter or package update would go unchecked.
+  - DoD: the MacBook run is also required for a change to pubspec.lock or to pubspec.yaml beyond its version line, bot updates included, and is seen to refuse one without it. Then main stops requiring the check (a GitHub setting, with Andrew's yes at the time) and the job, its tests and its documentation go.
+  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Closed 2026-12-27: run 52097381831 on a throwaway branch passed all nine jobs with no iPhone check, and main's ruleset read back with seven required checks. The MacBook rule was seen to refuse a package change without its run.
+
+- ID-1252 BLD: a hook refuses to run the release watchers where nobody reads what they print
+  - Known: a stuck or failed iPhone step was reported by Andrew first on 26 and 27 December 2026. The hook of ID-1210 refuses home-made watchers, not watch-pr.sh or drive-release.sh sent to a background log.
+  - DoD: check-bash-rules.sh refuses either script in the background or with its output sent to a file, and names the Monitor tool instead. Tests see it refuse those and allow the right way.
+  - Closed 2026-12-27: tests see the hook refuse either watcher in the background or sent to a file, and allow the Monitor tool.
+
+- ID-1253 BLD: the failures log leaves out a search that simply found nothing
+  - Known: a search with no match exits with 1, which the Stop hook logs as an error and failure_count.py puts in its catch-all kind, the largest at 58 of 272 entries on 2026-12-27.
+  - DoD: a search that found nothing is not logged, and a command that really failed with the same exit code still is, both seen in tests.
+  - Closed 2026-12-27: failure_log_hook_test.dart sees five kinds of empty search left out, and eight real failures with the same exit code, a refusal and a grep error still logged.
+
+- ID-1254 TST: one quick command runs the code-rule tests on a prototype before it is brought into the app
+  - Known: on 2026-12-26 a prototype Andrew had approved was over the complexity limit, seen only in the full run. The rules are separate tests in test/unit: complexity, parameters, repeated text, nested ternaries and duplicated code.
+  - DoD: the command checks a prototype's files against those five rules in under a minute, and fails on a planted breach of each. CONTEXT.md says to run it before a prototype is shown for approval.
+  - Closed 2026-12-27: scripts/check-prototype.sh ran the five rules on a clean file in 4 seconds and refused a planted nested ternary. prototype_rules_test.dart sees a planted breach of each of the five named.
+
+- ID-1239 TST: use the tools now in WSL: ShellCheck and actionlint in the checks before a commit, and Tesseract to read each language's pictures.
+  - Known: on 2026-12-27 ShellCheck gave 6 errors in `scripts/`, all line endings in one template's working copy, and 31 warnings. actionlint gave 18 lines, two of them the `xcode-27` runner label it doesn't know.
+  - DoD: each finding is fixed or marked with a reason, and a planted mistake fails each check.
+  - Closed 2026-12-27: lint_tools_test.dart runs ShellCheck and actionlint on the project, both clean at their warning level, and sees a planted mistake fail each. scripts/picture_languages.py read 616 pictures as their own language and refused an English one placed among the German.
+
+- ID-1255 TST: the screen-fit check also finds text cropped by a box of fixed height
+  - Known: on 2026-12-26 a wrapped name was cropped in the WATCHDOG screen's closed box, and the check passed it; it was found by comparing pictures. The check sees text cut short and overflowing rows, in every language and at widths 320, 360 and 412.
+  - DoD: the check fails on a planted name cropped by a fixed-height box, and every screen passes in every language and width.
+  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Closed 2026-12-27: screen_checks_test.dart sees a planted name cropped by a fixed-height box, and by a closed picker, fail. The full test then passed every screen in eight languages at four widths, after two screens were fixed.
+
+- ID-1256 BLD: one command lists everything waiting at Apple, beta builds included
+  - Known: on 2026-12-26 Claude said two items were waiting when Andrew's screenshot showed four, because the text read from Apple's page leaves out the beta rows.
+  - DoD: the command reads app versions, beta builds and the purchase wording from App Store Connect and changes nothing there. Its list matches the page's own count, and BUILDING.md names it in the release steps.
+  - Partly done 2026-12-27: three tests with recorded answers see all four waiting items listed and nothing sent. Remainder: ID-1259.
+
+- ID-1258 BLD: the three tools that make the next languages quicker: a translation check, a corrections script and the approval pack
+  - Known: the last four languages used over a hundred one-off files that git ignores, and their approval pack was over 80 documents. The process and what to change are in the plan.
+  - DoD: the three are tracked scripts with tests, tried on a language the app already has. Andrew opens a sample pack in the Claude app, and an answer he taps there is read back.
+  - Plan: [plan_language-playbook.md](.claude/plans/plan_language-playbook.md)
+  - Closed 2026-12-28: the three are tracked scripts with tests, and were used for four new languages after a trial on the older ones. Twelve answers Andrew tapped on the pack were read back on 2026-12-28; that he used the Claude app for them is inferred.
+
+- ID-1260 FIX: the released ReadMes call every button and email by the app's own name
+  - Known: the stronger check of the language tools (ID-1258) found English names left in the Traditional Chinese, Arabic and Spanish ReadMes, and one wrong button name in the Simplified Chinese quick start. translated_labels_test.dart had not seen them.
+  - DoD: each name reads as the app shows it, and the check finds none left. The changed lines are listed in the approval pack.
+  - Closed 2026-12-28: language_units.py check finds none left, and Andrew approved the changed lines, listed in the pack, on 2026-12-28.
+
+- ID-1049 ADD: the app, its emails, guides and both store listings in Portuguese (Brazil), Russian, Japanese and Italian, in that order.
+  - Known: Andrew set the order on 2026-12-27 by market size. Japanese needs font work, as Chinese did, and Russian has four plural forms.
+  - DoD: as ID-443, for each of the four, by the steps in the plan. Andrew confirms each language's key terms before its translating starts.
+  - Plan: [plan_language-playbook.md](.claude/plans/plan_language-playbook.md)
+  - Partly done 2026-12-28: the app, its emails, guides and listings are in all four languages, in wording Andrew approved on 2026-12-28, with pictures drawn from it and checked by script, and the router printed every Russian and Japanese email line exactly. Remainder: ID-1263.
+
+- ID-1261 SEC: a problem report takes device names out of a reservations line whatever the count, in Arabic and Russian too.
+  - Known: ID-1170 takes names out by the app's own sentences, but tried one count above 1, and Arabic words 3 to 10 differently.
+  - DoD: the test tries 31 counts in every language, seen to fail first.
+  - Closed 2026-12-27: the widened test failed on Arabic with 3 reservations before the fix, and passes with every count in all twelve languages after it.
+
+- ID-1234 ADD: publish the German, Dutch, Traditional Chinese and Arabic store listings and pictures, which continues ID-1050.
+  - Known: neither a tag run nor a promotion sends the listings or the store pictures (CHANGE-PROCESS.md section 8, step 2).
+  - DoD: both stores show the four languages' words and pictures, read back after the Update Play listing and Update App Store listing workflows have run from main.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-28: with 0.8.263 approved on 28 December at 2:53 am AEDT, the App Store's public pages in the four languages show every paragraph and 16 pictures of their own each. Google Play's were read the day before.
+
+- ID-1264 GUI: SETTINGS > LANGUAGE lists the languages closer together, with half the space between them.
+  - Known: each language was a standard list row, and with twelve languages the list had grown long.
+  - DoD: the space between two names is half of what it was, held by a test, and a tap anywhere on a row still picks it.
+  - Closed 2026-12-28: the test measured 36 between two names before the change and failed, and measures 18 after it. A tap at the far corner of a row picked that language.
+
+- ID-1265 FIX: the check of each picture's language no longer takes a Spanish log for a Portuguese one
+  - Known: the maker's name counted as a Portuguese word and a device's name as an Italian one, so one misread word decided a picture with few words (ID-1239).
+  - DoD: every picture is judged as its own language, and a picture of another language is still refused, both tried on the whole set.
+  - Closed 2026-12-28: all 968 pictures pass as their own language. Judged as each of the ten others, all but 5 of 9,460 are refused, as are 96 of the 97 English ones, and those let through are logs with hardly a word of any language.
+
 2026-12-26 v0.8.263 build 633 - the app in German, Dutch, Traditional Chinese and Arabic, and no text cut off on narrow phones
 
 ```play
@@ -260,6 +502,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Known: Andrew installed them on 2026-12-27.
   - DoD: section 1.0.6 names them, and each was seen to run.
   - Closed 2026-12-27: each printed its version from WSL, and Tesseract listed all the languages.
+
+- REL: v0.8.263 (633) passed 2026-12-27 (run 52047848499): in production on Google Play and sent to App Review. The pull request was #123, whose iPhone job passed on its third attempt. The App Store listing was run 52050315197, the promotions 52054044951, 52054192628 and 52054342330, and the Play listing run 52054511953, the fourth try, after the promotions.
 
 2026-12-26 v0.8.262 build 632 - a warning when the router's USB stick is gone, and a security pass
 

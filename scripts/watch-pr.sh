@@ -7,6 +7,8 @@
 #
 # The policy, from build 620's pull request (2026-12-21), where the iOS simulator job's test step failed at its 20-minute limit and the
 # job then spent another 20 minutes in clean-up steps on a stalled runner, while the polling counted pending checks and waited:
+#   - a step runs well past its recorded times: it is named, once, and left running (ID-1241);
+#   - a job has begun to fail far more than it did: it is named at the start, from the record of every attempt (ID-1248);
 #   - a step has failed while its job is still running: the run is cancelled and its failed jobs re-run, once. A pull request's checks
 #     publish nothing, so cancelling is safe here; a release run is never cancelled (BUILDING.md 2.1.10 step 5);
 #   - the run ends in failure on a download error, an HTTP 429 or an unresolved host: its failed jobs are re-run, once;
@@ -33,6 +35,7 @@ while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
 done
 [ -n "$rid" ] || stop "no quality_and_security.yml run appeared for the head of pull request $PR ($oid)"
 say "pull request $PR: watching run $rid"
+failing_more
 
 status_of() { read_gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"'; }
 
@@ -56,6 +59,8 @@ while :; do
   stuck=$(read_gh run view "$rid" --repo "$REPO" --json jobs --jq '[.jobs[] | select(.status != "completed") | select([.steps[].conclusion] | any(. == "failure")) | .name] | join(", ")' 2>/dev/null)
   [ "$st $stuck" != "$last" ] && say "run $rid: $st${stuck:+ | a step has failed in a job still running: $stuck}"
   last="$st $stuck"
+
+  case "$st" in completed\|*) ;; *) slow_steps "$rid" ;; esac
 
   if [ -n "$stuck" ]; then
     [ "$rerun_done" -eq 0 ] || stop "a step failed again in $stuck after the one re-run; nothing more was done"

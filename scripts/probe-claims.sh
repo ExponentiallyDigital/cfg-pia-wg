@@ -142,6 +142,7 @@ part_b() {
   e="$(pins | head -1)"
   [ -n "$e" ] || { say "b=skipped_no_pinned_device"; return; }
   D="${e%>*}"; TBL="${e#*>}"
+  # shellcheck disable=SC2046 # split into words on purpose
   set -- $(slot_of_table "$TBL"); SLOT="$1"; UNIT="$2"; IF="wgc$SLOT"
   SDNS="$(nvram get ${IF}_dns | tr -d ' ' | cut -d, -f1)"
   say "b_device=$D table=$TBL slot=$IF unit=$UNIT slot_dns=$SDNS"
@@ -173,7 +174,7 @@ trap 'exit 1' INT TERM HUP
 
 # ---- C: how long real service calls keep the queue busy -------------------------------------------
 time_service() {
-  svc="$1"; t0="$(date +%s)"; busy=0
+  svc="$1"; t0="$(date +%s)"
   service "$svc"
   i=0
   while [ "$i" -lt 600 ]; do

@@ -2,6 +2,10 @@
 
 The fields a language has of its own; the rest come from `../listing.md`. Used for es-MX and es-ES (ID-446).
 
+## Name (30 characters)
+
+cfg-pia-wg: gestor VPN router
+
 ## Subtitle (30 characters)
 
 VPN WireGuard en routers ASUS

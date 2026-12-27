@@ -33,12 +33,15 @@ void main() {
       });
     }
 
+    // Arabic and Russian word it by the number's last digits, so each ending is tried (ID-1261).
     test('is taken out when three or more reservations go, whatever the count', () {
       for (final locale in AppLocalizations.supportedLocales) {
         final l = lookupAppLocalizations(locale);
-        final out = _scrub(_syslog(l.reservationsRemoved(13, 'Hall Camera, Porch Camera, Gate Camera')));
-        for (final name in ['Hall Camera', 'Porch Camera', 'Gate Camera']) {
-          expect(out, isNot(contains(name)), reason: '${locale.languageCode} $name');
+        for (final count in [for (var n = 1; n <= 26; n++) n, 100, 101, 102, 103, 111]) {
+          final out = _scrub(_syslog(l.reservationsRemoved(count, 'Hall Camera, Porch Camera, Gate Camera')));
+          for (final name in ['Hall Camera', 'Porch Camera', 'Gate Camera']) {
+            expect(out, isNot(contains(name)), reason: '${locale.languageCode} $count $name');
+          }
         }
       }
     });

@@ -21,6 +21,7 @@ command -v jq >/dev/null 2>&1 || exit 0
 lib=$(cd "$(dirname "$0")" && pwd)/correction-words.sh
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
+# shellcheck disable=SC1090 # correction-words.sh, checked as a file of its own
 [ -f "$lib" ] && . "$lib" || exit 0
 
 block() {

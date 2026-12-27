@@ -1,0 +1,544 @@
+workflow,job,step,seconds
+Build and release,App Store listing / Update the App Store listings,Check the listing files,0
+Build and release,App Store listing / Update the App Store listings,Checkout code,3
+Build and release,App Store listing / Update the App Store listings,Complete job,0
+Build and release,App Store listing / Update the App Store listings,Install the API client's packages,4
+Build and release,App Store listing / Update the App Store listings,Post Checkout code,0
+Build and release,App Store listing / Update the App Store listings,Set up job,1
+Build and release,Build and release,Attest AAB,2 2 3 3 2 14 2 2 3 2 3 4 2 13 2 3 2 2 2 2
+Build and release,Build and release,Build release assets,268 258 265 260 245 267 256 274 196 220 218 211 191 184 389 290 338 409 293 214
+Build and release,Build and release,Check THIRD-PARTY-NOTICES.md is current,0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 1 0
+Build and release,Build and release,Checkout code,6 6 6 4 4 4 4 4 9 5 5 4 4 5 4 8 4 4 12 4
+Build and release,Build and release,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0
+Build and release,Build and release,Decode keystore,0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0
+Build and release,Build and release,Delete AAB file,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Build and release,Dry run notice,0 0 0 0 0
+Build and release,Build and release,Extract AAB version details,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Build and release,Generate Dart license report,7 5 7 7 7 7 6 7 7 8 5 5 6 5 6 5 6 8 5 6
+Build and release,Build and release,Generate SBOM,5 6 5 5 6 6 5 3 5 6 4 6 5 6 5 6 5 4 4 6
+Build and release,Build and release,Merge Dart licenses into SBOM,1 0 0 0 0 1 1 0 0 0 1 0 0 0 1 0 0 0 0 0
+Build and release,Build and release,Post Checkout code,0 1 1 1 1 1 0 1 0 1 0 1 0 0 0 0 1 0 0 1
+Build and release,Build and release,Post Set up Flutter,1 1 1 0 1 1 1 0 0 0 1 0 1 0 1 0 1 4 6 0
+Build and release,Build and release,Post Set up Java,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 12 35 0
+Build and release,Build and release,Read release notes from CHANGELOG.md,1 0 1 0 1 1 0 1 0 1 0 1 1 1 0 0 0 1 1 1
+Build and release,Build and release,Rename SBOM,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Build and release,Set target tag name,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Build and release,Set up Flutter,21 24 25 22 19 16 23 23 30 25 23 23 33 24 16 33 24 16 28 26
+Build and release,Build and release,Set up Java,24 31 29 40 22 23 23 38 66 45 42 39 29 28 4 5 7 5 5 43
+Build and release,Build and release,Set up job,3 5 4 1 2 4 4 7 5 3 3 4 6 5 2 5 5 3 6 5
+Build and release,Build and release,Upload release assets to GitHub,9 9 11 11 11 10 9 10 9 10 10 9 10 11 11 11
+Build and release,Build and release,Upload release to Google Play Store,39 43 46 40 45 37 45 41 40 38 42 51 39 45 42 49
+Build and release,Build and release,Wait for the quality and security checks,185 31 0 216
+Build and release,Build the Android release,Build release assets,389 290 261 334 321 397
+Build and release,Build the Android release,Check THIRD-PARTY-NOTICES.md is current,1 1 1 1 1 0
+Build and release,Build the Android release,Checkout code,9 8 8 11 11 14
+Build and release,Build the Android release,Complete job,0 0 0 0 0 0
+Build and release,Build the Android release,Decode keystore,0 0 0
+Build and release,Build the Android release,Extract AAB version details,0 0 0 0 0 0
+Build and release,Build the Android release,Fetch Gradle,14 11 11 13 13 16
+Build and release,Build the Android release,Gather the release,0 0 0 0 0 1
+Build and release,Build the Android release,Generate Dart license report,7 5 4 7 6 8
+Build and release,Build the Android release,Generate SBOM,6 5 4 4 5 6
+Build and release,Build the Android release,Keep the release for the publishing job,4 4 3 3 2 3
+Build and release,Build the Android release,Merge Dart licenses into SBOM,0 0 0 1 0 0
+Build and release,Build the Android release,Post Checkout code,0 0 0 0 0 1
+Build and release,Build the Android release,Post Set up Flutter,0 0 0 0 0 0
+Build and release,Build the Android release,Post Set up Java,0 0 0 0 1 0
+Build and release,Build the Android release,Read release notes from CHANGELOG.md,1 0 0 1 2 1
+Build and release,Build the Android release,Remove the signing files,0 0 0 0 0 0
+Build and release,Build the Android release,Rename SBOM,0 0 0 0 0 0
+Build and release,Build the Android release,Set target tag name,0 0 0 0 0 0
+Build and release,Build the Android release,Set up Flutter,41 35 27 31 28 32
+Build and release,Build the Android release,Set up Java,7 4 4 5 4 5
+Build and release,Build the Android release,Set up job,4 3 2 4 2 2
+Build and release,Build the Android release,Sign the release,12 12 15
+Build and release,Publish the Android release,Attest the release's files,3 3 2 3 3
+Build and release,Publish the Android release,Check it is the bundle that was built,0 0 0 0 0 0
+Build and release,Publish the Android release,Checkout the wait script,2 1 1 2 2 1
+Build and release,Publish the Android release,Complete job,0 0 0 0 0 0
+Build and release,Publish the Android release,Fetch what was built,2 2 1 6 4 5
+Build and release,Publish the Android release,Name the provenance for the release,0 0 0 0 0
+Build and release,Publish the Android release,Post Checkout the wait script,0 0 0 0 0 0
+Build and release,Publish the Android release,See whether Play already has this build,7
+Build and release,Publish the Android release,Set up job,2 3 2 3 2 3
+Build and release,Publish the Android release,Trial build notice,0
+Build and release,Publish the Android release,Upload release assets to GitHub,8 7 9 5 9
+Build and release,Publish the Android release,Upload release to Google Play Store,63 62 39 40
+Build and release,Publish the Android release,Wait for the quality and security checks,94 308 306 369 3 399
+Build and release,Quality & security checks / Build debug APK,Build debug APK,242 322 335 74 69 77 88 90 246 266 307 227 313 67 240 317 329 326 345 287
+Build and release,Quality & security checks / Build debug APK,Checkout code,3 3 2 2 3 2 3 2 3 2 3 3 3 2 4 2 2 3 3 2
+Build and release,Quality & security checks / Build debug APK,Complete job,1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+Build and release,Quality & security checks / Build debug APK,Fetch dependencies,0 10 11 1 2 2 9 1 1 8 1 9 8 0 1 1 1 1 1 1
+Build and release,Quality & security checks / Build debug APK,Generate launcher icons,3 5 4 4 3 3 3 5 2 3 4 4 4 3 2 4 4 4 3 3
+Build and release,Quality & security checks / Build debug APK,Post Checkout code,0 1 0 0 1 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0
+Build and release,Quality & security checks / Build debug APK,Post Set up Flutter,0 21 21 1 0 0 3 1 0 9 1 22 21 0 0 1 15 24 0 0
+Build and release,Quality & security checks / Build debug APK,Post Set up Java,35 38 38 0 0 1 0 0 31 30 38 0 19 0 15 21 26 40 35 24
+Build and release,Quality & security checks / Build debug APK,Set up Flutter,33 60 62 20 27 25 24 19 21 18 24 38 35 23 16 15 36 42 72 23
+Build and release,Quality & security checks / Build debug APK,Set up Java,5 5 6 37 43 39 43 23 3 2 5 31 6 37 4 6 5 9 5 5
+Build and release,Quality & security checks / Build debug APK,Set up job,2 1 2 1 3 2 2 1 1 2 1 2 1 2 2 1 2 2 1 3
+Build and release,Quality & security checks / Build debug APK,Upload debug APK artifact,5 7 6 5 6 6 6 6 5 5 7 7 7 6 6 6 6 7 7 6
+Build and release,Quality & security checks / Build release bundle,Build release bundle,392 385 386 380 301 295
+Build and release,Quality & security checks / Build release bundle,Checkout code,2 3 3 2 2 5
+Build and release,Quality & security checks / Build release bundle,Complete job,0 0 0 1 0 0
+Build and release,Quality & security checks / Build release bundle,Fetch dependencies,1 1 1 1 0 1
+Build and release,Quality & security checks / Build release bundle,Generate launcher icons,4 4 4 4 3 2
+Build and release,Quality & security checks / Build release bundle,Make a throwaway signing key,1 1 0 0 0 1
+Build and release,Quality & security checks / Build release bundle,Post Checkout code,1 0 0 0 0 0
+Build and release,Quality & security checks / Build release bundle,Post Set up Flutter,1 1 26 13 1 0
+Build and release,Quality & security checks / Build release bundle,Post Set up Java,9 9 24 17 16 16
+Build and release,Quality & security checks / Build release bundle,Set up Flutter,25 15 50 36 25 17
+Build and release,Quality & security checks / Build release bundle,Set up Java,6 5 5 7 5 5
+Build and release,Quality & security checks / Build release bundle,Set up job,2 1 2 2 2 3
+Build and release,Quality & security checks / CodeQL (actions),Checkout code,2 2 3 2 5 2 2 3 3 3 3 2 2 3 3 2 4 2 2 8
+Build and release,Quality & security checks / CodeQL (actions),Complete job,0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / CodeQL (actions),Initialize CodeQL,17 12 12 9 10 12 11 8 11 10 8 8 8 11 11 13 12 9 16 10
+Build and release,Quality & security checks / CodeQL (actions),Perform CodeQL analysis,19 23 23 24 19 21 23 19 23 24 24 23 21 23 19 20 16 17 19 22
+Build and release,Quality & security checks / CodeQL (actions),Post Checkout code,0 0 0 0 1 0 0 0 1 0 0 0 1 0 1 0 0 0 0 1
+Build and release,Quality & security checks / CodeQL (actions),Post Initialize CodeQL,1 1 1 1 0 1 1 1 0 1 1 1 0 1 0 1 1 1 1 0
+Build and release,Quality & security checks / CodeQL (actions),Post Perform CodeQL analysis,0 0 1 0 1 0 0 0 1 0 0 0 1 0 1 1 0 0 0 0
+Build and release,Quality & security checks / CodeQL (actions),Set up job,2 2 2 1 3 2 1 1 1 1 1 1 2 2 3 3 3 3 2 2
+Build and release,Quality & security checks / CodeQL (java-kotlin),Build Android app to compile Java/Kotlin for CodeQL,80 106 339 383 367 301 273 320 274 373 273 275 382 270 382 305 393 288 99 81
+Build and release,Quality & security checks / CodeQL (java-kotlin),Checkout code,2 3 2 3 2 2 5 3 6 3 5 3 2 5 2 2 2 2 3 7
+Build and release,Quality & security checks / CodeQL (java-kotlin),Complete job,0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0
+Build and release,Quality & security checks / CodeQL (java-kotlin),Fetch dependencies,9 1 2 11 1 10 5 7 1 1 1 0 0 2 1 2 1 7 0 2
+Build and release,Quality & security checks / CodeQL (java-kotlin),Initialize CodeQL,12 14 16 17 13 13 19 15 17 12 18 10 11 13 17 12 15 11 14 16
+Build and release,Quality & security checks / CodeQL (java-kotlin),Perform CodeQL analysis,31 44 53 57 56 55 40 47 40 55 41 41 53 36 51 41 56 40 39 31
+Build and release,Quality & security checks / CodeQL (java-kotlin),Post Checkout code,1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / CodeQL (java-kotlin),Post Initialize CodeQL,0 1 1 1 1 1 0 1 1 1 1 0 1 1 1 1 1 1 1 0
+Build and release,Quality & security checks / CodeQL (java-kotlin),Post Perform CodeQL analysis,0 0 0 1 1 0 0 0 0 0 0 0 1 1 0 0 1 0 0 0
+Build and release,Quality & security checks / CodeQL (java-kotlin),Post Set up Flutter,1 1 1 5 0 18 11 23 0 1 15 20 0 0 1 1 0 6 1 0
+Build and release,Quality & security checks / CodeQL (java-kotlin),Post Set up Java,1 0 31 24 24 0 23 29 11 16 27 33 25 16 56 42 32 34 0 1
+Build and release,Quality & security checks / CodeQL (java-kotlin),Set up Flutter,21 27 22 17 24 40 35 32 36 16 33 31 17 29 27 23 16 21 26 17
+Build and release,Quality & security checks / CodeQL (java-kotlin),Set up Java,40 34 4 5 5 27 4 5 8 6 5 7 5 4 5 5 4 5 34 32
+Build and release,Quality & security checks / CodeQL (java-kotlin),Set up job,3 3 2 2 2 2 3 1 5 1 4 1 1 3 2 3 2 2 2 2
+Build and release,Quality & security checks / CodeQL (python),Checkout code,4 5 5 5 5 6 6
+Build and release,Quality & security checks / CodeQL (python),Complete job,1 0 0 0 0 0 0
+Build and release,Quality & security checks / CodeQL (python),Initialize CodeQL,13 9 7 9 9 8 8
+Build and release,Quality & security checks / CodeQL (python),Perform CodeQL analysis,29 30 24 30 25 25 26
+Build and release,Quality & security checks / CodeQL (python),Post Checkout code,0 1 0 0 0 0 0
+Build and release,Quality & security checks / CodeQL (python),Post Initialize CodeQL,0 0 1 1 1 1 0
+Build and release,Quality & security checks / CodeQL (python),Post Perform CodeQL analysis,1 1 0 0 0 0 1
+Build and release,Quality & security checks / CodeQL (python),Set up job,3 3 2 3 2 2 1
+Build and release,Quality & security checks / Did iOS change,Checkout code,7 8 9 9 11 11 4 5 7 4 4 13
+Build and release,Quality & security checks / Did iOS change,Compare with the base of the pull request,0 0 0 1 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / Did iOS change,Complete job,0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / Did iOS change,Post Checkout code,0 1 0 0 0 0 0 0 0 0 1 0
+Build and release,Quality & security checks / Did iOS change,Set up job,1 1 1 0 0 1 1 0 3 0 0 1
+Build and release,Quality & security checks / MobSF security scan,Checkout code,2 3 2 3 4 3 3 5 2 2 3 2 2 3 2 2 2 3 3 3
+Build and release,Quality & security checks / MobSF security scan,Complete job,1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / MobSF security scan,Download debug APK,2 5 3 4 3 4 3 4 2 3 2 4 3 5 3 2 5 2 6 3
+Build and release,Quality & security checks / MobSF security scan,Post Checkout code,0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0
+Build and release,Quality & security checks / MobSF security scan,Post Run mobsfscan,0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / MobSF security scan,Post Upload MobSF results to Security tab,0 0 0 1 0 0 0 0 0 0 1 1 0 0 0 1 0 0 0 0
+Build and release,Quality & security checks / MobSF security scan,Run mobsfscan,16 12 13 12 24 19 18 15 16 14 15 18 14 16 17 14 16 12 14 15
+Build and release,Quality & security checks / MobSF security scan,Set up job,1 3 2 2 2 3 3 2 1 2 1 2 2 2 2 1 2 1 2 2
+Build and release,Quality & security checks / MobSF security scan,Upload MobSF results to Security tab,7 8 7 7 8 8 7 8 8 7 7 7 8 7 8 8 8 8 8 8
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1,1 0 0 1 0 0 0 0 1 0 1 0 0 0 0 1 0 1 0 1
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Post Upload to code-scanning,0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Print Code Scanning URL,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.7.0,8 9 8 8 10 8 10 5
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.7.1,5 6 5 5 5 5 4 6 5 4 5 6 4 5 4 6 5
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.8.0,5
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.8.1,6 6 5 6 7 6
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1,3 2 2 2 2 2 2 3 2 6 3 3 3 2 2 3 2 3 3 5
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Run osv-scanner-reporter,0 1 0 0 1 0 1 0 0 0 0 0 0 0 0 0 1 0 0 1
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Run scanner,2 2 4 5 2 3 5 2 5 3 5 5 4 2 4 2 2 2 3 2
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Set up job,1 2 1 1 1 1 1 1 2 5 2 1 2 1 1 2 1 2 2 1
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Upload artifact,2 1 1 1 1 1 1 2 1 3 2 1 1 2 1 1 1 1 1 1
+Build and release,Quality & security checks / OSV dependency scan / osv-scan,Upload to code-scanning,7 7 8 7 7 8 7 7 8 9 7 7 8 7 7 8 7 9 8 6
+Build and release,Quality & security checks / Quality & static analysis,Checkout code,6 3 3 9 6 4 4 4 4 4 7 5 7 5 5 5 5 4 4 19
+Build and release,Quality & security checks / Quality & static analysis,Complete job,0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 1
+Build and release,Quality & security checks / Quality & static analysis,"Coverage report, lines and branches",9 8 18 10 15 9 8
+Build and release,Quality & security checks / Quality & static analysis,Fetch dependencies,9 1 1 7 1 8 5 7 0 1 1 1 0 1 1 1 1 6 1 1
+Build and release,Quality & security checks / Quality & static analysis,Flutter analyze,10 13 12 11 12 17 11 17 16 17 16 19 12 14 16 14 17 11 17 23
+Build and release,Quality & security checks / Quality & static analysis,Flutter tests with coverage,257 223 186 223 234 197 207 330 268 340 331 338 339 367 252 315 344 276 379 735
+Build and release,Quality & security checks / Quality & static analysis,Generate launcher icons,3 3 3 2 3 3 4 3 4 4 4 4 4 3 3 4 3 3 2 4
+Build and release,Quality & security checks / Quality & static analysis,"Keep the branch data, give SonarCloud the line data",0 0 0 0
+Build and release,Quality & security checks / Quality & static analysis,Post Checkout code,1 0 0 0 0 0 1 0 0 0 1 0 1 0 0 0 0 0 0 0
+Build and release,Quality & security checks / Quality & static analysis,Post Set up Flutter,1 0 1 3 0 8 13 8 0 0 7 8 0 1 0 0 0 2 0 0
+Build and release,Quality & security checks / Quality & static analysis,Post Set up Java,0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0
+Build and release,Quality & security checks / Quality & static analysis,Release script tests,0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0
+Build and release,Quality & security checks / Quality & static analysis,Set up Flutter,20 23 20 29 30 36 27 37 19 16 45 44 45 24 20 22 23 20 16 28
+Build and release,Quality & security checks / Quality & static analysis,Set up Java,4 5 5 4 5 6 4 6 8 5 8 7 4 5 5 5 4 4 6 8
+Build and release,Quality & security checks / Quality & static analysis,Set up job,2 2 2 4 4 2 2 1 2 1 2 1 4 2 1 2 2 1 1 2
+Build and release,Quality & security checks / Quality & static analysis,SonarQube scan,43 46 45 30 36 35 41 42 49 39 52 47 65 50 44 45 44 36 47 53
+Build and release,Quality & security checks / Quality & static analysis,The guard and watchdog files keep their branch coverage,0 0 0 0
+Build and release,Quality & security checks / Quality & static analysis,Upload the coverage report,1 1 1 1 2 1 3
+Build and release,Quality & security checks / iOS simulator build,Build for the iOS simulator,256 224 122 113 304 222 245 242 116 153 291 120 272 218 234 286 305 232 206
+Build and release,Quality & security checks / iOS simulator build,Check the build info was stamped into the app,1 0 1 0 0 1 1 1 0 1 2 0 0 0 1 1 1 1 1
+Build and release,Quality & security checks / iOS simulator build,Checkout code,4 5 3 3 5 5 4 5 4 4 5 5 5 6 8 4 6 5 4
+Build and release,Quality & security checks / iOS simulator build,Complete job,1 4 3 3 7 4 3 7 2 3 5 1 5 5 4 5 5 5 2
+Build and release,Quality & security checks / iOS simulator build,Fetch dependencies,12 8 7 1 1 2 11 1 9 7 13 6 11 12 17 13 14 11 8
+Build and release,Quality & security checks / iOS simulator build,Generate launcher icons,13 8 8 6 23 16 12 11 7 11 22 7 12 14 10 11 18 15 9
+Build and release,Quality & security checks / iOS simulator build,Post Checkout code,1 1 0 0 1 1 1 1 0 1 1 1 1 2 1 1 1 1 0
+Build and release,Quality & security checks / iOS simulator build,Post Set up Flutter,61 44 69 2 3 2 18 3 8 8 21 35 67 53 57 59 80 61 42
+Build and release,Quality & security checks / iOS simulator build,Run the iOS tests on a simulator,446 472 213 172 382 415 472 654 155 204 390 146 693 484 456 455 569 353 605
+Build and release,Quality & security checks / iOS simulator build,Set up Flutter,78 86 70 24 74 82 49 56 28 27 74 67 91 84 86 75 84 86 73
+Build and release,Quality & security checks / iOS simulator build,Set up job,1 1 2 2 2 2 2 1 1 1 2 1 1 2 3 2 2 2 1
+Build and release,Quality & security checks / iOS simulator build,Toolchain versions,1 1 1 0 2 1 1 1 0 1 2 1 2 1 2 1 3 1 1
+Build and release,Quality & security checks / zizmor workflow scan,Checkout code,3 4 5 5 3 4 6
+Build and release,Quality & security checks / zizmor workflow scan,Complete job,0 0 0 0 0 0 0
+Build and release,Quality & security checks / zizmor workflow scan,Post Checkout code,0 1 0 0 1 0 0
+Build and release,Quality & security checks / zizmor workflow scan,Post Run zizmor,1 0 0 0 0 1 0
+Build and release,Quality & security checks / zizmor workflow scan,Run zizmor,12 11 12 12 10 11 11
+Build and release,Quality & security checks / zizmor workflow scan,Set up job,2 2 2 2 2 2 1
+Build and release,Record the passed checks for this tree,Checkout code,5 5 6 5 2 3 7
+Build and release,Record the passed checks for this tree,Complete job,0 0 0 0 0 0 0
+Build and release,Record the passed checks for this tree,Keep the record,1 0 1 1 1 1 2
+Build and release,Record the passed checks for this tree,Post Checkout code,0 1 0 0 0 0 0
+Build and release,Record the passed checks for this tree,Set up job,1 0 1 1 1 0 1
+Build and release,Record the passed checks for this tree,Write the record,0 0 0 0 0 0 0
+Build and release,Signed iOS build,"Archive, signed with the team's own certificate",257 295 271 140 336 306 134 351 329 328 311 331 349 165 429 380 327 139 327 375
+Build and release,Signed iOS build,Attach the iOS SBOM to the release,2 2 2 2 2 2 3 1 2 2 2 2 1 2 2 2 1 2 2 2
+Build and release,Signed iOS build,Check Apple accepts the recorded signed build,99
+Build and release,Signed iOS build,Check the .ipa is signed for the App Store by the team,2 1 2 1 2 1 1 2 1 1 1 2 2 1 2 1 1 1 1 2
+Build and release,Signed iOS build,Check the iOS SBOM lists the native packages,0 0 1 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1 0
+Build and release,Signed iOS build,Checkout code,9 8 9 8 10 7 7 8 8 8 6 13 6 8 8 8 4 14 8 65
+Build and release,Signed iOS build,Complete job,2 2 2 1 4 3 6 0 0 3 2 2 2 4 3 2 2 2 3 5
+Build and release,Signed iOS build,Export the .ipa for App Store Connect,32 27 31 21 30 26 31 35 36 32 32 24 28 25 35 33 29 22 31 157
+Build and release,Signed iOS build,Fetch dependencies,1 1 1 1 1 1 2 2 1 1 1 1 1 15 11 14 9 8 13 14
+Build and release,Signed iOS build,Find a signed build of this source tree,1 0 1 0 1 0 2 1 1
+Build and release,Signed iOS build,Generate launcher icons,17 20 11 7 14 10 5 16 19 16 12 11 13 7 12 13 18 6 9 17
+Build and release,Signed iOS build,Generate the iOS SBOM,4 4 4 3 4 3 4 4 4 4 4 4 5 3 5 4 4 2 7 5
+Build and release,Signed iOS build,"Have Apple check the .ipa, and keep it for this source tree",90 69 83 168 194 61 87 91
+Build and release,Signed iOS build,Hold the account for a minute,75 75
+Build and release,Signed iOS build,Is the build in App Store Connect already,1 1 2 1 3 1 1 1 2 1 1 2 3 2 1 1 1 2 1 1
+Build and release,Signed iOS build,Keep the .ipa for a week,4 2 3 4 1 3 3 2 3 3 3 4 5 4 2 3 2 3 2 2
+Build and release,Signed iOS build,Keep the iOS SBOM,2 1 1 2 1 1 1 1 1 1 2 1 1 1 1 1 1 0 1 1
+Build and release,Signed iOS build,Keep the signed build for this source tree,3 4 4 2 3 3 3 3
+Build and release,Signed iOS build,Note the team's certificates,8 8 4 4 5 4 8 8 5 5 4 8 4 7 6 5 4 4 7 7
+Build and release,Signed iOS build,Post Checkout code,1 0 0 0 0 1 1 1 1 1 0 0 0 1 2 1 1 1 1 0
+Build and release,Signed iOS build,Post Set up Flutter,1 1 1 1 2 0 1 1 0 1 2 1 1 0 0 59 23 42 50 0
+Build and release,Signed iOS build,Prepare the Xcode project,49 59 34 23 41 42 23 47 44 42 34 55 47 22 54 49 37 22 45 43
+Build and release,Signed iOS build,Remove the App Store Connect key,0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Signed iOS build,Revoke the certificates this run made,1 1 1 0 1 1 1 1 1 2 1 1 1 2 1 1 1 1 1 1
+Build and release,Signed iOS build,Set up Flutter,37 52 31 42 46 20 38 38 46 52 60 68 21 89 88 93 48 74 101 89
+Build and release,Signed iOS build,Set up job,2 3 2 2 2 3 3 0 0 3 2 2 2 3 2 2 3 3 3 2
+Build and release,Signed iOS build,TestFlight notes and testers,193 204 131 143 192 208 188 193 134 128 131 191 11 193 136 133 248 126 133 196
+Build and release,Signed iOS build,Toolchain versions,2 1 0 1 1 1 1 1 2 2 1 2 1 3 2 3 1 1 2 2
+Build and release,Signed iOS build,Upload the recorded .ipa to App Store Connect for TestFlight,87
+Build and release,Signed iOS build,Upload to App Store Connect for TestFlight,195 163 303 166 104 109 101 142 96 118 113 108 104 114 116 101 105 85 129 178
+Build and release,Signed iOS build,Wait for the quality and security checks,3 1 1 94 1 32 125 1 2 1
+Build and release,Signed iOS build,Write the App Store Connect key,1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Tag matches pubspec.yaml,Checkout pubspec.yaml,2 1 1 2 2 1 1 2 1 2 1 1 2 1 5 2 1 6 1 2
+Build and release,Tag matches pubspec.yaml,Compare the tag with pubspec.yaml,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Tag matches pubspec.yaml,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Build and release,Tag matches pubspec.yaml,Post Checkout pubspec.yaml,1 0 1 0 0 1 0 0 1 0 0 1 0 0 0 0 0 0 0 0
+Build and release,Tag matches pubspec.yaml,Set up job,0 1 0 0 1 1 1 1 0 0 1 1 0 1 2 0 1 2 1 1
+Build and release,Were the checks already passed for this tree,Checkout code,5 4 5 5 4 5 3 2 3 6
+Build and release,Were the checks already passed for this tree,Complete job,0 0 0 0 0 0 0 0 0 0
+Build and release,Were the checks already passed for this tree,Look for a recorded pass for this tree,3 1 0 1 0 0 0 1 0 0
+Build and release,Were the checks already passed for this tree,Post Checkout code,0 0 0 0 0 0 0 0 1 1
+Build and release,Were the checks already passed for this tree,Set up job,1 1 0 1 0 1 0 0 0 1
+Delete dead caches,Delete dead caches,Checkout main's copy of the script,1 2 2
+Delete dead caches,Delete dead caches,Complete job,0 0 0
+Delete dead caches,Delete dead caches,Delete the caches nobody can use,3 0 1
+Delete dead caches,Delete dead caches,Post Checkout main's copy of the script,0 1 0
+Delete dead caches,Delete dead caches,Set up job,1 0 0
+Dependabot Updates,Dependabot,Complete job,0 0 0 0
+Dependabot Updates,Dependabot,Create job directory,0 0 0 0
+Dependabot Updates,Dependabot,Post Run Dependabot,0 1 0 0
+Dependabot Updates,Dependabot,Run Dependabot,283 98 93 98
+Dependabot Updates,Dependabot,Set up job,0 1 0 0
+Dependabot Updates,Dependabot,Start background runner disk cleanup,0 0
+Notices after a dependency change,Commit (no package code),"Check it is the one text file, then commit it",1 2
+Notices after a dependency change,Commit (no package code),Checkout the branch,4 7
+Notices after a dependency change,Commit (no package code),Complete job,0 0
+Notices after a dependency change,Commit (no package code),Post Checkout the branch,0 0
+Notices after a dependency change,Commit (no package code),Set up job,1 0
+Notices after a dependency change,Commit (no package code),Take the file,1 0
+Notices after a dependency change,Regenerate (read-only),Anything changed?,0 0 0 1 0 0 0 1 0 0 0 0 0 1 0 0
+Notices after a dependency change,Regenerate (read-only),Checkout the pushed commit,2 3 3 3 4 2 3 4 3 3 3 2 2 2 2 2
+Notices after a dependency change,Regenerate (read-only),Complete job,0 0 0 0 0 0 0 0 1 0 1 0 0 0 0 0
+Notices after a dependency change,Regenerate (read-only),"Fetch dependencies, as locked",7 0 9 1 1 1 1 1 2 1 2 8 1 1 0 2
+Notices after a dependency change,Regenerate (read-only),Hand on the file,1 1
+Notices after a dependency change,Regenerate (read-only),Post Checkout the pushed commit,0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1
+Notices after a dependency change,Regenerate (read-only),Post Set up Flutter,19 0 17 0 1 1 0 0 0 0 0 2 1 0 0 0
+Notices after a dependency change,Regenerate (read-only),Regenerate THIRD-PARTY-NOTICES.md,8 13 11 12 13 22 12 10 15 13 13 11 13 12 17 13
+Notices after a dependency change,Regenerate (read-only),Set up Flutter,53 16 61 15 15 26 23 30 21 17 26 20 18 17 26 25
+Notices after a dependency change,Regenerate (read-only),Set up job,2 1 1 1 1 2 1 1 1 1 1 1 1 1 2 2
+OpenSSF Scorecard,Scorecard analysis,Checkout code,4 4 3 4 5 4 6
+OpenSSF Scorecard,Scorecard analysis,Complete job,0 0 0 0 0 1 0
+OpenSSF Scorecard,Scorecard analysis,Keep the results,2 0 1 1 1 1 1
+OpenSSF Scorecard,Scorecard analysis,Post Checkout code,0 1 1 0 0 0 0
+OpenSSF Scorecard,Scorecard analysis,Post Upload the results to the Security tab,0 0 0 0 1 0 0
+OpenSSF Scorecard,Scorecard analysis,Pull ghcr.io/ossf/scorecard-action:v2.6.0,4 1 2 2 4 2 3
+OpenSSF Scorecard,Scorecard analysis,Run Scorecard,19 18 21 21 24 23 28
+OpenSSF Scorecard,Scorecard analysis,Set up job,3 1 1 1 2 2 1
+OpenSSF Scorecard,Scorecard analysis,Upload the results to the Security tab,7 7 6 7 7 7 7
+PIA server list key check,Has PIA's key changed?,Check the key,3 2 3 2 3 3 2 3 3 3 3 3 3 3 4 3 3 2 2 3
+PIA server list key check,Has PIA's key changed?,Checkout code,3 3 3 2 3 2 2 2 2 2 3 2 3 2 3 2 3 3 5 2
+PIA server list key check,Has PIA's key changed?,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PIA server list key check,Has PIA's key changed?,Did the live list fail last time?,1 4 2 2 2 2 2 2 2 1 1 2 2 2 4 2 1 1 3 1
+PIA server list key check,Has PIA's key changed?,Fetch dependencies,1 1 1 7 1 1 1 1 1 9 1 0 7 0 0 0 1 2 1 1
+PIA server list key check,Has PIA's key changed?,Keep this run's result for the next,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PIA server list key check,Has PIA's key changed?,Post Checkout code,1 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 1
+PIA server list key check,Has PIA's key changed?,Post Set up Flutter,0 0 1 2 1 0 1 0 1 3 1 1 13 11 0 0 1 1 0 0
+PIA server list key check,Has PIA's key changed?,Set up Flutter,26 26 20 23 15 19 16 30 32 17 24 15 36 38 26 17 17 22 16 16
+PIA server list key check,Has PIA's key changed?,Set up job,2 1 2 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 2 1
+PIA server list key check,Has PIA's key changed?,Upload this run's result,1 2 1 1 0 1 1 1 1 0 1 0 1 1 1 1 1 1 1 1
+Promote release,Check the inputs,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Promote release,Check the inputs,Set up job,1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0 0 0
+Promote release,Check the inputs,Validate inputs,0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 2 0 0 0 0
+Promote release,Promote Google Play Track,Checkout the promote script,1 2 2 1 1 5 1 4 2 1 1 4 1 1 1 2 1 2 1 2
+Promote release,Promote Google Play Track,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Promote release,Promote Google Play Track,Post Checkout the promote script,0 0 0 1 0 0 1 0 0 0 1 0 0 0 0 0 0 1 0 0
+Promote release,Promote Google Play Track,Promote track on Google Play,6 12 8 5 8 6 8 10 7 7 7 11 6 9 9 22 15 9 7 9
+Promote release,Promote Google Play Track,Set up job,1 0 0 1 1 2 1 3 0 0 0 1 1 1 1 1 1 1 1 0
+Promote release,Promote on the App Store,Checkout the App Store Connect script,1 1 2 1 2 2 2 2 2 1 1 1 1 5 4 2 1 1 1 1
+Promote release,Promote on the App Store,Complete job,0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+Promote release,Promote on the App Store,Post Checkout the App Store Connect script,0 0 0 0 0 1 0 0 0 0 1 0 1 0 1 0 0 0 0 0
+Promote release,Promote on the App Store,Promote on the App Store,16 6 19 6 25 6 26 25 9 6 24 11 7 23 9 6 26 13 10 30
+Promote release,Promote on the App Store,Set up job,0 1 1 1 1 0 0 0 0 0 1 1 1 2 1 2 1 1 2 1
+Quality & security,Build debug APK,Build debug APK,75 295 75 306 201 287 310 248 321 247 75 229 308 71 91 87 260 229 93 83
+Quality & security,Build debug APK,Checkout code,2 2 3 3 3 3 2 3 2 2 2 2 3 2 3 2 7 4 7 6
+Quality & security,Build debug APK,Complete job,0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+Quality & security,Build debug APK,Fetch dependencies,1 1 1 0 7 7 0 1 0 1 2 6 8 1 1 1 2 2 2 1
+Quality & security,Build debug APK,Generate launcher icons,4 4 2 3 3 4 4 4 3 3 4 2 5 3 3 2 4 2 4 4
+Quality & security,Build debug APK,Post Checkout code,0 1 0 0 0 1 1 0 0 1 1 1 0 0 0 0 0 1 1 1
+Quality & security,Build debug APK,Post Set up Flutter,0 1 1 1 25 26 0 23 0 1 0 7 6 0 1 1 1 0 0 0
+Quality & security,Build debug APK,Post Set up Java,1 31 0 38 0 27 19 34 33 34 0 32 28 0 0 0 24 20 0 0
+Quality & security,Build debug APK,Set up Flutter,20 24 28 23 36 29 18 30 24 25 23 20 14 21 23 17 28 27 43 33
+Quality & security,Build debug APK,Set up Java,37 5 30 2 46 6 6 6 7 5 39 5 6 41 42 24 8 5 47 43
+Quality & security,Build debug APK,Set up job,2 2 1 1 2 2 1 1 2 2 2 2 1 2 2 1 2 2 2 3
+Quality & security,Build debug APK,Upload debug APK artifact,5 7 7 6 6 6 7 5 9 5 5 5 6 5 7 6 6 6 7 6
+Quality & security,Build release bundle,Build release bundle,264 268 288 214 219 276 386 338 331 303 415 244 277 242 258 178 494 298 245 176
+Quality & security,Build release bundle,Checkout code,4 4 4 3 4 4 5 4 3 7 2 3 5 2 3 2 6 4 7 7
+Quality & security,Build release bundle,Complete job,1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0
+Quality & security,Build release bundle,Fetch dependencies,1 6 2 2 1 8 8 1 1 1 1 1 4 0 1 0 2 3 2 1
+Quality & security,Build release bundle,Generate launcher icons,4 3 3 4 3 4 5 3 3 4 3 3 3 3 4 3 3 4 4 3
+Quality & security,Build release bundle,Make a throwaway signing key,0 0 1 1 0 1 0 0 1 0 1 1 0 1 0 0 1 0 1 1
+Quality & security,Build release bundle,Post Checkout code,0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,Build release bundle,Post Set up Flutter,1 9 0 1 0 2 2 0 23 0 1 1 1 1 1 1 1 1 1 1
+Quality & security,Build release bundle,Post Set up Java,0 75 0 0 11 10 18 0 30 103 12 0 9 0 0 0 10 7 0 0
+Quality & security,Build release bundle,Set up Flutter,27 35 29 20 18 14 28 28 32 34 21 22 16 25 17 22 24 24 40 30
+Quality & security,Build release bundle,Set up Java,35 8 32 18 6 6 6 7 7 5 6 42 5 34 24 39 8 7 44 42
+Quality & security,Build release bundle,Set up job,2 3 2 3 2 1 2 1 2 5 3 1 3 2 1 2 1 2 2 1
+Quality & security,CodeQL (actions),Checkout code,2 2 2 6 2 3 2 2 2 2 2 3 3 2 2 2 5 3 3 4
+Quality & security,CodeQL (actions),Complete job,1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,CodeQL (actions),Initialize CodeQL,6 7 9 7 8 8 10 12 6 10 12 9 7 12 13 10 6 10 10 11
+Quality & security,CodeQL (actions),Perform CodeQL analysis,17 21 18 22 18 23 26 22 17 18 21 17 18 23 24 19 18 21 18 18
+Quality & security,CodeQL (actions),Post Checkout code,0 1 0 0 0 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,CodeQL (actions),Post Initialize CodeQL,0 0 1 1 0 0 1 0 1 1 1 1 1 1 1 1 0 0 1 1
+Quality & security,CodeQL (actions),Post Perform CodeQL analysis,1 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+Quality & security,CodeQL (actions),Set up job,2 2 3 2 2 2 1 2 2 3 2 3 1 2 2 2 2 3 2 3
+Quality & security,CodeQL (java-kotlin),Build Android app to compile Java/Kotlin for CodeQL,76 308 91 391 290 283 323 376 376 381 75 326 363 85 86 93 253 280 105 109
+Quality & security,CodeQL (java-kotlin),Checkout code,4 2 2 3 3 7 4 3 2 2 5 2 2 3 2 2 6 3 8 7
+Quality & security,CodeQL (java-kotlin),Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,CodeQL (java-kotlin),Fetch dependencies,2 1 0 1 9 6 1 0 1 1 1 6 8 1 2 1 3 2 2 2
+Quality & security,CodeQL (java-kotlin),Initialize CodeQL,18 13 13 13 14 20 16 16 14 14 16 15 15 13 14 13 10 13 11 11
+Quality & security,CodeQL (java-kotlin),Perform CodeQL analysis,33 54 39 60 56 42 52 56 58 49 27 45 57 31 31 35 38 48 37 38
+Quality & security,CodeQL (java-kotlin),Post Checkout code,0 0 1 1 0 0 1 0 1 0 0 0 0 0 0 1 0 1 0 1
+Quality & security,CodeQL (java-kotlin),Post Initialize CodeQL,1 1 1 0 1 1 0 1 0 1 1 1 1 1 1 1 1 0 1 0
+Quality & security,CodeQL (java-kotlin),Post Perform CodeQL analysis,0 0 1 0 0 0 0 0 0 0 1 0 0 1 1 1 0 0 1 0
+Quality & security,CodeQL (java-kotlin),Post Set up Flutter,0 1 0 1 18 12 1 14 1 1 0 5 5 0 0 0 0 0 1 1
+Quality & security,CodeQL (java-kotlin),Post Set up Java,0 33 0 22 0 12 23 27 37 24 0 43 24 0 0 0 22 22 0 0
+Quality & security,CodeQL (java-kotlin),Set up Flutter,17 19 22 20 41 34 26 38 27 19 17 22 14 24 21 23 27 23 39 41
+Quality & security,CodeQL (java-kotlin),Set up Java,31 2 29 4 29 8 14 8 5 5 32 7 5 41 40 40 6 7 45 44
+Quality & security,CodeQL (java-kotlin),Set up job,3 1 2 2 2 5 2 2 2 3 2 3 1 3 3 2 2 14 1 1
+Quality & security,CodeQL (python),Checkout code,4 3 4 3 2 3 4 4 5 4 5 5 4 6 4 6 7
+Quality & security,CodeQL (python),Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,CodeQL (python),Initialize CodeQL,9 12 12 10 10 8 8 7 9 9 10 12 11 11 8 8 7
+Quality & security,CodeQL (python),Perform CodeQL analysis,30 22 27 30 31 28 28 23 24 31 26 23 25 24 42 31 27
+Quality & security,CodeQL (python),Post Checkout code,0 0 1 0 0 1 0 0 0 1 0 0 0 0 1 0 1
+Quality & security,CodeQL (python),Post Initialize CodeQL,1 1 0 1 1 0 1 1 1 0 0 0 1 1 0 1 0
+Quality & security,CodeQL (python),Post Perform CodeQL analysis,1 0 0 0 1 1 0 0 0 1 1 0 0 0 0 0 0
+Quality & security,CodeQL (python),Set up job,3 3 3 3 3 3 2 2 2 2 2 3 3 2 2 1 1
+Quality & security,Did iOS change,Checkout code,7 8 6 9 7 11 10 10 8 10 10 12 6 5 4 4 4 17 17 17
+Quality & security,Did iOS change,Compare with the base of the pull request,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,Did iOS change,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+Quality & security,Did iOS change,Post Checkout code,0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0
+Quality & security,Did iOS change,Set up job,1 0 1 0 0 1 1 0 2 1 0 0 0 0 0 1 0 1 1 1
+Quality & security,MobSF security scan,Checkout code,2 3 2 2 3 2 3 3 3 2 4 2 5 5 2 2 6 4 5 6
+Quality & security,MobSF security scan,Complete job,0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+Quality & security,MobSF security scan,Download debug APK,2 5 5 5 4 2 3 3 2 3 5 4 4 2 1 3 1 8 1 4
+Quality & security,MobSF security scan,Post Checkout code,0 0 0 1 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 1
+Quality & security,MobSF security scan,Post Run mobsfscan,0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0
+Quality & security,MobSF security scan,Post Upload MobSF results to Security tab,1 1 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0
+Quality & security,MobSF security scan,Run mobsfscan,14 15 20 15 16 13 13 16 12 17 12 16 17 15 16 17 20 22 22 18
+Quality & security,MobSF security scan,Set up job,2 1 2 2 2 2 2 2 2 2 2 1 2 3 1 3 2 8 1 1
+Quality & security,MobSF security scan,Upload MobSF results to Security tab,9 7 8 8 7 7 8 8 8 7 8 8 7 8 7 8 7 7 7 6
+Quality & security,OSV dependency scan / osv-scan,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,OSV dependency scan / osv-scan,Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1,1 1 0 1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0
+Quality & security,OSV dependency scan / osv-scan,Post Upload to code-scanning,0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,OSV dependency scan / osv-scan,Print Code Scanning URL,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0
+Quality & security,OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.7.0,8 9 8 7 8 7 8 8 7 8 7 7 5 5 6 5
+Quality & security,OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.7.1,5 5 5 5 6 5 5 5 6 5 5 6 5 6 4 5 6
+Quality & security,OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.8.0,4 5 5 6 4 5 6
+Quality & security,OSV dependency scan / osv-scan,Pull ghcr.io/google/osv-scanner-action:v2.8.1,6 6 5 4 6 7 7 7 6 6
+Quality & security,OSV dependency scan / osv-scan,Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1,3 3 3 2 3 3 3 2 2 2 3 3 7 3 3 3 7 5 5 7
+Quality & security,OSV dependency scan / osv-scan,Run osv-scanner-reporter,0 0 1 0 0 0 0 1 1 0 0 1 0 0 0 0 0 0 1 0
+Quality & security,OSV dependency scan / osv-scan,Run scanner,2 5 4 3 4 2 2 5 2 4 2 4 2 2 4 5 5 4 7 8
+Quality & security,OSV dependency scan / osv-scan,Set up job,3 3 1 1 2 1 2 1 3 2 2 2 3 2 2 1 1 2 2 4
+Quality & security,OSV dependency scan / osv-scan,Upload artifact,2 1 1 1 1 1 1 1 1 2 1 1 2 2 1 2 1 2 1 2
+Quality & security,OSV dependency scan / osv-scan,Upload to code-scanning,8 8 8 7 9 8 9 7 9 7 8 9 7 8 10 8 7 6 7 7
+Quality & security,Quality & static analysis,Checkout code,6 6 5 6 4 5 4 7 5 3 5 7 3 10 3 5 14 14 14 41
+Quality & security,Quality & static analysis,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,Quality & static analysis,"Coverage report, lines and branches",58 7 9 28 10 12 6 8 8 11 21 12 8 9 8 9
+Quality & security,Quality & static analysis,Fetch dependencies,1 1 1 2 8 8 0 1 1 1 1 5 8 0 1 0 2 1 2 1
+Quality & security,Quality & static analysis,Flutter analyze,12 13 14 11 18 16 17 12 16 12 18 13 16 14 17 17 20 22 19 19
+Quality & security,Quality & static analysis,Flutter tests with coverage,252 208 253 256 195 351 327 240 335 279 375 265 362 284 396 389 660 691 593 672
+Quality & security,Quality & static analysis,Generate launcher icons,4 4 3 4 3 4 3 2 4 4 5 3 4 3 4 3 4 3 4 4
+Quality & security,Quality & static analysis,"Keep the branch data, give SonarCloud the line data",0 0 0 0 0 0 0 0 0 1 0
+Quality & security,Quality & static analysis,Post Checkout code,0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 1
+Quality & security,Quality & static analysis,Post Set up Flutter,0 1 0 1 9 9 0 5 1 1 1 1 1 1 0 0 1 1 0 0
+Quality & security,Quality & static analysis,Post Set up Java,0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,Quality & static analysis,Release script tests,0 1 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 3
+Quality & security,Quality & static analysis,Set up Flutter,30 24 27 16 35 38 16 34 23 22 16 35 15 29 16 22 22 20 33 36
+Quality & security,Quality & static analysis,Set up Java,4 7 4 5 5 6 6 5 5 5 4 4 5 4 5 7 5 6 5 5
+Quality & security,Quality & static analysis,Set up job,3 2 1 3 2 2 1 2 2 2 1 4 1 4 2 2 2 2 2 2
+Quality & security,Quality & static analysis,SonarQube scan,35 41 38 44 37 46 49 43 45 33 48 41 49 44 49 50 48 52 43 46
+Quality & security,Quality & static analysis,The guard and watchdog files keep their branch coverage,0 0 0 0 0 0
+Quality & security,Quality & static analysis,Upload the coverage report,0 2 1 1 1 1 2 0 1 1 1 1 2 2 1 2 1 2
+Quality & security,iOS simulator build,Build for the iOS simulator,261 297 234 285 304 234 300 311 299 319 209 103 222 314 295 301 106 233 318 203
+Quality & security,iOS simulator build,Check the build info was stamped into the app,0 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 0 1 1 0
+Quality & security,iOS simulator build,Checkout code,4 5 7 5 5 6 5 4 5 4 4 3 4 4 4 4 5 6 13 9
+Quality & security,iOS simulator build,Complete job,10 6 6 23 8 5 4 3 4 4 4 1 2 4 6 4 2 7 23 29
+Quality & security,iOS simulator build,Fetch dependencies,1 16 2 12 16 12 12 12 19 13 11 6 1 12 14 1 9 17 3 2
+Quality & security,iOS simulator build,Generate launcher icons,10 11 19 21 19 10 27 21 17 16 16 20 12 13 7 13 20 17 14 8
+Quality & security,iOS simulator build,Keep the xcodebuild log,4 3 3 3 3 1 99 4 8 3 2 2 11 6
+Quality & security,iOS simulator build,Post Checkout code,2 2 2 3 1 1 2 1 1 1 0 0 1 1 1 0 0 1 2 1
+Quality & security,iOS simulator build,Post Set up Flutter,4 26 5 0 30 13 63 53 64 87 90 20 3 78 53 4 27 49 16 4
+Quality & security,iOS simulator build,Run the iOS tests on a simulator,433 558 492 514 458 285 487 434 482 639 358 118 451 494 377 698 137 461 913 425
+Quality & security,iOS simulator build,Set up Flutter,62 61 48 64 71 39 92 93 81 81 75 48 55 90 84 41 54 80 74 67
+Quality & security,iOS simulator build,Set up job,2 2 2 1 2 1 2 2 2 2 1 1 1 2 2 1 1 2 2 2
+Quality & security,iOS simulator build,Toolchain versions,1 2 1 1 3 2 3 3 1 2 2 1 2 1 3 2 1 2 2 2
+Quality & security,zizmor workflow scan,Checkout code,5 3 3 4 4 3 4 5 5 4 5 5 4 6 4 10 8
+Quality & security,zizmor workflow scan,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Quality & security,zizmor workflow scan,Post Checkout code,0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 1
+Quality & security,zizmor workflow scan,Post Run zizmor,0 0 0 1 1 0 0 1 0 1 0 0 1 0 0 1 0
+Quality & security,zizmor workflow scan,Run zizmor,12 11 11 11 11 13 12 11 12 13 12 11 11 10 12 11 10
+Quality & security,zizmor workflow scan,Set up job,2 2 2 1 2 2 1 1 1 1 1 2 1 1 1 2 2
+Re-run a job that never got a runner,Re-run jobs that were not acquired,Complete job,0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Re-run a job that never got a runner,Re-run jobs that were not acquired,"Look for a job that was not acquired, and re-run the failed jobs",6 1 3 3 3 2 2 1 2
+Re-run a job that never got a runner,Re-run jobs that were not acquired,"Look for a job that was not acquired, and re-run the failed jobs once",8 2 2 3 2 5
+Re-run a job that never got a runner,Re-run jobs that were not acquired,Set up job,0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+Target API reminder,Open the target API issue,Checkout code,3
+Target API reminder,Open the target API issue,Complete job,0
+Target API reminder,Open the target API issue,Debug build,283
+Target API reminder,Open the target API issue,Open the issue,2
+Target API reminder,Open the target API issue,Post Checkout code,0
+Target API reminder,Open the target API issue,Post Set up Flutter,9
+Target API reminder,Open the target API issue,Post Set up Java,0
+Target API reminder,Open the target API issue,Read the SDK levels from the build,1
+Target API reminder,Open the target API issue,Set up Flutter,21
+Target API reminder,Open the target API issue,Set up Java,5
+Target API reminder,Open the target API issue,Set up job,2
+Update App Store listing,Update the App Store listings,Check the listing files,0 0 1 0 0 0
+Update App Store listing,Update the App Store listings,Checkout code,2 3 4 4 4 10
+Update App Store listing,Update the App Store listings,Complete job,0 0 0 0 0 0
+Update App Store listing,Update the App Store listings,Install the API client's packages,5 4 4 4 5 4
+Update App Store listing,Update the App Store listings,Post Checkout code,0 1 1 1 0 1
+Update App Store listing,Update the App Store listings,Publish the listing,215 247 311 322 417
+Update App Store listing,Update the App Store listings,Set up job,1 1 1 1 0 0
+Update App Store listing,Update the App Store listings,TestFlight testers,2 1 1 1 0
+Update App Store listing,Update the en-AU App Store listing,Check the listing files,0 0 1 0 0 0
+Update App Store listing,Update the en-AU App Store listing,Checkout code,3 2 3 2 2 6
+Update App Store listing,Update the en-AU App Store listing,Complete job,0 0 0 0 0 0
+Update App Store listing,Update the en-AU App Store listing,Install the API client's packages,6 5 3 4 5 4
+Update App Store listing,Update the en-AU App Store listing,Post Checkout code,0 0 0 0 0 0
+Update App Store listing,Update the en-AU App Store listing,Publish the listing,94 67 47
+Update App Store listing,Update the en-AU App Store listing,Set up job,0 0 0 0 1 3
+Update App Store listing,Update the en-AU App Store listing,TestFlight testers,1 2 1
+Update Play listing,Update the en-AU store listing,Check only - nothing sent,0
+Update Play listing,Update the en-AU store listing,Check the listing text,1 0 0
+Update Play listing,Update the en-AU store listing,Check the screenshots,0 0 0
+Update Play listing,Update the en-AU store listing,Checkout code,3 3 2
+Update Play listing,Update the en-AU store listing,Complete job,0 0 0
+Update Play listing,Update the en-AU store listing,Install google-auth,5 5
+Update Play listing,Update the en-AU store listing,Post Checkout code,0 0 0
+Update Play listing,Update the en-AU store listing,Post Set up Flutter,0 0 0
+Update Play listing,Update the en-AU store listing,Publish the store listing,79 50
+Update Play listing,Update the en-AU store listing,Set up Flutter,15 26 14
+Update Play listing,Update the en-AU store listing,Set up job,0 1 1
+Update Play listing,Update the store listings,Check only - nothing sent,0 0
+Update Play listing,Update the store listings,Check the listing text,0 0 0 0 1 1 0 1 1 0 0 0
+Update Play listing,Update the store listings,Check the screenshots,0 0 0 0 0 0 0 0 0 0 0 0
+Update Play listing,Update the store listings,Checkout code,4 4 5 4 4 4 5 4 9 5 6 5
+Update Play listing,Update the store listings,Complete job,0 1 0 0 0 0 0 0 0 0 0 0
+Update Play listing,Update the store listings,Install google-auth,4 5 3 3 3 4 20 4 5 4
+Update Play listing,Update the store listings,Post Checkout code,0 0 0 0 1 1 0 1 1 0 0 0
+Update Play listing,Update the store listings,Post Set up Flutter,0 0 0 0 0 0 0 0 0 0 0 0
+Update Play listing,Update the store listings,Publish the store listing,205 334 218 370 254 389 520
+Update Play listing,Update the store listings,Set up Flutter,31 29 26 37 26 34 32 30 40 27 38 26
+Update Play listing,Update the store listings,Set up job,1 1 1 2 1 2 1 1 1 1 1 1
+Weekly updates,GitHub rules still in place?,Checkout dev,5 6
+Weekly updates,GitHub rules still in place?,Complete job,0 0
+Weekly updates,GitHub rules still in place?,Post Checkout dev,1 0
+Weekly updates,GitHub rules still in place?,Read the rules and the environments,2 3
+Weekly updates,GitHub rules still in place?,Set up job,0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Already proposed?,0 2
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Analyze,13 13
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Checkout dev,6 4 3 3 4 5
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Complete job,0 0 0 0 0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Debug build,114 120
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Generate launcher icons,2 2
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Move them,0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Newer versions?,9 8 4 10 2 2
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Open the PR,3 4
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Post Checkout dev,1 0 0 1 0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Post Set up Flutter,0 0 1 3 0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Post Set up Java,0 0 0 0 0 0
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Regenerate THIRD-PARTY-NOTICES.md,6 5
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Regenerate the Gradle lockfiles,176 127
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Set up Flutter,38 35 23 23 31 17
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Set up Java,5 3 5 6 5 5
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Set up job,2 3 2 1 1 2
+Weekly updates,"Gradle, Android Gradle plugin and Kotlin",Test,180 177
+Weekly updates,Newer Flutter stable?,Already proposed?,1 1 2 3 0
+Weekly updates,Newer Flutter stable?,Analyze,15 9 13
+Weekly updates,Newer Flutter stable?,Checkout dev,5 4 3 2 2 3 3 3
+Weekly updates,Newer Flutter stable?,Compare the pin with the latest stable,8 7 3 2 3 9 2 3
+Weekly updates,Newer Flutter stable?,Complete job,0 0 0 0 0 0 0 0
+Weekly updates,Newer Flutter stable?,Debug build,317 262 277
+Weekly updates,Newer Flutter stable?,Fetch dependencies,6 6 6
+Weekly updates,Newer Flutter stable?,Move the pin,0 0 1 1
+Weekly updates,Newer Flutter stable?,Open the PR,4 3 3
+Weekly updates,Newer Flutter stable?,Post Checkout dev,0 0 0 1 1 0 0 0
+Weekly updates,Newer Flutter stable?,Post Set up Flutter (the new version),47 0 25 28
+Weekly updates,Newer Flutter stable?,Post Set up Flutter (the pinned version),0 0 1 0 0 2 0 0
+Weekly updates,Newer Flutter stable?,Post Set up Java,0 0 0 1
+Weekly updates,Newer Flutter stable?,Regenerate THIRD-PARTY-NOTICES.md,8 6
+Weekly updates,Newer Flutter stable?,Set up Flutter (the new version),68 33 30 35
+Weekly updates,Newer Flutter stable?,Set up Flutter (the pinned version),32 35 24 17 17 16 22 22
+Weekly updates,Newer Flutter stable?,Set up Java,7 7 4 5
+Weekly updates,Newer Flutter stable?,Set up job,2 3 2 1 2 1 2 2
+Weekly updates,Newer Flutter stable?,Test,182 180 218
+Weekly updates,Open the pull request (packages),"Check it, and open the PR",4
+Weekly updates,Open the pull request (packages),Checkout dev,6
+Weekly updates,Open the pull request (packages),Complete job,1
+Weekly updates,Open the pull request (packages),Fetch the proposal,1
+Weekly updates,Open the pull request (packages),Post Checkout dev,0
+Weekly updates,Open the pull request (packages),Set up job,1
+Weekly updates,"Packages, lockfiles and notices",Analyze,18 9 17 16 14 16
+Weekly updates,"Packages, lockfiles and notices",Anything changed?,0 0 0 0 0 0 0 0
+Weekly updates,"Packages, lockfiles and notices",Checkout dev,6 5 2 3 3 2 3 4
+Weekly updates,"Packages, lockfiles and notices",Complete job,0 0 1 0 0 0 0 0
+Weekly updates,"Packages, lockfiles and notices",Debug build,130 100 165 156 119 145
+Weekly updates,"Packages, lockfiles and notices",Generate launcher icons,3 2 3 3 3 3
+Weekly updates,"Packages, lockfiles and notices",Keep the proposal,2
+Weekly updates,"Packages, lockfiles and notices",Open or update the PR,7 5 5 6 4
+Weekly updates,"Packages, lockfiles and notices",Post Checkout dev,0 1 0 0 0 0 0 0
+Weekly updates,"Packages, lockfiles and notices",Post Set up Flutter,0 0 1 1 1 2 1 1
+Weekly updates,"Packages, lockfiles and notices",Post Set up Java,0 0 0 0 0 0 0 0
+Weekly updates,"Packages, lockfiles and notices",Regenerate THIRD-PARTY-NOTICES.md,7 7 5 9 9 7 7 7
+Weekly updates,"Packages, lockfiles and notices",Regenerate the Gradle lockfiles,137 139 149 199 170 154 177 181
+Weekly updates,"Packages, lockfiles and notices",Set up Flutter,29 32 22 19 16 20 25 25
+Weekly updates,"Packages, lockfiles and notices",Set up Java,4 4 3 4 8 5 3 4
+Weekly updates,"Packages, lockfiles and notices",Set up job,2 2 2 1 1 1 3 2
+Weekly updates,"Packages, lockfiles and notices",Test,421 131 190 202 191 247
+Weekly updates,"Packages, lockfiles and notices",Upgrade packages,7 8 1 2 2 8 1 2
+Weekly updates,"Packages, lockfiles and notices",Write the proposal,0
+Weekly updates,"Router helpers (jq, mailsend-go)",Checkout dev,6 4
+Weekly updates,"Router helpers (jq, mailsend-go)",Complete job,0 0
+Weekly updates,"Router helpers (jq, mailsend-go)",Newer releases?,10 10
+Weekly updates,"Router helpers (jq, mailsend-go)",Post Checkout dev,0 0
+Weekly updates,"Router helpers (jq, mailsend-go)",Post Set up Flutter,0 0
+Weekly updates,"Router helpers (jq, mailsend-go)",Set up Flutter,41 28
+Weekly updates,"Router helpers (jq, mailsend-go)",Set up job,1 1
+Weekly updates,SonarCloud rules still mapped?,Checkout dev,7 5
+Weekly updates,SonarCloud rules still mapped?,Compare the profile with the map,1 1
+Weekly updates,SonarCloud rules still mapped?,Complete job,0 0
+Weekly updates,SonarCloud rules still mapped?,Post Checkout dev,0 1
+Weekly updates,SonarCloud rules still mapped?,Set up job,1 1

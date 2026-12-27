@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/widgets/applying_panel.dart';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/pia_service.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
@@ -469,6 +470,10 @@ void main() {
     ('a new watchdog on an Arabic phone', const Locale('ar'), const <String, String>{}, 'Arabic (العربية)'),
     ('a new watchdog on a phone in Taiwan', const Locale('zh', 'TW'), const <String, String>{}, 'Chinese, Traditional (繁體中文)'),
     ('a new watchdog on a phone in mainland China', const Locale('zh', 'CN'), const <String, String>{}, 'Chinese, Simplified (简体中文)'),
+    ('a new watchdog on an Italian phone', const Locale('it'), const <String, String>{}, 'Italiano'),
+    ('a new watchdog on a Japanese phone', const Locale('ja'), const <String, String>{}, 'Japanese (日本語)'),
+    ('a new watchdog on a phone in Brazil', const Locale('pt', 'BR'), const <String, String>{}, 'Português'),
+    ('a new watchdog on a Russian phone', const Locale('ru'), const <String, String>{}, 'Russian (Русский)'),
     ('a new watchdog on a Finnish phone', const Locale('fi'), const <String, String>{}, 'English'),
     ('one saved before there was a language', const Locale('es'), const {'wgc1_wd_check_interval': '5'}, 'English'),
     ('one saved in Spanish', const Locale('en'), const {'wgc1_wd_check_interval': '5', 'wgc1_wd_email_lang': 'es'}, 'Español'),
@@ -491,8 +496,8 @@ void main() {
       await tester.pumpAndSettle();
       final picker = tester.widget<DropdownButton<String>>(
           find.descendant(of: find.byKey(const Key('wd_email_language')), matching: find.byType(DropdownButton<String>)));
-      expect({'ar': 'Arabic (العربية)', 'de': 'Deutsch', 'en': 'English', 'es': 'Español', 'fr': 'Français', 'nl': 'Nederlands', 'zh': 'Chinese, Simplified (简体中文)', 'zh_Hant': 'Chinese, Traditional (繁體中文)'}[picker.value], shown);
-      expect([for (final i in picker.items!) (i.child as Text).data], ['Arabic (العربية)', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'Deutsch', 'English', 'Español', 'Français', 'Nederlands'], reason: 'by name, Chinese with its English name first (ID-1146)');
+      expect(kAppLanguages[picker.value], shown);
+      expect([for (final i in picker.items!) (i.child as Text).data], ['Arabic (العربية)', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'Deutsch', 'English', 'Español', 'Français', 'Italiano', 'Japanese (日本語)', 'Nederlands', 'Português', 'Russian (Русский)'], reason: 'by name, Chinese with its English name first (ID-1146)');
     });
   }
 

@@ -61,17 +61,28 @@ void main() {
     expect(RegExp(r'^\s+track:', multiLine: true).hasMatch(step), isFalse, reason: step);
   });
 
-  // ID-405. A shape test: it holds the job in place, and the job's own run is the evidence.
-  test('the quality workflow builds the iOS app on macOS, so the release PR shows an iOS break', () {
-    final yaml = File('.github/workflows/quality_and_security.yml').readAsStringSync();
-    final start = yaml.indexOf(RegExp(r'^  ios-build:', multiLine: true));
-    expect(start, greaterThan(0), reason: 'no ios-build job');
-    final next = yaml.indexOf(RegExp(r'^  [a-z-]+:', multiLine: true), start + 1);
-    final job = yaml.substring(start, next < 0 ? yaml.length : next);
-    // ID-631: the Xcode 27 runner, so the build uses the iOS 27 SDK Apple requires from April 2027.
-    expect(job, contains('runs-on: xcode-27'));
-    expect(job, contains('flutter build ios --simulator'));
-    expect(job, contains('flutter-version-file: pubspec.yaml'));
+  // ID-1251: the simulator check found nothing in 139 attempts and 32 of them failed for other reasons. What replaces it is a
+  // hook on this PC and the preflight, so nothing on GitHub may quietly go back to needing a Mac for a pull request.
+  test('no pull request check needs a Mac, and the signed build still compiles the iPhone app', () {
+    final checks = File('.github/workflows/quality_and_security.yml').readAsStringSync();
+    expect(checks, contains('name: Quality & static analysis'));
+    expect(checks, isNot(contains(RegExp(r'runs-on: *(macos|xcode)'))));
+    expect(File('.github/workflows/release.yml').readAsStringSync(), contains('runs-on: xcode-27'));
+  });
+
+  // ID-1242: a stored copy of Flutter saved seconds, filled the 10 GB limit and stalled a release's check for 55 minutes, twice.
+  test('no workflow stores Flutter itself, and one that stores the Dart packages says so', () {
+    var setups = 0;
+    for (final file in Directory('.github/workflows').listSync().whereType<File>().where((f) => f.path.endsWith('.yml'))) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (!lines[i].contains('uses: subosito/flutter-action@')) continue;
+        setups++;
+        final step = lines.skip(i + 1).takeWhile((l) => !l.trimLeft().startsWith('- ')).map((l) => l.trim()).toList();
+        expect(step, contains('cache: false'), reason: '${file.path}:${i + 1}');
+      }
+    }
+    expect(setups, greaterThan(10), reason: 'the steps were not found');
   });
 
   // ID-418. A shape test, like ID-405's: the job's own run is the evidence that it signs.
@@ -122,7 +133,10 @@ void main() {
     expect(yaml, contains('scripts/app_store_connect.py listing --check'));
     expect(yaml, contains('PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2'));
     final publish = yaml.substring(yaml.indexOf('- name: Publish the listing'));
-    expect(publish.split('\n')[1], contains(r'if: ${{ !inputs.check_only }}'));
+    expect(publish.split('\n')[1], contains(r'if: ${{ !inputs.check_only && !inputs.waiting_only }}'));
+    // Listing what waits at Apple sends nothing (ID-1256): the two steps that write are left out of that run.
+    expect(RegExp(r"(listing|testers)'\n").allMatches(yaml), hasLength(2));
+    expect(RegExp(r'if: \$\{\{ !inputs\.check_only && !inputs\.waiting_only \}\}').allMatches(yaml), hasLength(2));
     expect(yaml.indexOf('listing --check'), lessThan(yaml.indexOf('- name: Publish the listing')));
     expect(RegExp(r'echo[^\n]*APP_STORE_CONNECT_API_KEY').hasMatch(yaml), isFalse);
     // The release's TestFlight upload gets its notes and testers the same way (ID-432, ID-465).
@@ -314,6 +328,8 @@ void main() {
     // ID-1080: every listing language sends the screenshots in its own folder, from the list the text goes by (ID-1092).
     expect(yaml, contains(r'''for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do'''));
     expect(yaml, contains(r'''for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u'''));
+    // ID-1243: a picture that gets a passing failure, such as a 503, is sent again.
+    expect(yaml, contains(r'curl -sS --fail-with-body --retry 4 -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png"'));
     final upload = yaml.indexOf(r'?uploadType=media'), commit = yaml.indexOf(r'"$api/edits/$edit_id:commit"');
     expect([open, delete, upload, commit].every((i) => i > 0), isTrue);
     expect(open < delete && delete < upload && upload < commit, isTrue, reason: 'opened, emptied, filled, then committed');

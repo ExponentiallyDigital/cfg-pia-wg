@@ -127,11 +127,11 @@ jobs:
   # Step 1: The quality and security checks, beside the builds (ID-630)
   # =================================================================
   # They used to run first, and the two release builds waited for all of them: about 16 minutes of checks,
-  # the iOS simulator build the longest, and then the signed iOS build's 10. The release jobs below now start
+  # and then the signed iOS build's 10. The release jobs below now start
   # as soon as the tag is known to match, build and sign while these run, and each stops at "Wait for the
   # quality and security checks" before the first step that publishes. So nothing is published unless every
   # check passed, and the run takes as long as the slowest of the two, not the sum. A release run leaves
-  # out the debug APK, the release bundle, MobSF and the iOS simulator build: the signed builds replace them
+  # out the debug APK, the release bundle and MobSF: the signed builds replace them
   # and are stricter. A manual run asking for APKs wants the debug APK, so it runs the lot.
   quality-and-security:
     name: Quality & security checks

@@ -58,7 +58,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **Commit only when asked**; the subject line only, `v<x.y.z> build <n> - <title>`, no date, no attribution trailer. Every commit is a build (CHANGE-PROCESS §8). On `dev` a commit is pushed; on `main` stop and confirm. Before a push, nothing tracked is left modified.
 - **A release asked for is driven to the end** and approved by the asking (CLAUDE.md has the whole rule; BUILDING 2.1.10 the steps). A handover gives each store's state in its own words and who does what next. A time for a running job comes from the job. A runbook step is copied from the command that ran.
 - **Andrew approves every play block and every translation**, from its back-translation read row by row. Before a new language, he confirms each key term.
-- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited.
+- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited. **A prototype is checked with `sh scripts/check-prototype.sh FILE...` before it is shown** (ID-1254: one he had approved was over the complexity limit).
 - **Wording Andrew gives is never edited to fit a limit.** Show it as he wrote it, its length and the limit, and ask (2026-12-26, ID-1214).
 - A wording that is agreed goes into the plan in the same turn.
 - **Answer every question he asks**, including one sent while work is running, before carrying on (2026-12-26, ID-1225: "Can ID-1164 be included?" went unanswered until he asked again).
@@ -89,8 +89,8 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **A command for the router goes through `sh scripts/router.sh run FILE`** (`put FILE PATH` to copy one), and only with Andrew's yes for the work. The login is in `.claude/testing/router-login`; a refused one is tried once.
 - **Work items are changed with `python scripts/work_item.py`** (`add`, `move`, `now`, `close`, `partly`, `open`), not by a throwaway script (ID-1220).
 - **A workflow change is tested from `dev` with `gh workflow run --ref dev`**, one release run at a time, a trial build only when keys, the release workflow or its machine changed, and ask first. Rehearse a new job's fetches by hand.
-- Snyk scans are few: the release preflight's one is the only one unless said first. mobsfscan runs in WSL (`sh scripts/mobsfscan.sh`). Tesseract (English, Arabic, both Chinese scripts, Dutch, French, German, Spanish), ShellCheck and actionlint are in WSL too (Andrew, 2026-12-27).
-- A change that touches the iPhone app is run on the MacBook before commit; a Simulator build for Andrew is signed. After "not acquired by Runner", run the iPhone tests there rather than waiting.
+- Snyk scans are few: the release preflight's one is the only one unless said first. mobsfscan runs in WSL (`sh scripts/mobsfscan.sh`). Tesseract (all twelve of the app's languages; a new language needs its own pack), ShellCheck and actionlint are in WSL too (Andrew, 2026-12-28).
+- A change that touches the iPhone app is run on the MacBook before commit; a Simulator build for Andrew is signed. After "not acquired by Runner", run the iPhone tests there rather than waiting. A Flutter or package update needs them too, since no GitHub check builds the iPhone app (ID-1251).
 - A screen's behaviour is told from a test that lists what is on it, or from Andrew's report. The emulator is read with `scripts/emulator-lib.sh`, a timed run rehearsed first; never start your own `flutter run`. An emulator build for a purchase check carries the store key.
 - Launcher icons are files in the project.
 
@@ -120,6 +120,11 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | A write is read back before it is claimed | `check-read-back.sh` |
 | ARCHITECTURE §13 read before a screen edit | `check-house-style-read.sh` |
 | A release tag is promoted | `check-release-driven.sh` |
+| A store workflow starts only from `main`, `dev` or a tag | `check-bash-rules.sh` |
+| No workflow stores Flutter itself; no pull request check needs a Mac | `ci_config_test.dart` |
+| The iPhone tests are recorded for `ios/` and the packages, before a commit and a release | `check-bash-rules.sh`, `release-preflight.sh` |
+| A release watcher runs with the Monitor tool, not into a log | `check-bash-rules.sh` |
+| A GitHub job that begins to fail is named | `ci-job-times.py`, `watch-pr.sh` |
 
 ### 1.1 Learning loop
 

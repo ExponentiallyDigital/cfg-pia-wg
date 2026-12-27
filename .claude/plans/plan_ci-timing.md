@@ -65,6 +65,52 @@ Read: every failed or cancelled job in earlier attempts of the runs that were re
 
 Done: `scripts/retry-download.sh` retries an Android build once when it failed on a download.
 
+## Why the checks fail so often (session review, 27 December 2026)
+
+For ID-1242. Read from GitHub: every attempt of 503 runs since 1 November, 103 failed job attempts, each with its own message. Andrew said go for all four fixes the same day (ID-1242, ID-1247, ID-1248 and ID-1249).
+
+**The iPhone jobs by machine.** Attempts, so a run that was re-run counts each time.
+
+| Machine | Job | Attempts | Passed | No Mac available | Stalled | Replaced by a newer push | Failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `macos-latest`, to 18 December | simulator check | 90 | 84 | 3 | 0 | 3 | 0 |
+| `xcode-27`, from 18 December | simulator check | 49 | 23 | 18 | 7 | 1 | 0 |
+| `macos-latest` | signed build | 46 | 33 | 7 | 0 | 0 | 6 |
+| `xcode-27` | signed build | 18 | 16 | 1 | 0 | 0 | 1 |
+
+- The simulator check passed 93% of its attempts before the move (ID-631) and 47% after it. In all 139 attempts it never once failed because of a fault in the app.
+- Since 18 December it is 25 of the 45 failed job attempts, and most of the lost time: 7 stalls took 343 minutes.
+- It is a required check, so each of those held a release.
+- Apple's rule for April 2027 is about what is uploaded. That is the signed build, which does well on `xcode-27`. The simulator check uploads nothing.
+- That the machine is the cause is inferred from the rates. Going back is to be tried by dispatch: the iPhone code has changed since.
+
+**The stored copies.**
+
+| Copy | Size | Saves | Verdict |
+| --- | --- | --- | --- |
+| Flutter for Mac | 2.0 GB | about 30 seconds when there is one; about 55 seconds lost saving it when there isn't, and two 55-minute stalls | drop |
+| Flutter for Linux | 1.6 GB | about 10 seconds a job (about 22 against 31) | drop |
+| Gradle's libraries | 2.3 GB | 1 to 3 minutes a build, and the downloads that used to fail | keep |
+| Dart packages | 45 MB each | a few seconds | keep |
+
+- Why the Mac copy was never reused: a pull request can read only its own copies and `main`'s. The weekly run on `main` leaves the iPhone job out (ID-630), so `main` never had one until it was made by hand on 27 December.
+- A release tag's run saves 2.6 GB that no other run can read, and `dead-caches.sh` leaves tags alone.
+
+**Why the review of 26 December missed both.** It listed failures by cause and marked "no Mac available" as outside the project's control, without comparing the rate before and after the move. It put the cache's minute under "Flutter set-up and tidy" and never asked who reads what is saved. It read what went wrong, not whether each part earns its place. The record it could have used was wrong too: `ci-job-times.csv` keeps a run's last attempt only, so it had the simulator check failing 4 times in 44 when it was 25 in 48.
+
+Replayed day by day on the new record, the warning of fix 3 would have named the simulator check on 22 December, and before that the signed iPhone build on 18 November and the Android bundle's failed downloads on 12 December.
+
+**The fixes, in order.**
+
+1. The simulator check goes back to `macos-latest`; the signed build stays on `xcode-27`. Tried by dispatch on a throwaway branch first. It moves again before April 2027 only if `macos-latest` has no Xcode 27 by then.
+2. No workflow stores Flutter itself, only the Dart packages (`cache: false`, `pub-cache: true`), and a tag's copies are deleted once its release has passed.
+3. `ci-job-times.py` also reports how often each job fails, by machine, and `watch-pr.sh` says so when a job's failure rate has jumped. This is what would have shown the fault within days of 18 December.
+4. A store workflow started from a branch that may not publish is refused before it starts: 6 of the 45 failures, on 22 and 26 December.
+
 ## Log
 
 - 2026-12-26: measured. Nothing in the pipeline changed.
+- 2026-12-27: every attempt since 1 November read again, by machine; fixes proposed, nothing built.
+- 2026-12-27: fixes 1 to 4 built. Fixes 1 and 2 were tried by dispatch on a throwaway branch, since deleted: run 52078699406, all eleven jobs passed. The iPhone check waited five minutes for a `macos-latest` machine, set Flutter up in 67 seconds without a stored copy, built in 203 seconds and passed its 4 tests on Xcode 26.6 (a step of 425 seconds). "Post Set up Flutter" took 4 seconds, and the branch left no stored copies. It is one run: it shows the check works there, not how often.
+- 2026-12-27: Andrew asked whether the simulator check is needed at all, and doesn't see enough value in keeping it. Claude agrees: it found no fault in the app in 139 attempts, the MacBook runs the same tests, and the signed build compiles the app. Two things come first: the MacBook rule fires only on `ios/`, so it must also cover a Flutter or package update (`pubspec.yaml`, `pubspec.lock`), and `main` requires the check by name. When the MacBook isn't available, a trial build compiles the app, without the 4 tests. Not decided, and nothing changed; if the check goes, ID-1247 and ID-1230 are not needed.
+- 2026-12-27: Andrew said yes to a work item for removing the check, ID-1251. ID-1247 and ID-1230 are closed; nothing is removed yet.

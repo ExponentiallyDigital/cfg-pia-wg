@@ -1,0 +1,5 @@
+/* The widget gallery's names in Japanese (ID-1050). Each key is the English in CfgPiaWgWidget.swift. */
+"Tunnels" = "トンネル";
+"Each tunnel's state, where it exits, and the guard" = "各トンネルの状態、出口、アプリが設定する障害時遮断";
+"Summary" = "概要";
+"A one-line summary of the tunnels" = "トンネルの 1行の概要";

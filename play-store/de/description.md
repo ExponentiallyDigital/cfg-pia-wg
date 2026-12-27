@@ -35,7 +35,7 @@ Ansehen ist kostenlos: Profile, Geräte, DNS, Status und Protokolle. Eigenständ
 
 Was Sie brauchen
 
-Ein PIA-Abo und einen ASUS-Router, der den WireGuard-Client unterstützt und auf dem SSH aktiviert ist. Die E-Mail-Benachrichtigungen kommen auf Arabisch, Deutsch, Englisch, Französisch, Niederländisch, Spanisch oder in vereinfachtem oder traditionellem Chinesisch; die Protokolle des Routers sind auf Englisch.
+Ein PIA-Abo und einen ASUS-Router, der den WireGuard-Client unterstützt und auf dem SSH aktiviert ist. Die E-Mail-Benachrichtigungen kommen auf Arabisch, Deutsch, Englisch, Französisch, Italienisch, Japanisch, Niederländisch, Portugiesisch, Russisch, Spanisch oder in vereinfachtem oder traditionellem Chinesisch; die Protokolle des Routers sind auf Englisch.
 
 Diese App steht in keiner Verbindung zu Private Internet Access, WireGuard oder ASUS und wird von ihnen weder unterstützt noch empfohlen. WireGuard® ist eine eingetragene Marke von Jason A. Donenfeld. PIA und ASUS sind Marken ihrer jeweiligen Inhaber.
 

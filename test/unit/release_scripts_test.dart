@@ -47,6 +47,7 @@ case "$args" in
   "pr checks"*) cat "$STATE/pr_checks_bad" 2>/dev/null || echo 0 ;;
   "run list"*"--workflow quality_and_security.yml"*"--commit"*) echo 700 ;;
   "run cancel "*) bump cancels ;;
+  "run view "*"--json workflowName,jobs"*) cat "$STATE/steps_$3" 2>/dev/null ;;
   "run view "*"--json jobs"*".steps"*) v=$(next "stuck_$3" || echo "="); [ "$v" = "=" ] && v=""; echo "$v" ;;
   # What a stage reads about the one before it (ID-1211).
   "run list"*"--workflow promote.yml --status success"*) cat "$STATE/promoted" 2>/dev/null ;;
@@ -221,6 +222,30 @@ echo "exit=\$?"
           expect(out, contains(ok), reason: out);
         }
         expect(out, isNot(contains('FAIL')));
+      });
+
+      // ID-1251: no pull request check builds the iPhone app, so a release needs the MacBook's record for what it carries.
+      test('a release whose iPhone app or packages have not been tested on the MacBook fails it', () async {
+        final lib = shPath(File('scripts/ios-record-lib.sh').absolute.path);
+        Future<void> record() async {
+          final res = await runSh(shell!, ['-c', 'cd "$r/work" && . "$lib" && mkdir -p .claude && ios_tests_digest > "\$IOS_TESTS_RECORD"']);
+          expect(res.exitCode, 0, reason: '${res.stderr}');
+        }
+
+        File('${root.path}/work/.gitignore').writeAsStringSync('.claude/\n');
+        File('${root.path}/work/ios/Runner/a.swift')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('// a\n');
+        File('${root.path}/work/ios/Runner-b.txt').writeAsStringSync('b\n');
+        File('${root.path}/work/pubspec.lock').writeAsStringSync('a: 1\n');
+        await commitRelease();
+        expect(await check(), allOf(contains('FAIL: the iPhone tests are not recorded'), contains('exit=1')));
+        await record();
+        expect(await check(), allOf(contains('ok:   the iPhone tests are recorded'), contains('exit=0')));
+        // As a bot's update merged on GitHub does: a commit after the record was made.
+        File('${root.path}/work/pubspec.lock').writeAsStringSync('a: 2\n');
+        await commitRelease();
+        expect(await check(), contains('FAIL: the iPhone tests are not recorded'));
       });
 
       // ID-988: SonarCloud answers "0 issues" for a pull request it has not read, so it is asked whether it has.
@@ -449,6 +474,28 @@ echo "exit=\$?"
     });
 
     // ------------------------------------------------------------------------------- the pull request's checks
+    /// A run whose one running step, the simulator tests, began at [from].
+    String running(DateTime from) => '{"workflowName":"Quality & security","jobs":[{"name":"iOS simulator build","steps":'
+        '[{"name":"Run the iOS tests on a simulator","status":"in_progress","conclusion":"","startedAt":"${from.toIso8601String()}"}]}]}';
+
+    // ID-1241: named once, and nothing is cancelled for it.
+    test('the watcher names a step running well past its recorded times, once, and leave it running', () async {
+      final now = DateTime.now().toUtc();
+      setState('status_700', 'in_progress|\nin_progress|\nin_progress|\ncompleted|success\n');
+      setState('steps_700', running(now.subtract(const Duration(hours: 3))));
+      final pr = await run(watchPr, '110');
+      expect('SLOW STEP in run 700, left running: iOS simulator build: '.allMatches(pr), hasLength(1), reason: pr);
+      expect(pr, contains('every check passed'));
+
+      File(state('status_700.n')).deleteSync();
+      setState('steps_700', running(now.subtract(const Duration(minutes: 1))));
+      final normal = await run(watchPr, '110');
+      expect(normal, isNot(contains('SLOW STEP')), reason: normal);
+      expect(normal, contains('every check passed'));
+
+      expect(count('cancels') + count('reruns'), 0);
+    });
+
     group('watch-pr.sh', () {
       Future<String> watch() => run(watchPr, '110');
 
@@ -581,6 +628,16 @@ echo "exit=\$?"
       }
 
       Future<String> drive([String args = '2']) => run(driver, args);
+
+      test('a step of the release run well past its recorded times is named once, and the release goes on (ID-1241)', () async {
+        await mergeRelease();
+        setState('status_900', 'in_progress|\nin_progress|\ncompleted|success\n');
+        setState('steps_900', running(DateTime.now().toUtc().subtract(const Duration(hours: 3))));
+        final out = await drive('2 no tag');
+        expect('SLOW STEP in run 900, left running: '.allMatches(out), hasLength(1), reason: out);
+        expect(out, contains('STAGE DONE: tag'));
+        expect(count('cancels') + count('reruns'), 0);
+      });
 
       int at(String text) => calls().indexOf(text);
 

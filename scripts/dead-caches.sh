@@ -1,5 +1,5 @@
 #!/bin/sh
-# dead-caches.sh - deletes the GitHub Actions caches of closed pull requests and deleted branches (ID-1213).
+# dead-caches.sh - deletes the GitHub Actions caches of closed pull requests, deleted branches and finished releases (ID-1213).
 #
 #   sh scripts/dead-caches.sh             says what it would delete, and deletes nothing
 #   sh scripts/dead-caches.sh --delete    deletes it
@@ -8,8 +8,9 @@
 # they push live ones out: on 26 December 2026 7.3 GB of them put the repository at 11.6 GB of its 10. dead_caches.yml runs it.
 #
 # Every cache is looked at, not only those of the pull request that just closed, so one missed is taken next time. A cache is
-# deleted only when GitHub says its pull request is closed or answers 404 for its branch. Any other answer, and any other
-# kind of ref, such as a tag, leaves it alone. A cache deleted by mistake would only be built again.
+# deleted only when GitHub says its pull request is closed, answers 404 for its branch, or says its tag's release run passed
+# (ID-1242: a tag's 2.6 GB can be read by no other run). Any other answer, and any other kind of ref, leaves it alone. A
+# cache deleted by mistake would only be built again.
 set -u
 REPO="${GITHUB_REPOSITORY:-ExponentiallyDigital/cfg-pia-wg}"
 mode=say
@@ -34,8 +35,12 @@ dead() {
       state=$(gh api "repos/$REPO/pulls/$number" --jq .state 2>/dev/null)
       [ "$state" = "closed" ]
       ;;
-    # GitHub gives a tag's caches this odd ref (seen 2026-12-27). A release run can be run again, so they stay.
-    refs/heads/refs/tags/*) return 1 ;;
+    # GitHub gives a tag's caches this odd ref (seen 2026-12-27). A release run that has not passed can be run again.
+    refs/heads/refs/tags/*)
+      result=$(gh api "repos/$REPO/actions/workflows/release.yml/runs?branch=${1#refs/heads/refs/tags/}&event=push&per_page=1" \
+        --jq '.workflow_runs[0].conclusion' 2>/dev/null)
+      [ "$result" = "success" ]
+      ;;
     refs/heads/*)
       # The answer's own code, since a failed read must not pass for a branch that is gone.
       gh api "repos/$REPO/git/ref/heads/${1#refs/heads/}" >"$work/answer" 2>&1 && return 1

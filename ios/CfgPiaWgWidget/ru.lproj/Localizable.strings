@@ -1,0 +1,5 @@
+/* The widget gallery's names in Russian (ID-1050). Each key is the English in CfgPiaWgWidget.swift. */
+"Tunnels" = "Туннели";
+"Each tunnel's state, where it exits, and the guard" = "Состояние каждого туннеля, где он выходит в сеть, и блокировка при сбое";
+"Summary" = "Сводка";
+"A one-line summary of the tunnels" = "Краткая сводка по туннелям в одну строку";

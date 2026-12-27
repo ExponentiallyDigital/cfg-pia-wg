@@ -1,5 +1,6 @@
 #!/bin/sh
-# ios-tests.sh - the iPhone tests on the MacBook, recorded so a commit that changes ios/ can be made (ID-1106).
+# ios-tests.sh - the iPhone tests on the MacBook, recorded so a commit that changes ios/ or the packages can be
+# made, and a release go out (ID-1106, ID-1251). GitHub runs none of this: its simulator check was removed.
 #
 #   sh scripts/ios-tests.sh                the iPhone tests (ios/RunnerTests)
 #   sh scripts/ios-tests.sh --simulator    and the app built signed, installed and launched on a Simulator, which

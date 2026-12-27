@@ -1,4 +1,673 @@
 run_id,started_utc,workflow,event,job,conclusion,minutes
+41286942360,2026-11-01T07:59:28Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+41286942360,2026-11-01T07:59:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+41286942360,2026-11-01T07:59:33Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+41355425675,2026-11-01T22:06:43Z,Dependabot Updates,dynamic,Dependabot,success,4.8
+41362024048,2026-11-01T23:25:23Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+41395803074,2026-11-02T05:44:54Z,Weekly updates,schedule,Newer Flutter stable?,success,11.4
+41395803074,2026-11-02T05:44:54Z,Weekly updates,schedule,"Packages, lockfiles and notices",success,7.3
+41406551397,2026-11-02T07:28:44Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+41406551397,2026-11-02T07:29:11Z,Quality & security,pull_request,Build debug APK,success,6.3
+41406551397,2026-11-02T07:29:11Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+41406551397,2026-11-02T07:29:11Z,Quality & security,pull_request,CodeQL (java-kotlin),success,7.6
+41406551397,2026-11-02T07:29:11Z,Quality & security,pull_request,Quality & static analysis,success,5.7
+41406551397,2026-11-02T07:29:11Z,Quality & security,pull_request,iOS simulator build,success,6.3
+41406551397,2026-11-02T07:35:39Z,Quality & security,pull_request,MobSF security scan,success,0.7
+41407497559,2026-11-02T07:37:27Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+41407497559,2026-11-02T07:37:34Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+41407497559,2026-11-02T07:38:00Z,Build and release,push,Quality & security checks / Build debug APK,success,5.5
+41407497559,2026-11-02T07:38:00Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+41407497559,2026-11-02T07:38:00Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,6.5
+41407497559,2026-11-02T07:38:00Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.8
+41407497559,2026-11-02T07:38:01Z,Build and release,push,Quality & security checks / iOS simulator build,success,14.8
+41407497559,2026-11-02T07:43:34Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
+41407497559,2026-11-02T07:52:50Z,Build and release,push,Build and release,success,6.3
+41407497559,2026-11-02T07:52:50Z,Build and release,push,Signed iOS build,success,12.2
+41424751864,2026-11-02T09:58:52Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41424751864,2026-11-02T09:59:21Z,Quality & security,pull_request,iOS simulator build,success,10.9
+41424751864,2026-11-02T09:59:22Z,Quality & security,pull_request,Build debug APK,success,4.5
+41424751864,2026-11-02T09:59:22Z,Quality & security,pull_request,Quality & static analysis,success,7.0
+41424751864,2026-11-02T09:59:24Z,Quality & security,pull_request,CodeQL (actions),success,0.5
+41424751864,2026-11-02T09:59:29Z,Quality & security,pull_request,CodeQL (java-kotlin),success,5.3
+41424751864,2026-11-02T10:03:55Z,Quality & security,pull_request,MobSF security scan,success,0.5
+41427640893,2026-11-02T10:17:45Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41427640893,2026-11-02T10:18:14Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.2
+41427640893,2026-11-02T10:18:14Z,Quality & security,pull_request,Quality & static analysis,success,4.8
+41427640893,2026-11-02T10:18:15Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+41427640893,2026-11-02T10:18:27Z,Quality & security,pull_request,Build debug APK,success,3.4
+41427640893,2026-11-02T10:18:27Z,Quality & security,pull_request,iOS simulator build,success,5.0
+41427640893,2026-11-02T10:21:53Z,Quality & security,pull_request,MobSF security scan,success,0.5
+41429141553,2026-11-02T10:28:57Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41429141553,2026-11-02T10:29:26Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.0
+41429141553,2026-11-02T10:29:26Z,Quality & security,pull_request,Quality & static analysis,success,5.8
+41429141553,2026-11-02T10:29:27Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+41429141553,2026-11-02T10:29:38Z,Quality & security,pull_request,iOS simulator build,success,15.0
+41429141553,2026-11-02T10:29:42Z,Quality & security,pull_request,Build debug APK,success,3.4
+41429141553,2026-11-02T10:33:10Z,Quality & security,pull_request,MobSF security scan,success,0.6
+41431303839,2026-11-02T10:45:14Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+41431303839,2026-11-02T10:45:22Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+41431303839,2026-11-02T10:45:52Z,Build and release,push,Quality & security checks / Build debug APK,success,7.9
+41431303839,2026-11-02T10:45:52Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,9.3
+41431303839,2026-11-02T10:45:52Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.0
+41431303839,2026-11-02T10:45:52Z,Build and release,push,Quality & security checks / iOS simulator build,success,14.6
+41431303839,2026-11-02T10:45:53Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+41431713265,2026-11-02T10:48:20Z,Notices after a dependency change,push,Regenerate (read-only),success,1.9
+41431713265,2026-11-02T10:50:18Z,Notices after a dependency change,push,Commit (no package code),success,0.3
+41432075962,2026-11-02T10:51:17Z,Notices after a dependency change,push,Regenerate (read-only),success,0.6
+41431303839,2026-11-02T10:53:50Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+41431303839,2026-11-02T11:00:32Z,Build and release,push,Build and release,success,6.2
+41431303839,2026-11-02T11:00:35Z,Build and release,push,Signed iOS build,success,11.9
+41437236614,2026-11-02T11:29:29Z,Notices after a dependency change,push,Regenerate (read-only),success,1.8
+41437262040,2026-11-02T11:29:44Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41437262040,2026-11-02T11:30:14Z,Quality & security,pull_request,Build debug APK,success,7.8
+41437262040,2026-11-02T11:30:14Z,Quality & security,pull_request,Quality & static analysis,success,6.5
+41437262040,2026-11-02T11:30:15Z,Quality & security,pull_request,CodeQL (actions),success,0.8
+41437262040,2026-11-02T11:30:15Z,Quality & security,pull_request,CodeQL (java-kotlin),success,9.3
+41437262040,2026-11-02T11:30:16Z,Quality & security,pull_request,iOS simulator build,success,15.6
+41437262040,2026-11-02T11:38:01Z,Quality & security,pull_request,MobSF security scan,success,0.6
+41439429070,2026-11-02T11:46:28Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+41439429070,2026-11-02T11:46:36Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+41439429070,2026-11-02T11:47:03Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+41439429070,2026-11-02T11:47:03Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.1
+41439429070,2026-11-02T11:47:06Z,Build and release,push,Quality & security checks / Build debug APK,success,8.2
+41439429070,2026-11-02T11:47:11Z,Build and release,push,Quality & security checks / iOS simulator build,success,8.4
+41439429070,2026-11-02T11:47:23Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,8.9
+41439429070,2026-11-02T11:55:19Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
+41439429070,2026-11-02T11:56:23Z,Build and release,push,Build and release,success,6.3
+41439429070,2026-11-02T11:56:23Z,Build and release,push,Signed iOS build,success,12.4
+41447327600,2026-11-02T12:45:49Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+41447327600,2026-11-02T12:45:56Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+41447327600,2026-11-02T12:45:56Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+41549022742,2026-11-02T23:55:11Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.4
+41549022742,2026-11-02T23:55:35Z,Quality & security,schedule,Build debug APK,success,7.6
+41549022742,2026-11-02T23:55:36Z,Quality & security,schedule,CodeQL (actions),success,0.7
+41549022742,2026-11-02T23:55:36Z,Quality & security,schedule,CodeQL (java-kotlin),success,10.2
+41549022742,2026-11-02T23:55:36Z,Quality & security,schedule,Quality & static analysis,success,6.7
+41549022742,2026-11-02T23:55:37Z,Quality & security,schedule,iOS simulator build,success,14.3
+41549022742,2026-11-03T00:03:13Z,Quality & security,schedule,MobSF security scan,success,0.6
+41563811727,2026-11-03T02:04:34Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+41566063404,2026-11-03T02:25:54Z,Notices after a dependency change,push,Regenerate (read-only),success,0.6
+41576253092,2026-11-03T04:07:39Z,Notices after a dependency change,push,Regenerate (read-only),success,0.6
+41746981619,2026-11-04T00:27:45Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.8
+41839154286,2026-11-04T13:33:23Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41839154286,2026-11-04T13:33:53Z,Quality & security,pull_request,Build debug APK,success,2.6
+41839154286,2026-11-04T13:33:53Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+41839154286,2026-11-04T13:33:53Z,Quality & security,pull_request,Quality & static analysis,success,5.1
+41839154286,2026-11-04T13:33:53Z,Quality & security,pull_request,iOS simulator build,success,5.3
+41839154286,2026-11-04T13:33:54Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.0
+41839154286,2026-11-04T13:36:29Z,Quality & security,pull_request,MobSF security scan,success,0.5
+41839056489,2026-11-04T13:40:22Z,Notices after a dependency change,push,Regenerate (read-only),success,1.0
+41840577566,2026-11-04T13:42:40Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+41840577566,2026-11-04T13:42:47Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+41840577566,2026-11-04T13:43:16Z,Build and release,push,Quality & security checks / Build debug APK,success,2.5
+41840577566,2026-11-04T13:43:16Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.5
+41840577566,2026-11-04T13:43:16Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.2
+41840577566,2026-11-04T13:43:16Z,Build and release,push,Quality & security checks / iOS simulator build,success,5.5
+41840577566,2026-11-04T13:43:17Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+41840577566,2026-11-04T13:45:47Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+41840577566,2026-11-04T13:49:30Z,Build and release,push,Build and release,success,6.5
+41840577566,2026-11-04T13:49:31Z,Build and release,push,Signed iOS build,success,14.1
+41844265868,2026-11-04T14:06:28Z,Notices after a dependency change,push,Regenerate (read-only),success,0.7
+41844331110,2026-11-04T14:06:53Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+41844331110,2026-11-04T14:07:23Z,Quality & security,pull_request,Build debug APK,success,2.4
+41844331110,2026-11-04T14:07:23Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+41844331110,2026-11-04T14:07:23Z,Quality & security,pull_request,Quality & static analysis,success,5.9
+41844331110,2026-11-04T14:07:24Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.4
+41844331110,2026-11-04T14:07:24Z,Quality & security,pull_request,iOS simulator build,success,16.0
+41844331110,2026-11-04T14:09:46Z,Quality & security,pull_request,MobSF security scan,success,0.5
+41847250734,2026-11-04T14:24:35Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+41847250734,2026-11-04T14:24:43Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+41847250734,2026-11-04T14:25:13Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.4
+41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / Build debug APK,success,2.6
+41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
+41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.0
+41847369027,2026-11-04T14:25:19Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.8
+41847377363,2026-11-04T14:25:20Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,failure,0.3
+41847250734,2026-11-04T14:27:56Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.7
+41847250734,2026-11-04T14:35:15Z,Build and release,push,Quality & security checks / iOS simulator build,success,13.5
+41847250734,2026-11-04T14:48:50Z,Build and release,push,Build and release,success,6.4
+41857159533,2026-11-04T15:23:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+41857159533,2026-11-04T15:23:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+41847250734,2026-11-04T22:07:52Z,Build and release,push,Signed iOS build,success,11.8
+41943899936,2026-11-05T00:47:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+42140007350,2026-11-06T00:53:00Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+42141601520,2026-11-06T01:06:54Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42146504697,2026-11-06T01:50:51Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42149436204,2026-11-06T02:18:09Z,Notices after a dependency change,push,Regenerate (read-only),success,0.7
+42149448994,2026-11-06T02:18:17Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+42149448994,2026-11-06T02:18:45Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.4
+42149448994,2026-11-06T02:18:46Z,Quality & security,pull_request,Build debug APK,success,2.8
+42149448994,2026-11-06T02:18:46Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+42149448994,2026-11-06T02:18:46Z,Quality & security,pull_request,Quality & static analysis,success,4.6
+42149448994,2026-11-06T02:18:46Z,Quality & security,pull_request,iOS simulator build,cancelled,13.0
+42149448994,2026-11-06T02:21:35Z,Quality & security,pull_request,MobSF security scan,success,0.6
+42150364449,2026-11-06T02:26:47Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42150368302,2026-11-06T02:31:50Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+42150368302,2026-11-06T02:32:19Z,Quality & security,pull_request,Build debug APK,success,2.6
+42150368302,2026-11-06T02:32:19Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+42150368302,2026-11-06T02:32:19Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.5
+42150368302,2026-11-06T02:32:19Z,Quality & security,pull_request,Quality & static analysis,success,4.8
+42150368302,2026-11-06T02:32:20Z,Quality & security,pull_request,iOS simulator build,success,14.2
+42150368302,2026-11-06T02:34:57Z,Quality & security,pull_request,MobSF security scan,success,0.5
+42152711736,2026-11-06T02:49:10Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+42152711736,2026-11-06T02:49:17Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+42152711736,2026-11-06T02:49:44Z,Build and release,push,Quality & security checks / Build debug APK,success,2.7
+42152711736,2026-11-06T02:49:44Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
+42152711736,2026-11-06T02:49:44Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.7
+42152711736,2026-11-06T02:49:44Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.5
+42152711736,2026-11-06T02:49:46Z,Build and release,push,Quality & security checks / iOS simulator build,success,12.6
+42152711736,2026-11-06T02:52:26Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.7
+42152711736,2026-11-06T03:02:24Z,Build and release,push,Build and release,success,6.6
+42152711736,2026-11-06T03:02:24Z,Build and release,push,Signed iOS build,success,12.7
+42158637253,2026-11-06T03:47:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42158637253,2026-11-06T03:47:31Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42315366858,2026-11-06T23:59:08Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+42418425239,2026-11-07T21:59:17Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42418425239,2026-11-07T21:59:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42421557158,2026-11-07T22:38:34Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42421557158,2026-11-07T22:38:40Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+42421667488,2026-11-07T22:40:04Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42421667488,2026-11-07T22:40:09Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+42421695275,2026-11-07T22:40:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42421695275,2026-11-07T22:40:30Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+42421808266,2026-11-07T22:41:49Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42421808266,2026-11-07T22:41:53Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42425499384,2026-11-07T23:29:56Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+42429371706,2026-11-08T00:21:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42429371706,2026-11-08T00:21:30Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42454824971,2026-11-08T06:27:36Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42454839216,2026-11-08T06:27:50Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+42454839216,2026-11-08T06:28:16Z,Quality & security,pull_request,Build debug APK,success,2.5
+42454839216,2026-11-08T06:28:16Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+42454839216,2026-11-08T06:28:16Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.8
+42454839216,2026-11-08T06:28:16Z,Quality & security,pull_request,Quality & static analysis,cancelled,5.4
+42454839216,2026-11-08T06:28:16Z,Quality & security,pull_request,iOS simulator build,cancelled,5.7
+42454824971,2026-11-08T06:28:25Z,Notices after a dependency change,push,Commit (no package code),success,0.2
+42454839216,2026-11-08T06:30:49Z,Quality & security,pull_request,MobSF security scan,success,0.6
+42454902053,2026-11-08T06:34:01Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+42454902053,2026-11-08T06:34:27Z,Quality & security,pull_request,Build debug APK,success,2.8
+42454902053,2026-11-08T06:34:27Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+42454902053,2026-11-08T06:34:27Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.5
+42454902053,2026-11-08T06:34:27Z,Quality & security,pull_request,Quality & static analysis,success,5.6
+42454902053,2026-11-08T06:34:27Z,Quality & security,pull_request,iOS simulator build,success,9.8
+42454902053,2026-11-08T06:37:19Z,Quality & security,pull_request,MobSF security scan,success,0.6
+42456015273,2026-11-08T06:45:11Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+42456015273,2026-11-08T06:45:19Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+42456015273,2026-11-08T06:45:51Z,Build and release,push,Quality & security checks / Build debug APK,success,3.0
+42456015273,2026-11-08T06:45:51Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
+42456015273,2026-11-08T06:45:51Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.4
+42456015273,2026-11-08T06:45:51Z,Build and release,push,Quality & security checks / Quality & static analysis,success,4.6
+42456015273,2026-11-08T06:45:51Z,Build and release,push,Quality & security checks / iOS simulator build,success,13.7
+42456015273,2026-11-08T06:48:57Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+42456015273,2026-11-08T06:59:35Z,Build and release,push,Build and release,success,6.7
+42456015273,2026-11-08T06:59:35Z,Build and release,push,Signed iOS build,success,12.1
+42459056924,2026-11-08T07:30:23Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42459056924,2026-11-08T07:30:28Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42459162053,2026-11-08T07:31:46Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42459162053,2026-11-08T07:31:51Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42459251325,2026-11-08T07:33:03Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42459251325,2026-11-08T07:33:07Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42459251325,2026-11-08T07:33:08Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42528275888,2026-11-08T22:03:37Z,Dependabot Updates,dynamic,Dependabot,success,1.7
+42535359995,2026-11-08T23:28:54Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+42570185617,2026-11-09T05:57:14Z,Weekly updates,schedule,Newer Flutter stable?,success,0.4
+42570185617,2026-11-09T05:57:14Z,Weekly updates,schedule,"Packages, lockfiles and notices",success,10.4
+42730468705,2026-11-10T00:43:32Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.5
+42730468705,2026-11-10T00:44:01Z,Quality & security,schedule,CodeQL (actions),success,0.6
+42730468705,2026-11-10T00:44:01Z,Quality & security,schedule,CodeQL (java-kotlin),success,3.5
+42730468705,2026-11-10T00:44:01Z,Quality & security,schedule,iOS simulator build,success,7.7
+42730468705,2026-11-10T00:44:02Z,Quality & security,schedule,Build debug APK,success,3.0
+42730468705,2026-11-10T00:44:02Z,Quality & security,schedule,Quality & static analysis,failure,4.4
+42730468705,2026-11-10T00:47:04Z,Quality & security,schedule,MobSF security scan,success,0.6
+42743869700,2026-11-10T02:35:58Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+42814226872,2026-11-10T12:15:42Z,Notices after a dependency change,push,Regenerate (read-only),success,0.7
+42814994503,2026-11-10T12:21:06Z,Quality & security,push,OSV dependency scan / osv-scan,success,0.5
+42814994604,2026-11-10T12:21:06Z,Notices after a dependency change,push,Regenerate (read-only),success,0.6
+42814994503,2026-11-10T12:21:35Z,Quality & security,push,CodeQL (actions),success,0.6
+42814994503,2026-11-10T12:21:35Z,Quality & security,push,CodeQL (java-kotlin),success,4.3
+42814994503,2026-11-10T12:21:35Z,Quality & security,push,iOS simulator build,success,11.8
+42814994503,2026-11-10T12:21:36Z,Quality & security,push,Build debug APK,success,4.3
+42814994503,2026-11-10T12:21:36Z,Quality & security,push,Quality & static analysis,success,6.6
+42814994503,2026-11-10T12:25:57Z,Quality & security,push,MobSF security scan,success,0.5
+42914961105,2026-11-10T22:29:05Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42914997633,2026-11-10T22:29:20Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+42914997633,2026-11-10T22:29:48Z,Quality & security,pull_request,Build debug APK,success,2.3
+42914997633,2026-11-10T22:29:48Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+42914997633,2026-11-10T22:29:48Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.1
+42914997633,2026-11-10T22:29:48Z,Quality & security,pull_request,iOS simulator build,success,13.0
+42914997633,2026-11-10T22:32:08Z,Quality & security,pull_request,MobSF security scan,success,0.7
+42914997633,2026-11-10T22:43:44Z,Quality & security,pull_request,Quality & static analysis,failure,5.6
+42919026614,2026-11-10T22:56:14Z,Notices after a dependency change,push,Regenerate (read-only),success,0.8
+42919035389,2026-11-10T22:56:18Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+42919035389,2026-11-10T22:56:45Z,Quality & security,pull_request,Build debug APK,success,2.4
+42919035389,2026-11-10T22:56:45Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+42919035389,2026-11-10T22:56:45Z,Quality & security,pull_request,CodeQL (java-kotlin),success,4.1
+42919035389,2026-11-10T22:56:45Z,Quality & security,pull_request,Quality & static analysis,success,5.8
+42919035389,2026-11-10T22:56:46Z,Quality & security,pull_request,iOS simulator build,success,15.5
+42919035389,2026-11-10T22:59:14Z,Quality & security,pull_request,MobSF security scan,success,0.6
+42921528491,2026-11-10T23:13:22Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+42921528491,2026-11-10T23:13:32Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / Build debug APK,success,2.5
+42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,4.0
+42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.2
+42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / iOS simulator build,success,16.4
+42921606900,2026-11-10T23:13:57Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,failure,0.2
+42921528491,2026-11-10T23:16:30Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.7
+42921528491,2026-11-10T23:30:26Z,Build and release,push,Build and release,success,6.4
+42921528491,2026-11-10T23:30:26Z,Build and release,push,Signed iOS build,success,11.3
+42931594897,2026-11-11T00:28:17Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+42931794921,2026-11-11T00:29:52Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.8
+42932251780,2026-11-11T00:33:19Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42932251780,2026-11-11T00:33:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+42932502461,2026-11-11T00:35:12Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42932502461,2026-11-11T00:35:17Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.3
+42933288232,2026-11-11T00:41:13Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42933288232,2026-11-11T00:41:17Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
+42933461827,2026-11-11T00:42:34Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.3
+42933734578,2026-11-11T00:44:42Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+42933734578,2026-11-11T00:44:46Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+42939925030,2026-11-11T01:34:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42939925030,2026-11-11T01:34:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42940251903,2026-11-11T01:37:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+42940251903,2026-11-11T01:37:13Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42940251903,2026-11-11T01:37:13Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+43137179057,2026-11-12T01:49:55Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+43341033739,2026-11-13T00:56:27Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+43536358148,2026-11-14T00:45:55Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.8
+43600921992,2026-11-14T13:40:17Z,Weekly updates,workflow_dispatch,"Gradle, Android Gradle plugin and Kotlin",success,8.9
+43600921992,2026-11-14T13:40:17Z,Weekly updates,workflow_dispatch,Newer Flutter stable?,failure,1.2
+43600921992,2026-11-14T13:40:17Z,Weekly updates,workflow_dispatch,"Packages, lockfiles and notices",success,9.9
+43602188755,2026-11-14T13:55:36Z,Weekly updates,workflow_dispatch,Newer Flutter stable?,success,9.4
+43602188755,2026-11-14T13:55:36Z,Weekly updates,workflow_dispatch,"Packages, lockfiles and notices",success,3.4
+43602188755,2026-11-14T13:55:37Z,Weekly updates,workflow_dispatch,"Gradle, Android Gradle plugin and Kotlin",success,0.8
+43603113233,2026-11-14T14:06:29Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+43603116136,2026-11-14T14:06:31Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,0.6
+43603119352,2026-11-14T14:06:33Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,0.2
+43603113233,2026-11-14T14:06:35Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+43603145463,2026-11-14T14:06:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+43603145463,2026-11-14T14:06:57Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+43603145463,2026-11-14T14:06:57Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,5.3
+43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.8
+43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,7.9
+43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,5.3
+43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / iOS simulator build,success,5.5
+43603113233,2026-11-14T14:12:19Z,Build and release,workflow_dispatch,Quality & security checks / MobSF security scan,success,0.5
+43603113233,2026-11-14T14:14:59Z,Build and release,workflow_dispatch,Signed iOS build,success,4.2
+43603113233,2026-11-14T14:15:00Z,Build and release,workflow_dispatch,Build and release,success,5.7
+43604572896,2026-11-14T14:23:02Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+43604572896,2026-11-14T14:23:26Z,Quality & security,pull_request,Build debug APK,success,5.5
+43604572896,2026-11-14T14:23:26Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+43604572896,2026-11-14T14:23:26Z,Quality & security,pull_request,Quality & static analysis,success,5.7
+43604572896,2026-11-14T14:23:27Z,Quality & security,pull_request,CodeQL (java-kotlin),success,6.5
+43604572896,2026-11-14T14:23:28Z,Quality & security,pull_request,iOS simulator build,success,15.5
+43604572896,2026-11-14T14:29:01Z,Quality & security,pull_request,MobSF security scan,success,0.7
+43606397823,2026-11-14T14:44:08Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+43606397823,2026-11-14T14:44:37Z,Quality & security,pull_request,Build debug APK,success,2.5
+43606397823,2026-11-14T14:44:37Z,Quality & security,pull_request,CodeQL (actions),success,0.5
+43606397823,2026-11-14T14:44:37Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.1
+43606397823,2026-11-14T14:44:38Z,Quality & security,pull_request,Quality & static analysis,success,5.2
+43606397823,2026-11-14T14:44:38Z,Quality & security,pull_request,iOS simulator build,success,13.9
+43606397823,2026-11-14T14:47:07Z,Quality & security,pull_request,MobSF security scan,success,0.6
+43607737249,2026-11-14T14:59:51Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+43607737249,2026-11-14T14:59:57Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+43607737249,2026-11-14T15:00:24Z,Build and release,push,Quality & security checks / Build debug APK,success,5.8
+43607737249,2026-11-14T15:00:24Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+43607737249,2026-11-14T15:00:24Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,8.8
+43607737249,2026-11-14T15:00:24Z,Build and release,push,Quality & security checks / iOS simulator build,success,7.0
+43607737249,2026-11-14T15:00:25Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.2
+43607737249,2026-11-14T15:06:13Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
+43607737249,2026-11-14T15:09:15Z,Build and release,push,Build and release,success,6.2
+43607737249,2026-11-14T15:09:15Z,Build and release,push,Signed iOS build,success,12.2
+43609870847,2026-11-14T15:22:56Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.1
+43610010877,2026-11-14T15:24:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+43610010877,2026-11-14T15:24:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+43610010877,2026-11-14T15:24:33Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+43610085745,2026-11-14T15:25:19Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.2
+43643148715,2026-11-14T21:30:17Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+43643148715,2026-11-14T21:30:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+43654698829,2026-11-14T23:44:05Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+43730815803,2026-11-15T15:36:22Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+43730815803,2026-11-15T15:36:53Z,Quality & security,pull_request,Build debug APK,success,6.3
+43730815803,2026-11-15T15:36:53Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+43730815803,2026-11-15T15:36:53Z,Quality & security,pull_request,CodeQL (java-kotlin),success,7.3
+43730815803,2026-11-15T15:36:53Z,Quality & security,pull_request,Quality & static analysis,success,5.9
+43730815803,2026-11-15T15:36:54Z,Quality & security,pull_request,iOS simulator build,cancelled,14.8
+43730815803,2026-11-15T15:43:11Z,Quality & security,pull_request,MobSF security scan,success,0.5
+43732157597,2026-11-15T15:51:45Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+43732157597,2026-11-15T15:52:14Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+43732157597,2026-11-15T15:52:15Z,Quality & security,pull_request,Build debug APK,success,2.6
+43732157597,2026-11-15T15:52:15Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.4
+43732157597,2026-11-15T15:52:16Z,Quality & security,pull_request,iOS simulator build,success,15.4
+43732157597,2026-11-15T15:54:51Z,Quality & security,pull_request,MobSF security scan,success,0.6
+43732157597,2026-11-15T16:07:56Z,Quality & security,pull_request,Quality & static analysis,success,6.0
+43734369350,2026-11-15T16:14:40Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+43734369350,2026-11-15T16:14:47Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.3
+43734369350,2026-11-15T16:15:10Z,Build and release,push,Quality & security checks / Build debug APK,success,6.6
+43734369350,2026-11-15T16:15:10Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+43734369350,2026-11-15T16:15:10Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,8.3
+43734369350,2026-11-15T16:15:10Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.2
+43734369350,2026-11-15T16:15:11Z,Build and release,push,Quality & security checks / iOS simulator build,success,13.8
+43734369350,2026-11-15T16:21:46Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
+43734369350,2026-11-15T16:29:04Z,Build and release,push,Signed iOS build,success,12.9
+43734369350,2026-11-15T16:29:05Z,Build and release,push,Build and release,success,6.6
+43737721623,2026-11-15T16:50:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+43737721623,2026-11-15T16:50:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
+43737721623,2026-11-15T16:50:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+43767097790,2026-11-15T22:03:32Z,Dependabot Updates,dynamic,Dependabot,success,1.6
+43776947903,2026-11-15T23:50:19Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+43814463470,2026-11-16T06:05:55Z,Weekly updates,schedule,"Gradle, Android Gradle plugin and Kotlin",success,0.8
+43814463470,2026-11-16T06:05:55Z,Weekly updates,schedule,Newer Flutter stable?,success,0.6
+43814463470,2026-11-16T06:05:55Z,Weekly updates,schedule,"Packages, lockfiles and notices",success,9.3
+43990987215,2026-11-17T00:51:24Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.4
+43990987215,2026-11-17T00:51:49Z,Quality & security,schedule,Build debug APK,success,6.5
+43990987215,2026-11-17T00:51:49Z,Quality & security,schedule,CodeQL (actions),success,0.7
+43990987215,2026-11-17T00:51:49Z,Quality & security,schedule,CodeQL (java-kotlin),success,8.7
+43990987215,2026-11-17T00:51:49Z,Quality & security,schedule,Quality & static analysis,success,4.7
+43990987215,2026-11-17T00:51:49Z,Quality & security,schedule,iOS simulator build,success,10.3
+43990987215,2026-11-17T00:58:18Z,Quality & security,schedule,MobSF security scan,success,0.6
+44005766094,2026-11-17T02:49:28Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.4
+44067849709,2026-11-17T10:46:06Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+44067849709,2026-11-17T10:46:34Z,Quality & security,pull_request,Build debug APK,success,5.5
+44067849709,2026-11-17T10:46:34Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+44067849709,2026-11-17T10:46:34Z,Quality & security,pull_request,CodeQL (java-kotlin),success,7.8
+44067849709,2026-11-17T10:46:34Z,Quality & security,pull_request,Quality & static analysis,success,8.1
+44067849709,2026-11-17T10:48:21Z,Quality & security,pull_request,iOS simulator build,success,16.5
+44067849709,2026-11-17T10:52:09Z,Quality & security,pull_request,MobSF security scan,success,0.6
+44070872593,2026-11-17T11:05:55Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+44070872593,2026-11-17T11:06:03Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+44070872593,2026-11-17T11:06:28Z,Build and release,push,Quality & security checks / iOS simulator build,success,6.5
+44070872593,2026-11-17T11:06:29Z,Build and release,push,Quality & security checks / Build debug APK,success,5.8
+44070872593,2026-11-17T11:06:29Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+44070872593,2026-11-17T11:06:29Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,7.9
+44070872593,2026-11-17T11:06:29Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.8
+44070872593,2026-11-17T11:12:18Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+44070872593,2026-11-17T11:56:39Z,Build and release,push,Signed iOS build,failure,34.3
+44070872593,2026-11-17T11:56:40Z,Build and release,push,Build and release,failure,3.8
+44079615609,2026-11-17T12:03:48Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,failure,0.1
+44079672375,2026-11-17T12:04:09Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+44079723650,2026-11-17T12:04:30Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44079672375,2026-11-17T12:04:33Z,Quality & security,pull_request,Build debug APK,success,6.7
+44079672375,2026-11-17T12:04:33Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+44079672375,2026-11-17T12:04:33Z,Quality & security,pull_request,Quality & static analysis,success,7.8
+44079672375,2026-11-17T12:04:34Z,Quality & security,pull_request,CodeQL (java-kotlin),success,7.2
+44079723650,2026-11-17T12:04:36Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+44079723650,2026-11-17T12:05:03Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,7.0
+44079723650,2026-11-17T12:05:03Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+44079723650,2026-11-17T12:05:03Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,7.0
+44079723650,2026-11-17T12:05:03Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,6.3
+44079723650,2026-11-17T12:05:03Z,Build and release,workflow_dispatch,Quality & security checks / iOS simulator build,success,19.4
+44079672375,2026-11-17T12:11:15Z,Quality & security,pull_request,MobSF security scan,success,0.5
+44079723650,2026-11-17T12:12:05Z,Build and release,workflow_dispatch,Quality & security checks / MobSF security scan,success,0.5
+44079672375,2026-11-17T12:14:56Z,Quality & security,pull_request,iOS simulator build,success,15.6
+44079723650,2026-11-17T12:24:29Z,Build and release,workflow_dispatch,Build and release,success,5.5
+44079723650,2026-11-17T12:24:29Z,Build and release,workflow_dispatch,Signed iOS build,success,8.8
+44084408655,2026-11-17T12:34:30Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+44084408655,2026-11-17T12:34:39Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+44084408655,2026-11-17T12:35:05Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.6
+44084408655,2026-11-17T12:35:05Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,8.1
+44084408655,2026-11-17T12:35:05Z,Build and release,push,Quality & security checks / Quality & static analysis,success,8.0
+44084408655,2026-11-17T12:35:05Z,Build and release,push,Quality & security checks / iOS simulator build,success,14.7
+44084408655,2026-11-17T12:50:06Z,Build and release,push,Quality & security checks / Build debug APK,success,2.4
+44084408655,2026-11-17T12:52:31Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+44084408655,2026-11-17T12:53:11Z,Build and release,push,Build and release,success,6.2
+44084408655,2026-11-17T12:53:11Z,Build and release,push,Signed iOS build,success,13.7
+44089592582,2026-11-17T13:07:30Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+44089592582,2026-11-17T13:07:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.1
+44089592582,2026-11-17T13:07:35Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+44089819890,2026-11-17T13:08:54Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+44089819890,2026-11-17T13:08:59Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+44089819890,2026-11-17T13:08:59Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+44221539396,2026-11-18T02:12:33Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.1
+44315959766,2026-11-18T13:39:44Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
+44315959766,2026-11-18T13:40:12Z,Quality & security,workflow_dispatch,Build debug APK,success,6.2
+44315959766,2026-11-18T13:40:12Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
+44315959766,2026-11-18T13:40:12Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,7.8
+44315959766,2026-11-18T13:40:12Z,Quality & security,workflow_dispatch,Quality & static analysis,failure,6.8
+44315959766,2026-11-18T13:40:13Z,Quality & security,workflow_dispatch,Build release bundle,failure,5.2
+44316187023,2026-11-18T13:41:03Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44316195508,2026-11-18T13:41:05Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44316187023,2026-11-18T13:41:12Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+44316195508,2026-11-18T13:41:14Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.6
+44316187023,2026-11-18T13:41:40Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,4.8
+44316187023,2026-11-18T13:41:40Z,Build and release,workflow_dispatch,Quality & security checks / Build release bundle,success,7.4
+44316187023,2026-11-18T13:41:40Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+44316187023,2026-11-18T13:41:41Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,6.7
+44316187023,2026-11-18T13:41:41Z,Build and release,workflow_dispatch,Quality & security checks / iOS simulator build,success,14.7
+44316187023,2026-11-18T13:41:45Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,7.2
+44316195508,2026-11-18T13:41:50Z,Build and release,workflow_dispatch,Quality & security checks / iOS simulator build,cancelled,15.0
+44316195508,2026-11-18T13:41:51Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,6.3
+44316195508,2026-11-18T13:41:51Z,Build and release,workflow_dispatch,Quality & security checks / Build release bundle,success,7.1
+44316195508,2026-11-18T13:41:51Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,8.1
+44316195508,2026-11-18T13:41:51Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,failure,6.5
+44316195508,2026-11-18T13:41:52Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+44315959766,2026-11-18T13:46:24Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.6
+44316187023,2026-11-18T13:46:33Z,Build and release,workflow_dispatch,Quality & security checks / MobSF security scan,success,0.6
+44316195508,2026-11-18T13:48:10Z,Build and release,workflow_dispatch,Quality & security checks / MobSF security scan,success,0.5
+44315959766,2026-11-18T13:50:15Z,Quality & security,workflow_dispatch,iOS simulator build,success,16.4
+44316187023,2026-11-18T13:56:24Z,Build and release,workflow_dispatch,Build and release,failure,0.1
+44316187023,2026-11-18T13:56:24Z,Build and release,workflow_dispatch,Signed iOS build,failure,8.4
+44319229547,2026-11-18T13:58:37Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44319229547,2026-11-18T13:58:43Z,Build and release,workflow_dispatch,Signed iOS build,cancelled,21.1
+44323260433,2026-11-18T14:21:00Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44323281201,2026-11-18T14:21:05Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44323260433,2026-11-18T14:21:07Z,Build and release,workflow_dispatch,Signed iOS build,success,1.3
+44323281201,2026-11-18T14:22:27Z,Build and release,workflow_dispatch,Signed iOS build,success,1.3
+44324417770,2026-11-18T14:27:20Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+44324446667,2026-11-18T14:27:31Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+44324446667,2026-11-18T14:27:39Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+44324417770,2026-11-18T14:27:48Z,Quality & security,pull_request,Build debug APK,success,5.9
+44324417770,2026-11-18T14:27:48Z,Quality & security,pull_request,Build release bundle,success,7.3
+44324417770,2026-11-18T14:27:48Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+44324417770,2026-11-18T14:27:48Z,Quality & security,pull_request,CodeQL (java-kotlin),success,9.1
+44324417770,2026-11-18T14:27:48Z,Quality & security,pull_request,Quality & static analysis,success,5.9
+44324446667,2026-11-18T14:28:09Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,7.1
+44324446667,2026-11-18T14:28:09Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+44324446667,2026-11-18T14:28:10Z,Build and release,workflow_dispatch,Quality & security checks / Build release bundle,success,8.4
+44324446667,2026-11-18T14:28:10Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,7.1
+44324446667,2026-11-18T14:28:10Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,8.3
+44324446667,2026-11-18T14:28:10Z,Build and release,workflow_dispatch,Quality & security checks / iOS simulator build,success,15.3
+44324417770,2026-11-18T14:33:47Z,Quality & security,pull_request,MobSF security scan,success,0.6
+44324446667,2026-11-18T14:35:21Z,Build and release,workflow_dispatch,Quality & security checks / MobSF security scan,success,0.6
+44324446667,2026-11-18T14:43:29Z,Build and release,workflow_dispatch,Build and release,success,5.2
+44324446667,2026-11-18T14:53:30Z,Build and release,workflow_dispatch,Signed iOS build,success,8.0
+44324417770,2026-11-18T15:03:49Z,Quality & security,pull_request,iOS simulator build,success,19.4
+44335215202,2026-11-18T15:24:11Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+44335215202,2026-11-18T15:24:18Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+44335215202,2026-11-18T15:24:44Z,Build and release,push,Quality & security checks / Build debug APK,success,7.7
+44335215202,2026-11-18T15:24:44Z,Build and release,push,Quality & security checks / Build release bundle,success,7.8
+44335215202,2026-11-18T15:24:44Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.6
+44335215202,2026-11-18T15:24:44Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,7.0
+44335215202,2026-11-18T15:24:45Z,Build and release,push,Quality & security checks / Quality & static analysis,success,8.5
+44335215202,2026-11-18T15:32:26Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
+44335215202,2026-11-18T15:34:46Z,Build and release,push,Quality & security checks / iOS simulator build,success,18.2
+44335215202,2026-11-18T15:53:00Z,Build and release,push,Build and release,success,6.1
+44335215202,2026-11-18T16:55:16Z,Build and release,push,Signed iOS build,success,12.6
+44355400659,2026-11-18T17:09:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+44355400659,2026-11-18T17:09:21Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+44355400659,2026-11-18T17:09:21Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+44355562642,2026-11-18T17:10:07Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+44355562642,2026-11-18T17:10:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+44355562642,2026-11-18T17:10:12Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+44439400686,2026-11-19T01:46:22Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.0
+44655512944,2026-11-20T01:42:05Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+44729637286,2026-11-20T11:41:26Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+44729637286,2026-11-20T11:41:55Z,Quality & security,pull_request,Build debug APK,success,6.8
+44729637286,2026-11-20T11:41:55Z,Quality & security,pull_request,CodeQL (actions),success,0.5
+44729637286,2026-11-20T11:41:55Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.8
+44729637286,2026-11-20T11:41:55Z,Quality & security,pull_request,Quality & static analysis,success,7.3
+44729637286,2026-11-20T11:41:56Z,Quality & security,pull_request,Build release bundle,success,7.7
+44729637286,2026-11-20T11:41:56Z,Quality & security,pull_request,iOS simulator build,success,12.8
+44729637286,2026-11-20T11:48:44Z,Quality & security,pull_request,MobSF security scan,success,0.6
+44731517855,2026-11-20T11:55:28Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+44731517855,2026-11-20T11:55:36Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+44731517855,2026-11-20T11:56:05Z,Build and release,push,Quality & security checks / Build debug APK,success,7.9
+44731517855,2026-11-20T11:56:05Z,Build and release,push,Quality & security checks / Build release bundle,success,6.0
+44731517855,2026-11-20T11:56:05Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.6
+44731517855,2026-11-20T11:56:05Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,8.3
+44731517855,2026-11-20T11:56:05Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.3
+44731517855,2026-11-20T11:56:06Z,Build and release,push,Quality & security checks / iOS simulator build,success,12.9
+44731517855,2026-11-20T12:04:02Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+44731517855,2026-11-20T12:09:04Z,Build and release,push,Build and release,success,5.5
+44731517855,2026-11-20T12:09:04Z,Build and release,push,Signed iOS build,success,13.2
+44735291182,2026-11-20T12:22:53Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+44735291182,2026-11-20T12:22:58Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+44735291182,2026-11-20T12:22:59Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+44848520207,2026-11-21T01:10:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+44965222502,2026-11-22T00:09:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+45003106743,2026-11-22T08:30:18Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+45003106743,2026-11-22T08:30:46Z,Quality & security,pull_request,Build debug APK,success,5.5
+45003106743,2026-11-22T08:30:46Z,Quality & security,pull_request,Build release bundle,success,7.8
+45003106743,2026-11-22T08:30:46Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+45003106743,2026-11-22T08:30:46Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.4
+45003106743,2026-11-22T08:30:46Z,Quality & security,pull_request,Quality & static analysis,success,6.1
+45003106743,2026-11-22T08:30:47Z,Quality & security,pull_request,iOS simulator build,success,5.2
+45003106743,2026-11-22T08:36:17Z,Quality & security,pull_request,MobSF security scan,success,0.6
+45004058382,2026-11-22T08:42:31Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+45004058382,2026-11-22T08:42:58Z,Quality & security,pull_request,Build release bundle,success,5.3
+45004058382,2026-11-22T08:42:58Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+45004058382,2026-11-22T08:42:58Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.0
+45004058382,2026-11-22T08:42:58Z,Quality & security,pull_request,Quality & static analysis,success,7.9
+45004058382,2026-11-22T08:42:59Z,Quality & security,pull_request,Build debug APK,success,2.5
+45004058382,2026-11-22T08:42:59Z,Quality & security,pull_request,iOS simulator build,success,12.7
+45004058382,2026-11-22T08:45:35Z,Quality & security,pull_request,MobSF security scan,success,0.5
+45005122359,2026-11-22T08:56:21Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+45005122359,2026-11-22T08:56:28Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+45005122359,2026-11-22T08:56:53Z,Build and release,push,Quality & security checks / Build debug APK,success,6.0
+45005122359,2026-11-22T08:56:53Z,Build and release,push,Quality & security checks / Build release bundle,success,5.8
+45005122359,2026-11-22T08:56:53Z,Build and release,push,Quality & security checks / iOS simulator build,success,15.9
+45005122359,2026-11-22T08:56:54Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+45005122359,2026-11-22T08:56:54Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,6.4
+45005122359,2026-11-22T08:56:54Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.0
+45005122359,2026-11-22T09:02:53Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.6
+45005122359,2026-11-22T09:12:48Z,Build and release,push,Signed iOS build,success,10.1
+45005122359,2026-11-22T09:12:49Z,Build and release,push,Build and release,success,5.5
+45007306364,2026-11-22T09:23:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+45007306364,2026-11-22T09:23:30Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007306364,2026-11-22T09:23:30Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+45007367019,2026-11-22T09:24:10Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+45007367019,2026-11-22T09:24:14Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007367019,2026-11-22T09:24:15Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+45007424693,2026-11-22T09:24:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+45007424693,2026-11-22T09:24:55Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007424693,2026-11-22T09:24:55Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+45075531848,2026-11-22T22:03:39Z,Dependabot Updates,dynamic,Dependabot,success,1.7
+45089875643,2026-11-23T00:37:42Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+45129933761,2026-11-23T07:16:53Z,Weekly updates,schedule,"Gradle, Android Gradle plugin and Kotlin",success,8.1
+45129933761,2026-11-23T07:16:53Z,Weekly updates,schedule,Newer Flutter stable?,success,10.4
+45129933761,2026-11-23T07:16:53Z,Weekly updates,schedule,"Packages, lockfiles and notices",success,10.8
+45151547128,2026-11-23T09:56:42Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+45151547128,2026-11-23T09:56:48Z,Build and release,workflow_dispatch,Build and release,failure,7.5
+45151547128,2026-11-23T09:56:48Z,Build and release,workflow_dispatch,Quality & security checks / Did iOS change,success,0.1
+45151547128,2026-11-23T09:56:48Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+45151547128,2026-11-23T09:56:49Z,Build and release,workflow_dispatch,Signed iOS build,failure,11.2
+45151547128,2026-11-23T09:57:13Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,9.1
+45151547128,2026-11-23T09:57:13Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,failure,6.7
+45151547128,2026-11-23T09:57:14Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+45153544197,2026-11-23T10:09:56Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+45153544197,2026-11-23T10:10:06Z,Build and release,workflow_dispatch,Quality & security checks / Did iOS change,success,0.1
+45153544197,2026-11-23T10:10:06Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+45153544197,2026-11-23T10:10:07Z,Build and release,workflow_dispatch,Build and release,failure,6.9
+45153544197,2026-11-23T10:10:07Z,Build and release,workflow_dispatch,Signed iOS build,failure,10.1
+45153544197,2026-11-23T10:10:33Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.7
+45153544197,2026-11-23T10:10:33Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,7.3
+45153544197,2026-11-23T10:10:33Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,failure,6.0
+45155542075,2026-11-23T10:22:47Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+45155542075,2026-11-23T10:22:54Z,Build and release,workflow_dispatch,Build and release,success,9.9
+45155542075,2026-11-23T10:22:54Z,Build and release,workflow_dispatch,Quality & security checks / Did iOS change,success,0.2
+45155542075,2026-11-23T10:22:54Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.3
+45155542075,2026-11-23T10:22:54Z,Build and release,workflow_dispatch,Signed iOS build,success,10.7
+45155542075,2026-11-23T10:23:16Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.6
+45155542075,2026-11-23T10:23:16Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,8.8
+45155542075,2026-11-23T10:23:16Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,7.4
+45167270833,2026-11-23T11:40:22Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
+45167270833,2026-11-23T11:40:28Z,Build and release,workflow_dispatch,Were the checks already passed for this tree,success,0.1
+45167270833,2026-11-23T11:40:36Z,Build and release,workflow_dispatch,Build and release,success,8.4
+45167270833,2026-11-23T11:40:36Z,Build and release,workflow_dispatch,Quality & security checks / Did iOS change,success,0.1
+45167270833,2026-11-23T11:40:36Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+45167270833,2026-11-23T11:40:36Z,Build and release,workflow_dispatch,Signed iOS build,success,8.1
+45167323482,2026-11-23T11:40:41Z,Quality & security,pull_request,Did iOS change,success,0.2
+45167323482,2026-11-23T11:40:41Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+45167270833,2026-11-23T11:41:05Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.6
+45167270833,2026-11-23T11:41:05Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),success,7.0
+45167270833,2026-11-23T11:41:05Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,6.1
+45167323482,2026-11-23T11:41:12Z,Quality & security,pull_request,Build debug APK,success,5.2
+45167323482,2026-11-23T11:41:12Z,Quality & security,pull_request,Build release bundle,success,5.4
+45167323482,2026-11-23T11:41:12Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+45167323482,2026-11-23T11:41:12Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.0
+45167323482,2026-11-23T11:41:12Z,Quality & security,pull_request,Quality & static analysis,success,6.4
+45167323482,2026-11-23T11:41:13Z,Quality & security,pull_request,iOS simulator build,success,17.1
+45167323482,2026-11-23T11:46:27Z,Quality & security,pull_request,MobSF security scan,success,0.6
+45167270833,2026-11-23T11:48:07Z,Build and release,workflow_dispatch,Record the passed checks for this tree,success,0.1
+45170021974,2026-11-23T11:59:05Z,Build and release,push,Tag matches pubspec.yaml,success,0.2
+45170021974,2026-11-23T11:59:18Z,Build and release,push,Were the checks already passed for this tree,success,0.1
+45170021974,2026-11-23T11:59:26Z,Build and release,push,Build and release,success,7.6
+45170021974,2026-11-23T11:59:31Z,Build and release,push,Signed iOS build,success,8.1
+45171465994,2026-11-23T12:08:30Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+45171465994,2026-11-23T12:08:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+45171465994,2026-11-23T12:08:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45171581081,2026-11-23T12:09:15Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+45171581081,2026-11-23T12:09:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+45171581081,2026-11-23T12:09:23Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45171691153,2026-11-23T12:09:57Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+45171691153,2026-11-23T12:10:01Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45171691153,2026-11-23T12:10:01Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+45318944522,2026-11-24T03:21:34Z,Quality & security,schedule,Did iOS change,success,0.1
+45318944522,2026-11-24T03:21:34Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.5
+45318944522,2026-11-24T03:22:08Z,Quality & security,schedule,Build debug APK,success,6.4
+45318944522,2026-11-24T03:22:08Z,Quality & security,schedule,CodeQL (actions),success,0.5
+45318944522,2026-11-24T03:22:08Z,Quality & security,schedule,CodeQL (java-kotlin),success,8.3
+45318944522,2026-11-24T03:22:08Z,Quality & security,schedule,Quality & static analysis,success,7.8
+45318944522,2026-11-24T03:28:36Z,Quality & security,schedule,MobSF security scan,success,0.6
+45327896910,2026-11-24T04:39:30Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
+45446267643,2026-11-24T17:14:08Z,Quality & security,pull_request,Did iOS change,success,0.1
+45446267643,2026-11-24T17:14:09Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
+45446267643,2026-11-24T17:14:37Z,Quality & security,pull_request,Build debug APK,success,2.5
+45446267643,2026-11-24T17:14:37Z,Quality & security,pull_request,Build release bundle,success,5.3
+45446267643,2026-11-24T17:14:37Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+45446267643,2026-11-24T17:14:37Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.4
+45446267643,2026-11-24T17:14:37Z,Quality & security,pull_request,Quality & static analysis,success,6.7
+45446267643,2026-11-24T17:14:38Z,Quality & security,pull_request,iOS simulator build,success,14.3
+45446267643,2026-11-24T17:17:07Z,Quality & security,pull_request,MobSF security scan,success,0.7
+45450191357,2026-11-24T17:35:09Z,Quality & security,pull_request,Did iOS change,success,0.1
+45450191357,2026-11-24T17:35:09Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+45450191357,2026-11-24T17:35:41Z,Quality & security,pull_request,Build debug APK,success,2.9
+45450191357,2026-11-24T17:35:41Z,Quality & security,pull_request,Build release bundle,success,5.2
+45450191357,2026-11-24T17:35:41Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+45450191357,2026-11-24T17:35:41Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.4
+45450191357,2026-11-24T17:35:41Z,Quality & security,pull_request,Quality & static analysis,success,8.2
+45450191357,2026-11-24T17:38:38Z,Quality & security,pull_request,MobSF security scan,success,0.5
+45450191357,2026-11-24T17:40:42Z,Quality & security,pull_request,iOS simulator build,success,17.9
+45454604762,2026-11-24T17:59:39Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+45454604762,2026-11-24T17:59:46Z,Build and release,push,Were the checks already passed for this tree,success,0.1
+45454604762,2026-11-24T17:59:55Z,Build and release,push,Build and release,success,9.8
+45454604762,2026-11-24T17:59:55Z,Build and release,push,Quality & security checks / Did iOS change,success,0.1
+45454604762,2026-11-24T17:59:55Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+45454604762,2026-11-24T18:00:24Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+45454604762,2026-11-24T18:00:24Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.7
+45454604762,2026-11-24T18:00:24Z,Build and release,push,Quality & security checks / Quality & static analysis,success,8.0
+45454604762,2026-11-24T18:04:55Z,Build and release,push,Signed iOS build,success,16.4
+45454604762,2026-11-24T18:08:25Z,Build and release,push,Record the passed checks for this tree,success,0.1
+45458662024,2026-11-24T18:21:38Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+45458662024,2026-11-24T18:21:43Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45458662024,2026-11-24T18:21:43Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+45458791726,2026-11-24T18:22:20Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+45458791726,2026-11-24T18:22:25Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.5
+45458791726,2026-11-24T18:22:26Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+45458964725,2026-11-24T18:23:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+45458964725,2026-11-24T18:23:24Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45458964725,2026-11-24T18:23:24Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
+45539898165,2026-11-25T03:25:41Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
+45569090526,2026-11-25T07:33:42Z,Quality & security,pull_request,Did iOS change,success,0.1
+45569090526,2026-11-25T07:33:42Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+45569090526,2026-11-25T07:34:13Z,Quality & security,pull_request,Build debug APK,success,2.4
+45569090526,2026-11-25T07:34:13Z,Quality & security,pull_request,Build release bundle,success,4.2
+45569090526,2026-11-25T07:34:13Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+45569090526,2026-11-25T07:34:13Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.6
+45569090526,2026-11-25T07:34:13Z,Quality & security,pull_request,iOS simulator build,success,5.9
+45569090526,2026-11-25T07:34:14Z,Quality & security,pull_request,Quality & static analysis,success,8.6
+45569090526,2026-11-25T07:36:41Z,Quality & security,pull_request,MobSF security scan,success,0.6
 45570387508,2026-11-25T07:43:39Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 45570387508,2026-11-25T07:43:48Z,Build and release,push,Were the checks already passed for this tree,success,0.2
 45570387508,2026-11-25T07:44:03Z,Build and release,push,Build and release,success,8.5
@@ -1050,3 +1719,78 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51941299838,2026-12-26T11:29:41Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 51941299838,2026-12-26T11:30:01Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
 52024797025,2026-12-26T23:27:03Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
+52032914329,2026-12-27T00:40:49Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+52032914329,2026-12-27T00:40:50Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
+52032914329,2026-12-27T00:40:51Z,Quality & security,pull_request,Did iOS change,success,0.3
+52032914329,2026-12-27T00:41:26Z,Quality & security,pull_request,CodeQL (actions),success,0.6
+52032914329,2026-12-27T00:41:26Z,Quality & security,pull_request,CodeQL (java-kotlin),success,6.2
+52032914329,2026-12-27T00:41:26Z,Quality & security,pull_request,MobSF security scan,success,0.6
+52032914329,2026-12-27T00:41:26Z,Quality & security,pull_request,Quality & static analysis,success,13.1
+52032914329,2026-12-27T00:41:27Z,Quality & security,pull_request,Build debug APK,success,5.7
+52032914329,2026-12-27T00:41:28Z,Quality & security,pull_request,Build release bundle,success,9.2
+52032914329,2026-12-27T00:41:31Z,Quality & security,pull_request,CodeQL (python),success,0.8
+52039503956,2026-12-27T01:41:34Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+52041954386,2026-12-27T02:05:10Z,Quality & security,workflow_dispatch,Did iOS change,success,0.3
+52041954386,2026-12-27T02:05:10Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.3
+52041954386,2026-12-27T02:05:26Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.5
+52041954386,2026-12-27T02:06:00Z,Quality & security,workflow_dispatch,iOS simulator build,success,14.4
+52041954386,2026-12-27T02:06:03Z,Quality & security,workflow_dispatch,Build debug APK,success,5.0
+52041954386,2026-12-27T02:06:03Z,Quality & security,workflow_dispatch,Build release bundle,success,5.8
+52041954386,2026-12-27T02:06:03Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,6.9
+52041954386,2026-12-27T02:06:04Z,Quality & security,workflow_dispatch,CodeQL (python),success,1.0
+52041954386,2026-12-27T02:06:04Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.7
+52041954386,2026-12-27T02:06:05Z,Quality & security,workflow_dispatch,Quality & static analysis,success,13.7
+52041954386,2026-12-27T02:06:15Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
+52045376047,2026-12-27T02:37:07Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+52032914329,2026-12-27T02:37:09Z,Quality & security,pull_request,iOS simulator build,success,23.0
+52047804526,2026-12-27T03:01:04Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.8
+52047804543,2026-12-27T03:01:05Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
+52047848499,2026-12-27T03:01:26Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+52047848499,2026-12-27T03:01:39Z,Build and release,push,Were the checks already passed for this tree,success,0.2
+52047848499,2026-12-27T03:01:56Z,Build and release,push,Quality & security checks / Did iOS change,success,0.3
+52047848499,2026-12-27T03:01:56Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
+52047848499,2026-12-27T03:01:56Z,Build and release,push,Quality & security checks / zizmor workflow scan,success,0.3
+52047848499,2026-12-27T03:01:58Z,Build and release,push,Build the Android release,success,8.4
+52047848499,2026-12-27T03:02:26Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.8
+52047848499,2026-12-27T03:02:27Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
+52047848499,2026-12-27T03:02:27Z,Build and release,push,Quality & security checks / Quality & static analysis,success,14.8
+52047848499,2026-12-27T03:02:37Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.2
+52047848499,2026-12-27T03:03:26Z,Build and release,push,Signed iOS build,success,20.8
+52047848499,2026-12-27T03:10:31Z,Build and release,push,Publish the Android release,success,7.7
+52047848499,2026-12-27T03:17:18Z,Build and release,push,Record the passed checks for this tree,success,0.2
+52050315197,2026-12-27T03:24:55Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,7.2
+52051142964,2026-12-27T03:32:46Z,Update Play listing,workflow_dispatch,Update the store listings,cancelled,10.2
+52052282452,2026-12-27T03:43:57Z,Update Play listing,workflow_dispatch,Update the store listings,failure,6.2
+52052965595,2026-12-27T03:50:42Z,Update Play listing,workflow_dispatch,Update the store listings,cancelled,10.2
+52054044951,2026-12-27T04:01:32Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52054044951,2026-12-27T04:01:41Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+52054044951,2026-12-27T04:01:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054192628,2026-12-27T04:02:57Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52054192628,2026-12-27T04:03:06Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054192628,2026-12-27T04:03:18Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+52054342330,2026-12-27T04:04:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52054342330,2026-12-27T04:04:49Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054342330,2026-12-27T04:04:49Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
+52054511953,2026-12-27T04:06:01Z,Update Play listing,workflow_dispatch,Update the store listings,success,9.3
+52078699406,2026-12-27T08:02:57Z,Quality & security,workflow_dispatch,Did iOS change,success,0.3
+52078699406,2026-12-27T08:02:57Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.6
+52078699406,2026-12-27T08:03:01Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.5
+52078699406,2026-12-27T08:03:36Z,Quality & security,workflow_dispatch,Quality & static analysis,success,12.1
+52078699406,2026-12-27T08:03:37Z,Quality & security,workflow_dispatch,Build debug APK,success,3.4
+52078699406,2026-12-27T08:03:37Z,Quality & security,workflow_dispatch,Build release bundle,success,5.8
+52078699406,2026-12-27T08:03:37Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,4.2
+52078699406,2026-12-27T08:03:37Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
+52078699406,2026-12-27T08:03:37Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.6
+52078699406,2026-12-27T08:03:43Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.6
+52078699406,2026-12-27T08:08:34Z,Quality & security,workflow_dispatch,iOS simulator build,success,12.6
+52080750944,2026-12-27T08:21:44Z,Delete dead caches,delete,Delete dead caches,success,0.1
+52097381831,2026-12-27T10:50:11Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.4
+52097381831,2026-12-27T10:50:12Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.6
+52097381831,2026-12-27T10:50:54Z,Quality & security,workflow_dispatch,Build release bundle,success,4.4
+52097381831,2026-12-27T10:50:54Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.6
+52097381831,2026-12-27T10:50:55Z,Quality & security,workflow_dispatch,Build debug APK,success,3.0
+52097381831,2026-12-27T10:50:55Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
+52097381831,2026-12-27T10:50:55Z,Quality & security,workflow_dispatch,Quality & static analysis,success,14.0
+52097381831,2026-12-27T10:50:56Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,4.3
+52097381831,2026-12-27T10:51:06Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
+52099420381,2026-12-27T11:08:36Z,Delete dead caches,delete,Delete dead caches,success,0.1

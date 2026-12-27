@@ -129,6 +129,42 @@ CAPTIONS = {'de': [
     '看清楚您的 DNS 究竟走哪條路',
     '每次檢查都有記錄：\n看得到它在運作',
     '適用於任何裝置的\nWireGuard 設定',
+], 'it': [
+    'Ogni dispositivo, la sua VPN',
+    'Tocca un dispositivo. Scegli una VPN. Fatto.',
+    'Un kill switch per ASUS di fabbrica:\nniente tunnel, niente internet',
+    'Tunnel caduti ricostruiti e un\'email per avvisarti',
+    'Ogni opzione DNS del router,\nimpostata dal telefono',
+    'Vedi esattamente dove finiscono le tue richieste DNS',
+    'Ogni controllo nel registro: verifica che funzioni',
+    'Configurazioni WireGuard per ogni dispositivo',
+], 'ja': [
+    'すべてのデバイスに、それぞれの VPN',
+    'デバイスをタップし、VPN を選んで完了。',
+    '純正 ASUS のキルスイッチ:\nトンネルがなければ、インターネットなし',
+    '障害トンネルを再構築、メールでお知らせ',
+    'ルーターの DNS オプションをすべて、\nスマートフォンから設定',
+    'DNS の行き先を正確に確認',
+    'すべてのチェックを記録、動作を確認',
+    'どのデバイスにも WireGuard 設定を',
+], 'pt': [
+    'Cada dispositivo, sua própria VPN',
+    'Toque em um dispositivo. Escolha uma VPN. Pronto.',
+    'Um kill switch para o ASUS de fábrica:\nsem túnel, sem internet',
+    'Túneis caídos reconstruídos, e um e-mail para avisar',
+    'Todas as opções de DNS do roteador,\nconfiguradas pelo celular',
+    'Veja exatamente para onde vai o seu DNS',
+    'Cada verificação registrada: veja funcionando',
+    'Configurações WireGuard para qualquer dispositivo',
+], 'ru': [
+    'У каждого устройства свой VPN',
+    'Нажмите на устройство. Выберите VPN. Готово.',
+    'Kill Switch для ASUS с заводской прошивкой:\nнет туннеля, нет интернета',
+    'Упавшие туннели пересоздаются, и приходит уведомление по почте',
+    'Все параметры DNS роутера\nзадаются с телефона',
+    'Смотрите, куда идут ваши DNS-запросы',
+    'Каждая проверка записана в журнал: видно, что работает',
+    'Конфигурации WireGuard для любого устройства',
 ]}
 
 
@@ -158,13 +194,22 @@ CJK_FONT_CANDIDATES = [
 ]
 
 
+# Japanese draws many of the same characters its own way, and has letters of its own, the kana, that tell it from Chinese.
+JAPANESE_FONT_CANDIDATES = [
+    'C:/Windows/Fonts/YuGothB.ttc',
+    '/System/Library/Fonts/ヒラギノ角ゴシック W7.ttc',
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+]
+
+
 def caption_font(caption, font_file):
-    if not any('\u4e00' <= c <= '\u9fff' for c in caption):
+    if not any('\u3040' <= c <= '\u9fff' for c in caption):
         return font_file
-    for p in CJK_FONT_CANDIDATES:
+    japanese = any('\u3040' <= c <= '\u30ff' for c in caption)
+    for p in JAPANESE_FONT_CANDIDATES if japanese else CJK_FONT_CANDIDATES:
         if os.path.exists(p):
             return p
-    sys.exit('No bold Chinese font found.')
+    sys.exit(f'No bold {"Japanese" if japanese else "Chinese"} font found.')
 
 
 def font_path():
