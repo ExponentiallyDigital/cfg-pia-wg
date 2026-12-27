@@ -37,6 +37,7 @@ import '../router_session.dart' show routerConnectMessage;
 import '../session_controller.dart';
 import 'report_screen.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/common_fields.dart' show RouterText;
 import '../widgets/paywall.dart';
 import '../widgets/ssh_creds_dialog.dart';
 import '../widgets/error_presenter.dart';
@@ -521,10 +522,10 @@ class _AboutScreenState extends State<AboutScreen> {
             const SizedBox(height: 40),
             const _SectionRule(),
             const SizedBox(height: 40),
-            const Text(
+            const RouterText(Text(
               kLicenseText,
               style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.4),
-            ),
+            )),
           ],
         ),
       ),
@@ -874,7 +875,8 @@ class _LicensesDialogState extends State<_LicensesDialog> {
           }
 
           // Its own selection region: the About screen's does not extend into this dialog.
-          return SelectionArea(child: _licenceList(groupLicensesByPackage(snapshot.data!)));
+          // The licences are in English whatever the app is in, so they read from the left (ID-1050).
+          return RouterText(SelectionArea(child: _licenceList(groupLicensesByPackage(snapshot.data!))));
         },
       ),
     );
@@ -911,7 +913,7 @@ class _LicenceParagraph extends StatelessWidget {
   Widget build(BuildContext context) {
     final centered = paragraph.indent == LicenseParagraph.centeredIndent;
     return Padding(
-      padding: EdgeInsets.only(top: 8, left: centered ? 0 : 16.0 * paragraph.indent),
+      padding: EdgeInsetsDirectional.only(top: 8, start: centered ? 0 : 16.0 * paragraph.indent),
       child: Text(
         paragraph.text,
         textAlign: centered ? TextAlign.center : TextAlign.start,

@@ -14,7 +14,7 @@ PNG or JPEG up to 8 MB; 16:9 or 9:16. tablet-source/ holds tablet screenshots wi
 address, MAC and credential already replaced by invented ones. Captions stay clear of Play's rules
 for listing graphics: no rankings, no prices or offers, no calls to action.
 
-Needs Pillow and a bold sans font: Noto Sans Bold, from Windows or a Noto install. Set
+Arabic captions are drawn by Chrome (arabic_text.py). Needs Pillow and a bold sans font: Noto Sans Bold, from Windows or a Noto install. Set
 PLAY_SHOT_FONT to use another.
 """
 import json
@@ -23,6 +23,9 @@ import sys
 import time
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import arabic_text  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'play-store', 'screenshots')
@@ -63,7 +66,16 @@ SHOTS = [
 
 
 # The same captions in each other language of lib/l10n/languages.json, in SHOTS' order, for its listings (ID-1080).
-CAPTIONS = {'es': [
+CAPTIONS = {'de': [
+    'Jedes Gerät mit eigenem VPN',
+    'Gerät antippen. VPN wählen. Fertig.',
+    'Kill-Switch für die\nWerksfirmware von ASUS:\nkein Tunnel, kein Internet',
+    'Ausgefallene Tunnel neu aufgebaut,\nund eine E-Mail darüber',
+    'Alle DNS-Optionen des Routers,\nper Telefon eingestellt',
+    'Sehen Sie genau, wohin Ihr DNS geht',
+    'Jede Prüfung protokolliert:\nsehen Sie, dass es läuft',
+    'WireGuard-Konfigurationen für jedes Gerät',
+], 'es': [
     'Cada dispositivo, su propia VPN',
     'Toca un dispositivo. Elige una VPN. Listo.',
     'Corte de seguridad para el\nfirmware de fábrica de ASUS:\nsin túnel, no hay internet',
@@ -81,6 +93,24 @@ CAPTIONS = {'es': [
     'Voyez exactement par où passe votre DNS',
     'Chaque vérification journalisée : voyez-la marcher',
     'Des configurations WireGuard pour tout appareil',
+], 'nl': [
+    'Elk apparaat met een eigen VPN',
+    'Tik op een apparaat. Kies een VPN. Klaar.',
+    'Een kill switch voor de\nfabrieksfirmware van ASUS:\ngeen tunnel, geen internet',
+    'Uitgevallen tunnels opnieuw opgebouwd,\nen een e-mail daarover',
+    'Alle DNS-opties van de router,\ningesteld met uw telefoon',
+    'Zie precies waar uw DNS naartoe gaat',
+    'Elke controle vastgelegd:\nzie dat het werkt',
+    'WireGuard-configuraties voor elk apparaat',
+], 'ar': [
+    'لكل جهاز شبكة VPN خاصة به',
+    'اضغط على جهاز. اختر VPN. انتهى.',
+    'مفتاح قطع لبرنامج\nASUS الثابت الأصلي:\nلا نفق، لا إنترنت',
+    'إعادة بناء الأنفاق المتعطلة،\nورسالة بريد تخبرك',
+    'كل خيارات DNS في الراوتر،\nتُضبط من هاتفك',
+    'اعرف بالضبط إلى أين يذهب DNS',
+    'كل فحص مُسجَّل:\nشاهده وهو يعمل',
+    'ملفات تكوين WireGuard لأي جهاز',
 ], 'zh': [
     '每台设备，各有自己的 VPN',
     '点按设备。选择 VPN。完成。',
@@ -90,6 +120,15 @@ CAPTIONS = {'es': [
     '看清您的 DNS 究竟走哪条路',
     '每次检查都有记录：\n看得见它在工作',
     '适用于任何设备的\nWireGuard 配置',
+], 'zh_Hant': [
+    '每台裝置，各有自己的 VPN',
+    '點一下裝置。選擇 VPN。完成。',
+    'ASUS 原廠韌體的斷網開關：\n沒有通道，就沒有網路',
+    '失效的通道自動重建，\n並寄電子郵件通知您',
+    '路由器的全部 DNS 選項，\n用手機就能設定',
+    '看清楚您的 DNS 究竟走哪條路',
+    '每次檢查都有記錄：\n看得到它在運作',
+    '適用於任何裝置的\nWireGuard 設定',
 ]}
 
 
@@ -135,13 +174,13 @@ def font_path():
     sys.exit('No bold sans font found: set PLAY_SHOT_FONT to a .ttf file.')
 
 
-def wrap(draw, text, font, width):
+def wrap(text, width_of, width):
     """The fewest lines that fit, then the most even split across them: no word left on its own."""
     words = text.split()
     n = len(words)
 
     def fits(line):
-        return draw.textlength(line, font=font) <= width
+        return width_of(line) <= width
 
     for count in range(1, n + 1):
         best, best_cost = None, None
@@ -153,7 +192,7 @@ def wrap(draw, text, font, width):
                 if not fits(line):
                     return
                 lines = acc + [line]
-                widths = [draw.textlength(l, font=font) for l in lines]
+                widths = [width_of(l) for l in lines]
                 cost = max(widths) - min(widths)
                 if best_cost is None or cost < best_cost:
                     best, best_cost = lines, cost
@@ -211,22 +250,30 @@ def build(src, caption, font_file, dst, W, H):
     # The caption: large, centred, at most three lines. A caption with its own line breaks keeps
     # them, and the type shrinks until each line fits.
     size = round(76 * k)
+    arabic = arabic_text.has_arabic(caption)
+
+    def width_of(line):
+        return arabic_text.width(line, size) if arabic else d.textlength(line, font=font)
+
     while True:
         font = ImageFont.truetype(caption_font(caption, font_file), size)
         if '\n' in caption:
             lines = caption.split('\n')
-            if all(d.textlength(l, font=font) <= W - 150 * k for l in lines) or size <= round(52 * k):
+            if all(width_of(l) <= W - 150 * k for l in lines) or size <= round(52 * k):
                 break
         else:
-            lines = wrap(d, caption, font, W - 150 * k)
+            lines = wrap(caption, width_of, W - 150 * k)
             if len(lines) <= 3 or size <= round(52 * k):
                 break
         size -= 2
     pitch = round(size * 1.22)
     top = round(120 * k)
     for i, line in enumerate(lines):
-        x = (W - d.textlength(line, font=font)) / 2
-        d.text((x, top + i * pitch), line, font=font, fill=WHITE)
+        x = (W - width_of(line)) / 2
+        if arabic:
+            arabic_text.draw(im, x, top + i * pitch + pitch / 2, line, size, WHITE)
+        else:
+            d.text((x, top + i * pitch), line, font=font, fill=WHITE)
     caption_bottom = top + len(lines) * pitch
     # A short teal rule under the caption, the app's accent.
     d.rounded_rectangle([W / 2 - 40 * k, caption_bottom + 28 * k, W / 2 + 40 * k, caption_bottom + 36 * k], 4 * k, fill=TEAL)

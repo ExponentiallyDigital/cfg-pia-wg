@@ -21,6 +21,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 
 /// `wgcN`, with its region if it has one: `wgc5:pia-aus_melbourne` as the app writes it, or
 /// `wgc5 pia-aus_melbourne` as the watchdog script logs it ("Checking $IFACE $DESC connectivity"),
@@ -48,7 +49,7 @@ List<InlineSpan> slotSpans(String text, TextStyle base) {
   return spans;
 }
 
-/// A [Text] whose slot labels are in their slots' colours, the rest in [style].
+/// A [Text] whose slot labels are in their slots' colours, the rest in [style], its addresses in their own order in Arabic.
 class SlotText extends StatelessWidget {
   const SlotText(this.text, {super.key, this.style = const TextStyle(), this.overflow, this.maxLines});
 
@@ -60,5 +61,5 @@ class SlotText extends StatelessWidget {
   @override
   // [style] on the Text itself, so it reads as any other Text's; the spans only change a label's colour.
   Widget build(BuildContext context) =>
-      Text.rich(TextSpan(children: slotSpans(text, const TextStyle())), style: style, overflow: overflow, maxLines: maxLines);
+      Text.rich(TextSpan(children: slotSpans(leftToRight(text), const TextStyle())), style: style, overflow: overflow, maxLines: maxLines);
 }

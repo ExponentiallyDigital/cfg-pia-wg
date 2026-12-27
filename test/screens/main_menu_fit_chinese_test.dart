@@ -2,4 +2,4 @@
 import '../menu_fit.dart';
 
 /// Noto Sans CJK on a phone: 1160 up and 288 down in 1000.
-void main() => menuFitTests(['zh'], ascender: 1160, descender: 288);
+void main() => menuFitTests(['zh', 'zh_Hant'], ascender: 1160, descender: 288);

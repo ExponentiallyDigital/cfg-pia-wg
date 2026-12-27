@@ -175,11 +175,25 @@ class IapLanguages(Quiet):
             if summary is not None:
                 os.environ['GITHUB_STEP_SUMMARY'] = summary
 
-    def test_production_fails_on_one_and_passes_when_all_are_with_apple(self):
-        with self.assertRaises(SystemExit):
-            self.promote('production', False, [('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
-        self.assertIn('zh-Hans (PREPARE_FOR_SUBMISSION)', self.printed.getvalue())
+    def test_production_fails_on_a_refused_or_unknown_one_and_passes_when_all_are_with_apple(self):
+        for state in ('REJECTED', 'SOMETHING_NEW'):
+            with self.assertRaises(SystemExit):
+                self.promote('production', False, [('zh-Hans', state)])
+            self.assertIn(f'zh-Hans ({state})', self.printed.getvalue())
+        self.assertNotIn('::warning::', self.printed.getvalue())
         self.promote('production', False, [('zh-Hans', 'WAITING_FOR_REVIEW')])
+
+    def test_a_draft_is_a_warning_that_says_where_to_look(self):
+        """Apple's answer for Chinese on 2026-12-26, while its page said Waiting for Review (ID-1209)."""
+        self.promote('production', False, [('en-AU', 'APPROVED'), ('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
+        self.assertIn('::warning::', self.printed.getvalue())
+        self.assertIn('drafts: zh-Hans (PREPARE_FOR_SUBMISSION)', self.printed.getvalue())
+        self.assertIn('App Store Connect', self.printed.getvalue())
+
+    def test_a_draft_does_not_hide_a_refused_one(self):
+        with self.assertRaises(SystemExit):
+            self.promote('production', False, [('zh-Hans', 'PREPARE_FOR_SUBMISSION'), ('fr-FR', 'REJECTED')])
+        self.assertIn('does not have: fr-FR (REJECTED).', self.printed.getvalue())
 
     def test_a_dry_run_only_says_so_and_a_test_track_does_not_look(self):
         self.promote('production', True, [('zh-Hans', 'PREPARE_FOR_SUBMISSION')])
@@ -389,6 +403,8 @@ APPLE_AGE_ATTRIBUTES = [
     'unrestrictedWebAccess', 'userGeneratedContent', 'violenceCartoonOrFantasy',
     'violenceRealisticProlongedGraphicOrSadistic', 'violenceRealistic', 'ageRatingOverride', 'ageRatingOverrideV2',
     'koreaAgeRatingOverride', 'gracRatingClassificationNumber', 'developerAgeRatingInfoUrl',
+    # Added by Apple since; both boolean in its documentation, read 2026-12-27 (ID-1208).
+    'sharedLocation', 'datingAndRelationships',
 ]
 
 
@@ -400,6 +416,8 @@ class AgeRating(unittest.TestCase):
         self.assertEqual(unknown, [])
         self.assertIs(answers['socialMedia'], False)
         self.assertIs(answers['socialMediaAgeRestricted'], False)
+        self.assertIs(answers['sharedLocation'], False)
+        self.assertIs(answers['datingAndRelationships'], False)
         self.assertEqual(answers['violenceRealistic'], 'NONE')
 
     def test_overrides_are_left_as_they_are(self):

@@ -27,6 +27,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../l10n.dart';
 
 /// What a button does. This, and nothing about the screen it sits on, decides its colour.
 enum ButtonRole {
@@ -159,14 +160,14 @@ class NotedButton extends StatelessWidget {
             foregroundColor: tint,
             side: BorderSide(color: edge),
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
           ),
           onPressed: onTap,
           icon: Icon(icon, size: 18, color: tint),
           label: Text(label, style: TextStyle(color: tint, fontSize: 12)),
         ),
         const SizedBox(height: 6),
-        Text(note, style: const TextStyle(color: kMuted, fontSize: 12)),
+        Text(leftToRight(note), style: const TextStyle(color: kMuted, fontSize: 12)),
       ]),
     );
   }

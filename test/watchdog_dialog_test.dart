@@ -464,7 +464,12 @@ void main() {
   for (final (name, phone, nvram, shown) in [
     ('a new watchdog on a Spanish phone', const Locale('es', 'MX'), const <String, String>{}, 'Español'),
     ('a new watchdog on a French phone', const Locale('fr'), const <String, String>{}, 'Français'),
-    ('a new watchdog on a German phone', const Locale('de'), const <String, String>{}, 'English'),
+    ('a new watchdog on a German phone', const Locale('de'), const <String, String>{}, 'Deutsch'),
+    ('a new watchdog on a Dutch phone', const Locale('nl'), const <String, String>{}, 'Nederlands'),
+    ('a new watchdog on an Arabic phone', const Locale('ar'), const <String, String>{}, 'Arabic (العربية)'),
+    ('a new watchdog on a phone in Taiwan', const Locale('zh', 'TW'), const <String, String>{}, 'Chinese, Traditional (繁體中文)'),
+    ('a new watchdog on a phone in mainland China', const Locale('zh', 'CN'), const <String, String>{}, 'Chinese, Simplified (简体中文)'),
+    ('a new watchdog on a Finnish phone', const Locale('fi'), const <String, String>{}, 'English'),
     ('one saved before there was a language', const Locale('es'), const {'wgc1_wd_check_interval': '5'}, 'English'),
     ('one saved in Spanish', const Locale('en'), const {'wgc1_wd_check_interval': '5', 'wgc1_wd_email_lang': 'es'}, 'Español'),
   ]) {
@@ -486,8 +491,8 @@ void main() {
       await tester.pumpAndSettle();
       final picker = tester.widget<DropdownButton<String>>(
           find.descendant(of: find.byKey(const Key('wd_email_language')), matching: find.byType(DropdownButton<String>)));
-      expect({'en': 'English', 'es': 'Español', 'fr': 'Français', 'zh': 'Chinese, Simplified (简体中文)'}[picker.value], shown);
-      expect([for (final i in picker.items!) (i.child as Text).data], ['Chinese, Simplified (简体中文)', 'English', 'Español', 'Français'], reason: 'by name, Chinese with its English name first (ID-1146)');
+      expect({'ar': 'Arabic (العربية)', 'de': 'Deutsch', 'en': 'English', 'es': 'Español', 'fr': 'Français', 'nl': 'Nederlands', 'zh': 'Chinese, Simplified (简体中文)', 'zh_Hant': 'Chinese, Traditional (繁體中文)'}[picker.value], shown);
+      expect([for (final i in picker.items!) (i.child as Text).data], ['Arabic (العربية)', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'Deutsch', 'English', 'Español', 'Français', 'Nederlands'], reason: 'by name, Chinese with its English name first (ID-1146)');
     });
   }
 

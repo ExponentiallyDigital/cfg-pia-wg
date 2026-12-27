@@ -32,6 +32,7 @@ import '../plain_error.dart';
 import '../session_controller.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/common_fields.dart';
 import '../widgets/paywall.dart';
 import '../help_anchors.dart';
 import '../widgets/help_button.dart';
@@ -183,14 +184,14 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         decoration: BoxDecoration(color: kSurface, border: Border.all(color: kBorder), borderRadius: BorderRadius.circular(10)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: const TextStyle(color: kHighlight, fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700)),
+          Text(title, style: TextStyle(color: kHighlight, fontSize: 12, letterSpacing: spacedLetters(1.5), fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           ...children,
         ]),
       );
 
   Widget _note(String text, {Color colour = kMuted}) =>
-      Padding(padding: const EdgeInsets.only(top: 6), child: Text(text, style: TextStyle(color: colour, fontSize: 12, height: 1.4)));
+      Padding(padding: const EdgeInsets.only(top: 6), child: Text(leftToRight(text), style: TextStyle(color: colour, fontSize: 12, height: 1.4)));
 
   Widget _switchRow(String keyValue, String title, String help, bool value, ValueChanged<bool> onChanged) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -208,8 +209,8 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   /// The lead sentence, in the style of DNS PATHS's: white at 13 with the teal rule, and a link to that screen (ID-786).
   Widget _lead() => Container(
         margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-        decoration: const BoxDecoration(border: Border(left: BorderSide(color: kHighlight, width: 3))),
+        padding: const EdgeInsetsDirectional.only(start: 10, top: 2, bottom: 2),
+        decoration: const BoxDecoration(border: BorderDirectional(start: BorderSide(color: kHighlight, width: 3))),
         child: Text.rich(
           key: const Key('dns_lead'),
           TextSpan(style: const TextStyle(color: kText, fontSize: 13, height: 1.45), children: [
@@ -231,14 +232,14 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         key: key,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(color: kConfigBg, border: Border.all(color: kHighlight), borderRadius: BorderRadius.circular(4)),
-        child: Text(text, style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5)),
+        child: Text(leftToRight(text), style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5)),
       );
 
   /// The chosen resolver's hostname with its addresses in parentheses, boxed; nothing for your internet provider's DNS (ID-786, ID-789).
   Widget _hostLine(DnsSettings s, DnsEdit e) {
     final text = e.resolver == kDnsIsp ? '' : resolversText(e.servers, dotHostnames: {for (final d in s.dotServers) d.address: d.hostname});
     if (text.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: _valueBox(text, key: const Key('dns_resolver_host'))));
+    return Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: AlignmentDirectional.centerStart, child: _valueBox(text, key: const Key('dns_resolver_host'))));
   }
 
   Widget _directorCard(DnsSettings s) => _card(currentL10n.dnsDirectorOn, [
@@ -313,10 +314,10 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
       items.add(DropdownMenuItem(
         enabled: false,
         value: '#${offer.name}',
-        child: Text(dnsPresetText(offer.title).toUpperCase(), style: const TextStyle(color: kHighlight, fontSize: 11, letterSpacing: 1.2)),
+        child: Text(dnsPresetText(offer.title).toUpperCase(), style: TextStyle(color: kHighlight, fontSize: 11, letterSpacing: spacedLetters(1.2))),
       ));
       for (final p in kDnsPresets.where((p) => p.offer == offer)) {
-        items.add(DropdownMenuItem(value: p.label, child: Text(p.shown)));
+        items.add(DropdownMenuItem(value: p.label, child: Text(leftToRight(p.shown))));
       }
     }
     if (s.resolverId == kDnsCustom) {
@@ -330,6 +331,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   Widget _field(String keyValue, String label, TextEditingController c, {bool enabled = true}) => TextField(
         key: Key(keyValue),
         controller: c,
+        textDirection: TextDirection.ltr,
         enabled: enabled && !_saving,
         onChanged: (_) => setState(() {}),
         enableIMEPersonalizedLearning: false,
@@ -338,7 +340,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         style: const TextStyle(color: kText, fontSize: 13),
         // The label is the placeholder: the theme gives it no size, so it drew at the platform's 16 beside 13 text (ID-779).
         decoration: InputDecoration(
-          labelText: label,
+          label: FittedLabel(label),
           labelStyle: const TextStyle(color: kMuted, fontSize: 13),
           hintStyle: const TextStyle(color: kHint, fontSize: 13),
           isDense: true,

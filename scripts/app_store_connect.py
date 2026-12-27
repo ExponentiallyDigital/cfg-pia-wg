@@ -54,8 +54,8 @@ AGE_NONE = [
     'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic',
 ]
 AGE_NO = [
-    'advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat',
-    'parentalControls', 'socialMedia', 'socialMediaAgeRestricted', 'unrestrictedWebAccess', 'userGeneratedContent',
+    'advertising', 'ageAssurance', 'datingAndRelationships', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat',
+    'parentalControls', 'sharedLocation', 'socialMedia', 'socialMediaAgeRestricted', 'unrestrictedWebAccess', 'userGeneratedContent',
 ]
 # The declaration's other attributes: overrides and extra information, not questions, so left as they are.
 AGE_NOT_ASKED = {
@@ -437,6 +437,10 @@ def upload_iap_screenshot(api, app):
 
 # The states that mean App Review has a language of the purchase. Any other, known or not, is reported (ID-1139).
 WITH_APPLE = {'WAITING_FOR_REVIEW', 'APPROVED'}
+# What Apple's API calls a language that is waiting for its review as well as one never sent: on 2026-12-26 it said this for
+# Chinese while App Store Connect's page said "Waiting for Review". So it is a warning, and the release report reads the page
+# (Andrew, 2026-12-27, ID-1209). A refused language, or a state not known here, still fails the run.
+DRAFT = 'PREPARE_FOR_SUBMISSION'
 
 
 def unsent_iap_languages(api, app):
@@ -772,6 +776,12 @@ def cmd_promote(args):
     # Last, so that the version has gone to App Review whatever this finds (ID-1139).
     if args.to == 'production':
         unsent = unsent_iap_languages(api, app)
+        drafts = [u for u in unsent if u.endswith(f'({DRAFT})')]
+        if drafts:
+            words = (f'Apple calls these languages of the unlock purchase drafts: {", ".join(drafts)}. It says so of one that is '
+                     'waiting for review too, so read each on the purchase\'s page in App Store Connect, and send any that was never sent')
+            print(f'  {words}.' if args.dry_run else f'::warning::{words}.')
+        unsent = [u for u in unsent if u not in drafts]
         if unsent:
             words = (f'the unlock purchase has languages App Review does not have: {", ".join(unsent)}. In App Store Connect, '
                      'open the purchase, Add for Review, Submit for Review')

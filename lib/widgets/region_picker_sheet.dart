@@ -78,7 +78,7 @@ class _RegionPickerSheetState extends State<RegionPickerSheet> {
               autofocus: true,
               style: const TextStyle(color: kText, fontFamily: 'monospace'),
               decoration:
-                  InputDecoration(hintText: context.l10n.regionFilter, prefixIcon: const Icon(Icons.search, color: kMuted, size: 18)),
+                  InputDecoration(hintText: context.l10n.regionFilter, hintMaxLines: 2, prefixIcon: const Icon(Icons.search, color: kMuted, size: 18)),
               onChanged: (v) => setState(() => _filter = v),
             ),
           ),

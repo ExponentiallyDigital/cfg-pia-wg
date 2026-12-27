@@ -2071,7 +2071,7 @@ Until build 584 the app log said nothing when a key was installed, and the route
 **ABT-2** Version rows [hand]
 
 - See: Router firmware shows stock and its version.
-- See: License status reads homegrown on a self-built copy; licensed or unlicenced on a store build.
+- See: License status reads homegrown on a self-built copy; licensed or unlicensed on a store build.
 - See: `Since <yyyy-mm-dd>: X successful & Y unsuccessful reconfigures`
 
 **ABT-3** Script from another version [hand]
@@ -2366,6 +2366,8 @@ Before starting, read [R8](#r8): the tester must be on BOTH Play Console lists, 
 TestFlight lets each Apple Account buy Router features once, with no undo, so BUY can't be repeated on an iPhone. This group runs in the iOS simulator against Xcode's local store, `ios/StoreKit/cfg-pia-wg.storekit`, which charges nothing, never touches the App Store, and lets a purchase be deleted and bought again (ID-543). No router is needed.
 
 Set up once, as in BUILDING 7, step 12: the RevenueCat iOS key in `secrets/revenuecat_ios_key`, and the local store's certificate uploaded to RevenueCat. Then run `scripts/xcode-storekit.sh`, choose the **cfg-pia-wg StoreKit** scheme and a simulator at the top of the Xcode window, and press Command-R. Run the script again before every session: any `flutter run` or `flutter build` since the last one takes the key back out of Xcode's build settings, and without it the app unlocks everything and IOB-1 never sees the purchase screen. Run these in the order written.
+
+**Since the app's first real sale this no longer unlocks anything by itself** (found 2026-12-26): RevenueCat accepts a purchase from Xcode's local store only for app user IDs on its allowlist (Project Settings, General, Sandbox testing access). Restricting that setting also stops App Review's, TestFlight's and Google Play licence testers' purchases from unlocking, so set it back to **Anybody** straight after a test, and never leave it restricted while a build is in review ([RevenueCat's page](https://www.revenuecat.com/docs/projects/sandbox-access)). This was last done a few days before 2026-12-26: the setting went from **Anybody** to one app user ID for the test and back again, and on 2026-12-26 it was read as **Anybody**.
 
 **IOB-1** The local store is the one in use [hand]
 
@@ -3068,6 +3070,7 @@ Since 30 September 2026 much of this run sheet has been run by Claude Code rathe
 
 - Commands go to the router as `ssh … /bin/sh` with the commands on standard input. Never `sh`: over SSH, stock's PATH finds `/usr/sbin/sh` first, a Broadcom memory tool.
 - There is no `scp` on the router, so scripts go across with `ssh … 'cat > /jffs/<file>'`, and the copy is compared by `md5sum`.
+- `sh scripts/router.sh run <file>` and `sh scripts/router.sh put <file> <path>` do both, from a login kept in `.claude/testing/router-login`, which git ignores. They refuse a command the router lacks and try a refused login once. A hook stops the assistant reaching the router any other way.
 - `scripts/check-claims.sh` (`dry`, `quick`, `full`) proves the protection claims on the router, stock and Merlin; `scripts/check-reboot.sh` watches a reboot from a pinned device. Both put back everything they change.
 - In the emulator, `adb` installs the build, taps, types and takes screenshots.
 

@@ -164,7 +164,7 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
             for (final b in binaries) ...[
               Text(installLine(b, widget.installed),
                   style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
-              Text(context.l10n.installTo(b.destination), style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text(leftToRight(context.l10n.installTo(b.destination)), style: const TextStyle(color: kMuted, fontSize: 11)),
               // The expected hash, shown so it can be checked against the project's own published
               // checksums rather than taken on trust. Saying "we verify a checksum" without saying
               // which one asks the user to believe us about the very thing being verified.

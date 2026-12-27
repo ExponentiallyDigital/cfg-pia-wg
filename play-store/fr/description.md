@@ -35,7 +35,7 @@ Consulter est gratuit : profils, appareils, DNS, état et journaux. Les configur
 
 Il vous faut
 
-Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais ou en chinois simplifié, et les journaux du routeur sont en anglais.
+Un abonnement PIA et un routeur ASUS compatible avec le client WireGuard, avec SSH activé. Les e-mails d'alerte arrivent en français, en espagnol, en anglais, en allemand, en arabe, en néerlandais ou en chinois simplifié ou traditionnel, et les journaux du routeur sont en anglais.
 
 Cette appli n'est ni affiliée à Private Internet Access, WireGuard ou ASUS, ni approuvée par eux, ni associée à eux. WireGuard® est une marque déposée de Jason A. Donenfeld. PIA et ASUS sont des marques de leurs propriétaires respectifs.
 

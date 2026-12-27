@@ -28,13 +28,14 @@ CITY_REGION = {'london': 'pia-uk', 'auckland': 'pia-nz', 'melbourne': 'pia-aus_m
 
 # A dot is at times read as a hyphen (`vo-8.256`, ID-977); only the numbers are compared.
 PATCH = re.compile(r'v?[o0]\s*[.\-]\s*8\s*[.\-]\s*(\d{3})', re.I)
-BUILD = re.compile(r'build\s*(\d{3})', re.I)
+# Not the address the reader puts after a "build" that ends its line: "build 192.0.2.52".
+BUILD = re.compile(r'build\s*(\d{3})(?!\.\d)', re.I)
 SERVER = re.compile(r'\b(' + '|'.join(CITY_REGION) + r')\d{3}\b', re.I)
 
 
 def english(path):
     """[path] without a language folder: images/fr/x.png is the French copy of images/x.png (ID-1119)."""
-    return re.sub(r'^images/[a-z]{2}/', 'images/', path)
+    return re.sub(r'^images/[a-z]{2}(_[A-Z][a-z]{3})?/', 'images/', path)
 
 
 def is_app(path):

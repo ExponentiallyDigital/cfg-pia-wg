@@ -321,7 +321,7 @@ class _GeneratedConfigSection extends StatelessWidget {
         // Named after the region, matching the pia-<region>.conf that SHARE / SAVE writes.
         Text(region.isEmpty ? context.l10n.standaloneGeneratedHeading : context.l10n.standaloneGeneratedHeadingFor('pia-$region'),
             key: const Key('generated_config_label'),
-            style: const TextStyle(color: kHighlight, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+            style: TextStyle(color: kHighlight, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: spacedLetters(1.5))),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -329,6 +329,7 @@ class _GeneratedConfigSection extends StatelessWidget {
               BoxDecoration(color: kConfigBg, borderRadius: BorderRadius.circular(8), border: Border.all(color: kHighlight)),
           child: SelectableText(config,
               key: const Key('generated_config_text'),
+              textDirection: TextDirection.ltr,
               style: const TextStyle(color: kHighlight, fontFamily: 'monospace', fontSize: 11, height: 1.6)),
         ),
         const SizedBox(height: 16),

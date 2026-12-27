@@ -88,14 +88,14 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = _kMonoScale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      currentL10n = lookupAppLocalizations(Locale(code));
+      currentL10n = lookupAppLocalizations(languageLocale(code));
       final controller = SessionController();
       Paywall.offer = PaywallOffer(price: r'US$9.99', purchase: () async => false, restore: () async => false);
       addTearDown(() => Paywall.offer = null);
       await tester.pumpWidget(SessionScope(
         controller: controller,
         child: MaterialApp(
-          locale: Locale(code),
+          locale: languageLocale(code),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => Scaffold(body: child),
@@ -131,7 +131,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = _kMonoScale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      currentL10n = lookupAppLocalizations(Locale(code));
+      currentL10n = lookupAppLocalizations(languageLocale(code));
       FlutterSecureStoragePlatform.instance = TestFlutterSecureStoragePlatform({});
       final controller = SessionController(tickInterval: const Duration(hours: 1), routerPrefs: _MemoryPrefs())
         ..routerIp = '192.168.1.1'
@@ -140,7 +140,7 @@ void main() {
         ..routerConnected = true;
       await controller.rememberRouterIp('192.168.1.1');
       await tester.pumpWidget(MaterialApp(
-        locale: Locale(code),
+        locale: languageLocale(code),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: SessionScope(
@@ -167,7 +167,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = _kMonoScale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      currentL10n = lookupAppLocalizations(Locale(code));
+      currentL10n = lookupAppLocalizations(languageLocale(code));
       final l = currentL10n;
       final rows = [
         [l.buttonHelp, l.buttonCopy, l.buttonRefresh, l.buttonHome],

@@ -3,6 +3,8 @@
 // The deployed script cannot run Dart, so the email's pieces are generated into shell functions from the builders `buildEmailHtml` uses
 // (watchdog_email_html.dart). These tests run those functions in a real shell and hold the document they print to the one the app's
 // builder prints for the same facts, so a piece that drifts, a value that is not escaped, or a line a mailer would cut cannot ship.
+import 'dart:ui' show Locale;
+
 import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/router_log_paging.dart';
@@ -191,6 +193,16 @@ void main() {
       for (var i = 0; i < lines.length; i++) {
         expect(tones[i], watchdogLogTone(lines[i]).name, reason: lines[i]);
       }
+    });
+
+    // ID-1050: the script's Arabic letters come between tildes, and a value with none is the router's own.
+    test("in Arabic a row's value stays left to right only when it is the router's own", () async {
+      final arabic = lookupAppLocalizations(const Locale('ar'));
+      final r = await h!.runSnippet("${emailShellFunctions(1, arabic)}\nh_lrow 'x' '13:41:40 up 15 days'\nh_lrow 'x' '~1582~~1591~'\n");
+      final out = '${r.stdout}';
+      expect(out, contains('<bdi dir="ltr">13:41:40 up 15 days</bdi></td>'), reason: '${r.stderr}');
+      expect(out, contains('>&#1582;&#1591;</td>'));
+      expect('<bdi'.allMatches(out), hasLength(1));
     });
   });
 }

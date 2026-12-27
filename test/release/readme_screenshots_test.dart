@@ -20,6 +20,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/widgets/install_binaries_dialog.dart';
 import 'package:cfg_pia_wg/firmware.dart' show kStockJqPath, kStockMailsendPath;
 import 'package:cfg_pia_wg/app_colors.dart';
@@ -50,6 +51,7 @@ import 'package:cfg_pia_wg/widgets/slot_text.dart';
 import 'package:cfg_pia_wg/widgets/slot_modal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -80,7 +82,13 @@ final _flutterFonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifac
 // Menlo on a Mac; Droid Sans Mono on Windows, which ARCHITECTURE 13.7 names as the close match for Android's Roboto Mono (ID-517, ID-775).
 // A font installed for one user lives under %LOCALAPPDATA%, not in C:/Windows/Fonts.
 final _cjk = Platform.isWindows ? 'C:/Windows/Fonts/msyh.ttc' : '/System/Library/Fonts/PingFang.ttc';
+final _arabic = Platform.isWindows
+    ? ['C:/Windows/Fonts/NotoSansArabic-Regular.ttf', 'C:/Windows/Fonts/NotoSansArabic-Bold.ttf']
+    : ['/System/Library/Fonts/SFArabic.ttf'];
 const _fallback = ['SymbolsFallback', 'CjkFallback'];
+
+/// A phone of another width, in points, for a mock-up or a fit check: `--dart-define=MOCK_WIDTH=320`.
+const _mockWidth = int.fromEnvironment('MOCK_WIDTH');
 final _symbols = Platform.isWindows ? 'C:/Windows/Fonts/seguisym.ttf' : '/System/Library/Fonts/Apple Symbols.ttf';
 final _mono = Platform.isWindows ? '${Platform.environment['LOCALAPPDATA']}/Microsoft/Windows/Fonts/DroidSansMono.ttf' : '/System/Library/Fonts/Menlo.ttc';
 var _realShot = 'images/02.0-router-slot-management.png';
@@ -89,6 +97,11 @@ var _realShot = 'images/02.0-router-slot-management.png';
 Future<void> _draw(String path) async {
   if (_language != '') expect(currentL10n.localeName, _language, reason: '$path was not built in it');
   expect(textFaults('CjkFallback'), isEmpty, reason: path); // ID-1158
+  expect(find.textContaining(RegExp(r'\$\d')), findsNothing, reason: '$path: a stand-in was never filled in');
+  for (final p in find.byType(RichText).evaluate().map((e) => e.renderObject).whereType<RenderParagraph>().where((p) => p.textDirection == TextDirection.rtl)) {
+    final rest = p.text.toPlainText().replaceAll(RegExp('\u2066[^\u2069]*\u2069'), '');
+    expect(leftToRight(rest), rest, reason: '$path: an address drawn from the right (ID-1050)');
+  }
   if (_fitLanguage != '') return;
   if (_storeLanguage != '') path = _translated(path);
   await expectLater(find.byType(Stack).first, matchesGoldenFile('../../$path'));
@@ -216,7 +229,7 @@ Finder _dialogBox() => find.descendant(of: find.byType(Dialog), matching: find.b
 
 void _stockBeforeEachShot() => setUp(() {
       useStock();
-      if (_language != '') TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [Locale(_language)];
+      if (_language != '') TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = [languageLocale(_language)];
     });
 
 /// The lines APP LOG's picture shows, in each language it is drawn in.
@@ -229,6 +242,15 @@ const _appLog = <String, List<String>>{
     'Devices: TABLET default -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
     'Fail-closed guard on for 2 devices on wgc1.',
     'wgc3:pia-sg did not come up within 10 seconds, so it was turned off again.',
+  ],
+  'de': [
+    'Mit dem Router unter 192.168.1.1 verbunden, Werksfirmware.',
+    'wgc5:pia-aus_melbourne aktiviert. Datenverkehr durch den Tunnel bestätigt.',
+    'Watchdog für wgc5:pia-aus_melbourne bereitgestellt, prüft alle 5 Minuten.',
+    'wgc1:pia-uk: Der PIA-Server hat nach 4 Sekunden geantwortet.',
+    'Geräte: TABLET Standard -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Ausfallsperre für 2 Geräte an wgc1 aktiv.',
+    'wgc3:pia-sg wurde nicht innerhalb von 10 Sekunden aktiv und daher wieder ausgeschaltet.',
   ],
   'es': [
     'Conectado al router en 192.168.1.1, firmware de fábrica.',
@@ -248,6 +270,24 @@ const _appLog = <String, List<String>>{
     'Protection bloquante en place pour 2 appareils sur wgc1.',
     'wgc3:pia-sg ne s\'est pas monté en 10 secondes, il a donc été désactivé.',
   ],
+  'nl': [
+    'Verbonden met de router op 192.168.1.1, fabrieksfirmware.',
+    'wgc5:pia-aus_melbourne ingeschakeld. Verkeer door de tunnel bevestigd.',
+    'Watchdog geïnstalleerd voor wgc5:pia-aus_melbourne, controleert elke 5 minuten.',
+    'wgc1:pia-uk: de PIA-server antwoordde na 4 seconden.',
+    'Apparaten: TABLET Standaard -> wgc1:pia-uk, LAPTOP Internet -> wgc1:pia-uk.',
+    'Blokkering bij uitval actief voor 2 apparaten op wgc1.',
+    'wgc3:pia-sg werd niet binnen 10 seconden actief en is daarom weer uitgeschakeld.',
+  ],
+  'ar': [
+    'تم الاتصال بالراوتر على 192.168.1.1، برنامج المصنع الثابت.',
+    'شُغّل wgc5:pia-aus_melbourne. تم التأكد من مرور البيانات عبر النفق.',
+    'ثُبّت المراقب لـ wgc5:pia-aus_melbourne، ويفحص كل 5 دقائق.',
+    'wgc1:pia-uk: استجاب خادم PIA بعد 4 ثوانٍ.',
+    'الأجهزة: TABLET من الافتراضي إلى wgc1:pia-uk، وLAPTOP من الإنترنت إلى wgc1:pia-uk.',
+    'حماية الحظر عند التعطل مفعّلة لجهازين على wgc1.',
+    'لم يبدأ wgc3:pia-sg خلال 10 ثوانٍ، لذا أُوقف من جديد.',
+  ],
   'zh': [
     '已连接到位于 192.168.1.1 的路由器，原厂固件。',
     'wgc5:pia-aus_melbourne 已启用。已确认流量经过隧道。',
@@ -256,6 +296,15 @@ const _appLog = <String, List<String>>{
     '设备：TABLET 默认 -> wgc1:pia-uk，LAPTOP 互联网 -> wgc1:pia-uk。',
     '故障阻断防护已对 wgc1 上的 2 台设备生效。',
     'wgc3:pia-sg 10 秒内没有建立起来，因此又关闭了。',
+  ],
+  'zh_Hant': [
+    '已連線至位於 192.168.1.1 的路由器，原廠韌體。',
+    'wgc5:pia-aus_melbourne 已啟用。已確認流量經過通道。',
+    'wgc5:pia-aus_melbourne 的看門狗已部署，每 5 分鐘檢查一次。',
+    'wgc1:pia-uk：PIA 伺服器花了 4 秒才回應。',
+    '裝置：TABLET 預設 -> wgc1:pia-uk，LAPTOP 網際網路 -> wgc1:pia-uk。',
+    '故障阻斷防護已對 wgc1 上的 2 台裝置生效。',
+    'wgc3:pia-sg 10 秒內沒有建立起來，因此又關閉了。',
   ],
 };
 
@@ -275,13 +324,15 @@ void main() {
     // phone takes from its own fallback fonts: Segoe UI Symbol here, Apple Symbols on a Mac.
     await _load('SymbolsFallback', [_symbols]);
     // Chinese, which neither Roboto nor the monospace stand-in has and a phone takes from its own fonts (ID-1124).
-    if (_language == 'zh') await _load('CjkFallback', [_cjk]);
+    if (_language.startsWith('zh')) await _load('CjkFallback', [_cjk]);
+    // Arabic, the same way; Noto Sans Arabic is what an Android phone draws it with (ID-1050).
+    if (_language == 'ar') await _load('CjkFallback', _arabic);
     await _load('MaterialIcons', ['$_flutterFonts/MaterialIcons-Regular.otf']);
     final version = RegExp(r'^version:\s*([\d.]+)\+(\d+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!;
     PackageInfo.setMockInitialValues(
         appName: 'cfg-pia-wg', packageName: 'cfg_pia_wg', version: version.group(1)!, buildNumber: version.group(2)!, buildSignature: '');
     tester.view.physicalSize = _screen;
-    tester.view.devicePixelRatio = _dpr;
+    tester.view.devicePixelRatio = _mockWidth == 0 || _screen.width != 1440 ? _dpr : _screen.width / _mockWidth;
     tester.view.padding = FakeViewPadding(top: _statusBar, bottom: _gestureBar);
     tester.view.viewPadding = FakeViewPadding(top: _statusBar, bottom: _gestureBar);
     addTearDown(tester.view.reset);
@@ -478,6 +529,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key(row)));
     await tester.pumpAndSettle();
+    // The list builds only what is on the screen, and a narrow phone doesn't show all five at once (ID-1232).
+    if (_mockWidth != 0 && find.byKey(const Key('pick_9')).evaluate().isEmpty) return;
     final tops = [for (final i in [5, 6, 7, 8, 9]) tester.getTopLeft(find.byKey(Key('pick_$i'))).dy];
     expect(tops, orderedEquals(List.of(tops)..sort()), reason: 'the tunnels in the picker run wgc5, wgc4, wgc3, wgc2, wgc1');
   }
@@ -574,8 +627,9 @@ void main() {
   testWidgets('04.031-assign-stopped-tunnel.png', (tester) async {
     await devicesShot(tester, '04.031-assign-stopped-tunnel.png', () async {
       await tapKey(tester, tabletRow);
-      await tester.tap(find.byKey(const Key('pick_7')));
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('pick_7')), 100,
+          scrollable: find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)).last);
+      await tapKey(tester, 'pick_7');
       await tapKey(tester, 'device_apply');
     }, stopped: true);
   }, skip: !_wanted || !fontsThere);
@@ -844,7 +898,7 @@ void main() {
               '*do* *not* edit.\n@@CFGPIAWGABOUT@@\n2026-09-19@@7@@2@@RT-ABCD@@3.0.0.4.388_24385-g3fd7311@@';
         }
         if (cmd.contains('/tmp/watchdog_wgc1.log')) {
-          return guardLog.split('\n').where((l) => l.contains('wgc1:')).map((l) => l.replaceFirst(RegExp(r'^(\S+ \S+ \S+) cfg-pia-wg: wgc1: '), r'$1 ')).join('\n');
+          return guardLog.split('\n').where((l) => l.contains('wgc1:')).map((l) => l.replaceFirstMapped(RegExp(r'^(\S+ \S+ \S+) cfg-pia-wg: wgc1: '), (m) => '${m[1]} ')).join('\n');
         }
         if (cmd.contains('watchdog_wgc\$S.sh')) {
           return 'wgc5|1|1|7940|# watchdog_wgc5.sh - auto-generated by cfg-pia-wg $pictureLabelBefore; *do* *not* edit.|'
@@ -940,7 +994,13 @@ void main() {
     await flowShot(tester, credsShot, SlotModalMode.manage, empty2(), () async {
       await tapKey(tester, 'slot_row_2');
       await tapKey(tester, 'slot_create');
+      await tester.scrollUntilVisible(find.text('aus_melbourne'), 200,
+          scrollable: find.descendant(of: find.byType(RegionPickerSheet), matching: find.byType(Scrollable)).last);
+      await tester.ensureVisible(find.text('aus_melbourne').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('aus_melbourne').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(RegionPickerSheet), findsNothing, reason: 'the region was not picked');
       await tester.pumpAndSettle();
       cropAround(tester, credsShot, find.descendant(of: find.byType(Dialog), matching: find.byType(Material)));
     }, pia: _ShotPia(), prepare: (c) => c
@@ -1031,8 +1091,9 @@ void main() {
     onTablet();
     await devicesShot(tester, '$tablet/03.png', () async {
       await tapKey(tester, tabletRow);
-      await tester.tap(find.byKey(const Key('pick_7')));
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('pick_7')), 100,
+          scrollable: find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)).last);
+      await tapKey(tester, 'pick_7');
       await tapKey(tester, 'device_apply');
     }, stopped: true);
   }, skip: !_wanted || !fontsThere);

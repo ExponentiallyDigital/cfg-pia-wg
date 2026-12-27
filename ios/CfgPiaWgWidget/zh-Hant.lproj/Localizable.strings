@@ -1,0 +1,5 @@
+/* The widget gallery's names in Traditional Chinese (ID-1050). Each key is the English in CfgPiaWgWidget.swift. */
+"Tunnels" = "通道";
+"Each tunnel's state, where it exits, and the guard" = "每條通道的狀態、出口和防護";
+"Summary" = "摘要";
+"A one-line summary of the tunnels" = "通道的一行摘要";

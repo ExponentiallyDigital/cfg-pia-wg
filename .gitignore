@@ -4,6 +4,8 @@
 # Miscellaneous
 *.class
 *.log
+# What scripts/ios-sim-tests.sh keeps of a stalled simulator.
+ios-sim-logs/
 *.pyc
 *.swp
 .DS_Store

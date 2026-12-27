@@ -260,19 +260,20 @@ class _SlotParamsEditorState extends State<SlotParamsEditor> {
       child: TextField(
         key: Key('slot_$key'),
         controller: _ctrls[key],
+        textDirection: TextDirection.ltr,
         keyboardType: keyboard,
         autocorrect: false,
         enableSuggestions: false,
         enableIMEPersonalizedLearning: false,
         style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
         decoration: InputDecoration(
-          labelText: label,
+          label: FittedLabel(label),
           hintText: hint,
           // Spanish and French run to a second line, and were cut off (ID-1158).
-          hintMaxLines: 2,
+          hintMaxLines: 5,
           isDense: true,
           helperText: helper,
-          helperMaxLines: 8,
+          helperMaxLines: 12,
           helperStyle: TextStyle(color: helperColour ?? kMuted, fontSize: 11),
         ),
       ),

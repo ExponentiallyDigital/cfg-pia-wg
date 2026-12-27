@@ -164,25 +164,30 @@ class AppHeaderBar extends StatelessWidget {
                       'cfg-pia-wg',
                       style: TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w600),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(context.l10n.headerBy, style: const TextStyle(color: kMuted, fontSize: 10)),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: InkWell(
-                            onTap: () => _launch('https://www.exponentiallydigital.com'),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 2),
-                              child: Text(
-                                'Exponentially Digital',
-                                // Tappable, not underlined (ID-110).
-                                style: TextStyle(color: kMuted, fontSize: 10),
+                    // Shrinks rather than run into the version on a narrow phone (ID-1232).
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(context.l10n.headerBy, style: const TextStyle(color: kMuted, fontSize: 10)),
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: InkWell(
+                              onTap: () => _launch('https://www.exponentiallydigital.com'),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 2),
+                                child: Text(
+                                  'Exponentially Digital',
+                                  // Tappable, not underlined (ID-110).
+                                  style: TextStyle(color: kMuted, fontSize: 10),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -243,7 +248,7 @@ class ScreenHeading extends StatelessWidget {
   final String text;
   final Color colour;
 
-  static const TextStyle style = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.5);
+  static TextStyle get style => TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: spacedLetters(1.5));
 
   @override
   // A slot named in the heading, such as WATCHDOG · wgc5:pia-aus_melbourne, takes its own colour (ID-515).
@@ -319,7 +324,7 @@ class AppScaffold extends StatelessWidget {
           if (header != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: _capped(Align(alignment: Alignment.centerLeft, child: header!)),
+              child: _capped(Align(alignment: AlignmentDirectional.centerStart, child: header!)),
             ),
           Expanded(
             child: LayoutBuilder(

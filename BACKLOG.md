@@ -18,36 +18,53 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
+- ID-1224 ADD: the unlock purchase's name and description go to App Review now in all twelve planned languages.
+  - Known: they are German, Arabic, Dutch, Traditional Chinese, Portuguese (Brazil), Turkish, Japanese, Korean, Russian, Italian, Thai and Vietnamese (ID-1050, ID-1049, ID-1052). An approved language can't fail the promotion (ID-1209).
+  - DoD: Andrew approves each translation, and App Store Connect shows all twelve approved.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: Andrew approved the wording and its submission on 2026-12-27, but App Store Connect takes no new language while Chinese waits for review. Claude adds the twelve once Chinese is approved, or withdrawn if Andrew confirms that.
+
 - ID-1196 TST: check the Chinese screens for boxes on the emulator and publish the redrawn pictures, which continues ID-1136.
   - Known: `scripts/find_boxes.py` finds none in the drawings, which are made on the PC and not on a phone.
   - DoD: no boxes in Chinese on the emulator, and both stores show the redrawn set.
-  - Now: Andrew saw no boxes in Chinese on the emulator; publishing waits for the release.
-
-- ID-1198 TST: try a purchase and a restore with the new purchases package, which continues ID-1164.
-  - Known: TESTING.md IOB buys again and again in the iOS simulator; TestFlight sells to each Apple Account once, and B1 stays unlicensed (Andrew, 2026-12-26).
-  - DoD: IOB passes in the simulator, D1 restores on the TestFlight build, and Android completes a purchase and a restore on the internal track, before promotion.
-  - Now: the simulator part can run now; the other two wait for the test builds.
-
-- ID-1173 TST: see the release and weekly workflow changes work on GitHub, which continues ID-1170.
-  - Known: tests read the workflow files, and nothing has run them, jq's signature check and the signing after the build included.
-  - DoD: a trial build with the listing box only checks the files, a weekly run verifies jq, and a re-run release skips an upload Play already has.
-  - Now: trial build 51920801726 passed: signed after the build, the listing only checked, nothing published. The weekly run and the re-run upload wait for the commit and the release.
+  - Now: Andrew saw no boxes, on the emulator or on TestFlight, and Google Play shows the redrawn set. The App Store gets the pictures with 633, or with 0.8.262 if Apple approves that first.
 
 - ID-1169 ADD: publish the approved search wording to both store listings, which continues ID-1033.
   - Known: the wording is in the files, and Google Play's title is set by hand in its console because the listing workflow keeps the old one.
   - DoD: both store pages show the new name, short description, subtitle and keywords.
-  - Now: the new name is in the files, and Andrew has said go to publishing the Google Play listing.
+  - Now: Google Play shows the new name. Andrew is content for 633 to replace 0.8.262 on the App Store (2026-12-27); when to withdraw what is waiting is his to confirm.
 
-- ID-1165 ADD: see the links open the released app, from a real alert email too, which continues ID-882.
-  - Known: a debug build can't verify a link, and the fallback page has been live at all fourteen addresses since 2026-12-26.
-  - DoD: the page is live at each address, a released build opens its screens on Android and iPhone, and a link to WATCHDOG is seen to work from an email read in Gmail.
-  - Plan: [plan_deep-links.md](.claude/plans/plan_deep-links.md)
+- ID-1230 TST: five pull request checks in a row run with no stalled iPhone job (the rest of ID-1204).
+  - Known: the stop, the logs and the retry were seen on the MacBook with a faked stall; before that, 4 of 28 runs from 18 to 26 December 2026 stalled.
+  - DoD: the next five pull request checks that run anyway, read from every attempt, have no iPhone job that hit its limit.
+  - Plan: [plan_ios-test-stall.md](.claude/plans/plan_ios-test-stall.md)
 
-- ID-1199 BLD: close pull request 120 once build 632 is on `dev`, without merging it.
-  - Known: its package changes are already in build 632 as ID-1164, and merging it would clash with them.
-  - DoD: the pull request is closed, and no package change it held is missing from `dev`.
+- ID-1229 TST: the cache cleaner is seen working on GitHub (the rest of ID-1213).
+  - Known: GitHub runs a workflow on a closed pull request only once it is on main, so it can't be seen before build 633 is merged (inferred from GitHub's rules, not tried).
+  - DoD: a closed pull request's caches are gone and main's are still there, read from the cache list before and after.
+  - Plan: [plan_dead-caches.md](.claude/plans/plan_dead-caches.md)
+
+- ID-1227 TST: see that nothing is refused for unread rules after a memory summary, which continues ID-1215.
+  - Known: the hook and its test are built; the log held 32 such refusals up to 2026-12-26.
+  - DoD: the failures log, read at the next release, shows none in a session that was summarised after 2026-12-27.
+  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+
+- ID-1228 TST: see the changed release steps work on the next real release, which continues ID-1211 and ID-1208.
+  - Known: tests cover the stages, the refusal and the two answers; no release or listing run has used them.
+  - DoD: a release is run stage by stage, or Andrew asks for it in one go, and its App Store listing run warns of no age rating question.
+  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+
+- ID-1234 ADD: publish the German, Dutch, Traditional Chinese and Arabic store listings and pictures, which continues ID-1050.
+  - Known: neither a tag run nor a promotion sends the listings or the store pictures (CHANGE-PROCESS.md section 8, step 2).
+  - DoD: both stores show the four languages' words and pictures, read back after the Update Play listing and Update App Store listing workflows have run from main.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Now: waits for build 633 to be merged; Claude runs both workflows with the release.
 
 ## 2. Blocked - waiting on something
+
+- ID-1207 TST: see the weekly job verify jq's signature, which continues ID-1173.
+  - Known: the step runs only when jq has a version newer than the pinned 1.8.2, and there was none on 2026-12-26.
+  - DoD: a weekly run that offers a new jq shows its signature verified.
 
 - ID-840 BLD: home_widget and workmanager_android carry a guarded `apply plugin: 'kotlin-android'`, which Flutter said on 2026-10-02 will fail the build once its check is tightened (flutter/flutter#189770), so ID-414's warning is no longer only cosmetic. Watch fluttercommunity/flutter_workmanager#748 and ABausG/home_widget#503, take each fix in the weekly packages PR, and if a Flutter release breaks the build first (the weekly Flutter PR's debug build fails), patch the two plugins through `dependency_overrides` until upstream releases.
   - Now: left open and watching (Andrew, 2026-12-12). `workmanager_android` 0.10.10, taken by ID-1109, cleared its warning, and build 631's release run warned about `home_widget` only (its issue #503 was open on 2026-12-26). Flutter hasn't broken the build.
@@ -76,9 +93,16 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 3. Next Release - sequenced planned work
 
-### 3.1 Pending
+- ID-1049 ADD: the same in Portuguese (Brazil), Turkish, Japanese and Korean, in that order. After ID-1050.
+  - Known: as ID-443; Japanese and Korean need font work, as Chinese did.
+  - DoD: as ID-443, for each of the four. Andrew confirms each language's key terms before its translating starts.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
-`<none>`
+- ID-1239 TST: use the tools now in WSL: ShellCheck and actionlint in the checks before a commit, and Tesseract to read each language's pictures.
+  - Known: on 2026-12-27 ShellCheck gave 6 errors in `scripts/`, all line endings in one template's working copy, and 31 warnings. actionlint gave 18 lines, two of them the `xcode-27` runner label it doesn't know.
+  - DoD: each finding is fixed or marked with a reason, and a planted mistake fails each check.
+
+### 3.1 Pending
 
 ---
 
@@ -91,16 +115,6 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 ### 4.2. FTR - future implementation
 
 #### 4.2.1 Translations
-
-- ID-1050 ADD: the app, its emails, README and both listings in German, Arabic, Dutch and Traditional Chinese, in that order.
-  - Known: as ID-443; Arabic reads right to left, which changes the layout of every screen. ASUS has no Arabic router pages, so the app gives Arabic readers a way to run their VPNs day to day without them.
-  - DoD: as ID-443, for each of the four. Andrew confirms each language's key terms before its translating starts.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-
-- ID-1049 ADD: the same in Portuguese (Brazil), Turkish, Japanese and Korean, in that order. After ID-1050.
-  - Known: as ID-443; Japanese and Korean need font work, as Chinese did.
-  - DoD: as ID-443, for each of the four. Andrew confirms each language's key terms before its translating starts.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
 
 - ID-1052 ADD: the same in Russian, Italian, Thai and Vietnamese, in that order. After ID-1049.
   - Known: as ID-443; Thai needs font work. Whether Russian users can buy the unlock, and whether PIA and ASUS offer Vietnamese, is to be checked.

@@ -35,10 +35,8 @@ if [ -n "$sim" ]; then
   echo "IOS-SIMULATOR-PASSED $id"
 fi
 
-xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" \
-  -only-testing:RunnerTests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO > xcodebuild-test.log 2>&1 ||
-  fail "xcodebuild test" xcodebuild-test.log
-# A run that compiled no tests also "succeeds", so count them, as quality_and_security.yml does.
-passed=$(grep -ciE "test case .*passed" xcodebuild-test.log)
-[ "$passed" -ge 4 ] || fail "expected 4 iPhone tests to pass, saw $passed" xcodebuild-test.log
+# The script the workflow runs, so a stall there is handled by code that has run here (ID-1204).
+sh scripts/ios-sim-tests.sh "$udid" > sim-tests.log 2>&1 || fail "the iPhone tests" sim-tests.log
+cat sim-tests.log
+passed=$(sed -n 's/^Tests passed: //p' sim-tests.log)
 echo "IOS-TESTS-PASSED $passed tests"

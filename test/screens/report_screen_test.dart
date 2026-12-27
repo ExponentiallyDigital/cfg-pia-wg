@@ -83,7 +83,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       copied = [];
-      currentL10n = lookupAppLocalizations(Locale(code));
+      currentL10n = lookupAppLocalizations(languageLocale(code));
       final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (t) async => copied.add(t))
         ..routerConnected = true
         ..sshPassword = 'hunter2secret';
@@ -97,7 +97,7 @@ void main() {
         return cmd == kReportRouterLogCommand ? _routerLog(lines) : '';
       });
       await tester.pumpWidget(MaterialApp(
-        locale: Locale(code),
+        locale: languageLocale(code),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: SessionScope(

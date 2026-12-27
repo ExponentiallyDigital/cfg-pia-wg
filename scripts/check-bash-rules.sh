@@ -8,7 +8,10 @@
 #
 #   pre     PreToolUse on Bash. Denies, with the reason, a command that
 #             - puts Dart, Python or another language's code in a heredoc (write the file with the Write tool);
-#             - sends the router a tool its BusyBox lacks, `sh` for /bin/sh, or curl to an address (ID-855);
+#             - sends the router a tool its BusyBox lacks, `sh` for /bin/sh, or curl to an address (ID-855), or reaches
+#               it any other way than scripts/router.sh (ID-1216);
+#             - watches a run with `gh run watch` or `gh pr checks --watch` (ID-1210);
+#             - hands Python a Git Bash path it can't open (ID-1218);
 #             - is `git commit` while CHANGELOG's top block still reads "in progress", has no ```play fence, or
 #               differs from the commit subject (CHANGE-PROCESS.md section 8, steps 1 and 2);
 #             - is `git commit`, a branch `git push` or `gh workflow run release.yml` while a file has changed
@@ -93,6 +96,7 @@ case "$mode" in
     [ -n "$cmd" ] || exit 0
     # Found before the directory changes, since this script may have been started by a relative path.
     lib=$(cd "$(dirname "$0")" && pwd)/ios-record-lib.sh
+    . "$(dirname "$lib")/router-rules.sh"
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
     cd "$root" || exit 0
 
@@ -133,27 +137,37 @@ case "$mode" in
     fi
 
     # A command for the router: ssh with /bin/sh as the remote shell, the way this project reaches it, or the R helper.
-    # BusyBox on the router has no seq, tee, uniq, logread, timeout or diff and no `command -v`; `sh` there is a memory
-    # tool, not a shell; and stock's curl refuses a host given as an address (ARCHITECTURE 2, row 7). Each was used
-    # again after being found once (ID-855, 2026-12-12). The local wrapper, `wsl.exe -e sh -c`, is taken out first.
+    # What it may not use is in router-rules.sh (ID-855). The local wrapper, `wsl.exe -e sh -c`, is taken out first.
+    router_way=
     if { printf '%s' "$cmd" | grep -Eq '(^|[^A-Za-z0-9_.-])ssh[[:space:]][^;&]*/bin/sh' ||
       printf '%s' "$cmd" | grep -Eq '(^|[|;&][[:space:]]*)R([[:space:]]*<<|[[:space:]]*$)|\|[[:space:]]*R([[:space:]]|$)'; }; then
+      router_way=yes
       body=$(printf '%s' "$cmd" | sed -E 's/wsl(\.exe)?[[:space:]]+-e[[:space:]]+sh[[:space:]]+-c//g')
-      # A tool name starts a line or follows a space, an operator, a bracket, a quote or a backtick.
-      if printf '%s' "$body" | grep -Eq '(^|[][:space:];|&(`"'"'"'])sh[[:space:]]'; then
-        deny "Router (ID-855): run /bin/sh, never sh: on the router sh is a memory tool, not a shell."
-      fi
-      bad=$(printf '%s' "$body" | grep -Eo '(^|[][:space:];|&(`"'"'"'])(seq|tee|uniq|logread|timeout|diff)([[:space:]]|$)' | head -1 |
-        grep -Eo 'seq|tee|uniq|logread|timeout|diff')
-      if [ -n "$bad" ]; then
-        deny "Router (ID-855): BusyBox on the router has no $bad. Use a while loop for seq, '> file; cat file' for tee, awk for uniq and diff (or cmp), /tmp/syslog.log for logread, and a background job with kill for timeout."
-      fi
-      if printf '%s' "$body" | grep -Eq 'command[[:space:]]+-v'; then
-        deny "Router (ID-855): the router's shell has no 'command -v'; test the path with [ -x /path ] instead."
-      fi
-      if printf '%s' "$body" | grep -Eq 'curl[^;&|]*https?://[0-9]{1,3}(\.[0-9]{1,3}){3}'; then
-        deny "Router (ID-855): stock's curl refuses a host given as an address (ARCHITECTURE 2, row 7). Use the hostname with --resolve host:443:address."
-      fi
+      problem=$(router_problem "$body")
+      [ -z "$problem" ] || deny "$problem"
+    fi
+    # Any other way to the router than its script (ID-1216). It is known by the remote /bin/sh, by the R helper, or by the
+    # login that the script itself reads. ROUTER_SSH= is how the project's own checks are told the way in.
+    if ! printf '%s' "$cmd" | grep -Eq 'ROUTER_SSH='; then
+      login=$(sed -n 's/^ROUTER_LOGIN=//p' .claude/testing/router-login 2> /dev/null | tr -d '\r' | head -1)
+      way="$router_way"
+      for part in "${login%@*}" "${login#*@}"; do
+        if [ -n "$part" ] && printf '%s' "$cmd" | grep -Eq '(^|[^A-Za-z0-9_.-])ssh(\.exe)?[[:space:]]' && printf '%s' "$cmd" | grep -Fq -- "$part"; then way=yes; fi
+      done
+      [ -z "$way" ] || deny "ID-1216: a router command is run with the project's script: write the commands to a file, then sh scripts/router.sh run FILE (or put FILE PATH to copy one). It uses /bin/sh, reads the login, tries it once and checks for what the router lacks."
+    fi
+
+    # A watcher of Claude's own (ID-1210). On 2026-12-26 one missed a failed iPhone step that watch-pr.sh acts on, and
+    # Andrew reported it first.
+    if printf '%s' "$cmd" | grep -Eq '(^|[;&|(]|[[:space:]])gh[[:space:]]+(run[[:space:]]+watch([[:space:]]|$)|pr[[:space:]]+checks[^;&|]*[[:space:]]--watch([[:space:]=]|$))'; then
+      deny "ID-1210: no watcher of your own. For a pull request use sh scripts/watch-pr.sh <number>, which reads each step, cancels a run with a failed step and re-runs it once. Poll a release run in short steps with gh run view <id> --json status,jobs, and report each one."
+    fi
+
+    # A Git Bash path handed to Python as written (ID-1218): Python looks for C:\c\Users. Git Bash converts an argument
+    # unless MSYS_NO_PATHCONV is set, and never converts one inside -c code.
+    if printf '%s' "$cmd" | grep -Eq '(MSYS_NO_PATHCONV=1[^;&|]*|export[[:space:]]+MSYS_NO_PATHCONV=1.*)[[:space:]]python3?(\.exe)?[[:space:]]([^;&|]*[[:space:]"'"'"'=])?/[A-Za-z]/' ||
+      printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])python3?(\.exe)?[[:space:]]([^;&|]*[[:space:]])?-c[[:space:]].*["'"'"']/[A-Za-z]/'; then
+      deny "ID-1218: Python is given a Git Bash path such as /c/Users as it is written, and looks for C:\\c\\Users. Write it as C:/Users/..."
     fi
 
     # A commit.

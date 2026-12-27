@@ -24,7 +24,7 @@
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=duplicated_lines_density" alt="Duplicated lines"></a> 
 <a href="https://sonarcloud.io/project/overview?id=ExponentiallyDigital_cfg-pia-wg" target="_blank" rel="noopener noreferrer"><img src="https://sonarcloud.io/api/project_badges/measure?project=ExponentiallyDigital_cfg-pia-wg&metric=coverage" alt="Coverage"></a> <a href="https://www.bestpractices.dev/projects/13102"><img src="https://www.bestpractices.dev/projects/13102/badge" alt="Open Source Software Foundation best practices"></a> <a href="https://scorecard.dev/viewer/?uri=github.com/ExponentiallyDigital/cfg-pia-wg"><img src="https://api.scorecard.dev/projects/github.com/ExponentiallyDigital/cfg-pia-wg/badge" alt="OpenSSF Scorecard"></a>
 
-[English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | **简体中文**
+[العربية](README.ar.md) | [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Nederlands](README.nl.md) | **简体中文** | [繁體中文](README.zh_Hant.md)
 
 ---
 
@@ -72,6 +72,7 @@
     - [5.4.5. 设备列表从哪里来](#545-where-the-device-list-comes-from)
     - [5.4.6. 重命名设备与停用其网络](#546-renaming-a-device-and-disabling-its-internet)
     - [5.4.7. 其他 VPN Director 规则（Merlin）](#547-other-vpn-director-rules-merlin)
+    - [5.4.8. 删除过时的设备（原厂）](#548-deleting-a-stale-device-stock)
   - [5.5. 网络 - 公网地址](#55-network---public-addresses)
   - [5.6. DNS - 路由器的查询去哪里，以及每一个 DNS 选项](#56-dns---where-your-routers-lookups-go-and-every-dns-option)
   - [5.7. 路由器日志](#57-router-log)
@@ -538,7 +539,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
    - **查看路由器看门狗日志：** 查看该配置文件的路由器端看门狗日志，包括之前的日志。**刷新**重新读取，以看到刚运行的检查。**清除**清空该看门狗的日志。日志在午夜轮换，保留当前和上一份，路由器重启或断电后不保留。这是有意的设计，以免占满路由器的非易失内存。
      阅读时会遇到两件事：
      - **时间按配置文件错开。** 每个看门狗在检查前按其下面的配置文件数每个等 15 秒，所以 wgc1 在整分检查，wgc5 晚 60 秒。多个看门狗在同一秒启动会让路由器自身的服务出问题，所以它们轮流来。
-     - **“Router resolver OK”或“Router resolver FAILED”。** 每次检查也会询问路由器自身的域名查询（dnsmasq）是否可用，并记录答案。原厂固件上，以及默认连接为互联网连接的 Merlin 上，未指定的设备用的就是 dnsmasq，因此 FAILED 行表示未指定的设备无法解析域名。默认连接是隧道的 Merlin 上，未指定的设备改用该配置文件的 DNS 服务器（5.2.2），那里的 FAILED 影响路由器自身的查询而不影响那些设备。它只是让您知道，绝不是重建隧道的理由：那是路由器问题，不是 VPN 问题。“设置”中的 DNS 状态显示详情。
+     - **“Router resolver OK”或“Router resolver FAILED”。** 每次检查也会询问路由器自身的域名查询（dnsmasq）是否可用，并记录答案。原厂固件上，以及默认连接为互联网连接的 Merlin 上，未指定的设备用的就是 dnsmasq，因此 FAILED 行表示未指定的设备无法解析域名。默认连接是隧道的 Merlin 上，未指定的设备改用该配置文件的 DNS 服务器（5.2.2），那里的 FAILED 影响路由器自身的查询而不影响那些设备。它只是让您知道，绝不是重建隧道的理由：那是路由器问题，不是 VPN 问题。“DNS”下的 DNS 状态显示详情。
 
 <p align="center">
   <img src="./images/zh/03.02-watchdog-log.png" alt="看门狗日志" width="300">
@@ -572,7 +573,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 - **SMTP 用户名：** 通常是您的完整邮箱地址。
 - **SMTP 密码：** 您的**应用**专用密码，不是普通密码。
 - **主题：** 已为您填好。想改可以改。
-- **邮件语言：** 中文、英语、西班牙语或法语。新看门狗默认使用手机语言。它也会改变主题中的结果词（FAILED 在西班牙语中变成 FALLO，法语中变成 ÉCHEC，中文中变成“失败”），因此请修改按英语词匹配的邮件规则。
+- **邮件语言：** 简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语或法语。新看门狗默认使用手机语言。它也会改变主题中的结果词（FAILED 在西班牙语中变成 FALLO，法语中变成 ÉCHEC，德语中变成 FEHLGESCHLAGEN，荷兰语中变成 MISLUKT，中文中变成“失败”），因此请修改按英语词匹配的邮件规则。
 
 在**保存并部署**之前点**发送测试邮件**。测试失败时，**应用日志**会说明原因。
 
@@ -742,7 +743,7 @@ PIA 的 WireGuard 配置是临时的，会毫无预警地过期。OpenVPN 提供
 
 一个例外。应用记录哪些过滤条目是它自己的，而设置恢复或重置可能丢失该记录。这时它分不清自己的和您的条目，于是把“设备”中某设备按它的写法（设备地址、TCP 或 UDP、无端口和目标）写的条目视为自己的：设备指定期间保留，未指定时移除，两种情况都在路由器日志中写明。如果您手动在网络服务过滤中阻止某设备，给条目加一个端口或目标，应用就永远不会碰它。
 
-**我需要做什么吗？** 原厂固件上只有一件：让下载大师保持安装并启用（[4.1](#4-prerequisites--requirements)）。关掉它，防护和看门狗在路由器重启后不会回来，所以应用每次连接时检查并在主菜单提醒您。除此之外不用。指定设备，防护随之生效。应用为您维持它：每次应用指定时、停用之前、路由器重启时，以及路由器重启防火墙时（隧道启停和互联网连接恢复时它会这样做）。没有任何东西按定时器运行：没有变化就无事可做。如果您在路由器网页界面而不是本应用中指定或移动设备呢？防护在路由器下次重启防火墙时捕捉到。网页界面应用更改时会停止并启动隧道，那就是一次，所以您应用后几秒内设备就被覆盖。**但在您操作期间，它不受保护。** 网页界面不会在隧道运行时移动设备，于是您停隧道、移动、应用、再启动，中途路由器让该设备什么都没指定。在隧道恢复和防护赶上之前，其流量可能直接明文上网。请改在“设备”中移动：应用不停任何东西就移动，防护跟着走。
+**我需要做什么吗？** 原厂固件上只有一件：让下载大师保持安装并启用（[4](#4-prerequisites--requirements)）。关掉它，防护和看门狗在路由器重启后不会回来，所以应用每次连接时检查并在主菜单提醒您。除此之外不用。指定设备，防护随之生效。应用为您维持它：每次应用指定时、停用之前、路由器重启时，以及路由器重启防火墙时（隧道启停和互联网连接恢复时它会这样做）。没有任何东西按定时器运行：没有变化就无事可做。如果您在路由器网页界面而不是本应用中指定或移动设备呢？防护在路由器下次重启防火墙时捕捉到。网页界面应用更改时会停止并启动隧道，那就是一次，所以您应用后几秒内设备就被覆盖。**但在您操作期间，它不受保护。** 网页界面不会在隧道运行时移动设备，于是您停隧道、移动、应用、再启动，中途路由器让该设备什么都没指定。在隧道恢复和防护赶上之前，其流量可能直接明文上网。请改在“设备”中移动：应用不停任何东西就移动，防护跟着走。
 
 Merlin 上也一样，原因不同。Merlin 的 VPN Director 页面应用更改时不通知任何东西，因此应用的规则只在下次隧道启动、下次重启或您在“设备”中下次应用时跟上。在此之前，您在该页面移出隧道的设备会被应用针对旧隧道的规则保持离线，发往隧道的设备有 Merlin 的断网开关但没有应用针对您关掉隧道的拦截。在“设备”中做更改，两者在您应用时就正确。
 
@@ -1057,9 +1058,9 @@ Android 手机还有两种轮换地址的方式，如果某台总是回来值得
   - **删除缓存的 PIA 服务器**——从路由器和此手机上删除上一次通过 PIA 签名检查的 PIA 服务器列表。为什么要留一份？PIA 对服务器列表签名，检查失败的可能被篡改过，因此不使用。保留最近一份好的意味着失败的列表不会让重建或创建停摆。删掉后，在新列表通过之前，失败的列表不会被使用。
   - **删除缓存的 PIA 证书**——删除路由器上的 PIA 证书副本，看门狗用它在给服务器密钥前证明它确是 PIA 的。证书随应用提供，看门狗下次重建时重写，不下载任何东西。那为什么有这个按钮？以防万一。“爱尔兰”做法——确保、确保。您应该用不到：看门狗每次使用前检查副本，被改过就替换。PIA 若更换证书，应用更新会带来新证书。
   - **最大活动 VPN 数**——让路由器同时运行超过两个 VPN 客户端。绝对不受支持。您读过许可协议吧？没读的话在“关于”里，因为大家都爱读法律文件。
-  - **恢复购买**——在另一台设备上安装时，找回您一次性永久购买的 `pia-cfg-wg` 的 Google Play 商店权益，您买了吧？请支持独立开源软件开发。如果按设备当前登录的 Play 账户没有匹配项，也会告知。此按钮仅在安装官方 Play 商店版本时显示。
+  - **恢复购买**——在另一台设备上安装时，找回您一次性永久购买的 `cfg-pia-wg` 的 Google Play 商店权益，您买了吧？请支持独立开源软件开发。如果按设备当前登录的 Play 账户没有匹配项，也会告知。此按钮仅在安装官方 Play 商店版本时显示。
   - **卸载部署到路由器的功能**——彻底删除部署到路由器的看门狗、其辅助程序和全部应用配置；已配置的 WireGuard VPN 保留。见[应用对我的路由器做了什么？](#7-what-does-the-app-do-to-my-router)。它会问两次。“爱尔兰”做法依然在。一切确实都删掉，什么都不留，没有残渣占用设备存储。这是好的软件习惯，希望更多人这么做。
-  - **语言**——应用语言：手机语言、中文、英语、西班牙语或法语。路由器自己的日志保持英语；每个看门狗的提醒邮件用其表单上选的语言。
+  - **语言**——应用语言：手机语言、简体中文、繁体中文、英语、阿拉伯语、德语、荷兰语、西班牙语或法语。路由器自己的日志保持英语；每个看门狗的提醒邮件用其表单上选的语言。
 
 <a id="help-about"></a>
 <a id="510-about"></a>

@@ -407,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       confirmLabel: currentL10n.buttonDelete,
       body: SingleChildScrollView(
         child: Text(
-          currentL10n.setDeleteListsBody(kPiaServerListPath),
+          leftToRight(currentL10n.setDeleteListsBody(kPiaServerListPath)),
           style: const TextStyle(color: kText, fontSize: 12),
         ),
       ),
@@ -1328,7 +1328,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
                           key: const Key('widget_key_battery_text'), style: const TextStyle(color: kWarn, fontSize: 12, height: 1.4)),
                       const SizedBox(height: 8),
                       Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: AppButton(
                           keyValue: 'widget_key_battery',
                           label: currentL10n.setBatterySettings,

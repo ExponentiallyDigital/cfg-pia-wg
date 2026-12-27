@@ -10,6 +10,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 
 - **Tests are required for every change**, and coverage is at least 80%. Every widget a test needs carries a `snake_case` `Key`; add one with a new control.
 - **The run that counts before a commit is `sh scripts/full-test.sh [--coverage]`.** A plain `flutter test` records nothing (ID-1107). Read a full run from its whole output: grep for `[E]` and `All tests passed!`.
+- **A test that something is absent also checks that what should be there is** (2026-12-26, ID-1171: a problem report held no planted secret because it held no log either).
 - Before adding a top-level declaration beside a class, read where the class ends.
 - **The whole project's `flutter analyze --fatal-infos`**, not `dart analyze` on changed files.
 - **Change files with the Edit tool.** A script is for an anchored edit, or a bulk change that asserts each anchor's count, and it reads the result back. Code under `lib/` and `test/` is never rewritten by `sed -i`.
@@ -57,8 +58,14 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **Commit only when asked**; the subject line only, `v<x.y.z> build <n> - <title>`, no date, no attribution trailer. Every commit is a build (CHANGE-PROCESS §8). On `dev` a commit is pushed; on `main` stop and confirm. Before a push, nothing tracked is left modified.
 - **A release asked for is driven to the end** and approved by the asking (CLAUDE.md has the whole rule; BUILDING 2.1.10 the steps). A handover gives each store's state in its own words and who does what next. A time for a running job comes from the job. A runbook step is copied from the command that ran.
 - **Andrew approves every play block and every translation**, from its back-translation read row by row. Before a new language, he confirms each key term.
-- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. ARCHITECTURE §13 is read before a screen file is edited.
+- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited.
+- **Wording Andrew gives is never edited to fit a limit.** Show it as he wrote it, its length and the limit, and ask (2026-12-26, ID-1214).
 - A wording that is agreed goes into the plan in the same turn.
+- **Answer every question he asks**, including one sent while work is running, before carrying on (2026-12-26, ID-1225: "Can ID-1164 be included?" went unanswered until he asked again).
+- **While a run is going, check it in short steps and tell him what each shows.** A long command is not watching: nothing reaches him until it returns (2026-12-26, ID-1225).
+- **A long review or audit comes with a short page:** what needs him, what isn't fixed and why, what is. A revised list shows only what is new since he saw it (2026-12-26, ID-1225).
+- **Don't put asked-for work off to a later release on your own judgment.** Say what it takes and risks, and let him choose (2026-12-26, ID-1225).
+- **A setting changed in an outside service** (a store console, RevenueCat, GitHub, the router) is written in the guide that has the procedure, with what it was before and whether it went back, in the same turn (Andrew, 2026-12-26, ID-1203: a RevenueCat change for a purchase test was lost within days).
 - Check every recommendation against a principle he has stated. A question to him states the consequence in plain words. A word that could mean two things is asked about, and his latest message is read before a status is written.
 - **Before saying nothing is needed from him, walk every remaining step**: a debug install logs the emulator out, and only he logs in.
 - **Tell him before a call that will raise a permission prompt.**
@@ -79,8 +86,10 @@ Each rule is stated without the story behind it. The stories, word for word as t
 
 ### 1.0.6 Tools
 
+- **A command for the router goes through `sh scripts/router.sh run FILE`** (`put FILE PATH` to copy one), and only with Andrew's yes for the work. The login is in `.claude/testing/router-login`; a refused one is tried once.
+- **Work items are changed with `python scripts/work_item.py`** (`add`, `move`, `now`, `close`, `partly`, `open`), not by a throwaway script (ID-1220).
 - **A workflow change is tested from `dev` with `gh workflow run --ref dev`**, one release run at a time, a trial build only when keys, the release workflow or its machine changed, and ask first. Rehearse a new job's fetches by hand.
-- Snyk scans are few: the release preflight's one is the only one unless said first. mobsfscan runs in WSL (`sh scripts/mobsfscan.sh`).
+- Snyk scans are few: the release preflight's one is the only one unless said first. mobsfscan runs in WSL (`sh scripts/mobsfscan.sh`). Tesseract (English, Arabic, both Chinese scripts, Dutch, French, German, Spanish), ShellCheck and actionlint are in WSL too (Andrew, 2026-12-27).
 - A change that touches the iPhone app is run on the MacBook before commit; a Simulator build for Andrew is signed. After "not acquired by Runner", run the iPhone tests there rather than waiting.
 - A screen's behaviour is told from a test that lists what is on it, or from Andrew's report. The emulator is read with `scripts/emulator-lib.sh`, a timed run rehearsed first; never start your own `flutter run`. An emulator build for a purchase check carries the store key.
 - Launcher icons are files in the project.
@@ -104,6 +113,10 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | Shell scripts parse | `shell_scripts_parse_test.dart` |
 | No stray file in the repository root | `no_stray_root_file_test.dart` |
 | No formatter on a tracked file; no BusyBox-missing command; no `sed -i` under `lib/` or `test/`; no push with tracked changes | `check-bash-rules.sh` |
+| The router only through `router.sh`; no `gh run watch` or `gh pr checks --watch`; no Git Bash path given to Python | `check-bash-rules.sh` |
+| A correction names where it was captured; open items are re-read after a commit, a release step or Andrew's answer | `check-records-current.sh` |
+| What to read is listed after a memory summary | `list-docs-to-read.sh` |
+| Production is promoted only from beta | `promote.yml`, `play_promote.py`, `ci_config_test.dart` |
 | A write is read back before it is claimed | `check-read-back.sh` |
 | ARCHITECTURE §13 read before a screen edit | `check-house-style-read.sh` |
 | A release tag is promoted | `check-release-driven.sh` |
@@ -113,10 +126,10 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 - **Lessons live in files; nothing else carries between sessions.** Claude starts each session knowing only what CLAUDE.md, this file, the docs and Claude's own memory say. A lesson not written down is relearnt at Andrew's expense. Adopted 2026-11-13, after a §1 rule (a single observation is provisional) was read at the start of a session and broken the same day: capture was working, use wasn't.
 - **Build on what's known; never relearn it.** The point of the loop, in Andrew's words: build on knowledge rather than repeating the same mistakes and relearning them again and again. Before investigating, designing or stating how something works, search what's recorded on it: this file, ARCHITECTURE (section 12 for readings already disproved), ROUTER-DNS, TESTING, the area's `.claude/plans/` and `.claude/testing/` notes, and BACKLOG and CHANGELOG by keyword. Say what that already settles, and spend the measurement on what it doesn't. A new finding that extends or contradicts a recorded one links to it, so the record grows as one body instead of as repeats. On 2026-11-12 the router's DNS on Merlin was measured toward again, though ID-306 and ID-337 already recorded that Merlin routes the slots' DNS servers in the main table rather than by rule.
 - **Capture when:** Andrew corrects something; a claim is withdrawn; a measurement or the firmware's source disproves a hypothesis; a closed item reopens; something reaches `dev` or a release wrong; anything that cost a repeat or a wait and would happen again, such as a hook refusing a commit, a tool behaving unexpectedly or a re-run by hand, even when nothing was wrong and nobody corrected it (Andrew, 2026-12-24, ID-1108: "we should always be capturing them"). Capture it in the same session, and say so in the reply.
-- **Every failure and change of approach is in `.claude/testing/failures.log`** (ID-1162). The Stop hook `scripts/log-failure.sh` writes each tool call that came back as an error. What raises no error is added by hand, as it happens: `sh scripts/log-failure.sh add "what failed or changed, and why"`, for an approach dropped, a check that passed and was wrong, or a failure hidden by a pipe. The session review reads the log, and anything seen twice becomes a check or a hook (rung 3 or 4).
+- **Every failure and change of approach is in `.claude/testing/failures.log`** (ID-1162). The Stop hook `scripts/log-failure.sh` writes each tool call that came back as an error. What raises no error is added by hand, as it happens: `sh scripts/log-failure.sh add "what failed or changed, and why"`, for an approach dropped, a check that passed and was wrong, or a failure hidden by a pipe. A correction of Andrew's is added in one form, `CORRECTION: <what> -> <the rule, item or hook that has it>`, and a turn can't end while one names no place (ID-1226). The session review reads the log with `python scripts/failure_count.py`, which counts every entry, and anything seen twice becomes a check or a hook (rung 3 or 4).
 - **Where:**
   - A rule for working on this project: §1 here, with the incident (date, ID) and how to apply it.
-  - Something about Andrew, or how replies to him read: Claude's own memory, which lives on one machine and is never committed.
+  - Something about Andrew, or how replies to him read: Claude's own memory, which lives on one machine and is never committed. A way of working he wants held to is a rule in §1 (Andrew, 2026-12-26).
   - A firmware reading that turned out wrong: ARCHITECTURE 12, retracted in place.
   - Never a memory note and a rule here for the same thing: the tracked copy wins and the memory note is deleted. Memory notes that repeated §1, CLAUDE.md or CHANGELOG's header (now CHANGE-PROCESS.md) were removed on 2026-11-13.
 - **A rule broken again moves up a rung, and gets the new date:**
@@ -179,7 +192,7 @@ One line a file, from its header. The fuller descriptions are in [reference.md](
 - `lib/help_anchors.dart`: Where each screen's and dialog's HELP button opens the README (ID-739).
 - `lib/input_checks.dart`: what a typed value has to look like before it goes near the router (ID-237).
 - `lib/issue_report.dart`: what ABOUT's GitHub issue report holds and how it is cut to size (ID-1159).
-- `lib/l10n.dart`: the app's text in the user's language (ID-442).
+- `lib/l10n.dart`: the app's text in the user's language (ID-442), and what Arabic needs to read from the right (ID-1050, ARCHITECTURE 13.5).
 - `lib/license_text.dart`: The project's GNU GPL v3 licence, embedded for the About screen.
 - `lib/main.dart`: Application entry point.
 - `lib/merlin_guard.dart`: DEVICES on Merlin: the app's rules beside VPN Director's (ID-557).

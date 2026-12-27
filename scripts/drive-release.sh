@@ -1,7 +1,11 @@
 #!/bin/sh
 # scripts/drive-release.sh - a release from the tag to a read-back of both stores, with the failure policy applied by the script (ID-982).
 #
-#   sh scripts/drive-release.sh BUILD [auto|yes|no]
+#   sh scripts/drive-release.sh BUILD [auto|yes|no] [STAGE]
+#
+# STAGE is `all` (the default), or one of `tag`, `listings`, `alpha`, `beta` and `production`, run in that order, for a release
+# Andrew wants to look at on the way (ID-1211). Each stage checks that the one before it happened, and stops when it didn't:
+# on 2026-12-26 the script could not wait for him, so the promotions were run by hand, and internal went straight to production.
 #
 # Run after the dev-to-main pull request is merged. BUILD is the build number in pubspec.yaml on origin/main. The second argument says
 # whether the store listings are published: `auto` (the default) does it when a store screenshot or listing text differs from the previous tag.
@@ -22,6 +26,7 @@ set -u
 
 BUILD="${1:-}"
 LISTINGS="${2:-auto}"
+STAGE="${3:-all}"
 INTERVAL="${WATCH_INTERVAL:-20}"
 STALL_MIN="${STALL_MINUTES:-75}"
 # What a re-run of failed jobs is worth: the causes that are the network's or the runner's, not the code's.
@@ -30,8 +35,19 @@ PROMOTE_CAUSES="$RERUN_CAUSES|HTTP 401|401 Client Error|status code 401"
 
 stop() { say "STOP: $*"; exit 1; }
 
-[ -n "$BUILD" ] || { echo "usage: sh scripts/drive-release.sh BUILD [auto|yes|no]" >&2; exit 2; }
+[ -n "$BUILD" ] || { echo "usage: sh scripts/drive-release.sh BUILD [auto|yes|no] [all|tag|listings|alpha|beta|production]" >&2; exit 2; }
 case "$LISTINGS" in auto | yes | no) ;; *) echo "the second argument is auto, yes or no" >&2; exit 2 ;; esac
+case "$STAGE" in all | tag | listings | alpha | beta | production) ;; *) echo "the third argument is all, tag, listings, alpha, beta or production" >&2; exit 2 ;; esac
+
+# Whether stage $1 is to be run now.
+doing() { [ "$STAGE" = "all" ] || [ "$STAGE" = "$1" ]; }
+
+# Ends a run of one stage, saying what comes next.
+stage_done() {
+  [ "$STAGE" = "$1" ] || return 0
+  say "STAGE DONE: $1, for build $BUILD. Next, when Andrew is ready: $2"
+  exit 0
+}
 
 latest_id() { read_gh run list --repo "$REPO" --workflow "$1" --limit 1 --json databaseId --jq '.[0].databaseId'; }
 
@@ -152,6 +168,25 @@ promote() {
   settle "$PROMOTE_ID" "the promotion $1 to $2" "$PROMOTE_CAUSES"
 }
 
+# Stops unless BUILD has been promoted from $1 to $2 on both stores, by one run or by one for each store.
+need_promoted() {
+  titles=$(read_gh run list --repo "$REPO" --workflow promote.yml --status success --limit 50 --json displayTitle --jq '.[].displayTitle') || stop "cannot read the promotions made so far"
+  done_title="Promote build $BUILD - $1 to $2"
+  printf '%s\n' "$titles" | grep -Fxq "$done_title" && return 0
+  printf '%s\n' "$titles" | grep -Fxq "$done_title (Google Play only)" && printf '%s\n' "$titles" | grep -Fxq "$done_title (App Store only)" && return 0
+  stop "build $BUILD has no successful promotion from $1 to $2 on both stores, so $3 waits for it: sh scripts/drive-release.sh $BUILD $LISTINGS $2"
+}
+
+# Stops unless workflow $1 has published ($2 its label) since the release run was started.
+need_listing() {
+  since=$(read_gh run view "$rid" --repo "$REPO" --json createdAt --jq .createdAt) || stop "cannot read when the release run started"
+  at=$(read_gh run list --repo "$REPO" --workflow "$1" --status success --limit 20 --json createdAt,displayTitle --jq '[.[] | select(.displayTitle | endswith("publish"))][0].createdAt') || stop "cannot read the runs of $1"
+  # Both are UTC in one form, which sorts as text.
+  if [ -z "$at" ] || [ "$at" = "null" ] || ! awk -v a="$at" -v s="$since" 'BEGIN { exit !(a > s) }'; then
+    stop "the store listings changed and $2 has not been published since the release run, so the promotions wait for it: sh scripts/drive-release.sh $BUILD $LISTINGS listings"
+  fi
+}
+
 # ---- 1. the build, the tag ----
 git fetch origin --tags --quiet || stop "git fetch origin failed"
 spec=$(git show origin/main:pubspec.yaml | pubspec_version)
@@ -162,6 +197,8 @@ busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json 
 [ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running; one at a time (BUILDING.md 2.1.10 step 2)"
 if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
   say "tag $TAG is already on origin; it is not made again"
+elif ! doing tag; then
+  stop "there is no tag $TAG on origin, so $STAGE waits for it: sh scripts/drive-release.sh $BUILD $LISTINGS tag"
 else
   git tag "$TAG" origin/main && git push origin "$TAG" || stop "the tag $TAG could not be made and pushed"
   say "tagged origin/main as $TAG and pushed it"
@@ -177,6 +214,7 @@ while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
 done
 [ -n "$rid" ] || stop "no release.yml run for $TAG appeared"
 settle "$rid" "the release run" "$RERUN_CAUSES"
+stage_done tag "sh scripts/drive-release.sh $BUILD $LISTINGS listings"
 
 # ---- 3. the listings ----
 do_listings=no
@@ -184,17 +222,27 @@ case "$LISTINGS" in
   yes) do_listings=yes ;;
   auto) if [ -n "$prev" ] && listings_changed "$prev" origin/main; then do_listings=yes; fi ;;
 esac
-if [ "$do_listings" = "yes" ]; then
+if ! doing listings; then
+  if [ "$do_listings" = "yes" ]; then
+    need_listing app_store_listing.yml "the App Store listing"
+    need_listing play_listing.yml "the Play listing"
+  fi
+elif [ "$do_listings" = "yes" ]; then
   say "the store listings changed since ${prev:-the first release}: publishing both listings, the App Store first (BUILDING.md 2.1.10 step 6)"
   run_listing app_store_listing.yml "the App Store listing"
   run_listing play_listing.yml "the Play listing"
 else
   say "no store listing changed since ${prev:-the first release}: the listings are left as they are"
 fi
+stage_done listings "sh scripts/drive-release.sh $BUILD $LISTINGS alpha"
 
 # ---- 4. the promotions ----
-promote internal alpha
-promote alpha beta
+if doing alpha; then promote internal alpha; fi
+stage_done alpha "sh scripts/drive-release.sh $BUILD $LISTINGS beta"
+[ "$STAGE" != "beta" ] || need_promoted internal alpha beta
+if doing beta; then promote alpha beta; fi
+stage_done beta "sh scripts/drive-release.sh $BUILD $LISTINGS production"
+[ "$STAGE" != "production" ] || need_promoted alpha beta production
 promote beta '** PRODUCTION **'
 PROD_ID=$PROMOTE_ID
 

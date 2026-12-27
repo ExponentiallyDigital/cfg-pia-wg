@@ -79,8 +79,9 @@ class RegionRow extends StatelessWidget {
             controller: controller,
             style: _kMono,
             decoration: InputDecoration(
-              labelText: context.l10n.fieldRegionId,
+              label: FittedLabel(context.l10n.fieldRegionId),
               hintText: context.l10n.fieldRegionHint,
+              hintMaxLines: 2, // beside the button there is little room on a narrow phone (ID-1232)
               prefixIcon: const Icon(Icons.language, color: kMuted, size: 18),
             ),
           ),
@@ -102,8 +103,9 @@ class PiaUsernameField extends StatelessWidget {
     controller: controller,
     style: _kMono,
     decoration: InputDecoration(
-      labelText: context.l10n.fieldPiaUsername,
+      label: FittedLabel(context.l10n.fieldPiaUsername),
       hintText: context.l10n.fieldPiaUsernameHint,
+      hintMaxLines: 2,
       prefixIcon: const Icon(Icons.person_outline, color: kMuted, size: 18),
     ),
     autofillHints: const [AutofillHints.username],
@@ -171,10 +173,12 @@ class DnsField extends StatelessWidget {
     autocorrect: false,
     enableSuggestions: false,
     controller: controller,
+    textDirection: TextDirection.ltr,
     style: const TextStyle(color: kText, fontFamily: 'monospace', fontSize: 13),
     decoration: InputDecoration(
       labelText: currentL10n.fieldDnsServers,
       hintText: kDefaultDns,
+      hintMaxLines: 2,
       prefixIcon: const Icon(Icons.dns_outlined, color: kMuted, size: 18),
       helperText: firstServerNote || shared.isNotEmpty || watchdogs.isNotEmpty ? null : _kDnsExamples,
       helperStyle: const TextStyle(color: kHighlight, fontSize: 11),
@@ -250,7 +254,7 @@ class ObscuredField extends StatelessWidget {
     style: _kMono,
     //        enableInteractiveSelection: enableInteractiveSelection, // disable copy if password field is revealed
     decoration: InputDecoration(
-      labelText: label,
+      label: FittedLabel(label),
       prefixIcon: Icon(prefixIcon, color: kMuted, size: 18),
       suffixIcon: GestureDetector(
         onTap: onToggle,
@@ -293,6 +297,7 @@ class RouterIpField extends StatelessWidget {
     autocorrect: false,
     enableSuggestions: false,
     controller: controller,
+    textDirection: TextDirection.ltr,
     style: _kMono,
     decoration: InputDecoration(
       labelText: context.l10n.fieldRouterIp,
@@ -368,7 +373,7 @@ class ClearButton extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: const TextStyle(color: kError, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+              style: TextStyle(color: kError, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: spacedLetters(1.2)),
             ),
           ],
         ),
@@ -430,7 +435,7 @@ class SlotBadge extends StatelessWidget {
       child: Text(
         label,
         textWidthBasis: TextWidthBasis.longestLine,
-        style: TextStyle(color: text, fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.w600, letterSpacing: 0.5),
+        style: TextStyle(color: text, fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.w600, letterSpacing: spacedLetters(0.5)),
       ),
     );
   }
@@ -497,14 +502,14 @@ class _LogPanelState extends State<LogPanel> {
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsetsDirectional.only(end: 6),
             child: Icon(_icon(e), size: 12, color: colour),
           ),
         ),
       );
       // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
       // The colour only: a part that named the font again would lose the theme's fallback (ID-1158).
-      spans.addAll(slotSpans(e.message, TextStyle(color: colour)));
+      spans.addAll(slotSpans(leftToRight(e.message), TextStyle(color: colour)));
       if (i < entries.length - 1) spans.add(const TextSpan(text: '\n'));
     }
     return Text.rich(TextSpan(children: spans), style: _style);
@@ -572,7 +577,7 @@ class VisualLineSelectionDelegate extends StaticSelectionContainerDelegate {
       out.write(text);
       last = text;
     }
-    return out.isEmpty ? null : SelectedContent(plainText: out.toString());
+    return out.isEmpty ? null : SelectedContent(plainText: withoutDirectionMarks(out.toString()));
   }
 
   static bool _endsInSpace(String s) => s.isNotEmpty && s.trimRight().length != s.length;
@@ -591,6 +596,27 @@ class LineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
       for (final selectable in selectables)
         if (selectable.getSelectedContent() case final SelectedContent content) content.plainText,
     ];
-    return parts.isEmpty ? null : SelectedContent(plainText: parts.join('\n'));
+    return parts.isEmpty ? null : SelectedContent(plainText: withoutDirectionMarks(parts.join('\n')));
   }
+}
+
+/// A field's label, which shrinks where it would be cut: on a narrow phone, in a language with long words (ID-1232).
+class FittedLabel extends StatelessWidget {
+  const FittedLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(text));
+}
+
+/// Text that comes from the router, such as a config file or the path a lookup takes: left to right in every language, so its
+/// order and its arrows read as they do on the router (ID-1050).
+class RouterText extends StatelessWidget {
+  const RouterText(this.child, {super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.ltr, child: child);
 }

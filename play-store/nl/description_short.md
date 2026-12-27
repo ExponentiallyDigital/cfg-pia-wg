@@ -1,0 +1,1 @@
+Houdt PIA WireGuard actief op uw ASUS-router, met een kill switch

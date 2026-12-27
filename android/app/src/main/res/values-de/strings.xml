@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tunnels_description">Status und Ausgang jedes Tunnels und die Ausfallsperre</string>
+    <string name="widget_compact_description">Eine einzeilige Zusammenfassung davon</string>
+    <string name="widget_protected">Geschützt</string>
+    <string name="widget_not_checked">Nicht geprüft</string>
+    <string name="widget_check_now">Router jetzt prüfen</string>
+</resources>

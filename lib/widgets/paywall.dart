@@ -253,7 +253,7 @@ class _PaywallScreenState extends State<_PaywallScreen> {
         const SizedBox(height: 28),
         const Divider(color: kBorder),
         const SizedBox(height: 12),
-        Text(context.l10n.paywallFreeTitle, style: const TextStyle(color: kHighlight, fontSize: 12, letterSpacing: 1.5)),
+        Text(context.l10n.paywallFreeTitle, style: TextStyle(color: kHighlight, fontSize: 12, letterSpacing: spacedLetters(1.5))),
         const SizedBox(height: 8),
         Text(context.l10n.paywallFreeBody, style: const TextStyle(color: kMuted, fontSize: 12, height: 1.5)),
       ]),

@@ -81,6 +81,8 @@ Every line of a work item, the first line and each `Known:`, `DoD:`, `Plan:`, `N
 
 The `Closed` line is written after the check it names has been run, never before it: ID-967's said the test passed before the test had been run (2026-12-20, ID-968). Each part of the definition of done is set beside its own evidence before the line is written, and a part with none makes the item `Partly done`: on 2026-12-26 the picture redraw was closed with its listings not yet published (ID-1141).
 
+**A work item gets its plan file when it is written, without being asked,** wherever the work holds evidence, a measurement, a decision or a trap that its own lines can't carry: what was seen goes into the plan while it is to hand, and the item's `Plan:` line names it (Andrew, 2026-12-26, ID-1222, after fourteen items were written with what had been learned left to memory).
+
 No bold inside work items. When an item closes, it moves to its release block with one line added: `Closed <date>: <the evidence>.` An item that is only partly built goes to the block the same way, with `Partly done <date>: <what is built and the evidence>. Remainder: ID-NNN.` instead (section 1). Release blocks before build 535 keep their older, longer form.
 
 A work item is written for someone who was not in the session: it says what to do in plain words, and names things rather than pointing at other item numbers. On 2026-12-25 Andrew could not follow items written the night before, and one defined its work as four other numbers (ID-1124).

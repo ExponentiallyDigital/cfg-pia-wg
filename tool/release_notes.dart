@@ -61,7 +61,7 @@ List<StoreLanguage> storeLanguages(String json) => [
 String playNotePath(String locale) => 'play-store/whatsnew-$locale';
 
 /// The line that opens a note's fence: ```play, or ```play-es for another language.
-final RegExp _fence = RegExp(r'^```play(?:-([a-z]{2,3}))?$');
+final RegExp _fence = RegExp(r'^```play(?:-([a-z]{2,3}(?:_[A-Z][a-z]{3})?))?$');
 
 final RegExp _versionHeader = RegExp(r'^\d{4}-\d{2}-\d{2}\s+v\d+\.\d+\.\d+');
 final RegExp _version = RegExp(r'v(\d+)\.(\d+)\.(\d+)');

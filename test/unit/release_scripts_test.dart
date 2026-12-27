@@ -48,6 +48,10 @@ case "$args" in
   "run list"*"--workflow quality_and_security.yml"*"--commit"*) echo 700 ;;
   "run cancel "*) bump cancels ;;
   "run view "*"--json jobs"*".steps"*) v=$(next "stuck_$3" || echo "="); [ "$v" = "=" ] && v=""; echo "$v" ;;
+  # What a stage reads about the one before it (ID-1211).
+  "run list"*"--workflow promote.yml --status success"*) cat "$STATE/promoted" 2>/dev/null ;;
+  "run list"*"_listing.yml --status success"*) cat "$STATE/listed_at" 2>/dev/null || echo null ;;
+  "run view "*"--json createdAt"*) echo 2026-12-20T10:00:00Z ;;
   "run list"*"--workflow promote.yml"*) echo $((500 + $(count n_promote.yml))) ;;
   "run list"*"--workflow app_store_listing.yml"*) echo $((300 + $(count n_app_store_listing.yml))) ;;
   "run list"*"--workflow play_listing.yml"*) echo $((400 + $(count n_play_listing.yml))) ;;
@@ -430,7 +434,7 @@ echo "exit=\$?"
         expect(out, contains('PREFLIGHT PASSED'), reason: out);
       });
 
-      test('the known list in the repository names files that exist, and holds eleven findings', () {
+      test('the known list in the repository names files that exist, and holds twelve findings', () {
         final entries = File('scripts/snyk-known.txt')
             .readAsLinesSync()
             .where((l) => l.isNotEmpty && !l.startsWith('#'))
@@ -440,7 +444,7 @@ echo "exit=\$?"
           expect(File(e[2]).existsSync(), isTrue, reason: e[2]);
           expect(e, contains('#'), reason: 'each entry says why it is a false alarm: ${e[2]}');
         }
-        expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 11);
+        expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 12);
       });
     });
 
@@ -601,6 +605,95 @@ echo "exit=\$?"
         expect(count('approvals'), 1);
         expect(out, contains('Google Play: Promoted 2 (v0.8.2)'));
         expect(out, contains('App Store: Sent 0.8.2 (2) to App Review'));
+      });
+
+      // ID-1211: Andrew looks at the test builds before production, so each stage can be run alone and checks the one before.
+      group('one stage at a time', () {
+        const alpha = 'Promote build 2 - internal to alpha';
+        const beta = 'Promote build 2 - alpha to beta';
+
+        test('tag stops after the release run, and promotes and lists nothing', () async {
+          await mergeRelease(pictures: true);
+          final out = await drive('2 auto tag');
+          expect(out, allOf(contains('STAGE DONE: tag'), contains('2 auto listings'), contains('exit=0')), reason: out);
+          expect(await originTags(), contains('v0.8.2'));
+          expect(calls(), isNot(contains('workflow run')));
+        });
+
+        test('no later stage makes the tag', () async {
+          await mergeRelease();
+          for (final stage in ['listings', 'alpha', 'beta', 'production']) {
+            final out = await drive('2 auto $stage');
+            expect(out, allOf(contains('STOP: there is no tag v0.8.2'), contains('exit=1')), reason: stage);
+          }
+          expect(await originTags(), isNot(contains('v0.8.2')));
+          expect(calls(), isNot(contains('workflow run')));
+        });
+
+        test('listings publishes both and stops there', () async {
+          await mergeRelease(pictures: true);
+          await drive('2 auto tag');
+          final out = await drive('2 auto listings');
+          expect(out, contains('STAGE DONE: listings'), reason: out);
+          expect(count('n_app_store_listing.yml'), 1);
+          expect(count('n_play_listing.yml'), 1);
+          expect(calls(), isNot(contains('workflow run promote.yml')));
+        });
+
+        test('alpha waits for changed listings to be published after the release run started', () async {
+          await mergeRelease(pictures: true);
+          await drive('2 auto tag');
+          for (final at in ['null', '2026-12-20T09:59:59Z']) {
+            setState('listed_at', '$at\n');
+            expect(await drive('2 auto alpha'), contains('has not been published since the release run'), reason: at);
+          }
+          expect(calls(), isNot(contains('workflow run')));
+          setState('listed_at', '2026-12-20T10:30:00Z\n');
+          final out = await drive('2 auto alpha');
+          expect(out, contains('STAGE DONE: alpha'), reason: out);
+          expect(count('n_promote.yml'), 1);
+          expect(calls(), contains('source_track=internal -f target_track=alpha'));
+        });
+
+        test('beta waits for alpha on both stores, and production for beta', () async {
+          await mergeRelease();
+          await drive('2 auto tag');
+          const wrong = [
+            '',
+            'Promote build 1 - internal to alpha\nPromote build 1 - alpha to beta',
+            '$alpha (dry run)\n$beta (dry run)',
+            '$alpha (Google Play only)\n$beta (App Store only)',
+          ];
+          for (final titles in wrong) {
+            setState('promoted', '$titles\n');
+            expect(await drive('2 auto beta'), contains('no successful promotion from internal to alpha'), reason: titles);
+            expect(await drive('2 auto production'), contains('no successful promotion from alpha to beta'), reason: titles);
+          }
+          expect(calls(), isNot(contains('workflow run')));
+          expect(count('approvals'), 0);
+        });
+
+        test('beta and production each promote once, and only production is approved and read back', () async {
+          await mergeRelease();
+          await drive('2 auto tag');
+          setState('promoted', '$alpha (App Store only)\n$alpha (Google Play only)\n');
+          var out = await drive('2 auto beta');
+          expect(out, contains('STAGE DONE: beta'), reason: out);
+          expect(count('n_promote.yml'), 1);
+          expect(count('approvals'), 0);
+          setState('promoted', '$beta\n$alpha\n');
+          out = await drive('2 auto production');
+          expect(out, contains('RELEASE DONE: v0.8.2 (build 2)'), reason: out);
+          expect(count('n_promote.yml'), 2);
+          expect(count('approvals'), 1);
+          expect(calls(), isNot(contains('source_track=internal')));
+        });
+
+        test('a stage it does not know is refused', () async {
+          await mergeRelease();
+          expect(await drive('2 auto everything'), contains('exit=2'));
+          expect(calls(), isEmpty);
+        });
       });
 
       test('no call to gh sees GITHUB_TOKEN or GH_TOKEN', () async {

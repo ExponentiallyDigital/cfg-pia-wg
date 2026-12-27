@@ -30,23 +30,37 @@ const String kLanguageFile = 'language.txt';
 const String kShownLanguageFile = 'language_shown.txt';
 
 /// Each language the app has, by code, named in its own language, in alphabetical order.
-const Map<String, String> kAppLanguages = {'en': 'English', 'es': 'Español', 'fr': 'Français', 'zh': 'Chinese, Simplified (简体中文)'};
+const Map<String, String> kAppLanguages = {'ar': 'Arabic (العربية)', 'de': 'Deutsch', 'en': 'English', 'es': 'Español', 'fr': 'Français', 'nl': 'Nederlands', 'zh': 'Chinese, Simplified (简体中文)', 'zh_Hant': 'Chinese, Traditional (繁體中文)'};
 
 /// [code] when the app has that language, and English otherwise: a language saved by a newer app, or none.
 String knownLanguage(String code) => kAppLanguages.containsKey(code) ? code : kEnglish.languageCode;
 
 /// The words of the language [code], for text whose language is a setting of its own, as a watchdog's emails have.
-AppLocalizations languageWords(String code) => lookupAppLocalizations(Locale(knownLanguage(code)));
+AppLocalizations languageWords(String code) => lookupAppLocalizations(languageLocale(knownLanguage(code)));
 
-/// The language to show: [picked] when it is one the app has, else the first of the phone's [phone] languages the app
-/// has, else English.
-Locale resolveLanguage(String picked, List<Locale> phone) {
-  if (kAppLanguages.containsKey(picked)) return Locale(picked);
-  for (final l in phone) {
-    if (kAppLanguages.containsKey(l.languageCode)) return Locale(l.languageCode);
-  }
-  return kEnglish;
+/// The locale of [code], one of [kAppLanguages]: `zh_Hant` is Chinese in its traditional script.
+Locale languageLocale(String code) {
+  final [language, ...script] = code.split('_');
+  return Locale.fromSubtags(languageCode: language, scriptCode: script.firstOrNull);
 }
+
+/// The regions that write Chinese in the traditional script, for a phone that names a region and no script.
+const Set<String> _traditionalRegions = {'TW', 'HK', 'MO'};
+
+/// The code the app would have [phone] under, whether or not it has that language.
+String _codeOf(Locale phone) {
+  if (phone.languageCode != 'zh') return phone.languageCode;
+  final script = phone.scriptCode ?? (_traditionalRegions.contains(phone.countryCode) ? 'Hant' : 'Hans');
+  return script == 'Hant' ? 'zh_Hant' : 'zh';
+}
+
+/// The code of the language to show: [picked] when it is one the app has, else the first of the phone's [phone]
+/// languages the app has, else English.
+String resolveLanguageCode(String picked, List<Locale> phone) =>
+    [picked, ...phone.map(_codeOf)].firstWhere(kAppLanguages.containsKey, orElse: () => kEnglish.languageCode);
+
+/// [resolveLanguageCode] as a locale.
+Locale resolveLanguage(String picked, List<Locale> phone) => languageLocale(resolveLanguageCode(picked, phone));
 
 /// Reads and writes the picked language.
 class LanguagePrefs {

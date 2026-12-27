@@ -19,6 +19,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_language.dart' show languageLocale, resolveLanguage;
 import 'app_links.dart';
 import 'l10n.dart';
 import 'router_session.dart';
@@ -126,7 +127,7 @@ ThemeData buildAppTheme({List<String>? fontFamilyFallback}) => ThemeData(
           foregroundColor: kOnPrimary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.5, fontFamilyFallback: fontFamilyFallback),
+          textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: spacedLetters(0.5), fontFamilyFallback: fontFamilyFallback),
         ),
       ),
     );
@@ -310,7 +311,9 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
       child: ValueListenableBuilder<String>(
         valueListenable: _controller.language,
         builder: (context, picked, _) => MaterialApp(
-        locale: picked.isEmpty ? null : Locale(picked),
+        locale: picked.isEmpty ? null : languageLocale(picked),
+        // Flutter's own choice would give a phone in Taiwan or Hong Kong that names no script the simplified one.
+        localeListResolutionCallback: (phone, _) => resolveLanguage('', phone ?? const []),
         title: 'cfg-pia-wg',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(fontFamilyFallback: widget.fontFamilyFallback),

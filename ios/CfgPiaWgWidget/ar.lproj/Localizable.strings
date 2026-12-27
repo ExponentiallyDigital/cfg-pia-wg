@@ -1,0 +1,5 @@
+/* The widget gallery's names in Arabic (ID-1050). Each key is the English in CfgPiaWgWidget.swift. */
+"Tunnels" = "الأنفاق";
+"Each tunnel's state, where it exits, and the guard" = "حالة كل نفق ومكان خروجه، وحماية الحظر عند التعطل";
+"Summary" = "ملخّص";
+"A one-line summary of the tunnels" = "ملخّص للأنفاق في سطر واحد";

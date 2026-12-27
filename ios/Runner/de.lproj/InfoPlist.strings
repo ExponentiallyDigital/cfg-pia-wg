@@ -1,0 +1,2 @@
+/* The prompt iOS shows before the app first reaches the router (ID-1046). The English is in Info.plist. */
+"NSLocalNetworkUsageDescription" = "cfg-pia-wg verbindet sich in Ihrem Heimnetzwerk mit Ihrem Router, um dessen WireGuard-VPN-Tunnel einzurichten und zu verwalten.";

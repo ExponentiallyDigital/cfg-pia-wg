@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:cfg_pia_wg/app_language.dart';
 import 'package:cfg_pia_wg/l10n.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, String> _strings(String code) => {
@@ -20,6 +19,9 @@ Set<String> _placeholders(String message, Set<String> declared) =>
 Set<String> _declared(Map<String, dynamic> en, String key) =>
     ((en['@$key'] as Map<String, dynamic>?)?['placeholders'] as Map<String, dynamic>?)?.keys.toSet() ?? {};
 
+/// The app's code for a language as Android and iOS name it: they give Chinese its script, and `zh` is the simplified one.
+String _code(String name) => name == 'zh-Hans' ? 'zh' : name.replaceAll('-', '_');
+
 void main() {
   final template = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map<String, dynamic>;
   final english = _strings('en');
@@ -27,15 +29,14 @@ void main() {
 
   test('the languages offered are the ones the app was built with, and the ones Android and iOS are told of', () {
     final codes = kAppLanguages.keys.toSet();
-    expect({for (final l in AppLocalizations.supportedLocales) l.languageCode}, codes);
+    expect({for (final l in AppLocalizations.supportedLocales) l.toString()}, codes);
     final android = File('android/app/src/main/res/xml/locales_config.xml').readAsStringSync();
-    expect({for (final m in RegExp(r'<locale android:name="(\w+)"').allMatches(android)) m.group(1)}, codes);
+    expect({for (final m in RegExp(r'<locale android:name="([\w-]+)"').allMatches(android)) _code(m[1]!)}, codes);
     for (final plist in ['ios/Runner/Info.plist', 'ios/CfgPiaWgWidget/Info.plist']) {
       final list = RegExp(r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>', dotAll: true)
           .firstMatch(File(plist).readAsStringSync())!
           .group(1)!;
-      // iOS names a script with its language: zh-Hans is the app's zh.
-      expect({for (final m in RegExp(r'<string>([\w-]+)</string>').allMatches(list)) m.group(1)!.split('-').first}, codes, reason: plist);
+      expect({for (final m in RegExp(r'<string>([\w-]+)</string>').allMatches(list)) _code(m[1]!)}, codes, reason: plist);
     }
   });
 
@@ -45,7 +46,7 @@ void main() {
     expect(listed.keys, kAppLanguages.keys);
     for (final MapEntry(key: code, value: l) in listed.entries) {
       expect(l['storeFolder'], code == 'en' ? '' : code);
-      expect([...l['googlePlay'] as List, ...l['appStore'] as List], everyElement(startsWith('$code-')));
+      expect([...l['googlePlay'] as List, ...l['appStore'] as List], everyElement(anyOf(code, startsWith('${code.split('_').first}-'))));
       for (final store in ['play-store', 'app-store']) {
         expect(File('$store/${l['storeFolder']}/description.md').existsSync(), isTrue, reason: '$store, $code');
       }
@@ -77,7 +78,7 @@ void main() {
   // Many strings are joined to others on screen: fourteen lost their space in Spanish (ID-1059).
   test("each translation keeps the space the English string has at its start and end", () {
     // Chinese is written without spaces between words, so a joined piece has none to keep (ID-1124).
-    for (final code in others.where((c) => c != 'zh')) {
+    for (final code in others.where((c) => !c.startsWith('zh'))) {
       final theirs = _strings(code);
       final wrong = [
         for (final e in english.entries)
@@ -91,7 +92,8 @@ void main() {
   // uninstallStepDidNothing reads an UNINSTALL line by how it starts: in Chinese three did not start as their prefix
   // said, so a run that removed nothing would have asked for a restart (ID-1124).
   test('in every language the UNINSTALL lines that did nothing start with their prefix, and no other line does', () {
-    final keys = english.keys.where((k) => RegExp(r'^un[A-Z]').hasMatch(k)).toList();
+    // setNoWidgetKeys is a line of the same report, though its name doesn't say so (ID-1050).
+    final keys = english.keys.where((k) => RegExp(r'^(un[A-Z]|setNoWidgetKeys$)').hasMatch(k)).toList();
     bool didNothing(Map<String, String> words, String key) =>
         words[key]!.startsWith(words['uninstallNonePrefix']!) || words[key]!.startsWith(words['uninstallLeftPrefix']!);
     expect(keys.where((k) => didNothing(english, k)), isNotEmpty);
@@ -103,7 +105,7 @@ void main() {
 
   test('every string can be read in every language', () {
     for (final code in kAppLanguages.keys) {
-      expect(lookupAppLocalizations(Locale(code)).localeName, code);
+      expect(lookupAppLocalizations(languageLocale(code)).localeName, code);
     }
   });
 }

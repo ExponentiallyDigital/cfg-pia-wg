@@ -66,6 +66,19 @@
         ]
       }
     ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/list-docs-to-read.sh\" 2>/dev/null || true",
+            "timeout": 15,
+            "statusMessage": "Listing what to read after the summary"
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
@@ -126,6 +139,12 @@
             "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-review-offered.sh\" 2>/dev/null || true",
             "timeout": 20,
             "statusMessage": "Checking a correction was followed by the review offer"
+          },
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-records-current.sh\" 2>/dev/null || true",
+            "timeout": 20,
+            "statusMessage": "Checking the work items and corrections are recorded"
           }
         ]
       }
