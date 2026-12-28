@@ -99,7 +99,7 @@ The button's place and look: Andrew chose option A of [the mock-up](devices-live
   - REFRESH accepted, then pressed again at once, declined with the message.
   - All the devices compared with the web interface's Clients tab at three times of day.
   - The list changing by itself, watched for two minutes with a device switched off and on.
-- **A reference run,** with `scripts/webui-presence.ps1` and the probe of 2026-12-20 (`.claude/testing/2026-12-20_refresh-probe.sh`, kept locally), so the app's verdicts can be set against the router's own.
+- **A reference run,** with `scripts/webui-presence.ps1` and the probe of 2026-12-20 (`.claude/testing/measurements/2026-12-20_devices-live-list/2026-12-20_refresh-probe.sh`, kept locally), so the app's verdicts can be set against the router's own.
 
 ## The README note (draft; the numbers are for the hardware tests to confirm)
 

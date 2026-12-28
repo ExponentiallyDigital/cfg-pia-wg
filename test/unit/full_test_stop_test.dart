@@ -28,7 +28,7 @@ void main() {
     File('${repo.path}/bin/beat')
       ..createSync(recursive: true)
       ..writeAsStringSync('#!/bin/sh\nn=0\nwhile [ \$n -lt 200 ]; do echo \$n >> "\$1"; n=\$((n+1)); sleep 0.2; done\n');
-    File('${repo.path}/bin/flutter').writeAsStringSync('#!/bin/sh\n[ "\$1" = test ] || exit 0\nsh "\$BEAT" "\$STATE/ours"\n');
+    File('${repo.path}/bin/flutter').writeAsStringSync('#!/bin/sh\n[ "\$1" = analyze ] && echo "No issues found!"\n[ "\$1" = test ] || exit 0\nsh "\$BEAT" "\$STATE/ours"\n');
     if (!Platform.isWindows) Process.runSync('chmod', ['+x', '${repo.path}/bin/flutter']);
   });
   tearDown(() async {

@@ -5,51 +5,91 @@
 
 [العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Français](QUICKSTART.fr.md) | [Italiano](QUICKSTART.it.md) | [日本語](QUICKSTART.ja.md) | [Nederlands](QUICKSTART.nl.md) | [Português](QUICKSTART.pt.md) | [Русский](QUICKSTART.ru.md) | **简体中文** | [繁體中文](QUICKSTART.zh_Hant.md)
 
+---
+
+<a id="quick-start"></a>
+
 ## 快速入门
 
-只需一次，大约十分钟。下面的每一步在 [README](README.zh.md) 中都有详细说明：如果对某一步没有把握，请点它的链接。
+通过 VPN，约十分钟内让家中每台设备都私密、安全地上网。分两部分：先设置路由器，再设置网络。不确定某一步？请点击它的链接，所有内容都在 [README](README.zh.md) 中有详细说明。
 
-**您需要：** 一个现有的 PIA 订阅（应用使用您的 PIA 用户名和密码，您无需向 PIA 多付任何费用），以及一台在 VPN Fusion 中支持 WireGuard 的 ASUS 路由器：原厂固件 3.0.0.4.388 或更高版本，或 Asuswrt-Merlin。没有 ASUS 路由器？请直接看第 11 步。
+**您需要：** 一个现有的 PIA 订阅（应用使用您的 PIA 用户名和密码，您无需向 PIA 额外付费），以及一台支持 WireGuard 的 ASUS 路由器（大多数都支持，但并非全部，无论是 ASUS 原厂固件还是 Merlin 固件）。使用原厂固件的话，您还需要一个 U 盘。请先安装应用（[3](README.zh.md#3-pre-built-release)）。没有 ASUS 路由器？请直接跳到第 10 步。
 
 > [!IMPORTANT]
-> **查看免费。更改路由器需要一次性永久解锁。**
+> **查看是免费的**。更改路由器需要一次性永久解锁。
 >
-> - **对所有人永久免费：** 独立配置、网络及其测速，以及查看路由器的 VPN、设备、DNS 和日志。您随时可以停用或删除 VPN 或看门狗，并删除应用放到路由器上的一切内容；您已配置的 VPN 会保留。
-> - **需要解锁：** 创建、启用或编辑 VPN（第 6 步）或看门狗（第 7 步），在“设备”中点“应用”（第 8 步），在“DNS 设置”中点“保存”（第 10 步），“启动防护”、“最大活动 VPN 数”以及为小组件密钥点“生成”。第一次点其中任何一项时，应用会提供解锁。一次付费，永久使用。永不订阅。
->
-> 解锁在应用内购买，与您的 PIA 订阅无关。不做任何跟踪。没有广告，没有广告 ID。源代码在 GitHub 上，构建说明足够清楚，照着就能做：您付费是为了不必自己动手。
+> - **对所有人永久免费：** 独立配置、网络及其测速，以及查看路由器的 VPN、设备、DNS 和日志。您随时可以停用或删除 VPN 或看门狗，并删除应用放到路由器上的全部内容；您已配置的 VPN 会保留。
+> - **需要解锁：** 向路由器写入更改。您第一次点按任何会执行此操作的功能时，应用会提供解锁。一次付费，永久使用。永不订阅。您在应用内购买，与您的 PIA 订阅分开。不做任何跟踪。没有广告 ID，也没有广告，永远如此。想免费获取？源代码在 GitHub 上，附有构建说明。您付的钱买的是不必自己动手构建。您的购买也有助于支付维持其正常运行所需的支持与开发费用。
 
 > [!TIP]
-> **值得知道：**
-> - 在任何页面打开**汉堡菜单**（[5.12](README.zh.md#512-hamburger-menu)）即可跳到应用日志或路由器日志等页面，然后用手机或平板的返回键回到原来的位置。
-> - **看门狗捷径**——如果在空的配置文件上部署看门狗，它会一步同时创建该配置文件的配置（[6](README.zh.md#6-notes)）。
-> - **Android** 上请关闭电池优化；**iOS** 上，在路由器正在**应用更改**时请留在该页面，直到转圈消失（[6](README.zh.md#6-notes)）。
-> - 请在“设备”中**移动**设备（[5.4](README.zh.md#54-devices---assign-rename-disable-and-delete)），不要用路由器的网页界面，否则移动过程中设备不受保护。
-> - 请关闭路由器上的 **IPv6**：应用只保护 IPv4，如果 IPv6 开着，“设备”页面会提醒您。
-> - **DNS 设置**（主菜单中的 DNS，[5.6](README.zh.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)）可在应用中设置路由器的 DNS，无需打开路由器网页界面。不让运营商看到您查询的推荐设置见 [4.2](README.zh.md#42-router-dns-settings)。DNS 的详细说明（附图）见 [ROUTER-DNS.md](ROUTER-DNS.md)（英语）。
+>
+> - 在任一页面打开**汉堡菜单**（[5.12](README.zh.md#512-hamburger-menu)），即可跳转到“应用日志”或“路由器日志”等页面，然后返回您原来所在的页面。
+> - 在 **Android** 上请关闭电池优化；在 **iOS** 上，路由器正在**应用更改**时请留在该页面，直到转圈消失（[6](README.zh.md#6-notes)）。
 
 ---
 
-## 分步说明
+<a id="1-set-up-your-router"></a>
 
-**在路由器上，做一次即可**（[4.1](README.zh.md#41-enabling-prerequisites)），在网页管理界面中：
+### 1. 设置您的路由器
 
-1. **开启 SSH：** 高级设置 → 系统管理 → 系统设置 → 服务 → 启用 SSH，仅限 LAN，然后点**应用**。端口保持 22，或记下您选的端口：第 5 步会用到。
-2. **原厂固件：** 在路由器上插一个有几百 MB 可用空间的 U 盘（NTFS、FAT32 或 ext4，不支持 exFAT，[4.1.2](README.zh.md#412-preparing-the-usb-stick)），在 **USB 相关应用** 中安装**下载大师**（[4.1.3](README.zh.md#413-installing-download-master)）。视网速大约需要两分钟。之后保持原样即可。
-3. **Merlin 固件：** 确认系统管理 → 系统设置 → 基本配置中已开启 *Enable JFFS custom scripts and config*。
-4. **备份路由器配置：** 第一次使用“管理”、“看门狗”或“设备”之前，请在网页管理界面 → 高级设置 → 系统管理 → 恢复/保存/上传设置 → 保存设置 中备份路由器配置（[5](README.zh.md#5-using-the-app)）。该文件包含路由器保存的全部密码和密钥，请妥善保管。
+在路由器网页管理界面中，通过浏览器操作（[4.1](README.zh.md#41-enabling-prerequisites)）：
 
-**在应用中：**
+1. **备份路由器配置：** 通过 高级设置 → 系统管理 → 恢复/保存/上传设置 → 保存设置 备份路由器配置（[5](README.zh.md#5-using-the-app)）。该文件包含路由器保存的全部密码和密钥，请妥善保管。
+2. **开启 SSH：** 高级设置 → 系统管理 → 系统设置 → 服务 → 启用 SSH（仅限 LAN），然后点**应用**。端口保持 22，或记下您选择的端口：第 5 步会用到。
+3. **仅限原厂固件：** 将一个有几百 MB 可用空间的 U 盘插入路由器（NTFS、FAT32 或 ext4，不支持 exFAT，[4.1.2](README.zh.md#412-preparing-the-usb-stick)），点击 **USB 相关应用**，然后安装**下载大师**（[4.1.3](README.zh.md#413-installing-download-master)）。视网速而定，大约需要两分钟。之后保持原样即可。
+4. **仅限 Merlin 固件：** 请确认系统管理 → 系统设置 → 基本配置中的 *Enable JFFS custom scripts and config* 已打开。
 
-5. **管理：** 把预填的地址换成您路由器的 IP 地址，例如 `192.168.50.1`（路由器网页的 局域网 → 局域网 IP 中的 **IP 地址**一栏），并填写登录路由器网页用的用户名和密码。如果改过 SSH 端口，在地址后用冒号加上：`192.168.50.1:2222`。然后点**连接路由器**。在原厂固件上，应用会请求安装两个小的辅助程序：请允许（[4.1.4](README.zh.md#414-installing-the-helper-binaries)）。它只在应用解锁后才询问，所以您可能到第 7 步才看到。
-6. 在 **wgc5** 上**创建** VPN：选择地区，按提示填写 PIA 用户名和密码，保留它建议的两个 ping 目标，然后点**启用**。请让 VPN 的 DNS 服务器与路由器自己的不同，否则隧道一停，所有设备都可能无法解析域名（[5.2.2](README.zh.md#522-dns-where-your-lookups-go)）。显示 **● 运行中** 即表示就绪（[5.2](README.zh.md#52-manage---manage-router-pia-wireguard-configuration)）。
-7. **看门狗**（主菜单中）：它按您选择的间隔检查隧道，当 PIA 的密钥定期过期时重新建立。选 **wgc5**，点**创建/编辑**。（可选）开启邮件提醒，这样发生时会告诉您：填写发件人和收件人（您的邮箱地址）、SMTP 服务器 `smtp.gmail.com:465`、SMTP 用户名（您的邮箱地址）以及一个**应用专用密码**（[5.3.1](README.zh.md#531-email-alerts)），而不是平常的密码，然后点**发送测试邮件**。最后点**保存并部署**（[5.3](README.zh.md#53-watchdog---watchdog-wireguard-configuration)）。路由器会保存您的 PIA 和邮箱密码，使看门狗不依赖应用也能工作。
-8. **设备：** 点一台设备，选 **wgc5**，滚动到底部点**应用**。应用可能会提示将给设备分配固定地址：路由器记住这个地址让设备一直使用它，因为指定是跟着地址走，而不是跟着设备走（[5.4.2](README.zh.md#542-a-practical-how-to)）。指定到隧道的设备要么走那条隧道，要么不上网，不会走您裸露的互联网连接（[5.4](README.zh.md#54-devices---assign-rename-disable-and-delete)）。在原厂固件上，路由器重启的几秒内它仍能 ping 通互联网，除非在“设置”中开启**启动防护**；使用移动数据的手机则完全不经过您的路由器。想让其他一切也走 VPN？在顶部设置**默认连接**（[5.4.3](README.zh.md#543-the-default-connection)）。更改它会重启所有隧道，使用 VPN 的设备最长断网一分钟。
-9. **检查：** 在应用中打开**网络**。它显示每条隧道的出口以及此设备正在使用的地址，因此不需要外部网页。指定过的设备应显示您的 PIA 地区而不是您的运营商，常用网站和登录照常可用。速度如何？**路由器**卡片上的**测速**测量不走 VPN 的互联网连接，隧道卡片上的**测速**测量该 VPN。每次测试会用掉大量流量，会先征求您同意（[5.5](README.zh.md#55-network---public-addresses)）。
-10. **DNS（可选）：** 在主菜单打开 **DNS**，然后点 **DNS 设置**。在**解析器**下选一个，检查**加密**，然后点**保存**。应用随后测试一次域名查询，失败则恢复原设置（[5.6](README.zh.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)）。推荐设置见 [4.2](README.zh.md#42-router-dns-settings)。
+<a id="2-set-up-your-network"></a>
+
+### 2. 设置您的网络
+
+为什么要指定每台设备？指定的设备只能使用它的隧道，否则完全不能上网，因此不会退回到不经 VPN 的互联网连接。之后，默认连接会接管所有新设备。
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+flowchart LR
+  P["您的设备"] -- "已指定" --> W5["wgc5: Melbourne"]
+  N["新设备"] -- "默认" --> W5
+  T["平板"] -- "已指定" --> W1["wgc1: Sydney"]
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  class P,N,T step
+  class W5 wgc5
+  class W1 wgc1
+```
+
+</div>
+
+<p align="center"><em>指定您拥有的每一台设备。在您也指定它之前，默认连接会接管所有新设备。</em></p>
+
+如果您的手机上已安装应用，请点按下方的页面名称打开它。
+
+5. **[看门狗](https://www.exponentiallydigital.com/app/watchdog)**，位于主菜单中，它按您选择的间隔检查隧道，当 PIA 的密钥定期过期时，就重新建立一个新的。将预先填写的地址替换为您路由器的 IP 地址，例如 `192.168.50.1`（路由器网页的 局域网 → 局域网 IP 中的 **IP 地址**一栏），并输入您登录路由器网页管理界面所用的用户名和密码。如果您更改过 SSH 端口，请在地址后用冒号加上端口号：`192.168.50.1:2222`。然后点**连接路由器**。在原厂固件上，应用解锁后会请求安装两个小的辅助程序：请允许（[4.1.4](README.zh.md#414-installing-the-helper-binaries)）。如果您在“创建/编辑”处解锁，请返回主菜单，再次打开看门狗，以便应用可以请求安装。
+6. 选择 **wgc5**，然后点**创建/编辑**。选择附近的 PIA 地区，输入您的 PIA 用户名和密码，并保留它建议的 ping 目标和 DNS 服务器。如果您的路由器已在使用 Quad9，请改为在 DNS 服务器中填写 `1.1.1.1, 1.0.0.1`（[5.2.2](README.zh.md#522-dns-where-your-lookups-go)）。
+
+   - *可选*，**邮件提醒**：开启**启用邮件提醒**，然后填写**发件人**和**收件人**（您的邮箱地址）、**SMTP 服务器** `smtp.gmail.com:465`、**SMTP 用户名**（您的邮箱地址）以及**SMTP 密码**（应用专用密码，而非您平常使用的密码，[5.3.1](README.zh.md#531-email-alerts)）。然后点击**发送测试邮件**。
+
+   最后点击**保存并部署**（[5.3](README.zh.md#53-watchdog---watchdog-wireguard-configuration)）。路由器会保存您的 PIA 和邮箱密码，因此看门狗无需应用也能工作。显示 **● 运行中** 时即表示就绪（[5.2](README.zh.md#52-manage---manage-router-pia-wireguard-configuration)）。
+
+> [!TIP]
+> **要指定手机吗？** 在下方第 7 步之前，请为家中的 Wi-Fi 关闭手机的随机 MAC（[5.4.4](README.zh.md#544-phones-and-random-mac-addresses)）。
+
+7. **[设备](https://www.exponentiallydigital.com/app/devices)**：先开启所有设备的电源。在屏幕顶部，把**默认连接**设为 **wgc5**（[5.4.3](README.zh.md#543-the-default-connection)）。向下滚动屏幕，点每台设备并选择 **wgc5**，然后点屏幕底部的**应用**。如果某台设备显示“让此设备连接一次后才能指定它”，请等它下次开机联网时再回到这一步。设备没有出现？让它使用您的网络，例如在它上面打开一个网页，然后点**刷新**（在 Merlin 固件上，向下拉动列表，[5.4.5](README.zh.md#545-where-the-device-list-comes-from)）。应用可能会给设备分配一个固定地址，使其指定保持有效（[5.4.2](README.zh.md#542-a-practical-how-to)）。更改**默认连接**会重启所有隧道，最长需要一分钟才能完成（之后再把某台设备改到其他隧道，几乎立即生效）。
+8. **[网络](https://www.exponentiallydigital.com/app/network)**：显示每条隧道的出口以及此设备正在使用的地址，因此无需外部网页。指定的设备应显示您的 PIA 地区而非运营商，您常用的网站和登录照常可用。速度如何？路由器卡片上的**测速**测量不经 VPN 的互联网连接，隧道卡片上的**测速**测量该 VPN。每次测试都会用掉大量流量，并会先征求您同意（[5.5](README.zh.md#55-network---public-addresses)）。
+9. *可选*，**[DNS 设置](https://www.exponentiallydigital.com/app/dns-settings)**：在**解析器**下选择一个（如果您的 VPN 使用 Quad9，就不要选 Quad9；VPN 默认使用的正是它），查看**加密**，然后点击**保存**。应用随后会测试一次域名查询，如果失败，会恢复您原来的设置（[5.6](README.zh.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)）。更多内容见 [ROUTER-DNS.md](ROUTER-DNS.md)（英语）。
+
+**有了新设备？**它一加入网络就会使用 wgc5，但也请将它指定到该隧道。在您这样做之前，如果该隧道被关闭或正在重建，它可能不经 VPN 就访问互联网。
+
+**想让某台设备使用另一个地区？**请在 **wgc1** 上再创建一个看门狗，然后将该设备指定到它。
+
+---
 
 **没有 ASUS 路由器？**
 
-11. **独立配置**在手机上为任何设备或路由器生成 WireGuard 配置。把它复制或分享到 WireGuard 应用中（[5.1](README.zh.md#51-standalone---generate-a-pia-wireguard-configuration)）。免费。
+10. **[独立配置](https://www.exponentiallydigital.com/app/standalone)**在手机上为任何设备或路由器生成 WireGuard 配置。把它复制或分享到 WireGuard 应用中（[5.1](README.zh.md#51-standalone---generate-a-pia-wireguard-configuration)）。免费。
 
 ---

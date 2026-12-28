@@ -44,7 +44,7 @@ Change:
 - **Only the final wording,** with corrections already in it. The old and new pairs are the working record, not something to approve.
 - **Differences first.** Arabic had 406 warnings and email strings, many reading back in the same words. Those that read differently are open, and the identical ones are folded under a count, never left out.
 - **One store note, not four.** Four versions were written for different mixes of languages, and one was used.
-- **Answers on the page:** Approve, or a comment, for each section, saved so that Claude reads them back. A page can store these (`db`, read 2026-12-27); it saved twelve answers on 2026-12-28, in the Claude app as far as is known (inferred). An answer is approval only when Andrew says in the chat that he has finished.
+- **Answers on the page:** Approve, or a comment, for each section, saved so that Claude reads them back. A page can store these (`db`, read 2026-12-27); it saved twelve answers tapped in the Claude app on 2026-12-28. An answer is approval only when Andrew says in the chat that he has finished.
 
 ## What went wrong before, and where it is held now
 
@@ -79,7 +79,7 @@ The check for text cropped by a fixed-height box (ID-1255) comes before Thai and
 
 ## The tools, in the order they are used
 
-Built on 2026-12-27 for the first batch (ID-1258), and all with tests. FOLDER is a git-ignored working folder, such as `.claude/testing/languages-634`; CODE is the language's.
+Built on 2026-12-27 for the first batch (ID-1258), and all with tests. FOLDER is a git-ignored working folder, such as `.claude/testing/languages/2026-12-27_batch-634`; CODE is the language's.
 
 1. `python scripts/language_units.py extract FOLDER` splits every text into numbered pieces (2,444 on 2026-12-27) and freezes the English.
 2. `FOLDER/CODE/labels.md` holds the exact terms, and `FOLDER/CODE/language.json` the language's name, the approved store name, the store codes and its APP LOG lines.
@@ -90,6 +90,8 @@ Built on 2026-12-27 for the first batch (ID-1258), and all with tests. FOLDER is
 7. `python scripts/approval_pack.py FOLDER OUT CODE...`, its other contents in `FOLDER/pack.json`. Create the page as an artifact, then declare `db`.
 
 Still by hand: the fonts for a script the picture tools don't know (`readme_screenshots_test.dart`, `play-screenshots.py`, `widget-pictures.py`), the lists in `watchdog_dialog_test.dart` and `play_listing_test.dart`, and the store note.
+
+For one guide rewritten in English (the quick start, 2026-12-28, ID-1291): extract, copy the pieces that have not changed into `CODE/tr`, run the steps with `--only` on the new ones, and write the file with `build_guide`, never `build`, which rewrites every file the language has. A diagram's words are pieces too. Don't put the old guide in `labels.md`: the `compare` and `fluency` readers then ask for its old steps back, and their corrections had to be thrown away.
 
 The short English the store listings are translated from is `play-store/base_en.md` and `app-store/base_en.md`.
 
@@ -115,7 +117,7 @@ No free figure was found for ASUS's share of routers in any of these countries, 
 
 - VPN app downloads in 2025, over population (Cybernews, republished by Digital Information World, read): Italy 6.60%, 3.7 million; Japan 4.08%, 4.5 million; Russia 10.78%. For comparison, Germany 17.93% and 14 million. Brazil, Turkey, South Korea, Thailand and Vietnam are not on that page.
 - Home router sales in 2024 (a market research page, from a search summary): Japan 487 million US dollars, South Korea 353 million.
-- Russia: Apple has taken no App Store payments there since 1 April 2026, so the unlock can't be bought on an iPhone (search summary of news reports). Nothing found says Google Play has stopped.
+- Russia: Apple has taken no App Store payments there since 1 April 2026, so the unlock can't be bought on an iPhone except from a balance already in the account (Apple's support page 126891, search result of 2026-12-28). Google paused Play's billing in Russia in March 2022 (Play Console Help 11950272), and nothing was found saying it resumed. Free apps can still be installed on Android. Andrew asked for the release, listing included, and was told both.
 - Turkey: a Turkish rights group lists PIA among the blocked VPN services (search summary; the page itself could not be opened).
 
 **Decided by Andrew, 2026-12-27:** Portuguese (Brazil), Russian, Japanese, Italian (ID-1049); then Korean, Turkish, Thai, Vietnamese (ID-1052). Claude proposed Russian last because of the payments. Andrew keeps it high: people there are likely to reach the stores through a VPN. Its exact place, second, was Claude's reading of "high in the list".
@@ -138,4 +140,4 @@ Kept here because the original is in the git-ignored folder. The message gives t
 
 - 2026-12-27: written, at Andrew's request.
 - 2026-12-27: the tools were built and the first batch made with them, up to the approval page. Whether answers tapped in the Claude app are saved is seen when Andrew uses it.
-- 2026-12-28: answers tapped on the page are saved: twelve were read back. Which app Andrew tapped them in is not recorded. Andrew approved the whole pack in the chat, with the four new languages' tabs left untapped, so the chat message is what counts. Tesseract needs the pack for each new language installed first (`tesseract-ocr-por` and so on), or the pictures cannot be read back.
+- 2026-12-28: answers tapped on the page are saved: twelve were read back. Andrew tapped them in the Claude app. Andrew approved the whole pack in the chat, with the four new languages' tabs left untapped, so the chat message is what counts. Tesseract needs the pack for each new language installed first (`tesseract-ocr-por` and so on), or the pictures cannot be read back.

@@ -9,16 +9,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-review-offered.sh';
 const String kBlocked = '"decision":"block"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('jq', ['--version']).exitCode == 0 && Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 String _user(String text) => jsonEncode({
       'type': 'user',
@@ -58,10 +52,10 @@ String _run(List<String> transcript, {bool active = false}) {
     ..writeAsStringSync('${transcript.join('\n')}\n');
   final stdinFile = File('${tx.path}.stdin');
   try {
-    stdinFile.writeAsStringSync(jsonEncode({'transcript_path': tx.path.replaceAll(r'\', '/'), 'stop_hook_active': active}));
-    final script = File(kScript).absolute.path.replaceAll(r'\', '/');
+    stdinFile.writeAsStringSync(jsonEncode({'transcript_path': scriptPath(tx.path), 'stop_hook_active': active}));
+    final script = scriptPath(File(kScript).absolute.path);
     // Process.runSync has no stdin, and JSON with backslashes does not survive a Windows command line: redirect a file.
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" < "\$2"', 'x', script, stdinFile.path.replaceAll(r'\', '/')], stdoutEncoding: utf8);
+    final r = runScript(['-c', 'sh "\$1" < "\$2"', 'x', script, scriptPath(stdinFile.path)]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -71,7 +65,7 @@ String _run(List<String> transcript, {bool active = false}) {
 }
 
 void main() {
-  final skip = _toolsPresent() ? false : 'needs jq and sh';
+  final skip = scriptToolsPresent(const ['jq']) ? false : 'needs jq and sh';
 
   group('the review offer', () {
     test('a turn that follows a correction and offers no review is blocked, whichever wording the correction has', () {
@@ -96,6 +90,14 @@ void main() {
     test('is allowed when the message is not a correction', () {
       expect(_run([_user('Go.'), _reply('Done.')]), isEmpty);
       expect(_run([_user('please commit this'), _reply('Committed.')]), isEmpty);
+    });
+
+    // ID-1280: on 2026-12-28 a request to leave a folder out was read as a correction.
+    test('a request to ignore something is not a correction, and saying that Claude ignored something is', () {
+      expect(_run([_user('Ignore the .got folder, but look at the rest of the repo.'), _reply('Done.')]), isEmpty);
+      for (final said in ['you ignored the rule', 'Claude is ignoring the backlog', 'you ignore documented rules']) {
+        expect(_run([_user(said), _reply('Fixed.')]), contains(kBlocked), reason: said);
+      }
     });
 
     test('reads the text blocks of a message as well as a plain string', () {

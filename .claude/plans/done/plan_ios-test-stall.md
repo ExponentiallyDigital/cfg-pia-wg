@@ -5,7 +5,7 @@
 Run 51927172656, the release pull request's checks. All times UTC.
 
 - The app built (09:25:43 to 09:29:47). The test step started at 09:29:48 and hit its 20-minute limit at 09:50:07.
-- The xcodebuild log ends at 09:37:03 with the simulator "unable to connect to com.apple.instruments.deviceserv[ice]". No test case ever started. A copy of the log is in `.claude/testing/ios-stall/`, which git ignores.
+- The xcodebuild log ends at 09:37:03 with the simulator "unable to connect to com.apple.instruments.deviceserv[ice]". No test case ever started. A copy of the log is in `.claude/testing/logs/2026-12-26_ios-stall/`, which git ignores.
 - The job then sat in its closing step from 09:55:38 until its 45-minute limit cancelled it at 10:09. A normal cancel, a forced cancel and "Cancel workflow" in the browser all did nothing.
 - The rerun passed. Its test step took 9 minutes 48 seconds (10:15:22 to 10:25:10).
 

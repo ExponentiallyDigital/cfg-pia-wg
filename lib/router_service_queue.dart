@@ -30,7 +30,7 @@
 //
 // The key carries the pid alongside it in `rc_service_pid`, and that is what makes the state
 // recoverable: a key naming a process that no longer exists is a ghost, and clearing it by hand
-// restores normal service. See .claude/testing/2026-09-10_rc-service-stuck-runsheet.md.
+// restores normal service. See .claude/testing/runsheets/2026-09-10_rc-service-stuck-runsheet.md.
 
 import 'l10n.dart';
 

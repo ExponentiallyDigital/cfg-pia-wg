@@ -8,18 +8,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-house-style-read.sh';
 const String kDenied = '"permissionDecision":"deny"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// A repository whose ARCHITECTURE.md has section 13 on lines 4 to 9, with an appendix after it.
 Directory _repo() {
@@ -53,12 +45,12 @@ String _run(Directory repo, String file, List<String> transcript) {
   try {
     stdinFile.writeAsStringSync(jsonEncode({
       'tool_name': 'Edit',
-      'tool_input': {'file_path': '${repo.path.replaceAll(r'\', '/')}/$file'},
-      'transcript_path': tx.path.replaceAll(r'\', '/'),
+      'tool_input': {'file_path': '${scriptPath(repo.path)}/$file'},
+      'transcript_path': scriptPath(tx.path),
     }));
-    final script = File(kScript).absolute.path.replaceAll(r'\', '/');
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" pre < "\$2"', 'x', script, stdinFile.path.replaceAll(r'\', '/')],
-        workingDirectory: repo.path, stdoutEncoding: utf8);
+    final script = scriptPath(File(kScript).absolute.path);
+    final r = runScript(['-c', 'sh "\$1" pre < "\$2"', 'x', script, scriptPath(stdinFile.path)],
+        workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -68,7 +60,7 @@ String _run(Directory repo, String file, List<String> transcript) {
 }
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   late Directory repo;
   setUp(() {
     if (ok) repo = _repo();
@@ -76,7 +68,7 @@ void main() {
   tearDown(() {
     if (ok) repo.deleteSync(recursive: true);
   });
-  String doc() => '${repo.path.replaceAll(r'\', '/')}/ARCHITECTURE.md';
+  String doc() => '${scriptPath(repo.path)}/ARCHITECTURE.md';
 
   group('the house style hook', () {
     test('denies an edit of a screen, widget, dialog, colour or theme file until section 13 is read', () {

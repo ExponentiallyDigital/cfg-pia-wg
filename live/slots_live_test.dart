@@ -7,7 +7,7 @@
 // CFG_LIVE_SLOT (the tunnel to use, which must be up) are set; changes nothing unless CFG_LIVE_GO=1 as
 // well, and without it says what it would do. Any device pinned to that tunnel has no internet while it
 // is down, a few seconds, which is the fail-closed guard working. Whatever happens, the tunnel is
-// started again, and a watchdog it had is resumed. The log goes to .claude/testing/, which git ignores.
+// started again, and a watchdog it had is resumed. The log goes to .claude/testing/logs/, which git ignores.
 //
 //   SLT-1  DISABLE: the tunnel's interface is gone.
 //   SLT-2  ENABLE: it is back, has handshaken, and answers its ping targets.
@@ -24,6 +24,8 @@ import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'live_log.dart';
 
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS', 'CFG_LIVE_SLOT'];
 
@@ -138,9 +140,7 @@ class _SlotsRun {
 
   Future<void> close() async {
     _client?.close();
-    final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_slots.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('slots');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

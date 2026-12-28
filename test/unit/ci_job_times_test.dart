@@ -105,7 +105,7 @@ void main() {
     });
 
     test('the tracked record holds the steps of the pull request checks and of the release', () {
-      final lines = File('scripts/ci-step-times.csv').readAsLinesSync();
+      final lines = File('scripts/ci-data/ci-step-times.csv').readAsLinesSync();
       expect(lines.first, 'workflow,job,step,seconds');
       expect(lines.where((l) => l.startsWith('Quality & security,iOS simulator build,Run the iOS tests on a simulator,')), hasLength(1));
       expect(lines.where((l) => l.startsWith('Build and release,')), isNotEmpty);

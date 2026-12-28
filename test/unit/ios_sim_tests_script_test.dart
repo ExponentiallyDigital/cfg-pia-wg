@@ -6,10 +6,11 @@
 @Timeout(Duration(minutes: 3))
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import '../posix_shell.dart' show runScriptAsync, scriptPath, scriptToolsPresent;
 
 const String kScript = 'scripts/ios-sim-tests.sh';
 
@@ -23,16 +24,8 @@ echo "** TEST EXECUTE SUCCEEDED **"
 ''';
 const String kStall = 'echo "iOSSimulator: unable to connect to com.apple.instruments.deviceservice.lockdown - timed out after 120 seconds"\nexec sleep 12\n';
 
-bool _toolsPresent() {
-  try {
-    return Process.runSync('sh', ['-c', 'command -v tail && command -v ps']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
-
 void main() {
-  final skip = _toolsPresent() ? false : 'needs sh and ps';
+  final skip = scriptToolsPresent(const ['tail', 'ps']) ? false : 'needs sh and ps';
   late Directory dir;
 
   File at(String name) => File('${dir.path}/$name');
@@ -48,8 +41,7 @@ void main() {
         'case "\$*" in\n*bootstatus*) k=boots; $count\ncase "\$n" in\n${each(boots)}\nesac ;;\n*"log show"*) echo "a line of the simulator log" ;;\nesac\n');
     const wrap = r'D=$(cd "$1" && pwd); export D HOME="$D"; chmod +x "$D/xcrun" "$D/xcodebuild"; cd "$D" || exit 9; PATH="$D:$PATH"; export PATH; '
         r'BOOT_LIMIT=3 START_LIMIT=3 RUN_LIMIT=3 POLL=1; export BOOT_LIMIT START_LIMIT RUN_LIMIT POLL; eval "$3"; sh "$2" SIM-1';
-    return Process.run('sh', ['-c', wrap, 'x', dir.path.replaceAll(r'\', '/'), File(kScript).absolute.path.replaceAll(r'\', '/'), limits],
-        stdoutEncoding: utf8, stderrEncoding: utf8);
+    return runScriptAsync(['-c', wrap, 'x', scriptPath(dir.path), scriptPath(File(kScript).absolute.path), limits]);
   }
 
   setUp(() => dir = Directory(Directory.systemTemp.createTempSync('ios_sim_').resolveSymbolicLinksSync()));

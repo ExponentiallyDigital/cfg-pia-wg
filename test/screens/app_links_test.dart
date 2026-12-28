@@ -1,10 +1,12 @@
 // Links that open the app on a screen (ID-882): each of the fourteen addresses, one that started the app, one that arrives
 // while it runs, and everything that is not a link of the app's. And what the platforms and the website are told.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:cfg_pia_wg/app_links.dart';
 import 'package:cfg_pia_wg/app_shell.dart';
+import 'package:cfg_pia_wg/router_prefs.dart';
 import 'package:cfg_pia_wg/screens/about_screen.dart';
 import 'package:cfg_pia_wg/screens/dns_screen.dart';
 import 'package:cfg_pia_wg/screens/main_menu_screen.dart';
@@ -14,6 +16,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _base = 'https://www.exponentiallydigital.com/app/';
+
+/// Storage that answers only when the test says so, as a phone's does some frames after the app starts.
+class _SlowRouterPrefs extends RouterPrefs {
+  final saved = Completer<String>();
+
+  @override
+  Future<String> load() => saved.future;
+}
 
 void main() {
   group('the address', () {
@@ -79,6 +89,32 @@ void main() {
       expect(find.byType(MainMenuScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    // ID-1284: the screen fills its address in once, so opened before the saved address was read it kept the factory one.
+    for (final (arrives, screen) in [
+      ('started the app', 'watchdog'),
+      ('started the app', 'manage'),
+      ('started the app', 'devices'),
+      ('arrives as the app starts', 'devices'),
+    ]) {
+      testWidgets('a link to $screen that $arrives waits for the saved router address', (tester) async {
+        final prefs = _SlowRouterPrefs();
+        final c = SessionController(tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {}, routerPrefs: prefs);
+        addTearDown(c.dispose);
+        final starts = arrives == 'started the app';
+        if (starts) tester.platformDispatcher.defaultRouteNameTestValue = '$_base$screen';
+        addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+        await tester.pumpWidget(PiaWgApp(controller: c));
+        if (!starts) await send(tester, '$_base$screen');
+        await tester.pumpAndSettle();
+        prefs.saved.complete('192.168.77.1:2222');
+        await tester.pumpAndSettle();
+        expect(c.currentDestination, kAppLinks[screen]!.destination);
+        expect(find.text('192.168.77.1:2222'), findsOneWidget);
+        expect(find.text(kDefaultRouterIp), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a link that arrives while the app runs opens its screen, and once only', (tester) async {
       final c = await pumpApp(tester);

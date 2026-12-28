@@ -65,12 +65,13 @@ if ($args.Count -eq 0) {
     Write-Host "  --no-clean   Skip running 'flutter clean'"
     Write-Host "  --skip-test  Skip running analyze and tests"
     Write-Host "  --skip-icons Skip generating the splash screen (use existing)"
-    Write-Host "  --skip-pin   Skip pinning and checking the GitHub action SHAs"
+    Write-Host "  -updatepins  Update the GitHub action SHAs to the latest releases, and check them"
     Write-Host ""
     Write-Host "${CYAN}Examples:${RESET}"
     Write-Host "  .\scripts\build.ps1 all"
     Write-Host "  .\scripts\build.ps1 release --no-clean"
     Write-Host "  .\scripts\build.ps1 debug"
+    Write-Host "  .\scripts\build.ps1 debug -updatepins"
     Write-Host "  ./scripts/build.ps1 ipa --skip-test   (on a Mac)"
     Write-Host ""
     exit 0
@@ -83,7 +84,8 @@ $MODE = "all"
 $RUN_CLEAN = $true
 $SKIP_TEST = $false
 $SKIP_ICONS = $false
-$SKIP_PIN = $false
+# Off unless asked for: a build changes no workflow file by itself (ID-1286).
+$UPDATE_PINS = $false
 
 foreach ($arg in $args) {
     switch -Regex ($arg) {
@@ -92,7 +94,7 @@ foreach ($arg in $args) {
         "^--clean$" { $RUN_CLEAN = $true }
         "^--skip-test$" { $SKIP_TEST = $true }
         "^--skip-icons$" { $SKIP_ICONS = $true }
-        "^--skip-pin$" { $SKIP_PIN = $true }
+        "^--?updatepins$" { $UPDATE_PINS = $true }
         default {
             Write-Host "${RED}Unknown option: $arg${RESET}"
             Write-Host "Run '.\scripts\build.ps1' with no arguments for help"
@@ -140,7 +142,7 @@ $BUILD_IPA = $MODE -eq "ipa" -or ($MODE -eq "all" -and $IsMacOS)
 $BUILD_ANDROID = $MODE -ne "ipa"
 
 $tools = @('flutter', 'dart')
-if (-not $SKIP_PIN) { $tools += 'git' }
+if ($UPDATE_PINS) { $tools += 'git' }
 if ($BUILD_IPA) { $tools += 'xcodebuild' }
 foreach ($tool in $tools) {
     if (-not (Get-Command $tool -ErrorAction Ignore)) { Stop-Build "$tool not found in PATH." }
@@ -219,9 +221,10 @@ if ($FLUTTER_PIN -eq '') {
 }
 
 ###############################################################################
-# Pin GitHub actions: early, so a bad pin stops the build before a minute of cleaning and fetching
+# Update the GitHub action pins, only with -updatepins: early, so a bad pin stops the build before a
+# minute of cleaning and fetching
 ###############################################################################
-if (-not $SKIP_PIN) {
+if ($UPDATE_PINS) {
     Write-Host "${CYAN}Pinning GitHub actions to their latest release SHAs...${RESET}"
     .\scripts\pin-actions-latest.ps1
     # A script's exit code does not trip $ErrorActionPreference, so check it: 1 means a pin does not match its tag.
@@ -229,7 +232,7 @@ if (-not $SKIP_PIN) {
         Stop-Build "A GitHub action pin does not match its tag - see above."
     }
 } else {
-    Write-Host "${YELLOW}Skipping GitHub action pinning (--skip-pin)${RESET}"
+    Write-Host "${YELLOW}GitHub action pins left as they are (-updatepins updates them)${RESET}"
 }
 
 ###############################################################################
@@ -250,7 +253,7 @@ if ($BUILD_ANDROID) { flutter precache --android }
 if ($BUILD_IPA) { flutter precache --ios }
 
 ###############################################################################
-# Fetch dependencies, then icons
+# Fetch dependencies, then the splash screen
 ###############################################################################
 Write-Host "${CYAN}Fetching dependencies (versions as locked in pubspec.lock)...${RESET}"
 #flutter pub upgrade
@@ -260,7 +263,14 @@ if (-not $SKIP_ICONS) {
     # The splash screen is generated from the artwork and written into the platform folders,
     # so it is made before the build (ID-111). The launcher icons are files in the project.
     Write-Host "${CYAN}Generating the native splash screen...${RESET}"
+    # It also lays Info.plist out again. A file that differs only in its spacing is put back, since a changed ios/ asks
+    # for the iPhone tests again (ID-1289).
+    $plist = Join-Path (Get-Location) "ios/Runner/Info.plist"
+    $plistBytes = [IO.File]::ReadAllBytes($plist)
+    $plistLines = { (([IO.File]::ReadAllLines($plist)).Trim() | Where-Object { $_ -ne '' }) -join "`n" }
+    $plistBefore = & $plistLines
     dart run flutter_native_splash:create
+    if ((& $plistLines) -ceq $plistBefore) { [IO.File]::WriteAllBytes($plist, $plistBytes) }
 } else {
     Write-Host "${YELLOW}Skipping splash screen generation...${RESET}"
 }

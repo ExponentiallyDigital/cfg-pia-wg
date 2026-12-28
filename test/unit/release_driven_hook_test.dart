@@ -10,19 +10,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-release-driven.sh';
 const String kBlock = '"decision":"block"';
 const String kTag = 'v0.8.250';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// A repository with one commit and the tag [kTag], so the hook can tell a pushed tag from a mention of one.
 Directory _repo() {
@@ -72,19 +64,16 @@ String _call(String command, {String tool = 'Bash'}) => jsonEncode({
 String _stop(Directory repo, List<String> lines, {bool again = false}) {
   final t = File('${repo.path}/transcript.jsonl')..writeAsStringSync('${lines.join('\n')}\n');
   // The hook reads its JSON on stdin, which Process.runSync cannot feed, so go through a shell pipe.
-  final input = jsonEncode({'transcript_path': t.path.replaceAll(r'\', '/'), 'stop_hook_active': again});
-  final r = Process.runSync(
-    'sh',
-    ['-c', 'printf %s "\$1" | sh "\$2"', 'sh', input, File(kScript).absolute.path.replaceAll(r'\', '/')],
+  final input = jsonEncode({'transcript_path': scriptPath(t.path), 'stop_hook_active': again});
+  final r = runScript(['-c', 'printf %s "\$1" | sh "\$2"', 'sh', input, scriptPath(File(kScript).absolute.path)],
     workingDirectory: repo.path,
-    stdoutEncoding: utf8,
   );
   expect(r.exitCode, 0);
   return r.stdout as String;
 }
 
 void main() {
-  final skip = _toolsPresent() ? null : 'needs git, jq and sh';
+  final skip = scriptToolsPresent(const ['git', 'jq']) ? null : 'needs git, jq and sh';
   late Directory repo;
   late String push;
   late String promote;
@@ -153,11 +142,8 @@ void main() {
 
   test('a transcript with no tag push, or one that cannot be read, passes', () {
     expect(_stop(repo, [_prompt(), _toolResult()]), isEmpty);
-    final r = Process.runSync(
-      'sh',
-      ['-c', 'printf %s "\$1" | sh "\$2"', 'sh', '{"transcript_path":"/nonexistent/x.jsonl"}', File(kScript).absolute.path.replaceAll(r'\', '/')],
+    final r = runScript(['-c', 'printf %s "\$1" | sh "\$2"', 'sh', '{"transcript_path":"/nonexistent/x.jsonl"}', scriptPath(File(kScript).absolute.path)],
       workingDirectory: repo.path,
-      stdoutEncoding: utf8,
     );
     expect(r.stdout, isEmpty);
     expect(r.exitCode, 0);

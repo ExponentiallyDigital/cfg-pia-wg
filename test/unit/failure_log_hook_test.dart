@@ -9,17 +9,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const String kScript = 'scripts/log-failure.sh';
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
 
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
+const String kScript = 'scripts/log-failure.sh';
 
 String _call(String id, String tool, Map<String, String> input) => jsonEncode({
       'type': 'assistant',
@@ -60,11 +52,11 @@ const List<String> kRealFailure = [
 ];
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   final skip = ok ? false : 'needs git, jq and sh';
   late Directory repo;
 
-  String slashed(String path) => path.replaceAll(r'\', '/');
+  String slashed(String path) => scriptPath(path);
   File log() => File('${repo.path}/.claude/testing/failures.log');
   File transcript() => File('${repo.path}/transcript.jsonl');
   List<String> entries() => log().existsSync() ? const LineSplitter().convert(log().readAsStringSync()) : <String>[];
@@ -77,9 +69,7 @@ void main() {
     final stdinFile = File('${repo.path}.stdin')..writeAsStringSync(stdin);
     try {
       final script = slashed(File(kScript).absolute.path);
-      final r = Process.runSync(
-          'sh',
-          [
+      final r = runScript([
             '-c',
             'f=\$1; shift; i=\$1; shift; sh "\$f" "\$@" < "\$i"',
             'x',
@@ -87,8 +77,7 @@ void main() {
             slashed(stdinFile.path),
             ...args
           ],
-          workingDirectory: repo.path,
-          stdoutEncoding: utf8);
+          workingDirectory: repo.path);
       expect(r.exitCode, 0, reason: '${r.stderr}');
       return '${r.stdout}';
     } finally {
@@ -96,7 +85,7 @@ void main() {
     }
   }
 
-  void stop() => run(['stop'], stdin: jsonEncode({'session_id': 's-1', 'transcript_path': transcript().path}));
+  void stop() => run(['stop'], stdin: jsonEncode({'session_id': 's-1', 'transcript_path': slashed(transcript().path)}));
 
   setUp(() {
     if (!ok) return;

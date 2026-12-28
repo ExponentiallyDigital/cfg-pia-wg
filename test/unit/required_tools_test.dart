@@ -13,7 +13,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../posix_shell.dart' show runSh, shPath, usesWsl;
+import '../posix_shell.dart' show runScript, runSh, scriptsUseWsl, shPath, usesWsl;
 import '../watchdog_harness.dart' show findShell;
 
 /// Whether [tool] runs from this process, as the hook tests start it (straight from the PATH, not in WSL).
@@ -86,8 +86,15 @@ void main() {
       missing,
       isEmpty,
       reason: 'Missing from the PATH: ${missing.join(', ')}. The tests of the Claude Code hooks '
-          '(bash_rules_hook_test.dart, changelog_current_hook_test.dart) would skip themselves, and this run '
+          'in Git Bash (hooks_in_git_bash_test.dart) would skip themselves, and this run '
           'would not be CI\'s. To fix: ${missing.map((t) => '$t: ${_fix(t)}').join('; ')}.',
     );
+  });
+
+  // From PowerShell, Git Bash found Windows' own `sort`, which refuses `-u` and prints nothing: seven tests of the hooks
+  // failed on 2026-12-28, and the iPhone check passed when it should have refused (ID-1287, ID-1288).
+  test('the shell the project scripts run in has git, jq and a Unix sort', () {
+    final r = runScript(['-c', r"git --version >/dev/null && jq --version >/dev/null && printf 'b\na\nb\n' | sort -u | tr '\n' ' '"]);
+    expect('${r.stdout}'.trim(), 'a b', reason: 'WSL: $scriptsUseWsl, exit ${r.exitCode}: ${r.stderr}');
   });
 }

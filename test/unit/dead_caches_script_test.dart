@@ -3,10 +3,11 @@
 // On 2026-12-26 7.3 GB of a closed pull request's and a deleted branch's caches put the repository over GitHub's limit.
 // These run the script with a stand-in `gh` that answers as GitHub did on 2026-12-27, a tag's odd ref included. What is
 // left alone matters most, so every kind of live or doubtful cache is there beside the dead ones.
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
 
 const String kScript = 'scripts/dead-caches.sh';
 
@@ -41,23 +42,14 @@ const Map<String, String> kCaches = {
   '11': 'refs/heads/refs/tags/v0.8.264',
 };
 
-bool _toolsPresent() {
-  try {
-    return Process.runSync('sh', ['-c', 'command -v mktemp']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
-
 void main() {
-  final skip = _toolsPresent() ? false : 'needs sh';
+  final skip = scriptToolsPresent(const ['mktemp']) ? false : 'needs sh';
   late Directory dir;
   File at(String name) => File('${dir.path}/$name');
 
   ProcessResult run([List<String> args = const []]) {
     const wrap = r'D=$(cd "$1" && pwd); export D GITHUB_REPOSITORY=owner/repo; chmod +x "$D/gh"; s=$2; shift 2; PATH="$D:$PATH" sh "$s" "$@"';
-    return Process.runSync('sh', ['-c', wrap, 'x', dir.path.replaceAll(r'\', '/'), File(kScript).absolute.path.replaceAll(r'\', '/'), ...args],
-        stdoutEncoding: utf8, stderrEncoding: utf8);
+    return runScript(['-c', wrap, 'x', scriptPath(dir.path), scriptPath(File(kScript).absolute.path), ...args]);
   }
 
   List<String> deleted() => [

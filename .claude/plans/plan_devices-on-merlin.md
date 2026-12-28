@@ -2,7 +2,7 @@
 
 The measurements below, from 2026-11-12, are provisional: Andrew suspects that router's settings restore, and ID-555 measures again on a router reset and configured by hand. "Merlin's source" stands.
 
-Reasoning and findings only; status lives in CHANGELOG. Device names, MACs and LAN addresses are in the git-ignored `.claude/testing/2026-11-12_merlin-devices.md`; here devices are named by role, and LAN addresses are invented (`192.168.1.x`, `192.168.1.0/24`), as CONTEXT.md section 1 requires.
+Reasoning and findings only; status lives in CHANGELOG. Device names, MACs and LAN addresses are in the git-ignored `.claude/testing/notes/2026-11-12_merlin-devices.md`; here devices are named by role, and LAN addresses are invented (`192.168.1.x`, `192.168.1.0/24`), as CONTEXT.md section 1 requires.
 
 ## What has to be learnt first (ID-555)
 

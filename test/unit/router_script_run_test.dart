@@ -8,30 +8,23 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/router.sh';
 
-bool _toolsPresent() {
-  try {
-    return Process.runSync('sh', ['-c', 'command -v md5sum && command -v mktemp']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
-
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['mktemp', 'md5sum']);
   final skip = ok ? false : 'needs sh and md5sum';
   late Directory dir;
 
   File at(String name) => File('${dir.path}/$name');
-  String path(String name) => at(name).path.replaceAll(r'\', '/');
+  String path(String name) => scriptPath(at(name).path);
 
   /// Runs the script with [args], the stand-in running the shell line [answer].
   ProcessResult run(List<String> args, {String answer = 'cat > "\$D/sent"; echo hello'}) {
     at('wsl.exe').writeAsStringSync('#!/bin/sh\nprintf "%s\\n" "\$*" >> "\$D/calls"\n$answer\n');
     const wrap = r'D=$(cd "$1" && pwd); export D; s=$2; export ROUTER_LOGIN_FILE="$D/router-login"; shift 2; chmod +x "$D/wsl.exe"; PATH="$D:$PATH" sh "$s" "$@"';
-    return Process.runSync('sh', ['-c', wrap, 'x', dir.path.replaceAll(r'\', '/'), File(kScript).absolute.path.replaceAll(r'\', '/'), ...args],
-        stdoutEncoding: utf8, stderrEncoding: utf8);
+    return runScript(['-c', wrap, 'x', scriptPath(dir.path), scriptPath(File(kScript).absolute.path), ...args]);
   }
 
   int calls() => at('calls').existsSync() ? const LineSplitter().convert(at('calls').readAsStringSync()).length : 0;

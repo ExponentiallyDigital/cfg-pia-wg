@@ -4,6 +4,9 @@ Every post, message and thread about the app: where it went, when, where it stan
 
 | Date | Where | What | Status | Link |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | r/PrivateInternetAccess, update on his own thread | What has changed from v0.8.241 to v0.8.264, grouped under headings, most important first, with the store links; text [below](#rprivateinternetaccess-update-v08241-to-v08264-posted-2026-12-28) | Posted | [1xz6sgs](https://www.reddit.com/r/PrivateInternetAccess/comments/1xz6sgs/run_pia_on_your_router_every_device_protected_at/) |
+| 2026-12-28 | XDA Forums, release summary since v0.8.241 | The same changes for Android readers, languages and alert emails first, with the test and quality figures; text [below](#xda-forums-release-summary-posted-2026-12-28) | Posted | [thread 4809593](https://xdaforums.com/t/app-cfg-pia-wg-self-healing-always-on-pia-wireguard-asus-routers-stock-and-merlin.4809593/) |
+| 2026-12-28 | SNBForums, release summary since v0.8.241 | The same changes for router readers, the kill switch and router DNS first, with the test and quality figures; text [below](#snbforums-release-summary-posted-2026-12-28) | Posted | [thread 98266](https://www.snbforums.com/threads/cfg-pia-wg-always-on-pia-wireguard-stock-and-merlin.98266/) |
 | 2026-12-17 | r/PrivateInternetAccess, his comment on another person's thread "is PIA ever going to offer a wireguard", edited | Originally only "See" and a link to his main Reddit post; replaced with the same text as his comment of 2026-12-17 on the config expiry thread, [below](#rprivateinternetaccess-comment-on-the-config-expiry-thread-posted-2026-12-17) | Edited on 2026-12-17 | [1m79jzt](https://www.reddit.com/r/PrivateInternetAccess/comments/1m79jzt/is_pia_ever_going_to_offer_a_wireguard/) |
 | 2026-12-17 | r/PrivateInternetAccess, comment on another person's thread about PIA WireGuard configs expiring | Points to his own post for the app and its watchdog, names DEVICES, DNS and speed testing, and gives the word counts of the documentation; text [below](#rprivateinternetaccess-comment-on-the-config-expiry-thread-posted-2026-12-17) | Posted | [1ygnk6y](https://www.reddit.com/r/PrivateInternetAccess/comments/1ygnk6y/pia_wireguard_is_an_absolute_nightmarewill_expire) |
 | 2026-12-14 | r/PrivateInternetAccess, comment on another person's thread "PIA WireGuard servers being rebooted/refreshed almost daily?" | Answers the question, gives watchdog advice, then the app, the command line tool and his own post; text [below](#rprivateinternetaccess-comment-on-the-server-reboot-thread-posted-2026-12-14) | Posted | [1yg9iv1](https://www.reddit.com/r/PrivateInternetAccess/comments/1yg9iv1/pia_wireguard_servers_being_rebootedrefreshed/) |
@@ -43,6 +46,113 @@ How these are written:
 - Answer the likely objections in the post itself, under "Before you ask".
 - Check each figure on the day of posting, and each forum's rules before posting.
 - Bugs and feature requests go to GitHub Issues, never a forum thread.
+
+## r/PrivateInternetAccess update, v0.8.241 to v0.8.264 (posted 2026-12-28)
+
+Drafted by Claude and posted by Andrew with no changes. Text
+
+```text
+**Update: 12 releases since my mid-December update (v0.8.241 to v0.8.264).** Most important first.
+
+**The app speaks your language**
+
+- Now in 12 languages: English, Arabic, Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Portuguese (Brazil), Russian and Spanish.
+- That covers the app, its widgets, the alert emails, HELP and the quick start guide. It follows your phone's language, or pick one in SETTINGS > LANGUAGE.
+- Each watchdog's emails have their own language setting.
+- Something reads oddly? ABOUT has a "Report a translation problem" link.
+
+**When a tunnel dies, you know why**
+
+- Alert emails are now rich HTML: how long the VPN was down, its new server, where your traffic exits, the likely cause and when the next attempt is.
+- Failure emails link to troubleshooting steps.
+- An internet outage is noted in the next alert, so you can tell your ISP's problem from PIA's.
+
+**A stronger kill switch**
+
+- DISABLE and DELETE stop, and APPLY tells you, if a device pinned to a VPN isn't protected.
+- Stock: changing your router's DNS server keeps its lookups in the tunnel you chose.
+- Stock: the main menu warns you if the USB stick the protection relies on is damaged or missing.
+
+**Devices (stock)**
+
+- DEVICES shows what's online now, updated every 15 seconds, with REFRESH to scan again and DELETE to remove old devices.
+
+**Privacy and security**
+
+- Copying a log removes passwords, addresses, SSH keys and device names.
+- ABOUT can build a redacted problem report for GitHub. You see it before anything leaves your phone.
+- Old, weaker SSH options are gone, and on Android another app can't draw over this one to steer your taps.
+- The project's OpenSSF Scorecard security score is now public on GitHub.
+
+**One change to what's free:** SECURE STARTUP and creating a widget key now need the unlock, like everything else that writes to your router. Looking, and removing anything the app added, stays free.
+
+**Testing:** 5,143 automated tests run on every build (up from 3,288), with 97.5% line coverage and 90.7% branch coverage, plus 209 manual tests.
+
+After updating, log in to your router once from the app so its scripts are updated too.
+
+- GitHub: https://github.com/ExponentiallyDigital/cfg-pia-wg
+- Google Play: https://play.google.com/store/apps/details?id=com.exponentiallydigital.pia_wireguard_cfga
+- App Store: https://apps.apple.com/app/cfg-pia-wg/id6824823717
+- Full changelog: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+## XDA Forums release summary (posted 2026-12-28)
+
+Drafted by Claude and posted by Andrew with no changes. Text
+
+```text
+12 releases between v0.8.241 and v0.8.264. Most important first:
+- 12 languages - the app, its widgets, alert emails, HELP and the quick start guide are now also in Arabic, Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Portuguese (Brazil), Russian and Spanish. It follows your phone's language, or pick one in SETTINGS > LANGUAGE. If something reads oddly, ABOUT has a link to report it.
+- Alert emails rebuilt - rich HTML in the app's dark look: how long the VPN was down, its new server, where traffic exits, the likely cause and the next attempt. Failure emails link to troubleshooting steps.
+- Stronger kill switch - DISABLE and DELETE stop, and APPLY says so, if a device pinned to a VPN isn't protected.
+- Stock: DEVICES is live - shows which devices are online now, updated every 15 seconds, with REFRESH to scan again and DELETE to remove old devices.
+- Android: overlay protection - another app drawing over this one can no longer steer your taps. Screen dimmers and blue light filters may disappear while you use the app.
+- SSH hardening - old, weaker options are no longer offered, and a router RSA key under 2048 bits is refused before your password is sent.
+- Report a problem - ABOUT builds a report with your logs, removes passwords, addresses and device names, and shows it to you before anything leaves your phone.
+- Logs safe to share - COPY on the router and app logs removes the same details.
+- Stock: router DNS stays in the tunnel - changing the router's DNS server no longer lets its lookups bypass the VPN you chose to carry them.
+- Stock: warnings that matter - the app tells you if Download Master is off, or if the router's USB stick is damaged or missing, as the protection relies on both.
+- Widget keys - named after your device, so you can tell them apart on the router.
+- Small phones - long names and labels are no longer cut off.
+- Unlock - SECURE STARTUP and creating a widget key now need the unlock. Looking, and removing anything the app added, stays free.
+- Open to inspection - the project's OpenSSF Scorecard security score is now public on GitHub, and releases carry signed provenance.
+- Testing - added 1,855 automated and 5 manual tests.
+After updating, log in to your router once from the app so its scripts are updated too.
+Repo stats:
+- Line coverage of 97.53%, and branch coverage 90.7%.
+- 53,150 lines of code and 69,708 lines of tests.
+- 5,143 automated and 209 manual tests.
+Full changelog: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+## SNBForums release summary (posted 2026-12-28)
+
+Drafted by Claude and posted by Andrew with no changes. Text
+
+```text
+12 releases since v0.8.241, now at v0.8.264. Most important first:
+- Stronger kill switch - DISABLE and DELETE stop, and APPLY says so, if a device pinned to a VPN isn't protected.
+- Stock: router DNS stays in the tunnel - changing the router's DNS server no longer lets its lookups bypass the VPN you chose to carry them.
+- Stock: DEVICES is live - shows which devices are online now, updated every 15 seconds. REFRESH asks the router to scan again, and DELETE removes old devices, with a warning if one holds a pin or a fixed address. Not on Merlin yet.
+- Stock with AiMesh fix - DEVICES could show a device's old IP address after it was given a static one, so a pin could be written for the wrong address.
+- Alert emails rebuilt - rich HTML instead of plain text: how long the VPN was down, its new server, where traffic exits, the likely cause and the next attempt. Failure emails link to troubleshooting steps, and an internet outage is noted in the next alert.
+- Stock: warnings that matter - the app tells you if Download Master is off, or if the USB stick is damaged or missing, as the protection relies on both.
+- DNS STATUS - now says which way the router's own lookups go: through a VPN or your internet connection.
+- Watchdog - a check the router stops answering now ends after a minute and says so in the router log. The watchdog log also shows any unencrypted lookup.
+- Tighter on the router - only root can read or change the app's files, and PIA's certificate now comes with the app instead of being downloaded.
+- SSH hardening - old, weaker options are no longer offered, and a router RSA key under 2048 bits is refused before your password is sent.
+- Logs safe to share - COPY removes passwords, addresses, SSH keys and device names. ABOUT can also build a redacted problem report for GitHub.
+- 12 languages - the app, widgets, alert emails, HELP and quick start guide are now also in Arabic, Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Portuguese (Brazil), Russian and Spanish. The router's log stays in English.
+- Unlock - SECURE STARTUP and creating a widget key now need the unlock. Looking, and removing anything the app added, stays free.
+- Cleaner uninstall - removes all of the app's routing rules, and leaves yours alone.
+- Testing - added 1,855 automated and 5 manual tests.
+After updating, log in to your router once from the app so its scripts are updated too.
+Repo stats:
+- Line coverage of 97.53%, and branch coverage 90.7%.
+- 53,150 lines of code and 69,708 lines of tests.
+- 5,143 automated and 209 manual tests.
+Full changelog: https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
 
 ## r/PrivateInternetAccess comment on the config expiry thread (posted 2026-12-17)
 

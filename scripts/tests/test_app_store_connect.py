@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for app_store_connect.py's promotion (ID-468): what each App Store state leads to, and that a
-dry run sends nothing. Run by the quality workflow: python3 -m unittest discover -s scripts -p 'test_*.py'.
+dry run sends nothing. Run by the quality workflow: python3 -m unittest discover -s scripts/tests -t scripts -p 'test_*.py'.
 No key and no network: the API is a fake that answers from a table and records what is sent."""
 import base64
 import hashlib
@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app_store_connect as asc  # noqa: E402
 
 
@@ -549,7 +549,7 @@ class ScreenshotsForEachLanguage(Quiet):
                 'others': {'es-ES': {'screenshots': {'APP_IPHONE_67': ['es.png']}}}}
         sent = []
         real = asc.upload_screenshots
-        asc.upload_screenshots = lambda api, loc, slot, files: sent.append((loc, slot, files))
+        asc.upload_screenshots = lambda api, loc, slot, files, locale: sent.append((loc, slot, files))
         try:
             asc.upload_all_screenshots(None, plan, {asc.LOCALE: 'en-loc', 'es-ES': 'es-loc'})
         finally:
@@ -558,6 +558,104 @@ class ScreenshotsForEachLanguage(Quiet):
 
     def test_publishing_returns_every_languages_localization(self):
         self.assertEqual(sorted(asc.publish_listing(LiveAppApi(), 'app', LISTING_PLAN, '0.8.203')), [asc.LOCALE, 'es-ES'])
+
+
+class PictureApi:
+    """Apple's side of a picture: made, uploaded, marked as sent, then read back in the states [script] gives its file, in turn
+    for each time it is sent, the last for good. The states are those seen on 2026-12-27 (ID-1267)."""
+
+    def __init__(self, script):
+        self.script, self.pictures, self.calls, self.times = script, {}, [], {}
+        self._http = self
+
+    def request(self, method, url, data=None, headers=None, timeout=None):
+        return type('Answer', (), {'status_code': 200})()
+
+    def post(self, kind, attributes, relationships):
+        (parent,) = relationships.values()
+        name = attributes['fileName']
+        self.times[name] = self.times.get(name, 0) + 1
+        id_ = f'{name}#{self.times[name]}'
+        self.pictures[id_] = [parent['data']['id'], list(self.script.get(id_, ['COMPLETE']))]
+        return {'id': id_, 'attributes': {'uploadOperations': [{'method': 'PUT', 'url': 'u', 'offset': 0, 'length': 1}]}}
+
+    def patch(self, kind, id_, attributes=None, relationships=None):
+        return {}
+
+    def call(self, method, path, body=None, params=None):
+        self.calls.append((method, path, [d['id'] for d in body['data']] if body else None))
+        if method == 'DELETE':
+            del self.pictures[path.split('/')[-1]]
+        return {}
+
+    def get(self, path, **params):
+        if path.endswith('/appScreenshotSets'):
+            return {'data': [{'id': 'set-' + path.split('/')[3], 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'}}]}
+        parent = path.split('/')[3]
+        found = [{'id': i, 'attributes': {'assetDeliveryState': {'state': s.pop(0) if len(s) > 1 else s[0]}}}
+                 for i, (p, s) in self.pictures.items() if p == parent]
+        return {'data': (found[0] if found else None) if path.startswith('/v2/') else found}
+
+
+class ThePicturesAppleHasFinishedWith(Quiet):
+    """ID-1267: Apple refused 0.8.264 five times over one picture that had stopped at UPLOAD_COMPLETE."""
+
+    def wait(self, script, files=('1.png', '2.png', '3.png')):
+        api, self.now = PictureApi(script), 0
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name in files:
+                paths.append(os.path.join(folder, name))
+                with open(paths[-1], 'wb') as f:
+                    f.write(b'x')
+            group = asc.upload_screenshots(api, 'it', 'APP_IPHONE_67', paths, 'it')
+            for s in group.sent:
+                s[2] = 0
+
+            def sleep(seconds):
+                self.now += seconds
+            asc.wait_for_pictures([group], clock=lambda: self.now, sleep=sleep)
+        return api
+
+    def test_it_ends_only_when_the_last_one_is_complete(self):
+        api = self.wait({'2.png#1': ['AWAITING_UPLOAD', 'UPLOAD_COMPLETE', 'UPLOAD_COMPLETE', 'COMPLETE']})
+        self.assertEqual(self.now, 60)
+        self.assertEqual(api.calls, [])
+        self.assertIn('finished with all 3 pictures', self.printed.getvalue())
+
+    def test_one_that_stops_short_is_named_and_sent_again_in_its_own_place(self):
+        api = self.wait({'1.png#1': ['UPLOAD_COMPLETE']})
+        self.assertGreaterEqual(self.now, asc.PICTURE_STUCK)
+        self.assertEqual(api.calls, [('DELETE', '/v1/appScreenshots/1.png#1', None),
+                                     ('PATCH', '/v1/appScreenshotSets/set-it/relationships/appScreenshots', ['1.png#2', '2.png#1', '3.png#1'])])
+        self.assertIn('::warning::it APP_IPHONE_67 1.png stopped at UPLOAD_COMPLETE, so it is sent again', self.printed.getvalue())
+
+    def test_one_apple_failed_is_sent_again_at_once(self):
+        api = self.wait({'3.png#1': ['FAILED']})
+        self.assertLess(self.now, 60)
+        self.assertIn(('DELETE', '/v1/appScreenshots/3.png#1', None), api.calls)
+
+    def test_one_that_never_finishes_fails_the_run_by_name(self):
+        with self.assertRaises(SystemExit):
+            self.wait({f'2.png#{n}': ['UPLOAD_COMPLETE'] for n in (1, 2, 3)})
+        self.assertIn('::error::it APP_IPHONE_67 2.png is UPLOAD_COMPLETE after being sent 3 times', self.printed.getvalue())
+        self.assertLess(self.now, 45 * 60 - 15 * 60)
+
+    def test_the_whole_wait_has_a_limit(self):
+        stuck, asc.PICTURE_STUCK = asc.PICTURE_STUCK, 10 ** 6
+        try:
+            with self.assertRaises(SystemExit):
+                self.wait({'2.png#1': ['UPLOAD_COMPLETE']})
+        finally:
+            asc.PICTURE_STUCK = stuck
+        self.assertIn('::error::Apple has not finished with 1 of 3 pictures after 25 minutes', self.printed.getvalue())
+
+    def test_the_purchases_own_picture_is_waited_for_too(self):
+        api = PictureApi({'iap-review.png#1': ['FAILED']})
+        real = api.get
+        api.get = lambda path, **p: {'data': [{'id': 'iap'}]} if path.endswith('/inAppPurchasesV2') else real(path, **p)
+        asc.wait_for_pictures([asc.upload_iap_screenshot(api, 'app')], sleep=lambda s: None)
+        self.assertEqual(api.calls, [('DELETE', '/v1/inAppPurchaseAppStoreReviewScreenshots/iap-review.png#1', None)])
 
 
 class WhatsNewOnAVersionMadeElsewhere(Quiet):

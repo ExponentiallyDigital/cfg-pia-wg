@@ -62,6 +62,7 @@ def write(path, text):
 MARKS = re.compile(r'^(\s*(?:>\s?)*(?:#+ |[-*] |\d+\. )?(?:\[!\w+\]\s*)?)(.*)$', re.S)
 ALT = re.compile(r'^(\s*<img src="\./images/[^"]+" alt=")([^"]*)(".*)$')
 TAGGED = re.compile(r'^(\s*<p align="center"><em>)(.*)(</em></p>\s*)$')
+SAME_LINE = '\0'
 ANCHOR = re.compile(r'^<a id="([^"]+)"></a>\s*$')
 
 
@@ -78,13 +79,31 @@ def split_line(line):
     return (marks, text.rstrip(), text[len(text.rstrip()):]) if text.strip() else (line, '', '')
 
 
+def diagram_line(line):
+    """The words in quotes in a line of a diagram, each a piece of its own; a tunnel's name and a setting are not. Every part but
+    the line's last ends in SAME_LINE."""
+    parts, start = [], 0
+    if not line.startswith('%%'):
+        for m in re.finditer(r'"([^"]+)"', line):
+            if re.search(r'[^\W\d_]{2}', m[1]) and not re.match(r'wgc\d', m[1]):
+                parts.append((line[start:m.start(1)], m[1], SAME_LINE))
+                start = m.end(1)
+    if not parts:
+        return [(line, '', '')]
+    return parts[:-1] + [(parts[-1][0], parts[-1][1], line[start:])]
+
+
 def guide_lines(text):
-    """Each line of a guide as (before, translated, after), code blocks left whole."""
-    out, fenced = [], False
+    """Each line of a guide as (before, translated, after), code blocks left whole but for a diagram's words."""
+    out, fenced = [], ''
     for line in text.split('\n'):
         fence = line.lstrip().startswith('```')
-        out.append((line, '', '') if fenced or fence else split_line(line))
-        fenced ^= fence
+        if fenced == '```mermaid' and not fence:
+            out += diagram_line(line)
+        else:
+            out.append((line, '', '') if fenced or fence else split_line(line))
+        if fence:
+            fenced = '' if fenced else line.strip()
     return out
 
 
@@ -98,7 +117,10 @@ def build_guide(name, code, texts, own_pictures):
     """The guide [name] in [code], from its translated lines, in order. Each heading keeps the English one's address."""
     out, texts = [], iter(texts)
     for before, middle, after in guide_lines(read(name)):
-        line = before + (next(texts) if middle else '') + after
+        words = next(texts) if middle else ''
+        # In a diagram, or a picture's description, the words stand between quote marks.
+        assert not (before.endswith('"') and '"' in words), f'{name}: a quote mark inside a label: {words}'
+        line = before + words + after
         if re.match(r'#+ $', before) and middle:
             anchor = f'<a id="{slug(middle)}"></a>'
             if anchor not in out[-3:]:
@@ -111,7 +133,7 @@ def build_guide(name, code, texts, own_pictures):
         line = re.sub(r'\./images/([^/"]+\.png)', lambda m: f'./images/{code}/{m[1]}' if m[1] in own_pictures else m[0], line)
         out.append(line)
     assert next(texts, None) is None, name
-    return '\n'.join(out)
+    return '\n'.join(out).replace(SAME_LINE + '\n', '')
 
 
 # ── The pieces ──────────────────────────────────────────────────────────────────────────────

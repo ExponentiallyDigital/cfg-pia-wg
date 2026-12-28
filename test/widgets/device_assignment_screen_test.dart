@@ -12,6 +12,7 @@ import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/device_assignment_service.dart';
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/router_session.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
@@ -409,6 +410,20 @@ void main() {
     expect(find.byKey(const Key('pick_9')), findsOneWidget); // wgc1
     expect(find.byKey(const Key('pick_5')), findsOneWidget); // wgc5
     expect(find.byKey(const Key('pick_3')), findsNothing, reason: 'the OpenVPN profile is never offered');
+  });
+
+  // Seen on build 634: HELP beside ОТМЕНА. The label was stored in the language the first pop-up was opened in (ID-1292).
+  testWidgets("a pop-up's CANCEL follows a change of the app's language", (tester) async {
+    addTearDown(() => currentL10n = englishL10n);
+    await _pumpConnected(tester);
+    for (final (language, cancel) in [('ru', 'ОТМЕНА'), ('en', 'CANCEL'), ('de', 'ABBRECHEN')]) {
+      currentL10n = lookupAppLocalizations(Locale(language));
+      await tester.tap(find.byKey(const Key('row_11:22:33:44:55:66')));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AlertDialog, cancel), findsOneWidget, reason: language);
+      await tester.tap(find.text(cancel));
+      await tester.pumpAndSettle();
+    }
   });
 
   // "default" on its own made the reader hold the default connection in their head while going

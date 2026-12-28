@@ -67,7 +67,7 @@ Needed from Andrew: the signing fingerprint from Play Console, and the two files
 
 **The fingerprint.** Play Console, the app, then App integrity (under Test and release), App signing: copy the SHA-256 certificate fingerprint of the app signing key and of the upload key. The menu has not been checked in his console.
 
-Read on 2026-12-26: the page is under Protected with Play, App signing, and it gives each fingerprint as a copy button, with a ready-made Digital Asset Links snippet. The upload key's matches the certificate that signed the released build 631. Both website files are written, in `.claude/testing/website/.well-known/`, for Andrew to upload; the fallback page at `/app/` is built with the item.
+Read on 2026-12-26: the page is under Protected with Play, App signing, and it gives each fingerprint as a copy button, with a ready-made Digital Asset Links snippet. The upload key's matches the certificate that signed the released build 631. Both website files are written, in `.claude/testing/notes/2026-12-26_website/.well-known/`, for Andrew to upload; the fallback page at `/app/` is built with the item.
 
 **The files**, both written by the build of this item, at `https://www.exponentiallydigital.com/.well-known/`: `assetlinks.json` (new), and `apple-app-site-association` (the copy in `app-store/`, with an `applinks` section added).
 

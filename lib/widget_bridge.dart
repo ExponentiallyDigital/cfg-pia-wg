@@ -282,6 +282,25 @@ Future<void> pushWidgetStatus(WidgetStatus status, {required DateTime now, bool 
   await _redrawWidgets();
 }
 
+/// What REMOVE leaves both widgets with (ID-1269): "Not checked" in the app's language, and null, which deletes it, for
+/// everything read from the router. The badge's words are written rather than deleted, because Android redraws a widget
+/// over the last one, so words that were only deleted would stay on the screen.
+Map<String, String?> clearedWidgetData() {
+  final now = DateTime.now();
+  final empty = buildWidgetData(WidgetStatus(tunnels: const [], checkedAt: now), now: now);
+  const kept = {'badge', 'compact_badge_text', 'refresh_label'};
+  return {for (final MapEntry(:key, :value) in empty.entries) key: kept.contains(key) ? value as String : null};
+}
+
+/// Deletes the last status from both widgets' storage and redraws them.
+Future<void> clearWidgetStatus() async {
+  await HomeWidget.setAppGroupId(kWidgetAppGroup);
+  for (final MapEntry(:key, :value) in clearedWidgetData().entries) {
+    await HomeWidget.saveWidgetData<String>(key, value);
+  }
+  await _redrawWidgets();
+}
+
 /// Records that a refresh ran at [attemptedAt] and could not reach the router, **without touching
 /// the tunnel rows**: the last good reading is still the best thing to show, it is simply not new.
 /// The footer keeps whatever it said about that reading and gains the failed attempt after it, so

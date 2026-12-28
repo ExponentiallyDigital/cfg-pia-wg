@@ -1,6 +1,6 @@
 // tool/runsheet.dart - the part of TESTING.md a person has to do, top to bottom (ID-204, ID-210).
 //
-//   dart run tool/runsheet.dart [--set T=192.168.1.20 ...] > .claude/testing/<date>_e2e.md
+//   dart run tool/runsheet.dart [--set T=192.168.1.20 ...] > .claude/testing/runsheets/<date>_e2e.md
 //
 // TESTING.md tags every test with where it runs: [hand], [script] (e2e.sh does the checking and
 // you press the buttons), [live] (a live/ test runs it against the router with nobody pressing

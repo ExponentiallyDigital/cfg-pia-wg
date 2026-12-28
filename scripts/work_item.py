@@ -70,6 +70,19 @@ def checked(name, text):
     return text
 
 
+NUMBER = r'\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten|\w+teen|eleven|twelve|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?'
+COUNTED = re.compile(rf'\b(?:all|every|each)(?: one)?(?: of)?(?: the| its| their)? (?:{NUMBER})\b', re.IGNORECASE)
+
+
+def count_warning(text):
+    """What to check in a line that says all or every with a number, or None. On 2026-12-28 "all thirteen" stood on an
+    item that names twelve (ID-1271). It warns and never refuses, since the count can be right."""
+    found = COUNTED.search(text or '')
+    if not found:
+        return None
+    return f'check "{found.group(0)}": count it from the items it names, and name them or where they are listed (CONTEXT.md 1.0.3)'
+
+
 def item_range(lines, item_id):
     """Where [item_id] is in [lines], as start and end, or None."""
     for i, line in enumerate(lines):
@@ -310,6 +323,9 @@ def run(argv, root=ROOT):
     start, end = item_range(after.lines[name], item_id)
     print(f'read back from {name} (written: {", ".join(written) or "nothing, it was so already"}):')
     print('\n'.join(after.lines[name][start:end]))
+    warning = count_warning(getattr(args, 'text', None) or getattr(args, 'now', None))
+    if warning:
+        print(warning)
     return 0
 
 

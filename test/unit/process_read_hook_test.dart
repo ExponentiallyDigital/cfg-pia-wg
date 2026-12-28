@@ -12,22 +12,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-process-read.sh';
 const String kChangelog = 'CHANGELOG.md';
 const String kBacklog = 'BACKLOG.md';
 const String kHeader = '2026-12-13 v0.8.242 build 612 - in progress';
 const String kFirstItem = '- ID-871 DOC: the first item.';
 const String kDenied = '"permissionDecision":"deny"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// A repository with a CHANGELOG.md whose newest block holds one item, and a BACKLOG.md.
 Directory _repo({bool emptyBlock = false}) {
@@ -64,19 +56,19 @@ String _quoted() => jsonEncode({
 
 /// The script's stdout for an Edit or Write of [file], with [transcript] lines as the session's transcript.
 String _run(Directory repo, String file, List<String> transcript, {String? oldText, String? newText, bool noTranscript = false}) {
-  final base = repo.path.replaceAll(r'\', '/');
+  final base = scriptPath(repo.path);
   final tx = File('${repo.parent.path}/${repo.uri.pathSegments.where((s) => s.isNotEmpty).last}.jsonl')..writeAsStringSync('${transcript.join('\n')}\n');
   final stdinFile = File('${tx.path}.stdin');
   try {
     stdinFile.writeAsStringSync(jsonEncode({
       'tool_name': 'Edit',
       'tool_input': {'file_path': '$base/$file', 'old_string': ?oldText, 'new_string': ?newText},
-      if (!noTranscript) 'transcript_path': tx.path.replaceAll(r'\', '/'),
+      if (!noTranscript) 'transcript_path': scriptPath(tx.path),
     }));
-    final script = File(kScript).absolute.path.replaceAll(r'\', '/');
+    final script = scriptPath(File(kScript).absolute.path);
     // Process.runSync has no stdin, and JSON with backslashes does not survive a Windows command line: redirect a file.
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" pre < "\$2"', 'x', script, stdinFile.path.replaceAll(r'\', '/')],
-        workingDirectory: repo.path, stdoutEncoding: utf8);
+    final r = runScript(['-c', 'sh "\$1" pre < "\$2"', 'x', script, scriptPath(stdinFile.path)],
+        workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -86,7 +78,7 @@ String _run(Directory repo, String file, List<String> transcript, {String? oldTe
 }
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   final skip = ok ? false : 'needs git, jq and sh';
   late Directory repo;
 
@@ -97,7 +89,7 @@ void main() {
     if (ok) repo.deleteSync(recursive: true);
   });
 
-  String processPath() => '${repo.path.replaceAll(r'\', '/')}/CHANGE-PROCESS.md';
+  String processPath() => '${scriptPath(repo.path)}/CHANGE-PROCESS.md';
 
   group('the read check', () {
     test('denies an edit of CHANGELOG.md and of BACKLOG.md when CHANGE-PROCESS.md has not been read', () {

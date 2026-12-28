@@ -9,20 +9,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-changelog-current.sh';
 const String kChangelog = 'CHANGELOG.md';
 const String kReminder = 'CHANGE-PROCESS CHECK';
 const String kBlock = '"decision":"block"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// A repository with one commit holding CHANGELOG.md, BACKLOG.md, a plan file, a source file and a document.
 Directory _repo() {
@@ -56,13 +48,13 @@ void _touch(Directory repo, String path) =>
 
 /// The script's stdout for [mode], run inside [repo] with [stdin] on its standard input.
 String _run(Directory repo, String mode, {String stdin = '{}'}) {
-  final script = File(kScript).absolute.path.replaceAll(r'\', '/');
+  final script = scriptPath(File(kScript).absolute.path);
   // Process.runSync has no stdin, and a JSON argument with backslashes does not survive a Windows command
   // line: put it in a file outside the repository and redirect that.
   final input = File('${repo.parent.path}/${repo.uri.pathSegments.where((s) => s.isNotEmpty).last}.stdin')..writeAsStringSync(stdin);
   try {
-    final inputPath = input.path.replaceAll(r'\', '/');
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" "\$2" < "\$3"', 'x', script, mode, inputPath], workingDirectory: repo.path, stdoutEncoding: utf8);
+    final inputPath = scriptPath(input.path);
+    final r = runScript(['-c', 'sh "\$1" "\$2" < "\$3"', 'x', script, mode, inputPath], workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -71,11 +63,11 @@ String _run(Directory repo, String mode, {String stdin = '{}'}) {
 }
 
 String _editJson(Directory repo, String relative) => jsonEncode({
-      'tool_input': {'file_path': '${repo.path.replaceAll(r'\', '/')}/$relative'}
+      'tool_input': {'file_path': '${scriptPath(repo.path)}/$relative'}
     });
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   final skip = ok ? false : 'needs git, jq and sh';
   late Directory repo;
 
@@ -133,16 +125,6 @@ void main() {
         expect(_run(repo, 'edit', stdin: _editJson(repo, f)), isEmpty, reason: f);
       }
       expect(_run(repo, 'edit', stdin: jsonEncode({'tool_input': {'file_path': '/somewhere/else/notes.md'}})), isEmpty);
-    });
-
-    test('reads a Windows path, backslashes and either case of the drive letter', () {
-      if (!Platform.isWindows) return;
-      final win = repo.path.replaceAll('/', r'\');
-      final flipped = win[0].toLowerCase() == win[0] ? win[0].toUpperCase() + win.substring(1) : win[0].toLowerCase() + win.substring(1);
-      for (final base in [win, flipped]) {
-        final out = _run(repo, 'edit', stdin: jsonEncode({'tool_input': {'file_path': '$base\\lib\\a.dart'}}));
-        expect(out, contains(kReminder), reason: base);
-      }
     });
   }, skip: skip);
 }

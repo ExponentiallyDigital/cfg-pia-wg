@@ -1,9 +1,9 @@
 #!/bin/sh
 # correction-words.sh - what check-review-offered.sh and check-records-current.sh share: where a turn began, and whether
 # the message that began it is worded as a correction (ID-913, ID-1226). Sourced by them, never run. It matches wording,
-# so it is a net: a politely worded correction goes through.
+# so it is a net: a politely worded correction goes through. "Ignore the ..." alone is a request, not a correction (ID-1280).
 
-CORRECTION_WORDS='unacceptable|you should have|again and again|same mistakes?|keeps? (on )?(happening|making)|you (keep|continue) (to )?(ignor|mak|break)|not following|ignor(e|ed|ing) (the |explicit|documented|written)|i told you|stop making'
+CORRECTION_WORDS='unacceptable|you should have|again and again|same mistakes?|keeps? (on )?(happening|making)|you (keep|continue) (to )?(ignor|mak|break)|not following|ignor(ed|ing) the |ignor(e|ed|ing) (explicit|documented|written)|i told you|stop making'
 
 # The line of transcript $1 where this turn began: the last user line that is not a tool result.
 turn_line() {

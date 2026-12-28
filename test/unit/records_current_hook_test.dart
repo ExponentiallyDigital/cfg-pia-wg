@@ -9,18 +9,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-records-current.sh';
 const String kBlocked = '"decision":"block"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'stat -c %Y .']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 String _iso(DateTime t) => '${t.toUtc().toIso8601String().substring(0, 19)}.000Z';
 
@@ -57,12 +49,12 @@ const String kBacklog = '# BACKLOG.md\n\n## 1. Current Release - x\n\n- ID-10 BL
     '## 3. Next Release - x\n\n- ID-13 BLD: four\n  - Now: later.\n';
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq', 'stat']);
   final skip = ok ? false : 'needs git, jq, sh and GNU stat';
   late Directory repo;
 
   File at(String name) => File('${repo.path}/$name');
-  String slashed(String path) => path.replaceAll(r'\', '/');
+  String slashed(String path) => scriptPath(path);
   // BACKLOG.md is written now: a turn that began in the future finds it unchanged, one that began in the past finds it changed.
   DateTime unchanged() => DateTime.now().add(const Duration(hours: 1));
   DateTime changed() => DateTime.now().subtract(const Duration(hours: 1));
@@ -70,8 +62,8 @@ void main() {
   String run(List<String> transcript, {bool active = false}) {
     at('t.jsonl').writeAsStringSync('${transcript.join('\n')}\n');
     at('stdin').writeAsStringSync(jsonEncode({'transcript_path': slashed(at('t.jsonl').path), 'stop_hook_active': active}));
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" < "\$2"', 'x', slashed(File(kScript).absolute.path), slashed(at('stdin').path)],
-        workingDirectory: repo.path, stdoutEncoding: utf8);
+    final r = runScript(['-c', 'sh "\$1" < "\$2"', 'x', slashed(File(kScript).absolute.path), slashed(at('stdin').path)],
+        workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   }
@@ -168,7 +160,7 @@ void main() {
 
   group('after a memory summary', () {
     String listed() {
-      final r = Process.runSync('sh', [slashed(File('scripts/list-docs-to-read.sh').absolute.path)], workingDirectory: repo.path, stdoutEncoding: utf8);
+      final r = runScript([slashed(File('scripts/list-docs-to-read.sh').absolute.path)], workingDirectory: repo.path);
       expect(r.exitCode, 0, reason: '${r.stderr}');
       return '${r.stdout}';
     }
@@ -190,7 +182,7 @@ void main() {
     test('the range named is the one check-docs-read.sh asks for, in this repository', () {
       final context = File('.claude/CONTEXT.md').readAsLinesSync();
       final end = context.indexWhere((l) => l.startsWith('### Conventions in force'));
-      final r = Process.runSync('sh', ['scripts/list-docs-to-read.sh'], stdoutEncoding: utf8);
+      final r = runScript(['scripts/list-docs-to-read.sh']);
       expect(r.stdout, contains('lines 1 to $end:'));
     });
   }, skip: skip);

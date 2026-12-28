@@ -88,7 +88,7 @@ String dnsPresetText(String english) => switch (english) {
     };
 
 /// One resolver of the drop-down. [servers] are its addresses in order and [hostname] the name on their certificate,
-/// both read from the certificates on port 443 on 2026-11-29 (`.claude/testing/2026-11-29_preset-certificates-443.txt`);
+/// both read from the certificates on port 443 on 2026-11-29 (`.claude/testing/measurements/2026-11-29_dns-and-reboot/2026-11-29_preset-certificates-443.txt`);
 /// [alsoAccepts] are the other names those certificates carry. Port 853 is confirmed from the router (ID-751).
 class DnsPreset {
   const DnsPreset(this.offer, this.provider, this.name, this.blurb, this.servers, this.hostname, {this.alsoAccepts = const []});

@@ -49,7 +49,7 @@ rerun_for_runner() {
   [ "$(read_gh run view "$1" --repo "$REPO" --json status --jq .status)" != "completed" ]
 }
 
-# Says, once for each, which steps of run $1 are running well past their recorded times (scripts/ci-step-times.csv). It only says:
+# Says, once for each, which steps of run $1 are running well past their recorded times (scripts/ci-data/ci-step-times.csv). It only says:
 # nothing is cancelled for being slow (ID-1241, after a step ran 17 minutes against a usual one and only Andrew noticed).
 SLOW_SAID=""
 slow_steps() {

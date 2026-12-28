@@ -6,7 +6,7 @@
 // are set (the same names as devices_live_test.dart). It changes nothing NETWORK doesn't change each time
 // it opens: one routing rule per tunnel, added for the request and taken out again, which NET-2 and
 // NET-3 check is gone. It asks PIA through the app's own code, as NETWORK does, from this computer for
-// "This device" and from the router through each tunnel. The log goes to .claude/testing/, which git
+// "This device" and from the router through each tunnel. The log goes to .claude/testing/logs/, which git
 // ignores: it holds real addresses.
 //
 //   NET-1  PIA answers this computer with an address, a place and a provider.
@@ -27,6 +27,8 @@ import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'live_log.dart';
 
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 
@@ -156,9 +158,7 @@ class _NetworkRun {
 
   Future<void> close() async {
     _client?.close();
-    final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_network.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('network');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

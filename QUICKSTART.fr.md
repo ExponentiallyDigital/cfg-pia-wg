@@ -3,53 +3,93 @@
   &nbsp;CFG-PIA-WG
 </h1>
 
-[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | **Français** | [Italiano](QUICKSTART.it.md) | [日本語](QUICKSTART.ja.md) | [Nederlands](QUICKSTART.nl.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | [Português](QUICKSTART.pt.md) | [Русский](QUICKSTART.ru.md) | [简体中文](QUICKSTART.zh.md) | [繁體中文](QUICKSTART.zh_Hant.md)
-
-## Démarrage rapide
-
-Dix minutes, une seule fois. Tout ce qui suit est expliqué en détail dans le [README](README.fr.md) : au moindre doute sur une étape, suivez son lien.
-
-**Il vous faut :** un abonnement PIA existant (l'appli utilise votre nom d'utilisateur et votre mot de passe PIA, et vous ne payez rien de plus à PIA), et un routeur ASUS avec WireGuard dans VPN Fusion : firmware d'usine 3.0.0.4.388 ou plus récent, ou Asuswrt-Merlin. Pas de routeur ASUS ? Passez à l'étape 11.
-
-> [!IMPORTANT]
-> **Consulter est gratuit. Modifier votre routeur demande un déverrouillage unique à vie.**
->
-> - **Gratuit pour tous, pour toujours :** les configurations AUTONOMES, RÉSEAU et ses tests de débit, et la consultation des VPN, appareils, DNS et journaux de votre routeur. Vous pouvez toujours DÉSACTIVER ou SUPPRIMER un VPN ou un chien de garde, et retirer tout ce que l'appli a mis sur votre routeur ; vos VPN configurés sont conservés.
-> - **Demande le déverrouillage :** créer, activer ou modifier un VPN (étape 6) ou un chien de garde (étape 7), APPLIQUER dans APPAREILS (étape 8), ENREGISTRER dans RÉGLAGES DNS (étape 10), DÉMARRAGE SÉCURISÉ, VPN ACTIFS MAX et GÉNÉRER pour la clé du widget. La première fois que vous en touchez un, l'appli propose le déverrouillage. Un seul paiement à vie. Aucun abonnement, jamais.
->
-> Vous l'achetez dans l'appli, séparément de votre abonnement PIA. Rien n'est suivi. Aucune publicité, aucun identifiant publicitaire. Le code est sur GitHub et les instructions de compilation sont assez bonnes pour être suivies : vous payez pour ne pas avoir à le faire.
-
-> [!TIP]
-> **Bon à savoir :**
-> - Ouvrez le **menu hamburger** ([5.12](README.fr.md#512-hamburger-menu)) sur n'importe quel écran pour aller à JOURNAL APPLI ou JOURNAL ROUTEUR, puis revenez avec le bouton retour de votre téléphone ou tablette.
-> - **Raccourci du chien de garde** - déployer un chien de garde sur un profil vide crée aussi la configuration de ce profil en une étape ([6](README.fr.md#6-notes)).
-> - Sur **Android**, désactivez l'optimisation de la batterie ; sur **iOS**, restez sur tout écran qui applique des **changements** à votre routeur jusqu'à la fin de l'attente ([6](README.fr.md#6-notes)).
-> - **Déplacez** les appareils dans APPAREILS ([5.4](README.fr.md#54-devices---assign-rename-disable-and-delete)), pas dans l'interface web du routeur, qui les laisse sans protection pendant le déplacement.
-> - Désactivez **IPv6** sur le routeur : l'appli ne protège que l'IPv4, et APPAREILS vous avertit s'il est activé.
-> - **RÉGLAGES DNS** (DNS dans le menu principal, [5.6](README.fr.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)) configure le DNS de votre routeur depuis l'appli, sans passer par son interface web. Voir [4.2](README.fr.md#42-router-dns-settings) pour des réglages qui ne livrent pas vos requêtes à votre FAI. Le DNS est traité en détail dans [ROUTER-DNS.md](ROUTER-DNS.md), avec des schémas !
+[العربية](QUICKSTART.ar.md) | [Deutsch](QUICKSTART.de.md) | [English](QUICKSTART.md) | [Español](QUICKSTART.es.md) | **Français** | [Italiano](QUICKSTART.it.md) | [日本語](QUICKSTART.ja.md) | [Nederlands](QUICKSTART.nl.md) | [Português](QUICKSTART.pt.md) | [Русский](QUICKSTART.ru.md) | [简体中文](QUICKSTART.zh.md) | [繁體中文](QUICKSTART.zh_Hant.md)
 
 ---
 
-## Pas à pas
+<a id="quick-start"></a>
 
-**Sur le routeur, une fois** ([4.1](README.fr.md#41-enabling-prerequisites)) dans l'interface web :
+## Démarrage rapide
 
-1. **Activez SSH :** Advanced Settings → Administration → System → Service → Enable SSH, LAN only, puis cliquez sur **Apply**. Laissez le port 22, ou notez celui que vous choisissez : il vous le faudra à l'étape 5.
-2. **Firmware d'usine :** mettez dans le routeur une clé USB avec quelques centaines de Mo libres (NTFS, FAT32 ou ext4, pas exFAT, [4.1.2](README.fr.md#412-preparing-the-usb-stick)), puis dans **USB Application** installez **Download Master** ([4.1.3](README.fr.md#413-installing-download-master)). Cela prend environ deux minutes, selon votre connexion. N'y touchez plus ensuite.
-3. **Firmware Merlin :** vérifiez que *Enable JFFS custom scripts and config* est activé dans Administration → System → Basic Config.
-4. **Sauvegardez la configuration du routeur :** avant d'utiliser `GÉRER`, `CHIEN DE GARDE` ou `APPAREILS` pour la première fois, sauvegardez la configuration de votre routeur par l'interface web -> Advanced Settings -> Administration -> Restore/Save/Upload Setting -> Save setting ([5](README.fr.md#5-using-the-app)). Le fichier contient tous les mots de passe et clés que garde votre routeur : rangez-le en lieu sûr.
+Chaque appareil de votre maison, privé et sécurisé, à travers un VPN en une dizaine de minutes. En deux parties : configurer votre routeur, puis votre réseau. Un doute sur une étape ? Suivez son lien, tout est expliqué dans le [README](README.fr.md).
 
-**Dans l'appli :**
+**Il vous faut :** un abonnement PIA existant (l'appli utilise votre nom d'utilisateur et votre mot de passe PIA, et vous ne payez rien de plus à PIA), et un routeur ASUS compatible WireGuard (la plupart le sont, mais pas tous, avec le firmware ASUS ou Merlin). Avec le firmware d'usine, il vous faudra aussi une clé USB. Installez l'appli ([3](README.fr.md#3-pre-built-release)). Pas de routeur ASUS ? Passez à l'étape 10.
 
-5. **GÉRER :** remplacez l'adresse préremplie par l'adresse IP de votre routeur, par exemple `192.168.50.1` (elle est indiquée dans la page web du routeur sous LAN → LAN IP, dans le champ **IP address**), et saisissez le nom d'utilisateur et le mot de passe avec lesquels vous vous connectez à cette page. Si vous avez changé le port SSH, ajoutez-le après deux-points : `192.168.50.1:2222`. Puis **SE CONNECTER AU ROUTEUR**. En firmware d'usine, l'appli demandera d'installer deux petits programmes auxiliaires : laissez-la faire ([4.1.4](README.fr.md#414-installing-the-helper-binaries)). Elle ne le demande qu'une fois l'appli déverrouillée, vous ne le verrez donc peut-être qu'à l'étape 7.
-6. **CRÉER** un VPN sur **wgc5** : choisissez une région, saisissez votre nom d'utilisateur et votre mot de passe PIA quand on vous les demande, gardez les deux cibles de ping proposées, puis **ACTIVER**. Donnez au VPN des serveurs DNS différents de ceux du routeur, sinon un tunnel arrêté peut bloquer la résolution des noms pour tous les appareils ([5.2.2](README.fr.md#522-dns-where-your-lookups-go)). Il est prêt quand il affiche **● ACTIF** ([5.2](README.fr.md#52-manage---manage-router-pia-wireguard-configuration)).
-7. **CHIEN DE GARDE** (dans le menu principal) : il vérifie le tunnel à l'intervalle choisi et, quand la clé de PIA expire périodiquement, en construit une nouvelle. Choisissez **wgc5** et **CRÉER/MODIFIER**. (Facultatif) activez les alertes par e-mail pour en être informé : remplissez De et À (votre adresse e-mail), le serveur SMTP `smtp.gmail.com:465`, le nom d'utilisateur SMTP (votre adresse) et un **mot de passe d'application** ([5.3.1](README.fr.md#531-email-alerts)), pas votre mot de passe normal, puis touchez **TESTER L'E-MAIL**. Terminez par **ENREGISTRER ET DÉPLOYER** ([5.3](README.fr.md#53-watchdog---watchdog-wireguard-configuration)). Le routeur garde vos mots de passe PIA et e-mail, pour que le chien de garde fonctionne sans l'appli.
-8. **APPAREILS** : touchez un appareil, choisissez **wgc5**, descendez jusqu'en bas et **APPLIQUER**. Il peut annoncer qu'il donnera à l'appareil une adresse fixe : votre routeur retient l'adresse pour que l'appareil la garde, car une attribution suit l'adresse et non l'appareil ([5.4.2](README.fr.md#542-a-practical-how-to)). Un appareil attribué à un tunnel a ce tunnel ou rien, pas votre Internet sans protection ([5.4](README.fr.md#54-devices---assign-rename-disable-and-delete)). En firmware d'usine, il peut encore faire des pings vers Internet pendant quelques secondes au redémarrage du routeur, sauf si vous activez **DÉMARRAGE SÉCURISÉ** dans RÉGLAGES ; et un téléphone en données mobiles ne passe pas du tout par votre routeur. Tout le reste sur le VPN aussi ? Réglez la **Connexion par défaut** en haut ([5.4.3](README.fr.md#543-the-default-connection)). La changer redémarre tous les tunnels : les appareils sur un VPN perdent Internet jusqu'à une minute.
-9. **Vérifiez :** ouvrez **RÉSEAU** dans l'appli. Il montre par où sort chaque tunnel et l'adresse qu'utilise cet appareil, sans page web externe. Un appareil attribué doit montrer votre région PIA, pas votre FAI, et vos sites et connexions habituels fonctionnent normalement. Quelle vitesse ? **TESTER LE DÉBIT** sur la carte **Routeur** mesure votre connexion Internet sans VPN, et **TESTER LE DÉBIT** sur la carte d'un tunnel mesure ce VPN. Chaque test consomme beaucoup de données et demande d'abord ([5.5](README.fr.md#55-network---public-addresses)).
-10. **DNS (facultatif) :** dans le menu principal, ouvrez **DNS**, puis **RÉGLAGES DNS**. Choisissez un résolveur sous **RÉSOLVEUR DNS**, vérifiez **CHIFFREMENT**, puis **ENREGISTRER**. L'appli teste ensuite une requête de nom et remet vos anciens réglages si elle échoue ([5.6](README.fr.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). Pour les réglages conseillés, voir [4.2](README.fr.md#42-router-dns-settings).
+> [!IMPORTANT]
+> **Consulter est gratuit**. Modifier votre routeur demande un déverrouillage unique à vie.
+>
+> - **Gratuit pour tous, pour toujours :** les configurations AUTONOME ; RÉSEAU, avec ses tests de débit ; et la consultation des VPN, appareils, DNS et journaux de votre routeur. Vous pouvez toujours DÉSACTIVER ou SUPPRIMER un VPN ou un chien de garde, et retirer tout ce que l'appli a mis sur votre routeur ; vos VPN configurés sont conservés.
+> - **Nécessite le déverrouillage :** écrire des changements sur votre routeur. La première fois que vous touchez un élément qui fait cela, l'appli propose le déverrouillage. Un seul paiement à vie. Aucun abonnement, jamais. Vous l'achetez dans l'appli, séparément de votre abonnement PIA. Rien n'est suivi. Aucun identifiant publicitaire, aucune publicité, jamais. Vous voulez l'avoir gratuitement ? Le code source est sur GitHub, avec les instructions de compilation. Vous payez pour ne pas avoir à le compiler vous-même. Votre achat contribue aussi à financer le support et le développement qui le font fonctionner.
+
+> [!TIP]
+>
+> - Ouvrez le **menu hamburger** ([5.12](README.fr.md#512-hamburger-menu)) sur n'importe quel écran pour aller à des écrans comme JOURNAL APPLI ou JOURNAL ROUTEUR, puis revenez là où vous étiez.
+> - Sur **Android**, désactivez l'optimisation de la batterie ; sur **iOS**, restez sur tout écran qui applique des **changements** à votre routeur jusqu'à ce que l'indicateur de chargement disparaisse ([6](README.fr.md#6-notes)).
+
+---
+
+<a id="1-set-up-your-router"></a>
+
+### 1. Configurer votre routeur
+
+Dans l'interface web du routeur, via un navigateur ([4.1](README.fr.md#41-enabling-prerequisites)) :
+
+1. **Sauvegardez la configuration du routeur :** faites une sauvegarde de la configuration de votre routeur via Advanced Settings → Administration → Restore/Save/Upload Setting → Save setting ([5](README.fr.md#5-using-the-app)). Le fichier contient tous les mots de passe et clés que garde votre routeur : rangez-le en lieu sûr.
+2. **Activez SSH :** Advanced Settings → Administration → System → Service → Enable SSH (LAN only), puis cliquez sur **Apply**. Laissez le port 22, ou notez celui que vous choisissez : il vous le faudra à l'étape 5.
+3. **Firmware d'usine uniquement :** branchez dans le routeur une clé USB avec quelques centaines de Mo libres (NTFS, FAT32 ou ext4, pas exFAT, [4.1.2](README.fr.md#412-preparing-the-usb-stick)), cliquez sur **USB Application** et installez **Download Master** ([4.1.3](README.fr.md#413-installing-download-master)). Cela prend environ deux minutes, selon votre connexion Internet. Ensuite, n'y touchez plus.
+4. **Firmware Merlin uniquement :** vérifiez que *Enable JFFS custom scripts and config* est activé dans Administration → System → Basic Config.
+
+<a id="2-set-up-your-network"></a>
+
+### 2. Configurer votre réseau
+
+Pourquoi attribuer chaque appareil ? Un appareil attribué utilise son tunnel ou rien, donc il ne se rabat pas sur votre connexion Internet sans VPN. La connexion par défaut prend ensuite en charge tout nouvel appareil.
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+flowchart LR
+  P["VOS APPAREILS"] -- "attribués" --> W5["wgc5: Melbourne"]
+  N["NOUVEAUX APPAREILS"] -- "par défaut" --> W5
+  T["TABLETTE"] -- "attribuée" --> W1["wgc1: Sydney"]
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  class P,N,T step
+  class W5 wgc5
+  class W1 wgc1
+```
+
+</div>
+
+<p align="center"><em>Attribuez tout ce qui vous appartient. La connexion par défaut prend en charge tout nouvel appareil tant que vous ne l'attribuez pas aussi.</em></p>
+
+Sur votre téléphone, avec l'appli installée ? Touchez le nom de l'écran ci-dessous pour l'ouvrir.
+
+5. **[CHIEN DE GARDE](https://www.exponentiallydigital.com/app/watchdog)**, dans le menu principal, vérifie le tunnel à l'intervalle choisi et, quand la clé de PIA expire périodiquement, en construit une nouvelle. Remplacez l'adresse préremplie par l'adresse IP de votre routeur, par exemple `192.168.50.1` (elle est indiquée dans la page web du routeur sous LAN → LAN IP, dans le champ **IP address**), et saisissez le nom d'utilisateur et le mot de passe avec lesquels vous vous connectez à l'interface web du routeur. Si vous avez changé le port SSH, ajoutez-le après deux-points : `192.168.50.1:2222`. Puis **SE CONNECTER AU ROUTEUR**. En firmware d'usine, une fois l'appli déverrouillée, elle demande d'installer deux petits programmes auxiliaires : laissez-la faire ([4.1.4](README.fr.md#414-installing-the-helper-binaries)). Si vous déverrouillez depuis CRÉER/MODIFIER, revenez au menu principal et rouvrez CHIEN DE GARDE pour qu'elle puisse le demander.
+6. Choisissez **wgc5**, puis **CRÉER/MODIFIER**. Sélectionnez une région PIA proche, saisissez votre nom d'utilisateur et votre mot de passe PIA, et gardez les cibles de ping et les serveurs DNS qu'elle propose. Si votre routeur utilise déjà Quad9, saisissez `1.1.1.1, 1.0.0.1` comme serveurs DNS à la place ([5.2.2](README.fr.md#522-dns-where-your-lookups-go)).
+
+   - *Facultatif*, **alertes par e-mail** : activez **Activer les alertes par e-mail**, puis remplissez **De** et **À** (votre adresse e-mail), **Serveur SMTP** `smtp.gmail.com:465`, **Nom d'utilisateur SMTP** (votre adresse e-mail) et **Mot de passe SMTP** (un mot de passe d'application, pas votre mot de passe habituel, [5.3.1](README.fr.md#531-email-alerts)). Puis touchez **TESTER L'E-MAIL**.
+
+   Terminez par **ENREGISTRER ET DÉPLOYER** ([5.3](README.fr.md#53-watchdog---watchdog-wireguard-configuration)). Le routeur garde vos mots de passe PIA et e-mail, pour que le chien de garde fonctionne sans l'appli. Il est prêt quand il affiche **● ACTIF** ([5.2](README.fr.md#52-manage---manage-router-pia-wireguard-configuration)).
+
+> [!TIP]
+> **Vous attribuez un téléphone ?** Désactivez son MAC aléatoire pour votre Wi-Fi domestique avant l'étape 7 ci-dessous ([5.4.4](README.fr.md#544-phones-and-random-mac-addresses)).
+
+7. **[APPAREILS](https://www.exponentiallydigital.com/app/devices)** : allumez d'abord tous vos appareils. En haut de l'écran, réglez la **Connexion par défaut** sur **wgc5** ([5.4.3](README.fr.md#543-the-default-connection)). En descendant l'écran, touchez chaque appareil et sélectionnez **wgc5**, puis **APPLIQUER** en bas de l'écran. Si un appareil affiche « connectez cet appareil une fois pour l'attribuer », revenez à cette étape quand il sera de nouveau allumé. Un appareil n'apparaît pas ? Faites-le utiliser votre réseau, par exemple en ouvrant une page web sur lui, puis touchez **ACTUALISER** (sur Merlin, tirez la liste vers le bas, [5.4.5](README.fr.md#545-where-the-device-list-comes-from)). L'appli peut donner à un appareil une adresse fixe pour que son attribution reste avec lui ([5.4.2](README.fr.md#542-a-practical-how-to)). Modifier la **connexion par défaut** redémarre tous les tunnels et prend jusqu'à une minute pour s'achever (ensuite, déplacer un appareil est presque immédiat).
+8. **[RÉSEAU](https://www.exponentiallydigital.com/app/network)** : montre par où sort chaque tunnel et l'adresse qu'utilise cet appareil, sans page web externe. Un appareil attribué devrait montrer votre région PIA, pas votre FAI, et vos sites et connexions habituels fonctionnent normalement. Quelle vitesse ? **TESTER LE DÉBIT** sur la carte du routeur mesure votre connexion Internet sans VPN, et **TESTER LE DÉBIT** sur la carte d'un tunnel mesure ce VPN. Chaque test consomme beaucoup de données et vous demande d'abord confirmation ([5.5](README.fr.md#55-network---public-addresses)).
+9. *Facultatif*, **[RÉGLAGES DNS](https://www.exponentiallydigital.com/app/dns-settings)** : choisissez un résolveur sous **RÉSOLVEUR DNS** (pas Quad9 si votre VPN l'utilise, comme c'est le cas par défaut), vérifiez **CHIFFREMENT**, puis **ENREGISTRER**. L'appli teste ensuite une requête de nom et remet vos anciens réglages si elle échoue ([5.6](README.fr.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). Plus de détails dans [ROUTER-DNS.md](ROUTER-DNS.md).
+
+**Un nouvel appareil ?** Il utilise wgc5 dès qu'il rejoint le réseau, mais attribuez-le aussi. Tant que vous ne l'avez pas fait, il peut sortir sur Internet sans le VPN si ce tunnel est désactivé ou en cours de reconstruction.
+
+**Un appareil dans une autre région ?** Créez un second chien de garde sur **wgc1**, puis attribuez-y cet appareil.
+
+---
 
 **Pas de routeur ASUS ?**
 
-11. **AUTONOME** crée sur votre téléphone une configuration WireGuard pour n'importe quel appareil ou routeur. Copiez-la ou partagez-la vers une appli WireGuard ([5.1](README.fr.md#51-standalone---generate-a-pia-wireguard-configuration)). C'est gratuit.
+10. **[AUTONOME](https://www.exponentiallydigital.com/app/standalone)** crée sur votre téléphone une configuration WireGuard pour n'importe quel appareil ou routeur. Copiez-la ou partagez-la vers une appli WireGuard ([5.1](README.fr.md#51-standalone---generate-a-pia-wireguard-configuration)). C'est gratuit.
 
 ---

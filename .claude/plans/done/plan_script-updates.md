@@ -1,6 +1,6 @@
 # Plan: script updates, the watchdog emails and the guard (build 588)
 
-The detail behind work items about the scripts the app puts on the router: how they are updated, what their emails say, and the fixes that went in with the DNS work. The DNS items are in [plan_dns.md](plan_dns.md).
+The detail behind work items about the scripts the app puts on the router: how they are updated, what their emails say, and the fixes that went in with the DNS work. The DNS items are in [plan_dns.md](../plan_dns.md).
 
 ## Work item detail, moved from CHANGELOG (2026-11-22)
 
