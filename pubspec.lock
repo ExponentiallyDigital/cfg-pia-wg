@@ -37,10 +37,10 @@ packages:
     dependency: transitive
     description:
       name: archive
-      sha256: "57670d6054bd89d25a1ad52c56ffb8e126e2bef28302e0d36c9a1368a7e74cce"
+      sha256: "391f231752160a87b9952569cbc03a4001a7bd8782fa9429ea6c4bde077af9b9"
       url: "https://pub.dev"
     source: hosted
-    version: "4.8.0"
+    version: "4.8.3"
   args:
     dependency: transitive
     description:
@@ -189,10 +189,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartssh2
-      sha256: a38dc02ab063ebfb07332a59b9be89f0c2611b8559b4d64d2b51ac944f775407
+      sha256: c9adc044f62646bda97e288d0f8f28d12284615aa7f0aa33788e8e9f00302a50
       url: "https://pub.dev"
     source: hosted
-    version: "4.5.0"
+    version: "4.5.1"
   equatable:
     dependency: transitive
     description:
@@ -393,10 +393,10 @@ packages:
     dependency: transitive
     description:
       name: image
-      sha256: c67d4eaad33702d3f0a9fb4becd90bc770ef2b9ffd10410a73335d8ce00b0b05
+      sha256: c2ea4b4c72d9d54359278cc843848c9b622fb82d0e596043b7ab6018490d56e5
       url: "https://pub.dev"
     source: hosted
-    version: "4.14.0"
+    version: "4.15.1"
   intl:
     dependency: "direct main"
     description:
@@ -729,10 +729,10 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "3e85e82e8d054a2f5fe48cb05d16f3bbdce865e0e888d2a80622645d4e38a48f"
+      sha256: "62019f9d777428fa38206f237bb5cb06e39199d30541a2a950a3b9e85fe06245"
       url: "https://pub.dev"
     source: hosted
-    version: "12.6.1"
+    version: "12.6.2"
   record_use:
     dependency: transitive
     description:
