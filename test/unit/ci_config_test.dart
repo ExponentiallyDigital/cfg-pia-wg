@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath;
+
 import '../../tool/android_tools.dart' show kCodeqlCompilersUrl;
 import '../../tool/flutter_pin.dart';
 
@@ -149,7 +151,7 @@ void main() {
   });
 
   // ID-468. A shape test: each store's job, the same build on both, and the dry run reaching both.
-  // The App Store side's decisions have their own tests, in scripts/test_app_store_connect.py.
+  // The App Store side's decisions have their own tests, in scripts/tests/test_app_store_connect.py.
   test('Promote release promotes the same build on Google Play and the App Store', () {
     final yaml = File('.github/workflows/promote.yml').readAsStringSync();
     String job(String name) {
@@ -174,7 +176,7 @@ void main() {
     expect(File('scripts/play_promote.py').readAsStringSync(), contains("os.environ.get('BUILD', '')"));
     // And the scripts' own tests run with the rest.
     expect(File('.github/workflows/quality_and_security.yml').readAsStringSync(),
-        contains("python3 -m unittest discover -s scripts -p 'test_*.py'"));
+        contains("python3 -m unittest discover -s scripts/tests -t scripts -p 'test_*.py'"));
   });
 
   // ID-1211: the step's own script is run, as GitHub runs it, for every pair of tracks.
@@ -193,7 +195,7 @@ void main() {
         ('alpha', 'production', false),
         ('beta', 'beta', false),
       ]) {
-        final r = Process.runSync('sh', [file.path.replaceAll(r'\', '/')], environment: {'FROM_TRACK': source, 'TO_TRACK': target, 'BUILD': '5'});
+        final r = runScript([scriptPath(file.path)], environment: {'FROM_TRACK': source, 'TO_TRACK': target, 'BUILD': '5'});
         expect(r.exitCode == 0, allowed, reason: '$source to $target: ${r.stdout}${r.stderr}');
       }
     } finally {
@@ -313,7 +315,7 @@ void main() {
   test('no workflow pushes a commit back to the branch it ran on (ID-546)', () {
     final pushesBack = [
       for (final f in Directory('.github/workflows').listSync().whereType<File>())
-        if (f.readAsStringSync().contains('git push origin "HEAD:')) f.path.replaceAll(r'\', '/')
+        if (f.readAsStringSync().contains('git push origin "HEAD:')) scriptPath(f.path)
     ];
     expect(pushesBack, isEmpty);
     final steps = File('CHANGE-PROCESS.md').readAsStringSync();

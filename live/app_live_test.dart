@@ -32,6 +32,8 @@ import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_log.dart';
+
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 const _package = 'com.exponentiallydigital.pia_wireguard_cfga';
 
@@ -412,9 +414,7 @@ class _AppRun {
   Future<void> close() async {
     await adb.airplane(false);
     if (_connected) _client.close();
-    final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_app.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('app');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

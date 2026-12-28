@@ -8,7 +8,7 @@ It counts every line of every tracked file of these kinds, blanks and comments i
          and every shell, PowerShell, batch and Python script that is build, release, install or tooling
   tests  the Dart in test/, and every script that checks, verifies, probes or measures behaviour
 
-A script is a test only if it is in TEST_SCRIPTS below. A new script that is in neither list is counted as code and
+A script is a test only if it is in scripts/tests/ or in TEST_SCRIPTS below. A new script that is in neither list is counted as code and
 reported at the end, so it gets classified here on purpose: add it to TEST_SCRIPTS if it checks, verifies, probes or
 measures behaviour, and to CODE_SCRIPTS if it does not. CI workflow YAML is configuration and is not counted.
 """
@@ -22,7 +22,7 @@ NATIVE_DIRS = ('android/', 'ios/', 'macos/', 'windows/', 'linux/')
 
 # Scripts that check, verify, probe or measure behaviour (CLAUDE.md, ID-679).
 TEST_SCRIPTS = {
-    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh', 'scripts/test_app_store_connect.py', 'scripts/test_check_pictures.py', 'scripts/test_arabic_text.py',
+    'scripts/check-claims.sh', 'scripts/e2e.sh', 'scripts/test-backoff.sh',
     'scripts/mailsend-go_test.sh', 'scripts/verify-device-assignment.sh', 'scripts/check-reboot.sh',
     'scripts/guard-watch.sh', 'scripts/move-watch.sh', 'scripts/presence-probe.sh', 'scripts/probe-claims.sh',
     'scripts/probe-device-assignment.sh', 'scripts/pktrunner-order.sh', 'scripts/runner-host-table.sh',
@@ -69,7 +69,7 @@ def main():
         elif f.startswith('test/') and f.endswith('.dart'):
             tests.setdefault('Dart (test/)', []).append(f)
         elif f.endswith(SCRIPT_EXT):
-            if f in TEST_SCRIPTS:
+            if f in TEST_SCRIPTS or f.startswith('scripts/tests/'):
                 tests.setdefault('scripts', []).append(f)
             else:
                 code.setdefault('scripts', []).append(f)

@@ -8,7 +8,7 @@
 // are set. Reads only, unless CFG_LIVE_GO=1 as well: then it also pauses and resumes the watchdog of
 // CFG_LIVE_SLOT (any slot with a watchdog scheduled when unset), and, with CFG_LIVE_PIA_USER and
 // CFG_LIVE_PIA_PASS set, creates a throwaway configuration in an empty slot and deletes it. No tunnel
-// that is up is touched. The log goes to .claude/testing/, which git ignores.
+// that is up is touched. The log goes to .claude/testing/logs/, which git ignores.
 //
 //   RDS-1  the app's reading of the slots agrees with the router's own lists.
 //   SCH-1  pausing a watchdog takes its two lines out of the boot persistence.
@@ -29,6 +29,8 @@ import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/server_list_signature.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'live_log.dart';
 
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 
@@ -201,9 +203,7 @@ class _Run {
 
   Future<void> close() async {
     _client?.close();
-    final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_abstraction.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('abstraction');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

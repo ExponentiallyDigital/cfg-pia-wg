@@ -63,19 +63,23 @@ fresh_since() {
   return 0
 }
 
-# Whether anything under the given paths is changed or not yet pushed.
+# Whether anything under the given paths is changed or not yet pushed. When git can't say, it counts as changed
+# (ID-1288); with no origin/dev there is nothing to compare.
 changed_under() {
-  {
-    git status --porcelain -- "$@" 2> /dev/null
-    git diff --name-only origin/dev..HEAD -- "$@" 2> /dev/null
-  } | grep -q .
+  c_out=$(git status --porcelain -- "$@" 2> /dev/null) || return 0
+  [ -z "$c_out" ] || return 0
+  if ! c_out=$(git diff --name-only origin/dev..HEAD -- "$@" 2> /dev/null); then
+    git rev-parse -q --verify origin/dev > /dev/null 2>&1 && return 0
+  fi
+  [ -n "$c_out" ]
 }
 
 # Whether the packages the app is built with changed: the lockfile, or pubspec.yaml beyond its version line.
 packages_changed() {
   changed_under pubspec.lock && return 0
+  p_out=$(git diff HEAD -- pubspec.yaml 2> /dev/null) || return 0
   {
-    git diff HEAD -- pubspec.yaml 2> /dev/null
+    printf '%s\n' "$p_out"
     git diff origin/dev..HEAD -- pubspec.yaml 2> /dev/null
   } | grep -E '^[+-][^+-]' | grep -qvE '^[+-]version:'
 }
@@ -217,10 +221,12 @@ case "$mode" in
           # with a pull, and is in no commit made here (ID-1251).
           # shellcheck disable=SC1090 # ios-record-lib.sh, checked as a file of its own
           if . "$lib" && { changed_under ios || packages_changed || [ -f "$IOS_TESTS_RECORD" ]; }; then
-            [ "$(cat "$IOS_TESTS_RECORD" 2> /dev/null)" = "$(ios_tests_digest)" ] ||
+            digest=$(ios_tests_digest) && [ -n "$digest" ] || deny "ID-1288: git or sort failed, so whether the iPhone tests cover these files can't be worked out. Put that right first."
+            record_fits "$IOS_TESTS_RECORD" "$digest" ||
               deny "ID-1106, ID-1251: ios/ or the packages (pubspec.lock, pubspec.yaml) changed, and the iPhone tests are not recorded for them as they are now. Run sh scripts/ios-tests.sh (add --simulator for a screen or widget change)."
             if changed_under ios && changed_under ios/CfgPiaWgWidget lib/screens lib/widgets; then
-              [ "$(cat "$IOS_SIMULATOR_RECORD" 2> /dev/null)" = "$(ios_simulator_digest)" ] ||
+              digest=$(ios_simulator_digest) && [ -n "$digest" ] || deny "ID-1288: git or sort failed, so whether the iPhone tests cover these files can't be worked out. Put that right first."
+              record_fits "$IOS_SIMULATOR_RECORD" "$digest" ||
                 deny "ID-1106: this commit changes ios/ and a screen or widget, and no signed Simulator run is recorded for those files as they are now. Run sh scripts/ios-tests.sh --simulator."
             fi
           fi
@@ -280,7 +286,7 @@ case "$mode" in
     fi
     ;;
   prompt)
-    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for. A statement about the router, the emulator or what Andrew did quotes the line it rests on; anything more is marked inferred (ID-822, ID-843). Before saying nothing is needed from Andrew, walk every remaining step and name who must act for it: a debug install logs the emulator out of the router, and only Andrew logs in (ID-856). The test router runs stock, so nothing about Merlin is put to Andrew as something he can see or send (ID-1100). Reply in English only, and never put a fault down to his side without evidence (ID-1101). A question asking him to approve something says what it is, why, and that what he relies on still works (ID-1102)."}}'
+    jq -nc '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: "WORKING RULES (CLAUDE.md, 2026-11-23): restate the outcome in one line and ask if the request has two readings, never assume. On any failure state the root cause first and propose the root-cause fix before any workaround. Look in this conversation and the files before asking Andrew anything. Follow every documented rule (CLAUDE.md, CHANGE-PROCESS.md) and finish all the work asked for. A statement about the router, the emulator or what Andrew did quotes the line it rests on; anything more is marked inferred (ID-822, ID-843). Before saying nothing is needed from Andrew, walk every remaining step and name who must act for it: a debug install logs the emulator out of the router, and only Andrew logs in (ID-856). The test router runs stock, so nothing about Merlin is put to Andrew as something he can see or send (ID-1100). Reply in English only, and never put a fault down to his side without evidence (ID-1101). A question asking him to approve something says what it is, why, and that what he relies on still works (ID-1102). Write a script with the Write tool and run it: no heredoc or <<< in a command that also runs or writes Python, Dart or another language, not even an empty one (ID-1271)."}}'
     ;;
   *) ;;
 esac

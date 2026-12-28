@@ -170,6 +170,9 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
   late final SessionController _controller = widget.controller ?? SessionController(checkRouterScripts: true);
   late final DestinationObserver _observer = DestinationObserver(_controller);
 
+  /// Done once the router address remembered from a previous session has been read.
+  late final Future<void> _addressLoaded;
+
   @override
   void initState() {
     super.initState();
@@ -179,11 +182,11 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     _controller.onNotice = (m) => _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(m)));
     // The router address remembered from a previous session. Fire and forget: a router screen
     // reads it when it prefills, and the controller notifies if it arrives after that.
-    final addressLoaded = _controller.loadRememberedRouterIp();
+    _addressLoaded = _controller.loadRememberedRouterIp();
     final languageLoaded = _controller.loadLanguage();
     final quickStart = widget.quickStart;
     if (quickStart != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(addressLoaded, quickStart)));
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(quickStart)));
     }
     unawaited(_startPurchasing());
     // ID-438: on iOS the widget is brought up to date as the app opens, until it can refresh itself.
@@ -191,7 +194,14 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     unawaited(_logBackgroundRefreshes(languageLoaded));
     // ID-882: a link that started the app. One that arrives while it runs comes through didPushRouteInformation.
     final started = parseAppLink(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
-    if (started != null) WidgetsBinding.instance.addPostFrameCallback((_) => _open(started));
+    if (started != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openWhenReady(started)));
+  }
+
+  /// Opens [link] once the saved router address has been read. A router screen fills its address in once, as it opens, so
+  /// one opened by a link before then kept the factory address (ID-1284).
+  Future<void> _openWhenReady(AppLink link) async {
+    await _addressLoaded;
+    if (mounted) _open(link);
   }
 
   /// Opens the screen a link names, on top of what is showing, as the drawer does: nothing underneath is thrown away.
@@ -217,13 +227,13 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     final link = parseAppLink(routeInformation.uri.toString());
-    if (link != null) _open(link);
+    if (link != null) unawaited(_openWhenReady(link));
     return true;
   }
 
   /// ID-866: after the remembered address has been read, or a returning user would be asked too.
-  Future<void> _offerQuickStart(Future<void> addressLoaded, QuickStartPrefs prefs) async {
-    await addressLoaded;
+  Future<void> _offerQuickStart(QuickStartPrefs prefs) async {
+    await _addressLoaded;
     final context = _navigatorKey.currentState?.overlay?.context;
     if (context != null && context.mounted) await offerQuickStart(context, _controller, prefs);
   }

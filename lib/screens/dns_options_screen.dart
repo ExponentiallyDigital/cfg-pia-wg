@@ -44,7 +44,7 @@ String get kSharedDnsAdvice => currentL10n.dnsChooseCarrier;
 
 /// What the DNS-over-TLS switch says on stock (ID-786): the router's own programs ask the DNS Server setting directly, as plain DNS, and stubby, which
 /// does DNS-over-TLS, is for the lookups devices send to the router (ID-774, measured 2026-11-29).
-String kStockEncryptionHelp = currentL10n.dnsPlainOnRouter;
+String get kStockEncryptionHelp => currentL10n.dnsPlainOnRouter;
 
 class DnsOptionsScreen extends StatefulWidget {
   const DnsOptionsScreen({super.key, required this.client, this.onLoaded});

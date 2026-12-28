@@ -224,6 +224,16 @@ void main() {
     // The footer is a CLOCK TIME, not an age. It is baked in when the data is pushed and nothing
     // redraws it until the next push, so an age would go on saying "just now" for ever once the
     // refresh stopped - seen on a real phone, 2026-10-12, beside a reading ten minutes stale.
+    // ID-1270: REMOVE left the region and device names in the widget's storage.
+    test('what REMOVE leaves names every key there is, deletes what the router said, and says Not checked', () {
+      final cleared = clearedWidgetData();
+      final full = buildWidgetData(
+          WidgetStatus(tunnels: [tunnel(slot: 1, region: 'Oslo', pinned: ['TABLET'])], checkedAt: kNow), now: kNow);
+      expect(cleared.keys.toSet(), full.keys.toSet());
+      expect({for (final e in cleared.entries) if (e.value != null) e.key: e.value},
+          {'badge': 'unchecked', 'compact_badge_text': 'Not checked', 'refresh_label': full['refresh_label']});
+    });
+
     group('last_checked_text', () {
       test('a fresh reading gives the time it was taken, which cannot go stale', () {
         final data = buildWidgetData(WidgetStatus(tunnels: const [], checkedAt: kNow), now: kNow);

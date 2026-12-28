@@ -9,7 +9,7 @@
 // before and after each, exactly as the sheet has a person do. The first FAIL stops the run, since
 // every step starts from the one before it, and whatever happens TABLET and DESKTOP go back to the
 // default, the default back to Internet, and wgc1 and wgc5 back up. The log, with each e2e.sh
-// output, goes to .claude/testing/, which git ignores: it holds real addresses.
+// output, goes to .claude/testing/logs/, which git ignores: it holds real addresses.
 @Timeout(Duration(minutes: 40))
 library;
 
@@ -25,6 +25,7 @@ import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_log.dart';
 import 'live_plan.dart';
 
 void main() {
@@ -332,9 +333,7 @@ class _LiveRun {
   }
 
   Future<void> _writeLog() async {
-    final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_devices.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('devices');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

@@ -6,9 +6,12 @@
 # so a file changed while the tests were running makes it stale. A run of only some tests is refused here, and a
 # run that failed or did not finish leaves no record.
 #
+# The whole project's `flutter analyze --fatal-infos` runs first and is recorded the same way in `.claude/analyze-passed`,
+# so one command gives both records a commit and a push ask for (ID-1271). An issue ends the run before the tests.
+#
 #   sh scripts/full-test.sh [--coverage] [--concurrency=N]
 #
-# The whole output is in `.claude/full-test.log`; the failures and the last lines are printed.
+# The whole output is in `.claude/testing/logs/full-test.log`; the failures and the last lines are printed.
 for a in "$@"; do
   case "$a" in
     --coverage | --concurrency=[0-9]*) ;;
@@ -22,8 +25,8 @@ done
 root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 2
 guard=$(cd "$(dirname "$0")" && pwd)/full-test-guard.sh
 cd "$root" || exit 2
-mkdir -p .claude
-log=.claude/full-test.log
+mkdir -p .claude/testing/logs
+log=.claude/testing/logs/full-test.log
 marker=.claude/full-test-passed
 stamp=.claude/full-test-started.$$
 rm -f "$marker"
@@ -60,22 +63,30 @@ fi
 branches=
 case " $* " in *" --coverage "*) branches=--branch-coverage ;; esac
 : > "$stamp"
+rm -f .claude/analyze-passed
+if ! run_flutter "$log" analyze --fatal-infos --no-pub || ! grep -q 'No issues found!' "$log"; then
+  rm -f "$stamp"
+  tail -20 "$log"
+  echo "full-test.sh: flutter analyze --fatal-infos did not pass, so no test was run and nothing was recorded." >&2
+  exit 1
+fi
+touch -r "$stamp" .claude/analyze-passed
 run_flutter "$log" test --no-pub "$@" $branches
 status=$?
 
 if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\]' "$log"; then
   # The release scripts' Python tests, which CI runs too (ID-1123): a failure here was first seen after a push.
-  if ls scripts/test_*.py > /dev/null 2>&1; then
+  if ls scripts/tests/test_*.py > /dev/null 2>&1; then
     # Windows can have a `python3` that only opens the Store, so the one that runs is the one used.
     py=
     for p in python3 python; do
       if "$p" -c '' > /dev/null 2>&1; then py=$p; break; fi
     done
-    if [ -z "$py" ] || ! "$py" -m unittest discover -s scripts -p 'test_*.py' >> "$log" 2>&1; then
+    if [ -z "$py" ] || ! "$py" -m unittest discover -s scripts/tests -t scripts -p 'test_*.py' >> "$log" 2>&1; then
       rm -f "$stamp"
       grep -E '^(ERROR|FAIL):' "$log" | head -30
       tail -5 "$log"
-      echo "full-test.sh: not recorded, the Python tests in scripts/ did not pass. The whole output is in $log." >&2
+      echo "full-test.sh: not recorded, the Python tests in scripts/tests/ did not pass. The whole output is in $log." >&2
       exit 1
     fi
   fi

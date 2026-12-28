@@ -173,7 +173,7 @@ The earlier, shorter form of the same list follows.
 
 So that a later session, with none of today's context, can repeat or extend them. Addresses and the router's name are not recorded here.
 
-- **Access:** SSH to the router with WSL's default key, as `.claude/testing/claude-on-hardware.md` describes, run from Git Bash through `wsl.exe`, with the script on standard input and `/bin/sh` as the remote command. Andrew gave permission each time; his permission on 2026-11-20 covered changing the router so long as it was put back, and is not standing.
+- **Access:** SSH to the router with WSL's default key, as `.claude/testing/notes/claude-on-hardware.md` describes, run from Git Bash through `wsl.exe`, with the script on standard input and `/bin/sh` as the remote command. Andrew gave permission each time; his permission on 2026-11-20 covered changing the router so long as it was put back, and is not standing.
 - **The router has no** `seq`, `cksum`, `od`, `tcpdump` or `tee`. It does have `conntrack`, `nslookup`, `wg`, `nc` and `iptables`. Use `cmp` and `diff` for comparisons, and `conntrack -L` and `conntrack -D` for the connection table.
 - **Pattern for every test:** save a baseline first (`ip rule show`, `iptables -t nat -S`, the VPN Director rule file, the settings to be changed), make the change, wait for it to settle, observe, then restore and compare to the baseline in the same script. Nothing was committed to flash (`nvram commit` was never run), so a reboot would also have undone a test.
 - **Settings changed and restored:** `wgcN_enable` (set to 0 before stopping a slot, so its watchdog stands down and doesn't rebuild or email), the default connection (the rule in `/jffs/openvpn/vpndirector_rulelist`, written without a trailing newline and applied with `service restart_vpnrouting0`, then the guard), DNS Director (`dnsfilter_enable_x`, `service restart_dnsfilter`) and DoT (`dnspriv_enable`).
@@ -229,7 +229,7 @@ Left as Andrew wrote it, with Claude's notes:
 - **"Enhancing some other DNS functions at the same time"** can stretch the follow-up release. The text fix (ID-640) could go out alone first, with the rest after the decisions in this plan.
 - **Timing.** The post says the documentation is corrected "today", so the release of build 587 has to follow the post the same day. The release steps are in the next point.
 - **Release of 587, as soon as the post is up** (Andrew's instruction, 2026-11-20): the commit follows CHANGE-PROCESS.md section 8: the block's summary replaces `in progress`, a ```` ```play ```` note is written (the block has none; "Behind the scenes" fits, as nothing user-visible changes), the full suite is run and the new test code screened against SonarCloud's rules, then the push, the PR, a zero-issue Sonar check, merge and tag under Andrew's standing permission, with promotion only when Andrew says.
-- **Ready before the commit (checked 2026-11-20):** `dev` is level with `origin/dev`, all tests pass (2374), and the new test code has no string literal used three times. Three files in the working tree were not written for this work and need Andrew's say on whether they go in: `.claude/plans/plan_rearchitect-cicd.md`, the README line he changed himself, and `promotion/posts.md`.
+- **Ready before the commit (checked 2026-11-20):** `dev` is level with `origin/dev`, all tests pass (2374), and the new test code has no string literal used three times. Three files in the working tree were not written for this work and need Andrew's say on whether they go in: `.claude/plans/done/plan_rearchitect-cicd.md`, the README line he changed himself, and `promotion/posts.md`.
 
 ## Andrew's own router, 2026-11-20
 
@@ -737,7 +737,7 @@ Moved verbatim on 2026-11-24: a work item line is at most two sentences (CHANGE-
 
 ### Built and measured, 2026-11-29 (Andrew said to build all of it, uninterrupted; stock untested)
 
-What the router showed, all on Merlin 388.13 with the router restored after each test (output in `.claude/testing/2026-11-29_*`):
+What the router showed, all on Merlin 388.13 with the router restored after each test (output in `.claude/testing/measurements/2026-11-29_dns-and-reboot/*`):
 
 - **The router's own DNS page's apply actions**, read from `/www/Advanced_WAN_Content.asp`: the WAN's DNS servers `restart_wan_dns <unit>`, the DNS-over-TLS list and profile `restart_stubby`, and `restart_dnsmasq` for `dns_fwd_local`, `dns_norebind`, `dnssec_enable`, `dnssec_check_unsigned_x`, `dns_priv_override` and for `dnspriv_enable` changing. The IPv6 page applies with `restart_net`, so IPv6 DNS is shown and not saved (ID-754). Keys: `dns_priv_override` 0 Auto, 1 Yes, 2 No; `dnspriv_profile` 1 Strict, 0 Opportunistic.
 - **A save, a lookup test and a restore all worked**: a harmless setting; a wrong TLS hostname under Strict (the lookup failed, the restore put it back, the lookup worked); Quad9 for Cloudflare and back; the ISP's DNS and back. `nslookup` on the router cannot tell NXDOMAIN from a failure, so the test clears dnsmasq's cache and looks up two real names, two tries each.
@@ -751,7 +751,7 @@ Andrew said port 853 fails from his PC because DNS Director is on; instead of sw
 
 ### ID-752 and ID-754 done, 2026-11-29
 
-- **ID-752:** `check-claims.sh quick` on the router, 54 passed and 0 failed, eight of them CARRIER checks on a stand-in address (`.claude/testing/2026-11-29_check-claims-quick-carrier.txt`), with the refusing rule deleted by hand seen to show the leak. The guard gained `carrier` as a mode and `GUARD_CARRIER_ADDRS`, so the check touches no real rule.
+- **ID-752:** `check-claims.sh quick` on the router, 54 passed and 0 failed, eight of them CARRIER checks on a stand-in address (`.claude/testing/measurements/2026-11-29_dns-and-reboot/2026-11-29_check-claims-quick-carrier.txt`), with the refusing rule deleted by hand seen to show the leak. The guard gained `carrier` as a mode and `GUARD_CARRIER_ADDRS`, so the check touches no real rule.
 - **ID-754:** the router's IPv6 page writes `ipv6_dns1`, `ipv6_dns2`, `ipv6_dns3` and `ipv6_dnsenable` (read from `/www/Advanced_IPv6_Content.asp`) and applies with `restart_net`, which drops every tunnel. The app writes the keys and does not restart the network, so IPv6 DNS is used the next time the network restarts; running `restart_net` after a save, with the result read back over a connection that the restart itself drops, was left out on purpose. The first read used `ipv6_dns1_x`, which that page does not use.
 - **What is left is stock only:** ID-751, to verify on a stock router everything the DNS menu does there (its keys, the apply action, port 853, the guard-less state), and ID-753, the carrier rules on stock.
 

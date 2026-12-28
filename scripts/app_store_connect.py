@@ -278,7 +278,68 @@ def pubspec_version():
     return m.group(1), m.group(2)
 
 
-def upload_screenshots(api, version_loc, slot, files):
+class Pictures:
+    """The pictures sent to one place, and how to read, replace and order them, until Apple has finished with each."""
+
+    def __init__(self, api, label, path, kind, parent):
+        self.api, self.label, self.path, self.kind, self.parent = api, label, path, kind, parent
+        self.sent = []  # [its id, its file, when it was sent, how often it was sent again]
+
+    def send(self, file, clock=time.monotonic):
+        self.sent.append([upload(self.api, file, self.kind, *self.parent), file, clock(), 0])
+
+    def unfinished(self):
+        """[(its place in [sent], Apple's state for it)] for each picture that isn't COMPLETE; one Apple doesn't list is MISSING."""
+        found = self.api.get(self.path).get('data') or []
+        states = {p['id']: ((p['attributes'].get('assetDeliveryState') or {}).get('state') or 'NO STATE')
+                  for p in (found if isinstance(found, list) else [found])}
+        return [(i, states.get(s[0], 'MISSING')) for i, s in enumerate(self.sent) if states.get(s[0]) != 'COMPLETE']
+
+    def send_again(self, i, state, clock):
+        """Replaces picture [i], in its own place: Apple shows a set in its order, and puts a new picture last."""
+        old, file, _, times = self.sent[i]
+        if state != 'MISSING':
+            self.api.call('DELETE', f'/v1/{self.kind}/{old}')
+        self.sent[i] = [upload(self.api, file, self.kind, *self.parent), file, clock(), times + 1]
+        if self.kind == 'appScreenshots' and len(self.sent) > 1:
+            self.api.call('PATCH', f'/v1/appScreenshotSets/{self.parent[2]}/relationships/appScreenshots',
+                          {'data': [{'type': self.kind, 'id': s[0]} for s in self.sent]})
+
+
+# How long Apple gets to finish with a picture before it is sent again, how often that is done, and how long the whole wait may take:
+# sending all of them took 15 minutes on 2026-12-27, and the workflow's job may run for 45.
+PICTURE_STUCK, PICTURE_TIMES, PICTURE_LIMIT = 8 * 60, 2, 25 * 60
+
+
+def wait_for_pictures(groups, clock=time.monotonic, sleep=time.sleep):
+    """Returns only when Apple reports every picture COMPLETE, since a version with one that isn't is refused (ID-1267): on
+    2026-12-27 one had stopped at UPLOAD_COMPLETE and held up the release. One that failed or stopped is sent again, by name."""
+    start, waiting = clock(), [g for g in groups if g.sent]
+    total = sum(len(g.sent) for g in waiting)
+    print(f'  waiting for Apple to finish with {total} pictures')
+    while waiting:
+        left = [(g, g.unfinished()) for g in waiting]
+        waiting = [g for g, pictures in left if pictures]
+        named = [f'{g.label} {os.path.basename(g.sent[i][1])}: {state}' for g, pictures in left for i, state in pictures]
+        if waiting and clock() - start > PICTURE_LIMIT:
+            die(f'Apple has not finished with {len(named)} of {total} pictures after {PICTURE_LIMIT // 60} minutes: {"; ".join(named[:10])}')
+        for g, pictures in left:
+            for i, state in pictures:
+                _, file, at, times = g.sent[i]
+                if state not in ('FAILED', 'MISSING') and clock() - at < PICTURE_STUCK:
+                    continue
+                name = f'{g.label} {os.path.basename(file)}'
+                if times == PICTURE_TIMES:
+                    die(f'{name} is {state} after being sent {times + 1} times, so the App Store version would be refused')
+                print(f'::warning::{name} stopped at {state}, so it is sent again')
+                g.send_again(i, state, clock)
+        if waiting:
+            sleep(20)
+    print(f'  Apple has finished with all {total} pictures')
+
+
+def upload_screenshots(api, version_loc, slot, files, locale=LOCALE):
+    """[files] as the version's pictures for [slot], in place of those there: the Pictures to wait for."""
     sets = api.get(f'/v1/appStoreVersionLocalizations/{version_loc}/appScreenshotSets')['data']
     found = [s for s in sets if s['attributes'].get('screenshotDisplayType') == slot]
     if found:
@@ -288,19 +349,12 @@ def upload_screenshots(api, version_loc, slot, files):
     else:
         set_id = api.post('appScreenshotSets', {'screenshotDisplayType': slot},
                           {'appStoreVersionLocalization': rel('appStoreVersionLocalizations', version_loc)})['id']
+    pictures = Pictures(api, f'{locale} {slot}', f'/v1/appScreenshotSets/{set_id}/appScreenshots', 'appScreenshots',
+                        ('appScreenshotSet', 'appScreenshotSets', set_id))
     for path in files:
-        with open(path, 'rb') as f:
-            data = f.read()
-        shot = api.post('appScreenshots', {'fileName': os.path.basename(path), 'fileSize': len(data)},
-                        {'appScreenshotSet': rel('appScreenshotSets', set_id)})
-        for op in shot['attributes']['uploadOperations']:
-            chunk = data[op['offset']:op['offset'] + op['length']]
-            headers = {h['name']: h['value'] for h in op.get('requestHeaders', [])}
-            r = api._http.request(op['method'], op['url'], data=chunk, headers=headers, timeout=120)
-            if r.status_code >= 400:
-                die(f'uploading {path}: HTTP {r.status_code} {r.text[:500]}')
-        api.patch('appScreenshots', shot['id'], {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()})
+        pictures.send(path)
         print(f'  {slot}: {os.path.basename(path)} uploaded')
+    return pictures
 
 
 def cmd_listing(args):
@@ -312,17 +366,19 @@ def cmd_listing(args):
     api = Api()
     app = app_id(api)
     version_string, _ = pubspec_version()
-    upload_all_screenshots(api, plan, publish_listing(api, app, plan, version_string))
-    upload_iap_screenshot(api, app)
+    sent = upload_all_screenshots(api, plan, publish_listing(api, app, plan, version_string))
+    wait_for_pictures(sent + [upload_iap_screenshot(api, app)])
     print('::notice::The listing is in App Store Connect. Left by hand: App Privacy, and the demo video.')
 
 
 def upload_all_screenshots(api, plan, localizations):
-    """Each language's screenshots under its own localization of the version (ID-1080)."""
+    """Each language's screenshots under its own localization of the version (ID-1080): the Pictures to wait for."""
+    sent = []
     for locale, version_loc in localizations.items():
         sets = plan['screenshots'] if locale == LOCALE else plan['others'][locale]['screenshots']
         for slot, files in sets.items():
-            upload_screenshots(api, version_loc, slot, files)
+            sent.append(upload_screenshots(api, version_loc, slot, files, locale))
+    return sent
 
 
 def publish_listing(api, app, plan, version_string):
@@ -409,7 +465,7 @@ IAP_SCREENSHOT = os.path.join(APP_STORE, 'screenshots', 'iap-review.png')
 
 
 def upload(api, path, kind, relationship, rel_kind, parent_id):
-    """One file through App Store Connect's upload operations, for [kind] (a screenshot of some sort)."""
+    """One file through App Store Connect's upload operations, for [kind] (a screenshot of some sort). Returns its id."""
     with open(path, 'rb') as f:
         data = f.read()
     item = api.post(kind, {'fileName': os.path.basename(path), 'fileSize': len(data)},
@@ -421,11 +477,12 @@ def upload(api, path, kind, relationship, rel_kind, parent_id):
         if r.status_code >= 400:
             die(f'uploading {path}: HTTP {r.status_code} {r.text[:500]}')
     api.patch(kind, item['id'], {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()})
+    return item['id']
 
 
 def upload_iap_screenshot(api, app):
     """The paywall, drawn by test/release/paywall_screenshot_test.dart, as the in-app purchase's
-    review screenshot (ID-454), replacing any already there."""
+    review screenshot (ID-454), replacing any already there: the Pictures to wait for."""
     found = api.get(f'/v1/apps/{app}/inAppPurchasesV2', **{'filter[productId]': IAP_PRODUCT})['data']
     if not found:
         die(f'no in-app purchase {IAP_PRODUCT} (ID-464)')
@@ -433,8 +490,11 @@ def upload_iap_screenshot(api, app):
     old = api.get(f'/v2/inAppPurchases/{iap}/appStoreReviewScreenshot').get('data')
     if old:
         api.call('DELETE', f'/v1/inAppPurchaseAppStoreReviewScreenshots/{old["id"]}')
-    upload(api, IAP_SCREENSHOT, 'inAppPurchaseAppStoreReviewScreenshots', 'inAppPurchaseV2', 'inAppPurchases', iap)
+    picture = Pictures(api, IAP_PRODUCT, f'/v2/inAppPurchases/{iap}/appStoreReviewScreenshot', 'inAppPurchaseAppStoreReviewScreenshots',
+                       ('inAppPurchaseV2', 'inAppPurchases', iap))
+    picture.send(IAP_SCREENSHOT)
     print(f'  {IAP_PRODUCT}: review screenshot uploaded')
+    return picture
 
 
 # The states that mean App Review has a language of the purchase. Any other, known or not, is reported (ID-1139).

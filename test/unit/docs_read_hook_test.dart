@@ -11,18 +11,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-docs-read.sh';
 const String kDenied = '"permissionDecision":"deny"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// A repository whose CONTEXT.md has its section 1 on lines 1 to 11 and the next heading on line 12.
 Directory _repo() {
@@ -60,12 +52,12 @@ String _run(Directory repo, String tool, Map<String, Object?> input, List<String
     stdinFile.writeAsStringSync(jsonEncode({
       'tool_name': tool,
       'tool_input': input,
-      if (!noTranscript) 'transcript_path': tx.path.replaceAll(r'\', '/'),
+      if (!noTranscript) 'transcript_path': scriptPath(tx.path),
     }));
-    final script = File(kScript).absolute.path.replaceAll(r'\', '/');
+    final script = scriptPath(File(kScript).absolute.path);
     // Process.runSync has no stdin, and JSON with backslashes does not survive a Windows command line: redirect a file.
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" pre < "\$2"', 'x', script, stdinFile.path.replaceAll(r'\', '/')],
-        workingDirectory: repo.path, stdoutEncoding: utf8);
+    final r = runScript(['-c', 'sh "\$1" pre < "\$2"', 'x', script, scriptPath(stdinFile.path)],
+        workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -75,7 +67,7 @@ String _run(Directory repo, String tool, Map<String, Object?> input, List<String
 }
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   final skip = ok ? false : 'needs git, jq and sh';
   late Directory repo;
 
@@ -86,7 +78,7 @@ void main() {
     if (ok) repo.deleteSync(recursive: true);
   });
 
-  String base() => repo.path.replaceAll(r'\', '/');
+  String base() => scriptPath(repo.path);
   String context() => '${base()}/.claude/CONTEXT.md';
   String process() => '${base()}/CHANGE-PROCESS.md';
   String edit(List<String> transcript, {String file = 'lib/a.dart', bool noTranscript = false}) =>
@@ -128,7 +120,7 @@ void main() {
     });
 
     test('says nothing for a file outside the repository, and without a transcript', () {
-      expect(_run(repo, 'Write', {'file_path': '${repo.parent.path.replaceAll(r'\', '/')}/elsewhere.txt'}, []), isEmpty);
+      expect(_run(repo, 'Write', {'file_path': '${scriptPath(repo.parent.path)}/elsewhere.txt'}, []), isEmpty);
       expect(edit([], noTranscript: true), isEmpty, reason: 'it cannot check, so it allows');
     });
 

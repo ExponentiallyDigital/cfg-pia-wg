@@ -51,12 +51,13 @@ if [ "$#" -eq 0 ]; then
     echo "  --no-clean   Skip running 'flutter clean'"
     echo "  --skip-test  Skip running analyze and tests"
     echo "  --skip-icons Skip generating the splash screen (use existing)"
-    echo "  --skip-pin   Skip pinning and checking the GitHub action SHAs"
+    echo "  -updatepins  Update the GitHub action SHAs to the latest releases, and check them"
     echo ""
     echo -e "${CYAN}Examples:${RESET}"
     echo "  ./scripts/build.sh all"
     echo "  ./scripts/build.sh release --no-clean"
     echo "  ./scripts/build.sh debug"
+    echo "  ./scripts/build.sh debug -updatepins"
     echo ""
     exit 0
 fi
@@ -68,7 +69,8 @@ MODE="all"
 RUN_CLEAN=true
 SKIP_TEST=false
 SKIP_ICONS=false
-SKIP_PIN=false
+# Off unless asked for: a build changes no workflow file by itself (ID-1286).
+UPDATE_PINS=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -87,8 +89,8 @@ for arg in "$@"; do
         --skip-icons)
             SKIP_ICONS=true
             ;;
-        --skip-pin)
-            SKIP_PIN=true
+        -updatepins|--updatepins)
+            UPDATE_PINS=true
             ;;
         *)
             echo -e "${RED}Unknown option: $arg${RESET}"
@@ -133,7 +135,7 @@ AAB_BUILD_TIME=0
 echo -e "${CYAN}Validating environment...${RESET}"
 
 TOOLS=(flutter dart)
-if [ "$SKIP_PIN" = false ]; then
+if [ "$UPDATE_PINS" = true ]; then
     TOOLS+=(git curl jq)
 fi
 for tool in "${TOOLS[@]}"; do
@@ -196,16 +198,17 @@ else
 fi
 
 ###############################################################################
-# Pin GitHub actions: early, so a bad pin stops the build before a minute of cleaning and fetching
+# Update the GitHub action pins, only with -updatepins: early, so a bad pin stops the build before a
+# minute of cleaning and fetching
 ###############################################################################
-if [ "$SKIP_PIN" = false ]; then
+if [ "$UPDATE_PINS" = true ]; then
     echo -e "${CYAN}Pinning GitHub actions to their latest release SHAs...${RESET}"
     # Through bash: the script is not marked executable in git. Exit 1 means a pin does not match its tag.
     if ! bash ./scripts/pin-actions-latest.sh; then
         fail "A GitHub action pin does not match its tag - see above."
     fi
 else
-    echo -e "${YELLOW}Skipping GitHub action pinning (--skip-pin)${RESET}"
+    echo -e "${YELLOW}GitHub action pins left as they are (-updatepins updates them)${RESET}"
 fi
 
 ###############################################################################
@@ -225,7 +228,7 @@ echo -e "${CYAN}Pre-warming Flutter caches...${RESET}"
 flutter precache --android
 
 ###############################################################################
-# Fetch dependencies, then icons
+# Fetch dependencies, then the splash screen
 ###############################################################################
 echo -e "${CYAN}Fetching dependencies (versions as locked in pubspec.lock)...${RESET}"
 #flutter pub upgrade
@@ -235,7 +238,15 @@ if [ "$SKIP_ICONS" = false ]; then
     # The splash screen is generated from the artwork and written into the platform folders,
     # so it is made before the build (ID-111). The launcher icons are files in the project.
     echo -e "${CYAN}Generating the native splash screen...${RESET}"
+    # It also lays Info.plist out again. A file that differs only in its spacing is put back, since a changed ios/ asks
+    # for the iPhone tests again (ID-1289).
+    PLIST=ios/Runner/Info.plist
+    PLIST_COPY=$(mktemp)
+    cp "$PLIST" "$PLIST_COPY"
+    plist_lines() { sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d' "$1"; }
     dart run flutter_native_splash:create
+    if [ "$(plist_lines "$PLIST")" = "$(plist_lines "$PLIST_COPY")" ]; then cp "$PLIST_COPY" "$PLIST"; fi
+    rm -f "$PLIST_COPY"
 else
     echo -e "${YELLOW}Skipping splash screen generation...${RESET}"
 fi

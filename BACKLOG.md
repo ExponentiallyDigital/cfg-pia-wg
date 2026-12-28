@@ -22,13 +22,7 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
   - Known: they are German, Arabic, Dutch, Traditional Chinese, Portuguese (Brazil), Turkish, Japanese, Korean, Russian, Italian, Thai and Vietnamese (ID-1050, ID-1049, ID-1052). An approved language can't fail the promotion (ID-1209).
   - DoD: Andrew approves each translation, and App Store Connect shows all twelve approved.
   - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-  - Now: all thirteen languages were submitted on 2026-12-27 at 04:12 UTC. At 18:50 UTC the German, Dutch and Traditional Chinese App Store pages still named the unlock in English, so they aren't live yet.
-
-- ID-1246 TST: the stores' public pages show the approved app name in each language, which continues ID-1169 and ID-1245.
-  - Known: the ten Google Play names went to review on 2026-12-27 at 05:30 UTC. The App Store's go with the next release's listing run, since 0.8.263 went to review with the English name.
-  - DoD: every Google Play and App Store page, read in its own language, shows the name in the plan, and the App Store's new subtitles and keywords are live. The Arabic name is looked at for a misplaced colon.
-  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
-  - Now: Google Play is done: all eleven names were read on its public pages on 2026-12-27. The App Store's names go with the next release, and its pages for 0.8.263 show the English name as expected.
+  - Now: read in App Store Connect on 2026-12-28 after 0.8.264 was approved: the twelve planned languages and Simplified Chinese are still In Review, and the other five are Approved. None is refused; read the page again later.
 
 ## 2. Blocked - waiting on something
 
@@ -63,22 +57,46 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 - ID-1259 BLD: run the command that lists what is waiting at Apple against the real App Store Connect
   - Known: continues ID-1256, whose command is tested on recorded answers only. Apple's key is on GitHub alone, and the workflow that has it runs from main.
   - DoD: after build 634 is merged, app_store_listing.yml runs with waiting_only and its count matches the one App Store Connect's own page shows.
+  - Now: run again on 2026-12-28: the command says nothing is waiting, while the page shows 13 purchase wordings In Review. It marks all 18 with a question mark, since Apple's answer gives every one the same state.
 
-- ID-1262 TST: the Google Play listing run finishes inside its new time limit with every language's pictures, which continues ID-1243.
-  - Known: build 633's run was ended by its 10-minute limit; the limit is now 45 minutes and a picture that fails in passing is sent again.
-  - DoD: the next Update Play listing run publishes every listing at the first try.
-  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
-  - Now: waits for the next release, whose pictures go out in twelve languages.
+- ID-1272 DOC: the new privacy page goes on the website when build 635 is in both stores, which continues ID-1269.
+  - Known: the page says REMOVE deletes the widget's last status, which 0.8.264 and earlier don't do (ID-1270).
+  - DoD: Andrew uploads play-store/privacy.html once 0.8.265 is live in both stores, and the live page matches the file.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md)
+  - Now: waits for build 635's release.
 
-- ID-1263 ADD: publish the Portuguese (Brazil), Russian, Japanese and Italian store listings and pictures, which continues ID-1049.
-  - Known: neither a tag run nor a promotion sends the listings or the store pictures (CHANGE-PROCESS.md section 8, step 2). Apple reportedly takes no payments in Russia, from a search summary only.
-  - DoD: both stores show the four languages' names, words and pictures, read back after both listing workflows have run from main. Whether the unlock can be bought in Russia is known before the Russian listing goes out.
-  - Plan: [plan_language-playbook.md](.claude/plans/plan_language-playbook.md)
-  - Now: waits for the release of build 634.
+- ID-1279 BLD: the quality workflow's Python test step passes on GitHub from scripts/tests, the rest of ID-1278.
+  - Known: the same command passes on this PC with 129 tests, and ci_config_test.dart holds the workflow to it.
+  - DoD: the step named Release script tests is green on the first run after build 635 is pushed.
+  - Now: waits for build 635's push.
+
+- ID-1285 TST: see a link open the closed app with the saved router address, which continues ID-1284.
+  - Known: the fix is in build 635 with four tests, and a debug build can't verify a link, so only a released or test-track build shows it.
+  - DoD: with the app exited, a link to DEVICES shows the saved address in the connect box on the Android phone and on an iPhone.
+  - Now: on 2026-12-28 Andrew saw it work on a debug build: with the app closed the DEVICES link showed the saved router address, and the watchdog, dns, network, settings and router-log links opened too. Still waits for build 635 to reach the stores' test tracks, then Andrew taps the link on the Android phone and an iPhone.
+
+- ID-1293 TST: the App Store listing run's wait for Apple's pictures is seen on a real run, which continues ID-1267
+  - Known: its tests use answers in the states Apple gave on 2026-12-27 (ID-1267). Build 635 changes no listing, so its release sends no pictures.
+  - DoD: a listing run that sends pictures ends by saying Apple has finished with them, with their number, and the production promotion after it is not refused over a picture.
+  - Now: waits for the next release that changes a store listing or picture.
 
 ---
 
 ## 3. Next Release - sequenced planned work
+
+- ID-1273 DOC: README section 10 names where an iPhone keeps the widget's key, and not only Android's Keystore.
+  - Known: README.md says Keystore-backed secure storage, and the translated READMEs follow it (plan_privacy-ios.md). Section 5.13 has the iPhone's side already.
+  - DoD: every README says it is the Keychain on iPhone and iPad and that deleting the app leaves it there, in wording Andrew approves.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md)
+
+- ID-1282 TST: the live tests can log in to the router with the SSH key, so Claude can run them unattended.
+  - Known: they log in through openSshClient (lib/router_slot_service.dart), which takes only a password. Claude's own commands use the key, through scripts/router.sh.
+  - DoD: each live test runs with the key and no password set, and one still logs in with the password as the app does. No password or key is written to a log.
+
+- ID-1283 DOC: README 5.4.3 and ARCHITECTURE say what devices that follow the default connection get while its tunnel is down, case by case.
+  - Known: both say only that they fall through. On stock an expired tunnel keeps its routes, so they are blocked (ARCHITECTURE 6.8.12), and with that tunnel also carrying the router's lookups, names stop too: rules at 1010 and 1011, read on the router 2026-12-28.
+  - DoD: each case is measured from an unpinned device with the default tunnel expired, switched off and being rebuilt, by name and by address. Both documents say what was seen.
+  - Now: the switched-off case was measured on stock on 2026-12-28, one run of about 38 seconds: from an unpinned PC, 57 of 57 checks by address went out of the WAN and names failed. The expired and rebuilding cases are still to be measured.
 
 ### 3.1 Pending
 
@@ -88,7 +106,9 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ### 4.1. Unconfirmed BUGs
 
-`<none>`
+- ID-1290 BUG: on stock firmware, someone who unlocks the app from WATCHDOG's CREATE/EDIT may be told jq is missing instead of being offered the helper programs.
+  - Known: read from the code on 2026-12-28, not seen: the install offer comes only when WATCHDOG or MANAGE connects, and is skipped while the app is locked (lib/widgets/router_slots_screen.dart), while the form that opens after the purchase only reports it (lib/watchdog_dialog.dart). Opening WATCHDOG again should bring the offer.
+  - DoD: after an unlock from CREATE/EDIT the app offers the helper programs before the form opens. A test starts locked with no helpers and unlocks from there.
 
 ### 4.2. FTR - future implementation
 

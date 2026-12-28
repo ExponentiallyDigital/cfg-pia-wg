@@ -22,7 +22,7 @@ Decision:
 
 ## The real test, 2026-11-28 (ID-746)
 
-One real test, run by the app's own command on the router. The router's own internet connection was refused (HTTP 429, from my earlier runs), wgc5 was accepted. Output kept in `.claude/testing/2026-11-28_speed-test_wgc5.txt`.
+One real test, run by the app's own command on the router. The router's own internet connection was refused (HTTP 429, from my earlier runs), wgc5 was accepted. Output kept in `.claude/testing/measurements/2026-11-28_speed-tests/2026-11-28_speed-test_wgc5.txt`.
 
 - Result: 525 Mbps down, 56 Mbps up, median latency 51 ms.
 - The set-up time of every probe after the first was 0.0001 s. So the probes of 4.3 and 5.3 seconds, and the two of 0.21 and 0.32 seconds, were not connections being opened: ID-737's guess that taking the set-up time off would remove the spikes was wrong. They are requests that stalled, whatever the cause, in the path or in the service.
@@ -46,7 +46,7 @@ Andrew's plan, with five tunnels (wgc5 Melbourne, wgc4 Silicon Valley, wgc3 Lond
 
 ## ID-749: the cause found and fixed, 2026-11-29
 
-Measured on the router through all five tunnels (`.claude/testing/2026-11-29_tunnel-ping-baseline.txt`, `2026-11-29_cloudflare-probe-server-timing.txt` and `2026-11-29_speed-test_wgc1.txt`).
+Measured on the router through all five tunnels (`.claude/testing/measurements/2026-11-28_speed-tests/2026-11-29_tunnel-ping-baseline.txt`, `2026-11-29_cloudflare-probe-server-timing.txt` and `2026-11-29_speed-test_wgc1.txt`).
 
 - The pings, 50 each, on the end point over the WAN and on the tunnel's inside gateway through the tunnel, had jitter of 1.3 to 2.4 ms and no stalls on any of the five. wgc1 Auckland 45 ms, wgc2 Perth 54, wgc3 London 262, wgc4 Silicon Valley 223, wgc5 Melbourne 10 to 12.
 - Cloudflare's probes read 77, 84, 296, 262 and 41 ms, with a jitter of 281, 94, 14, 13 and 24 ms. Every response carries `Server-Timing: cfSpeedEdge;dur=3, cfSpeedWorker;dur=19`, the time Cloudflare spent on the request, and that time is inside the request's own. It was 13 to 30 ms on a good probe and 200 to 800 ms on the stalls: the stalls ID-737 and ID-746 looked for were Cloudflare's worker, not the path and not the connection.

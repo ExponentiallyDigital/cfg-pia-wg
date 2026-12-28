@@ -55,7 +55,7 @@ import '../plain_error.dart';
 String get kDefaultConnectionLabel => currentL10n.devDefaultConnection;
 
 /// The dismiss button's label in this screen's pop-ups.
-String _kCancel = currentL10n.buttonCancel;
+String get _kCancel => currentL10n.buttonCancel;
 
 class DeviceAssignmentScreen extends StatefulWidget {
   const DeviceAssignmentScreen({

@@ -48,6 +48,7 @@ import '../widgets/app_scaffold.dart';
 import '../widgets/paywall.dart';
 import '../widgets/error_presenter.dart';
 import '../widgets/ssh_creds_dialog.dart';
+import '../widget_bridge.dart' show clearWidgetStatus;
 import '../widget_key.dart';
 import '../widget_key_service.dart';
 import '../widget_refresh.dart' show cancelWidgetRefresh, homeWidgetSupported, scheduleWidgetRefresh;
@@ -712,23 +713,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// UNINSTALL's last step (ID-467): every widget key off the router, since their read script went with
-  /// the app's folder, and this phone's own key and login with them, as REMOVE does.
+  /// the app's folder, and what this phone keeps for the widget with them, as REMOVE does. The phone's part is done even
+  /// when the router has no key left, since another device's REMOVE may have taken this one's.
   Future<String> _uninstallWidgetKeys(SSHClient client) async {
     final n = await WidgetKeyRouterService(client, onLog: _c.onLog).removeAll();
-    if (n == 0) return currentL10n.setNoWidgetKeys;
-    try {
-      await _widgetKeyStore.remove();
-      await (widget.testCancelRefresh ?? cancelWidgetRefresh)();
-    } catch (e) {
-      // The router's side is done, which is what UNINSTALL is for; a stale copy here only fails to refresh.
-      _c.logEntry(currentL10n.setWidgetKeyNotCleared(plainError(e)), isWarning: true);
+    await _clearWidgetOnPhone();
+    return n == 0 ? currentL10n.setNoWidgetKeys : currentL10n.setWidgetKeysRemovedCount(n);
+  }
+
+  /// Takes the widget's own things off this phone, once the router's side is done: the refresh, the key with its login
+  /// and name, and the last status the widget showed (ID-1269). Each is tried whatever became of the one before it, and
+  /// what could not be done is in the app log.
+  Future<void> _clearWidgetOnPhone() async {
+    for (final step in [widget.testCancelRefresh ?? cancelWidgetRefresh, _widgetKeyStore.remove, clearWidgetStatus]) {
+      try {
+        await step();
+      } on Object catch (e) {
+        _c.logEntry(currentL10n.setWidgetKeyNotCleared(plainError(e)), isError: true);
+      }
     }
-    return currentL10n.setWidgetKeysRemovedCount(n);
   }
 
   /// Takes every widget key off the router - every device's, leftovers included (ID-407) - and stops
-  /// the periodic refresh. The phone's own key and login are cleared by the dialog, and only once
-  /// this has succeeded.
+  /// the periodic refresh. What the phone keeps for the widget goes too, and only once the router's side has succeeded.
   Future<String?> _removeWidgetKeysFromRouter() async {
     final creds = await _credentials();
     if (creds == null || !mounted) return currentL10n.setCancelledRemove;
@@ -738,11 +745,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // The service logs the removal, to the app log and the router's (ID-616).
       await WidgetKeyRouterService(client, onLog: _c.onLog).removeAll();
       await _connected(ip);
-      await (widget.testCancelRefresh ?? cancelWidgetRefresh)();
-      return null;
     } catch (e) {
       return _widgetKeyFailure(e, ip, currentL10n.setKeysRemovedWhat, currentL10n.setPhoneKeyKept);
     }
+    await _clearWidgetOnPhone();
+    return null;
   }
 
   /// What the widget key dialog says when its router side failed (ID-407): the service's own reading
@@ -1269,13 +1276,6 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     if (!sure || !mounted) return;
     setState(() => _working = true);
     final error = await widget.removeFromRouter();
-    if (error == null) {
-      try {
-        await widget.store.remove();
-      } on Object catch (e) {
-        widget.logFailure(currentL10n.setWidgetKeyNotCleared(plainError(e)));
-      }
-    }
     if (!mounted) return;
     setState(() {
       _exists = error == null ? false : _exists;

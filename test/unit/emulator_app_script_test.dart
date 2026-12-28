@@ -6,18 +6,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 && Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
 
 const String kKey = 'goog_InventedKeyForTheTest';
 
 void main() {
-  final skip = _toolsPresent() ? false : 'needs git and sh';
+  final skip = scriptToolsPresent(const ['git']) ? false : 'needs git and sh';
 
   ({ProcessResult run, String calls}) build({String? key}) {
     final repo = Directory.systemTemp.createTempSync('emulator_app_');
@@ -28,9 +22,9 @@ void main() {
     for (final tool in ['flutter', 'adb']) {
       File('${bin.path}/$tool').writeAsStringSync('#!/bin/sh\necho "$tool \$*" >> calls\n');
     }
-    final script = File('scripts/emulator-app.sh').absolute.path.replaceAll(r'\', '/');
+    final script = scriptPath(File('scripts/emulator-app.sh').absolute.path);
     const run = r'chmod +x bin/*; PATH="$PWD/bin:$PATH" sh "$1"';
-    final r = Process.runSync('sh', ['-c', run, 'x', script], workingDirectory: repo.path);
+    final r = runScript(['-c', run, 'x', script], workingDirectory: repo.path);
     final calls = File('${repo.path}/calls');
     return (run: r, calls: calls.existsSync() ? calls.readAsStringSync() : '');
   }

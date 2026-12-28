@@ -4,6 +4,7 @@ import 'package:cfg_pia_wg/app_colors.dart';
 import 'package:cfg_pia_wg/dns_options.dart';
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:cfg_pia_wg/screens/dns_options_screen.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
@@ -210,6 +211,15 @@ void main() {
       await _pump(tester, _Router());
       expect(find.text(kStockEncryptionHelp), findsNothing, reason: 'Merlin is not measured: its help is as it was (ID-790)');
       expect(find.text('Encrypts lookups to the resolver.'), findsOneWidget);
+    });
+
+    testWidgets("that note follows a change of the app's language (ID-1292)", (tester) async {
+      addTearDown(() => currentL10n = englishL10n);
+      for (final language in ['ru', 'en', 'de']) {
+        currentL10n = lookupAppLocalizations(Locale(language));
+        await _pump(tester, _Router(), stock: true);
+        expect(find.text(currentL10n.dnsPlainOnRouter), findsOneWidget, reason: language);
+      }
     });
 
     testWidgets('the carrier card is explained, and says what happens when the tunnel is down', (tester) async {

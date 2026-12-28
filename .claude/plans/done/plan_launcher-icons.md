@@ -84,6 +84,6 @@ Generated afresh in a copy of the committed tree (Windows, the locked packages),
 
 **Compared with the released build 631** (its `.aab`, from the release run's artifact): all 5 freshly generated `ic_launcher.png` and all 5 foregrounds are in it pixel for pixel, against 4 and 0 of the committed ones. The five `launcher_icon.png` are in it in neither form, so the build does not keep them. iOS was not compared (its icons are compiled), so that it matches too is inferred.
 
-The fresh set is kept, untracked, in `.claude/testing/icons-fresh/`. The step before removing the generator is to copy it in and commit it.
+The fresh set is kept, untracked, in `.claude/testing/notes/2026-12-26_launcher-icons/`. The step before removing the generator is to copy it in and commit it.
 
 `scripts/build.ps1` and `scripts/build.sh` call the wrapper and need that line taken out, as do `scripts/ios-tests-mac.sh` and the workflows.

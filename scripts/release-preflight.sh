@@ -172,9 +172,11 @@ snyk_check() {
 snyk_check
 
 # 8. the iPhone tests, run on the MacBook
-if [ -z "$(git ls-tree -r --name-only "$REF" -- ios | head -n 1)" ]; then
+if ! ios_files=$(git ls-tree -r --name-only "$REF" -- ios 2>"$tmp"); then
+  fail "could not read whether $REF has an iPhone app, so its tests can't be checked: $(head -c 160 "$tmp")"
+elif [ -z "$ios_files" ]; then
   say "skip: there is no iPhone app at $REF"
-elif [ "$(cat "$(git rev-parse --show-toplevel)/$IOS_TESTS_RECORD" 2>/dev/null)" = "$(ios_tests_digest_at "$REF")" ]; then
+elif record_fits "$(git rev-parse --show-toplevel)/$IOS_TESTS_RECORD" "$(ios_tests_digest_at "$REF")"; then
   ok "the iPhone tests are recorded for ios/ and the packages at $REF"
 else
   fail "the iPhone tests are not recorded for ios/ and the packages at $REF: run sh scripts/ios-tests.sh with that commit checked out"

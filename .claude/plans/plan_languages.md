@@ -420,7 +420,7 @@ Confirmed by Andrew, 2026-12-27. German addresses the user as "Sie", Dutch as "u
 
 **Read each confirmed term inside its sentences, not only on its own.** In Dutch "the app's guard" first became "de blokkering bij uitval van de app", which a blind reader took as a block for when the app fails; it is now "de door de app geregelde blokkering bij uitval", the block on failure that the app arranges (2026-12-27).
 
-**The next language is built in a copy of the project until its pictures are drawn.** `picture_builds_test.dart` fails without `images/<code>/` and the App Store listing script stops without its screenshots, so a language enters the project, its pictures drawn, only when Andrew says to draw them. German and Dutch are kept in `.claude/testing/languages-2026-12-27` (git-ignored), with the review pages.
+**The next language is built in a copy of the project until its pictures are drawn.** `picture_builds_test.dart` fails without `images/<code>/` and the App Store listing script stops without its screenshots, so a language enters the project, its pictures drawn, only when Andrew says to draw them. German and Dutch are kept in `.claude/testing/languages/2026-12-27_batch-633` (git-ignored), with the review pages.
 
 **To bring German or Dutch in, once Andrew has approved it and said to draw the pictures:**
 
@@ -465,7 +465,7 @@ Both lists were read on 2026-12-23 (Play Console Help, "Translate and localize y
 
 - **Limits.** Play: title 30, short description 80, full description 4,000. App Store: name and subtitle 30, promotional text 170, keywords 100, description 4,000. Apple's keywords are said to be counted in bytes rather than characters (a third-party guide, September 2026), so accented words cost more: check in App Store Connect.
 - **Screenshots stay English.** Apple uses the primary language's when a language has none of its own.
-- **The release note.** Play's comes from CHANGELOG's play block, `whatsnew-en-AU` only. Apple copies the last version's note into each new one ([plan_app-store-whats-new.md](plan_app-store-whats-new.md)), so an untouched Spanish listing would show an old note for ever. The release writes the English note into every App Store language. Translated notes can come later.
+- **The release note.** Play's comes from CHANGELOG's play block, `whatsnew-en-AU` only. Apple copies the last version's note into each new one ([plan_app-store-whats-new.md](done/plan_app-store-whats-new.md)), so an untouched Spanish listing would show an old note for ever. The release writes the English note into every App Store language. Translated notes can come later.
 - **The tools** that publish listings, `tool/play_listing.dart`, `scripts/app_store_connect.py` and their two workflows, handle `en-AU` alone now. They learn to take a list, with check-only covering every language.
 - **The unlock's name and description** are held in each store's product settings, not in the listing or the app, and appear on the purchase sheet. They need each language too.
 - **Google's own automatic translation stays off.** Play Console offers to translate an app's strings with Gemini (Play Console Help, "Translate and localize your app"). That would put unchecked wording on the safety warnings. Andrew looks at the setting before Spanish ships.

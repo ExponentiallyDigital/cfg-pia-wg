@@ -23,12 +23,15 @@ lib=$(cd "$(dirname "$0")" && pwd)/ios-record-lib.sh
 cd "$root" || exit 2
 # shellcheck source=scripts/ios-record-lib.sh
 . "$lib"
-mkdir -p .claude
-log=.claude/ios-tests.log
+mkdir -p .claude/testing/logs
+log=.claude/testing/logs/ios-tests.log
 
 # Taken before the copy, so a file changed while the Mac is working makes the record stale.
-tests=$(ios_tests_digest)
-simulator=$(ios_simulator_digest)
+# Before anything is run or removed: a record of nothing would fit any files (ID-1288).
+tests=$(ios_tests_digest) && [ -n "$tests" ] && simulator=$(ios_simulator_digest) && [ -n "$simulator" ] || {
+  echo "git or sort failed, so what this run covers can't be recorded. Nothing was run." >&2
+  exit 1
+}
 rm -f "$IOS_TESTS_RECORD"
 [ -z "$sim" ] || rm -f "$IOS_SIMULATOR_RECORD"
 

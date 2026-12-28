@@ -80,6 +80,8 @@ AuthKey_*
 .claude/testing/
 # Claude Code's per-machine permissions.
 .claude/settings.local.json
+# The SonarQube scanner's working folder.
+.scannerwork/
 # Widget Preview related
 .widget_preview/
 
@@ -93,10 +95,8 @@ github_release_notes.txt
 .claude/full-test-passed
 .claude/full-test-started.*
 .claude/full-test.run.*
-.claude/full-test.log
 .claude/ios-tests-passed
 .claude/ios-simulator-passed
-.claude/ios-tests.log
 .claude/analyze-passed
 
 # Generated from lib/l10n/*.arb by flutter pub get (ID-442)

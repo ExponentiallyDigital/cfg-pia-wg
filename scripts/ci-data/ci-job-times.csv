@@ -1794,3 +1794,42 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52097381831,2026-12-27T10:50:56Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,4.3
 52097381831,2026-12-27T10:51:06Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
 52099420381,2026-12-27T11:08:36Z,Delete dead caches,delete,Delete dead caches,success,0.1
+52162735737,2026-12-27T19:53:15Z,Quality & security,pull_request,zizmor workflow scan,success,0.4
+52162735737,2026-12-27T19:53:17Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+52162735737,2026-12-27T19:53:54Z,Quality & security,pull_request,Build release bundle,success,4.9
+52162735737,2026-12-27T19:53:54Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+52162735737,2026-12-27T19:53:54Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.6
+52162735737,2026-12-27T19:53:54Z,Quality & security,pull_request,Quality & static analysis,success,14.0
+52162735737,2026-12-27T19:53:56Z,Quality & security,pull_request,Build debug APK,success,3.3
+52162735737,2026-12-27T19:53:56Z,Quality & security,pull_request,CodeQL (python),success,0.9
+52162735737,2026-12-27T19:53:56Z,Quality & security,pull_request,MobSF security scan,success,0.7
+52164793973,2026-12-27T20:10:26Z,OpenSSF Scorecard,push,Scorecard analysis,success,1.0
+52164794257,2026-12-27T20:10:26Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
+52164819695,2026-12-27T20:10:53Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+52164819695,2026-12-27T20:11:15Z,Build and release,push,Were the checks already passed for this tree,success,0.3
+52164819695,2026-12-27T20:11:39Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.6
+52164819695,2026-12-27T20:11:39Z,Build and release,push,Quality & security checks / zizmor workflow scan,success,0.4
+52164819695,2026-12-27T20:11:41Z,Build and release,push,Build the Android release,success,7.2
+52164819695,2026-12-27T20:12:18Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.7
+52164819695,2026-12-27T20:12:18Z,Build and release,push,Quality & security checks / Quality & static analysis,success,14.2
+52164819695,2026-12-27T20:12:19Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.9
+52164819695,2026-12-27T20:12:20Z,Build and release,push,Quality & security checks / CodeQL (actions),success,1.0
+52164819695,2026-12-27T20:18:58Z,Build and release,push,Publish the Android release,success,8.6
+52164819695,2026-12-27T20:21:38Z,Build and release,push,Signed iOS build,success,21.5
+52164819695,2026-12-27T20:26:33Z,Build and release,push,Record the passed checks for this tree,success,0.3
+52168797688,2026-12-27T20:43:57Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,11.9
+52170255170,2026-12-27T20:56:17Z,Update Play listing,workflow_dispatch,Update the store listings,success,18.2
+52172562417,2026-12-27T21:15:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52172562417,2026-12-27T21:15:26Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52172562417,2026-12-27T21:15:27Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+52172707971,2026-12-27T21:16:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52172707971,2026-12-27T21:16:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52172707971,2026-12-27T21:16:37Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+52172881063,2026-12-27T21:18:02Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52172881063,2026-12-27T21:18:19Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52176937754,2026-12-27T21:52:17Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,15.2
+52172881063,2026-12-27T22:08:06Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+52178938137,2026-12-27T22:09:15Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.3
+52188667259,2026-12-27T23:32:46Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.0
+52247325599,2026-12-28T07:23:19Z,Dependabot Updates,dynamic,Dependabot,success,1.9
+52269870549,2026-12-28T09:50:51Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.4

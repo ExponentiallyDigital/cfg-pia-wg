@@ -11,6 +11,211 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-28 v0.8.265 build 635 - a new quick start in twelve languages, and links that show your saved router
+
+```play
+• New quick start: two parts, a diagram, and links that open the app's screens.
+• A link that starts the app now shows your saved router address, not the factory default.
+• REMOVE and UNINSTALL also delete the last status your home screen widget showed.
+• Switching the app to another language: a button and a note no longer stay in the old one.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ar
+• بداية سريعة جديدة: جزءان ورسم توضيحي وروابط تفتح شاشات التطبيق.
+• الرابط الذي يشغّل التطبيق يعرض الآن عنوان راوترك المحفوظ، لا العنوان الافتراضي من المصنع.
+• يحذف «إزالة» و«إلغاء التثبيت» أيضًا آخر حالة عرضتها أداة الشاشة الرئيسية.
+• عند تغيير لغة التطبيق: لم يعد زر وملاحظة يبقيان باللغة القديمة.
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-de
+• Neue Kurzanleitung: zwei Teile, ein Diagramm und Links, die die Bildschirme der App öffnen.
+• Ein Link, der die App startet, zeigt jetzt Ihre gespeicherte Router-Adresse, nicht die Werkseinstellung.
+• ENTFERNEN löscht auch den letzten Status, den Ihr Startbildschirm-Widget gezeigt hat.
+• Andere App-Sprache: Eine Taste und ein Hinweis bleiben nicht mehr in der alten.
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• Nueva guía rápida: dos partes, un diagrama y enlaces que abren las pantallas de la app.
+• Un enlace que inicia la app ahora muestra la dirección guardada de tu router, no la de fábrica.
+• QUITAR y DESINSTALAR también borran el último estado que mostró tu widget de la pantalla de inicio.
+• Al cambiar el idioma de la app, un botón y una nota ya no se quedan en el anterior.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• Nouveau démarrage rapide : deux parties, un schéma et des liens qui ouvrent les écrans de l'appli.
+• Un lien qui lance l'appli affiche l'adresse enregistrée de votre routeur, pas celle d'usine.
+• RETIRER et DÉSINSTALLER effacent aussi le dernier état affiché par votre widget d'écran d'accueil.
+• Changement de langue : un bouton et une note ne restent plus dans l'ancienne.
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-it
+• Nuova guida rapida: due parti, un diagramma e link che aprono le schermate dell'app.
+• Un link che avvia l'app ora mostra l'indirizzo salvato del tuo router, non quello di fabbrica.
+• RIMUOVI e DISINSTALLA cancellano anche l'ultimo stato mostrato dal widget della schermata Home.
+• Cambiando la lingua dell'app, un pulsante e una nota non restano più in quella vecchia.
+• Registro delle modifiche https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ja
+• 新しいクイックスタート:2 つの部分、図、アプリの画面を開くリンク。
+• リンクからアプリを起動すると、工場出荷時のアドレスではなく、保存したルーターのアドレスが表示されるようになりました。
+• 「取り除く」と「アンインストール」は、ホーム画面のウィジェットに最後に表示された状態も削除します。
+• アプリの言語を変えたとき、ボタン 1 つと注記 1 つが前の言語のまま残らなくなりました。
+• すべての変更履歴 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-nl
+• Nieuwe snelstartgids: twee delen, een diagram en links die de schermen van de app openen.
+• Een link die de app start, toont nu het opgeslagen adres van uw router, niet het fabrieksadres.
+• WEGHALEN en DEÏNSTALLEREN wissen ook de laatste status die uw widget op het startscherm toonde.
+• Andere taal voor de app: een knop en een opmerking blijven niet meer in de oude staan.
+• Wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-pt
+• Novo guia rápido: duas partes, um diagrama e links que abrem as telas do app.
+• Um link que inicia o app agora mostra o endereço salvo do seu roteador, não o de fábrica.
+• REMOVER e DESINSTALAR também apagam o último status que o widget da tela inicial mostrou.
+• Ao mudar o idioma do app, um botão e uma nota não ficam mais no anterior.
+• Registro de alterações https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ru
+• Новое краткое руководство: две части, схема и ссылки, которые открывают экраны приложения.
+• Ссылка, запускающая приложение, теперь показывает сохранённый адрес роутера, а не заводской.
+• УБРАТЬ и УДАЛИТЬ ВСЁ стирают и последнее состояние, которое показывал виджет на главном экране.
+• При смене языка приложения кнопка и примечание больше не остаются на прежнем.
+• Все изменения https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 全新快速入门：分两部分，配有示意图，还有可打开应用各页面的链接。
+• 通过链接启动应用时，现在显示您保存的路由器地址，而不是出厂默认地址。
+• “删除”和“卸载”还会清除主屏幕小组件最后显示的状态。
+• 切换应用语言后，一个按钮和一条说明不再停留在原来的语言。
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh_Hant
+• 全新快速入門：分成兩部分，附有示意圖，還有可開啟應用程式各畫面的連結。
+• 透過連結啟動應用程式時，現在會顯示您儲存的路由器位址，而不是出廠預設位址。
+• 「移除」和「解除安裝」也會清除主畫面小工具最後顯示的狀態。
+• 切換應用程式語言後，一個按鈕和一則說明不再停留在原來的語言。
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1266 SEC: Snyk's 23 findings in the translation tools and the job record are read and listed as harmless.
+  - Known: the release preflight for build 634 stopped on them; none is in the app (ID-1010).
+  - DoD: each has its reason in scripts/snyk-known.txt, and the preflight passes.
+  - Closed 2026-12-28: all 23 were read in the code, and the preflight then passed: 35 findings, the 12 already known and these.
+
+- ID-1262 TST: the Google Play listing run finishes inside its new time limit with every language's pictures, which continues ID-1243.
+  - Known: build 633's run was ended by its 10-minute limit; the limit is now 45 minutes and a picture that fails in passing is sent again.
+  - DoD: the next Update Play listing run publishes every listing at the first try.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-28: for build 634 the Update Play listing run (52170255170) published every language at the first try, in 18 minutes of its 45.
+
+- ID-1268 DOC: the review times of builds 633 and 634 are added to BUILDING.md.
+  - Known: BUILDING.md 2.1.10 keeps one line for each release and store measured (ID-987).
+  - Closed 2026-12-28: the App Store, Google Play and TestFlight lines were read back in BUILDING.md 2.1.10.
+
+- ID-1269 DOC: the privacy policy covers iPhone and iPad wherever it describes only Android.
+  - Known: Andrew found it on 2026-12-28 in sections 1.4 and 3. The whole page was then read against the code: six places are wrong for iPhone and iPad, and two on both platforms.
+  - DoD: Andrew approves the wording, play-store/privacy.html and SECURITY.md carry it, and the live page matches the file.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md)
+  - Partly done 2026-12-28: the approved wording is in play-store/privacy.html and SECURITY.md, with what an iPhone keeps after the app is deleted, seen on a Simulator. Remainder: ID-1272.
+
+- ID-1270 SEC: REMOVE and UNINSTALL also delete the last status the home screen widget showed from this phone.
+  - Known: the app kept it after REMOVE, on Android and iPhone: region names, the names of pinned devices and watchdog notes (plan_privacy-ios.md). Android redraws a widget over the last one, so its badge's words are written again as Not checked rather than only deleted.
+  - DoD: after REMOVE and after UNINSTALL nothing read from the router is left in the widget's storage, and the widget says Not checked. The router's own log lines are unchanged, and a copy that can't be deleted is in the app log.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md)
+  - Closed 2026-12-28: tests of REMOVE and UNINSTALL find no region or device name left in stand-in widget storage, and three of them failed with the clean-up taken out. It has not been looked at on a real widget, which WGT-5 in TESTING.md now asks for.
+
+- ID-1271 BLD: the five changes from the session review of 28 December 2026, which Andrew approved.
+  - Known: the failures log had code in a heredoc 59 times and a commit or push without fresh checks 15 times. The other three are a privacy page left describing Android only, five blind retries at Apple, and a count that did not match its list.
+  - DoD: the reminder names the heredoc rule, a test fails on a paragraph that describes Android and not iPhone, and full-test.sh runs the analysis. CONTEXT.md has the rule on retries, and work_item.py warns on a count of all or every.
+  - Closed 2026-12-28: the reminder, the platform check, full-test.sh and work_item.py each have a test, and the platform one was seen to fail on the old wording; the rule on retries is a sentence in CONTEXT.md 1.0.3. The full test passed with 5,151 tests, and its own analysis was recorded with it.
+
+- ID-1274 CHG: the old notes on the mailsend-go email fault are taken out of the repository and kept with the test notes.
+  - Known: nothing in the repository links to .claude/bugs/bug_mailsend-go.md, last changed in build 472.
+  - Closed 2026-12-28: Andrew moved it to .claude/testing, which git ignores, and the copy there matches the committed one.
+
+- ID-1275 DOC: the update posts on Reddit, SNBForums and XDA go up, and promotion/posts.md has their final text.
+  - Known: promotion/posts.md has the earlier posts, the last release ones being of 2026-12-13 and 2026-12-14. They stop at v0.8.241.
+  - DoD: Andrew posts the three, and posts.md has each one's date, link and text as posted.
+  - Closed 2026-12-28: Andrew posted all three on 2026-12-28 with no changes, and promotion/posts.md has each one's date, link and text, compared with the drafts.
+
+- ID-1276 CHG: the hardware test records in .claude/testing are sorted into folders with one naming style, and the live tests write their logs into its logs folder.
+  - Known: the folder held 1,984 files on 2026-12-28, 308 of them loose, in at least four naming styles. Git ignores it, so only Andrew's backup undoes a mistake.
+  - DoD: each file moved has the checksum it had, and an index lists old and new paths. A test fails when a file is left loose at the top, and when a live test writes there.
+  - Closed 2026-12-28: 1,987 files were compared with their checksums from before the move, none missing or changed, and .claude/testing/README.md lists old and new paths. testing_folder_test.dart finds a planted loose file and a live test that names its own log; no live test was run against the router.
+
+- ID-1277 CHG: finished plans are in .claude/plans/done, and the links to them still work.
+  - Known: 7 of the 93 plans are linked from BACKLOG, and 18 are named nowhere else (scan of 2026-12-28).
+  - DoD: each plan moved has no open work item, and no link in a tracked document points at a file that is not there.
+  - Closed 2026-12-28: 66 plans moved and 27 stay, since an open item, code or a current document names each of those. The changelog's 119 changed lines differ in link addresses only, and markdown_links_test.dart passes.
+
+- ID-1278 BLD: the Python tests are in scripts/tests, the CI timing records in scripts/ci-data, and no log sits loose in .claude.
+  - Known: the quality workflow, full-test.sh and two Dart tests name the Python tests' folder. ci-job-times.py keeps the records beside itself.
+  - DoD: the full test run passes from the new places, and the quality workflow's step passes on GitHub after the next push.
+  - Partly done 2026-12-28: the full test run passed from the new places on 2026-12-28 with 5,156 tests and 129 Python tests, and the iPhone tests passed on the MacBook. Remainder: ID-1279.
+
+- ID-1280 BLD: a request that says "ignore the" something is no longer taken as a correction by the end-of-turn checks.
+  - Known: scripts/correction-words.sh holds the wording for both checks (ID-913, ID-1226). On 2026-12-28 "Ignore the .got folder" was read as a correction.
+  - DoD: that sentence is let through, and "ignored the" and "ignoring the" are still caught, each by a test.
+  - Closed 2026-12-28: the new test failed on the old wording and passes now: "Ignore the .got folder" is let through, and "ignored the" and "ignoring the" are caught. The full test run passed with 5,157 tests.
+
+- ID-1281 DOC: CONTEXT.md says a script that moves or changes many files is run so its result shows, and that the check on reading the rules stays exact.
+  - Known: on 2026-12-28 a pipe hid the failed check of the script that moved .claude/testing, and the next step ran. Andrew decided the same day that a read a few lines short is still refused (ID-912).
+  - DoD: both are in section 1.
+  - Closed 2026-12-28: both are in CONTEXT.md section 1, the first in 1.0.3 and the second in 1.1. Each was read back there.
+
+- ID-1284 FIX: a link that starts the app opens its screen with the saved router address, not the factory default.
+  - Known: seen by Andrew on Android on 2026-12-28 with the app exited first; with it open and connected the links work. From the code, the link's screen opens after the first frame while the saved address is still being read, and the screen fills its address field once (`lib/app_shell.dart`, ID-882).
+  - DoD: an app started by a link waits for the saved address before it opens the screen, on Android and iPhone. A test with a slow read of the address fails without the fix and passes with it, and Andrew sees the saved address from a link on a released build.
+  - Partly done 2026-12-28: a link waits for the saved address before it opens its screen, with four tests in `app_links_test.dart` that failed without it and pass with it. Remainder: ID-1285.
+
+- ID-1286 BLD: the build scripts update the GitHub action pins only when asked, with -updatepins, on Windows and in WSL.
+  - Known: both `scripts/build.ps1` and `scripts/build.sh` update and check the pins on every run unless given --skip-pin, and neither has a launcher icon step left. Build 635's debug run changed one pin, action-gh-release v3.1.0 to v3.1.1.
+  - DoD: `build.ps1 debug` leaves every workflow file alone and adding `-updatepins` updates them, and `build.sh` does the same. A test reads both scripts, and BUILDING.md says it.
+  - Closed 2026-12-28: `build.ps1 debug` run for real changed no workflow file, and with one pin put back to v3.1.0 `-updatepins` updated it to v3.1.1. `build_script_test.dart` reads both scripts (`build.sh` was not run through a whole build), and BUILDING.md section 5 says it.
+
+- ID-1287 TST: the tests of the project's own scripts run through WSL, so they pass from PowerShell and the full run is quick again.
+  - Known: from PowerShell seven tests failed on 2026-12-28 because the scripts found Windows' sort first, as in ID-216, and one Git Bash run of the commit check took 1.7 s against 0.36 s in WSL (ID-355's helper). `bash_rules_hook_test.dart` took 303 s with its 59 tests in one file.
+  - DoD: every test that starts a shell goes through `test/posix_shell.dart` and one that doesn't fails a test, the long file is split, and a few tests keep running the hooks in Git Bash. The full run passes from PowerShell and from Git Bash, with both times written here.
+  - Closed 2026-12-28: all 5176 tests pass from PowerShell in 4:06 (6:49 before, with seven failures) and from Git Bash in 4:03. `script_shell_test.dart` fails on a planted direct start, both slow files are split, and `hooks_in_git_bash_test.dart` keeps three tests in Git Bash.
+
+- ID-1288 FIX: the check that the iPhone tests were run refuses a commit when it can't work out its answer.
+  - Known: with a sort that fails, `scripts/ios-record-lib.sh` lists no files, so the record always matched and the commit was let through, seen on 2026-12-28 (ID-1106).
+  - DoD: with a broken sort or git the commit and the release preflight are refused, and no record is written. A test sees each.
+  - Closed 2026-12-28: `bash_rules_iphone_test.dart` and `release_preflight_test.dart` see the commit and the release refused with a broken sort and a broken git, and no record written. The release test failed with the old `scripts/ios-record-lib.sh` put back.
+
+- ID-1289 BLD: a build no longer rewrites Info.plist when only its spacing would change.
+  - Known: the splash screen step (ID-111) laid out `ios/Runner/Info.plist` again on 2026-12-28 with no other change, which makes the iPhone test record out of date. The same step wrote eight Android splash pictures again.
+  - DoD: a debug build leaves the file as it was, and a real change to it is kept. The file is put back as committed.
+  - Closed 2026-12-28: a `build.ps1 debug` run left `ios/Runner/Info.plist` as committed. `build_script_test.dart` sees a change of spacing put back and a real change kept, in both scripts.
+
+- ID-1291 DOC: the quick start is rewritten in two parts: set up your router, then set up your network by pinning every device.
+  - Known: Andrew is writing it (2026-12-28), with links that open the app's screens and a diagram. Its steps were read against the app and README that day, and three checks in scripts/tests/test_language_units.py fail until the translations match.
+  - DoD: every step matches what the app does, its step numbers are right, the 11 translations match it and Andrew has approved them. sh scripts/full-test.sh records a pass.
+  - Closed 2026-12-28: Andrew approved the English and then the 11 translations, from their back-translations, on 2026-12-28. Every step was read against the app, and sh scripts/full-test.sh recorded a pass with the translations in: 5180 tests and the 130 Python ones.
+
+- ID-1292 FIX: two texts stay in the first language they were shown in, after the app's language is changed: CANCEL in DEVICES' pop-ups, and the note about encryption in DNS SETTINGS.
+  - Known: Andrew saw HELP beside ОТМЕНА in DEVICES on build 634 (2026-12-28). Both are variables filled once instead of read each time (_kCancel in lib/widgets/device_assignment_screen.dart, kStockEncryptionHelp in lib/screens/dns_options_screen.dart), since build 625, and a search of lib/ found no other.
+  - DoD: after the language changes with the app open, both texts are in the new one, seen in a test that fails before the fix. A second test fails on any other text stored that way.
+  - Closed 2026-12-28: three tests failed before the fix and pass after it: DEVICES' CANCEL, the DNS SETTINGS note, and a scan of lib/ for any other text stored that way, which is also seen to find a planted one. The 142 tests in the three files pass.
+
+- ID-1263 ADD: publish the Portuguese (Brazil), Russian, Japanese and Italian store listings and pictures, which continues ID-1049.
+  - Known: neither a tag run nor a promotion sends the listings or the store pictures (CHANGE-PROCESS.md section 8, step 2). Apple reportedly takes no payments in Russia, from a search summary only.
+  - DoD: both stores show the four languages' names, words and pictures, read back after both listing workflows have run from main. Whether the unlock can be bought in Russia is known before the Russian listing goes out.
+  - Plan: [plan_language-playbook.md](.claude/plans/plan_language-playbook.md)
+  - Closed 2026-12-28: with 0.8.264 approved on 28 December at 2:35 pm AEDT, the App Store's public pages in the four languages show the name, every paragraph and 16 pictures of their own each. Google Play's were read the day before, and neither store takes payments in Russia.
+
+- ID-1246 TST: the stores' public pages show the approved app name in each language, which continues ID-1169 and ID-1245.
+  - Known: the ten Google Play names went to review on 2026-12-27 at 05:30 UTC. The App Store's go with the next release's listing run, since 0.8.263 went to review with the English name.
+  - DoD: every Google Play and App Store page, read in its own language, shows the name in the plan, and the App Store's new subtitles and keywords are live. The Arabic name is looked at for a misplaced colon.
+  - Plan: [plan_store-wording.md](.claude/plans/plan_store-wording.md)
+  - Closed 2026-12-28: both stores' pages show each language's name, and on 2026-12-28 Andrew's picture of the Arabic App Store page had the colon in its right place. The subtitles were read on those pages; the keywords can't be, but the listing run set them on 0.8.264 for each language and Apple approved that version.
+
+- ID-1267 FIX: the App Store listing run waits until Apple has finished with every picture, so the production promotion isn't refused
+  - Known: for build 634 Apple refused the version five times between 21:18 and 21:52 UTC, after 224 new pictures were sent, with ASSET_IN_POST_PROCESSING.APP_SCREENSHOT. One of them, the first Italian iPad picture, had stopped at UPLOAD_COMPLETE with no checksum, seen about an hour after it was sent, when the other 223 were COMPLETE.
+  - DoD: the listing run ends only when Apple reports every picture COMPLETE, and sends again by itself any one that stops short, naming it. Tests with recorded answers see each.
+  - Partly done 2026-12-28: the listing run waits until Apple says every picture it sent is COMPLETE, and names and sends again any that stops short, seen in six tests on recorded states but not yet at Apple. Remainder: ID-1293.
+
 2026-12-27 v0.8.264 build 634 - the app in Portuguese, Russian, Japanese and Italian, and more private problem reports
 
 ```play
@@ -94,7 +299,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1229 TST: the cache cleaner is seen working on GitHub (the rest of ID-1213).
   - Known: GitHub runs a workflow on a closed pull request only once it is on main, so it can't be seen before build 633 is merged (inferred from GitHub's rules, not tried).
   - DoD: a closed pull request's caches are gone and main's are still there, read from the cache list before and after.
-  - Plan: [plan_dead-caches.md](.claude/plans/plan_dead-caches.md)
+  - Plan: [plan_dead-caches.md](.claude/plans/done/plan_dead-caches.md)
   - Closed 2026-12-27: pull request 123 merged at 03:00 UTC: the cache list read before and after shows its four caches gone, and main's nine and the v0.8.262 tag's four still there (run 52047804543).
 
 - ID-1243 FIX: the Google Play listing run has time to send every language's pictures
@@ -112,13 +317,13 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1228 TST: see the changed release steps work on the next real release, which continues ID-1211 and ID-1208.
   - Known: tests cover the stages, the refusal and the two answers; no release or listing run has used them.
   - DoD: a release is run stage by stage, or Andrew asks for it in one go, and its App Store listing run warns of no age rating question.
-  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Plan: [plan_release-order.md](.claude/plans/done/plan_release-order.md)
   - Closed 2026-12-27: build 633 was released stage by stage with drive-release.sh. Its App Store listing run 52050315197 answered 26 age rating questions and warned of none.
 
 - ID-1227 TST: see that nothing is refused for unread rules after a memory summary, which continues ID-1215.
   - Known: the hook and its test are built; the log held 32 such refusals up to 2026-12-26.
   - DoD: the failures log, read at the next release, shows none in a session that was summarised after 2026-12-27.
-  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Plan: [plan_working-hooks.md](.claude/plans/done/plan_working-hooks.md)
   - Closed 2026-12-27: the failures log, read after build 633's release, has no refusal for unread rules on 2026-12-27, in a session summarised that day.
 
 - ID-1169 ADD: publish the approved search wording to both store listings, which continues ID-1033.
@@ -141,31 +346,31 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1242 BLD: the iPhone check stops saving a 2 GB copy of Flutter that no other pull request can use
   - Known: on 2026-12-27 that save stalled pull request 123 for over 27 minutes after its tests had passed. The Dart packages, 44 MB, can be cached on their own with the action's pub-cache setting.
   - DoD: the iPhone job in quality_and_security.yml caches the packages only, tried by dispatch first, and its last steps take under a minute.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-27: trial run 52078699406 on a throwaway branch read the 45 MB of Dart packages from main and saved nothing. The steps after the iPhone tests took 40 seconds in all.
 
 - ID-1247 BLD: the pull request's iPhone check runs on macos-latest again, not on the xcode-27 machines
   - Known: from 18 to 27 December 2026, 25 of its 49 attempts on xcode-27 got no machine or stalled, against 3 of 90 on macos-latest before (ID-631). None of the 139 failed for a fault in the app, and Apple's April 2027 rule is about the signed build.
   - DoD: the check passes on macos-latest, tried on a throwaway branch first, and the signed build stays on xcode-27.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-27: run 52078699406 on a throwaway branch passed on macos-latest, 4 of 4 tests, and the signed build stays on xcode-27. ID-1251 removes the check altogether.
 
 - ID-1248 BLD: how every attempt of each GitHub job ended is recorded, and a job that begins to fail is named
   - Known: the record of ID-1032 kept a run's last attempt only, so it had the iPhone check failing 4 times in 44 when it was 25 in 48.
   - DoD: every attempt is recorded with its machine, the warning comes with each update and at the start of watch-pr.sh, and replayed on the record it names the iPhone check within days of 18 December.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-28: every attempt is recorded with its machine in scripts/ci-job-outcomes.csv, and tests see a job that begins to fail named. Replayed on the record, the warning names the iPhone check on 22 December.
 
 - ID-1249 BLD: a store workflow started from a branch that may not use the store keys is refused before it starts
   - Known: GitHub starts such a run and then refuses each of its jobs, as on 2026-12-22 and 2026-12-26. Only main, dev and a v* tag may (ID-919).
   - DoD: the hook denies it, naming the branch, and allows main, dev and a tag, each tested.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-28: tests see the hook refuse a store workflow from another branch, naming it, and allow main, dev and a tag.
 
 - ID-1230 TST: five pull request checks in a row run with no stalled iPhone job (the rest of ID-1204).
   - Known: the stop, the logs and the retry were seen on the MacBook with a faked stall; before that, 4 of 28 runs from 18 to 26 December 2026 stalled.
   - DoD: the next five pull request checks that run anyway, read from every attempt, have no iPhone job that hit its limit.
-  - Plan: [plan_ios-test-stall.md](.claude/plans/plan_ios-test-stall.md)
+  - Plan: [plan_ios-test-stall.md](.claude/plans/done/plan_ios-test-stall.md)
   - Closed 2026-12-27: replaced by ID-1251, which removes the check it was watching. Two of three attempts on pull request 123 had hit the limit, and no run of five was reached.
 
 - ID-1257 DOC: CHANGE-PROCESS.md says what Andrew means by sequence the backlog
@@ -181,7 +386,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1251 BLD: remove the iPhone simulator check from GitHub, so the MacBook is where the iPhone tests run
   - Known: in 139 attempts from 1 November to 27 December 2026 it found no fault in the app, and the signed release build compiles the same code. The MacBook rule in check-bash-rules.sh fires only on a change under ios/, so a Flutter or package update would go unchecked.
   - DoD: the MacBook run is also required for a change to pubspec.lock or to pubspec.yaml beyond its version line, bot updates included, and is seen to refuse one without it. Then main stops requiring the check (a GitHub setting, with Andrew's yes at the time) and the job, its tests and its documentation go.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-27: run 52097381831 on a throwaway branch passed all nine jobs with no iPhone check, and main's ruleset read back with seven required checks. The MacBook rule was seen to refuse a package change without its run.
 
 - ID-1252 BLD: a hook refuses to run the release watchers where nobody reads what they print
@@ -207,7 +412,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1255 TST: the screen-fit check also finds text cropped by a box of fixed height
   - Known: on 2026-12-26 a wrapped name was cropped in the WATCHDOG screen's closed box, and the check passed it; it was found by comparing pictures. The check sees text cut short and overflowing rows, in every language and at widths 320, 360 and 412.
   - DoD: the check fails on a planted name cropped by a fixed-height box, and every screen passes in every language and width.
-  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Plan: [plan_screen-checks.md](.claude/plans/done/plan_screen-checks.md)
   - Closed 2026-12-27: screen_checks_test.dart sees a planted name cropped by a fixed-height box, and by a closed picker, fail. The full test then passed every screen in eight languages at four widths, after two screens were fixed.
 
 - ID-1256 BLD: one command lists everything waiting at Apple, beta builds included
@@ -219,7 +424,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Known: the last four languages used over a hundred one-off files that git ignores, and their approval pack was over 80 documents. The process and what to change are in the plan.
   - DoD: the three are tracked scripts with tests, tried on a language the app already has. Andrew opens a sample pack in the Claude app, and an answer he taps there is read back.
   - Plan: [plan_language-playbook.md](.claude/plans/plan_language-playbook.md)
-  - Closed 2026-12-28: the three are tracked scripts with tests, and were used for four new languages after a trial on the older ones. Twelve answers Andrew tapped on the pack were read back on 2026-12-28; that he used the Claude app for them is inferred.
+  - Closed 2026-12-28: the three are tracked scripts with tests, and were used for four new languages after a trial on the older ones. Twelve answers Andrew tapped on the pack in the Claude app were read back on 2026-12-28, and he confirmed that is where he tapped them.
 
 - ID-1260 FIX: the released ReadMes call every button and email by the app's own name
   - Known: the stronger check of the language tools (ID-1258) found English names left in the Traditional Chinese, Arabic and Spanish ReadMes, and one wrong button name in the Simplified Chinese quick start. translated_labels_test.dart had not seen them.
@@ -362,49 +567,49 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1220 BLD: one tested tool adds, moves, closes and updates work items.
   - Known: most throwaway scripts on 2026-12-26 only moved or added items, and the full test caught their mistakes late.
   - DoD: it picks the next ID, refuses a long line or a missing `Known:` line, keeps the order, and has tests.
-  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Plan: [plan_record-tools.md](.claude/plans/done/plan_record-tools.md)
   - Closed 2026-12-27: `scripts/work_item.py` adds, moves, closes and updates items, and this line was written with it. Its 16 tests cover the next ID, the order and each refusal.
 
 - ID-1223 BLD: work item status lines go stale during a long session, and nothing notices.
   - Known: on 2026-12-26 approvals, finished work and an action of Andrew's were not reflected until he asked; ID-1189 added a rule for his answers only.
   - DoD: after a commit, a release step or an answer with `BACKLOG.md` unchanged, a hook lists the open `Now:` lines, with a test.
-  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Plan: [plan_record-tools.md](.claude/plans/done/plan_record-tools.md)
   - Closed 2026-12-27: a `Stop` hook, `scripts/check-records-current.sh`, lists the open lines after a commit, a release step or an answer when `BACKLOG.md` is unchanged. Its tests block a stale turn and let an updated one through.
 
 - ID-1226 BLD: every correction of Andrew's is logged with where it was captured, and a turn can't end with one that isn't.
   - Known: on 2026-12-26 four corrections were acted on or only logged, and Andrew found them by asking what "most" left out.
   - DoD: a hook refuses to end a turn while a correction line in the failures log names no rule, item or hook, and the review lists them, with tests.
-  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Plan: [plan_record-tools.md](.claude/plans/done/plan_record-tools.md)
   - Closed 2026-12-27: the same hook refuses to end a turn while a correction names no place it was captured, or none was logged for one, with tests. `scripts/failure_count.py` lists them for the review.
 
 - ID-1215 BLD: a hook that runs straight after a memory summary and lists what to read before anything is edited.
   - Known: 26 edits and commands were refused from 19 to 26 December for not having re-read the rules.
   - DoD: the hook names each file and its lines, with a test, and the refusals stop appearing in the failures log.
-  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Plan: [plan_working-hooks.md](.claude/plans/done/plan_working-hooks.md)
   - Partly done 2026-12-27: `scripts/list-docs-to-read.sh` runs after a summary and names each file and its lines, tested against the ranges the other hooks ask for. Remainder: ID-1227.
 
 - ID-1210 BLD: a hook refuses `gh run watch` and `gh pr checks --watch`, and points to `scripts/watch-pr.sh`.
   - Known: on 2026-12-26 own watchers missed a failed iPhone step that the script acts on, and a release run was left unwatched on 2026-12-18.
   - DoD: `check-bash-rules.sh` refuses both, with a test seen to fail without the rule.
-  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Plan: [plan_working-hooks.md](.claude/plans/done/plan_working-hooks.md)
   - Closed 2026-12-27: `check-bash-rules.sh` refuses both and names `scripts/watch-pr.sh`. The test failed with the rule taken out and passes with it.
 
 - ID-1218 BLD: a hook refuses a Git Bash path such as `/c/Users` handed to Python.
   - Known: it broke a script twice on 2026-12-25, and Python takes `C:/` paths.
   - DoD: `check-bash-rules.sh` refuses it, with a test seen to fail without the rule.
-  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Plan: [plan_working-hooks.md](.claude/plans/done/plan_working-hooks.md)
   - Closed 2026-12-27: `check-bash-rules.sh` refuses it, in an argument or in code. The test failed with the rule taken out and passes with it.
 
 - ID-1216 BLD: one script runs every router command, with `/bin/sh`, only tools the router has and the login kept out of the repository.
   - Known: six hand-written commands were refused for using what the router lacks, and the login has changed twice.
   - DoD: the script reads the login from an ignored file, and a hook refuses a router command written any other way.
-  - Plan: [plan_working-hooks.md](.claude/plans/plan_working-hooks.md)
+  - Plan: [plan_working-hooks.md](.claude/plans/done/plan_working-hooks.md)
   - Closed 2026-12-27: `scripts/router.sh` ran commands and copied a file on the router on 2026-12-27, with the login in a file git ignores. The hook refuses any other way in, and its test failed with the rule taken out.
 
 - ID-1211 BLD: production is promoted only from beta, and the release script can stop for Andrew's checks before it.
   - Known: on 2026-12-26 internal was promoted straight to production by hand, because `drive-release.sh` runs tag to production in one go.
   - DoD: `promote.yml` refuses production from any other track, and the script runs tag, listings and each promotion as separate stages, with tests.
-  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Plan: [plan_release-order.md](.claude/plans/done/plan_release-order.md)
   - Partly done 2026-12-27: `promote.yml` and `play_promote.py` refuse production from any track but beta, and `drive-release.sh` runs one stage at a time, with tests. Remainder: ID-1228.
 
 - ID-1208 BLD: `scripts/app_store_connect.py` answers Apple's dating and shared location age rating questions, both No.
@@ -416,25 +621,25 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1221 BLD: the failures log is counted by kind at each release.
   - Known: on 2026-12-26 the review was first written from a filtered part of the log.
   - DoD: a tested script prints every entry's kind with its count by day, and the release steps run it.
-  - Plan: [plan_record-tools.md](.claude/plans/plan_record-tools.md)
+  - Plan: [plan_record-tools.md](.claude/plans/done/plan_record-tools.md)
   - Closed 2026-12-27: `scripts/failure_count.py` put all 224 entries of the log into kinds that add up, with tests. BUILDING.md 2.1.10 step 8 runs it.
 
 - ID-1212 DOC: the release steps list every setting changed outside the repository, with what it was and whether it went back.
   - Known: the written rule is in CONTEXT.md (ID-1203), and nothing asks for the list at a release.
   - DoD: BUILDING.md 2.1.10 has the step, and the release report carries the list.
-  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Plan: [plan_release-order.md](.claude/plans/done/plan_release-order.md)
   - Closed 2026-12-27: BUILDING.md 2.1.10 step 9 asks for the list, with what 26 December's would have held.
 
 - ID-1217 DOC: the release report names where each store's state was read.
   - Known: on 2026-12-26 Apple's API alone was reported as fact, and the website showed otherwise.
   - DoD: BUILDING.md 2.1.10 step 8 asks for it.
-  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Plan: [plan_release-order.md](.claude/plans/done/plan_release-order.md)
   - Closed 2026-12-27: BUILDING.md 2.1.10 step 9 asks for it; the count of failures took step 8.
 
 - ID-1219 DOC: the build guide says which branches may use the signing keys and store logins.
   - Known: on 2026-12-26 three workflows were refused from a temporary branch that the `store-upload` environment didn't allow.
   - DoD: BUILDING.md says it, with how a trial from another branch is allowed and taken away again.
-  - Plan: [plan_release-order.md](.claude/plans/plan_release-order.md)
+  - Plan: [plan_release-order.md](.claude/plans/done/plan_release-order.md)
   - Closed 2026-12-27: BUILDING.md's environments section says it, with how a branch is allowed, taken away and checked.
 
 - ID-1209 BUG: the App Store promotion fails on a purchase language that is with App Review but not yet approved.
@@ -446,13 +651,13 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1204 BLD: make the iPhone simulator tests on GitHub stall less.
   - Known: on 2026-12-26 the test step stopped twice with the simulator unable to connect, on the same simulator that passed that morning; ID-909 removed an earlier cause.
   - DoD: the simulator is fully booted before the tests start, and a stall is stopped within minutes, leaves the simulator's own logs and is retried once, seen on the MacBook with a faked stall. The next five ordinary pull request checks then run with no stalled job.
-  - Plan: [plan_ios-test-stall.md](.claude/plans/plan_ios-test-stall.md)
+  - Plan: [plan_ios-test-stall.md](.claude/plans/done/plan_ios-test-stall.md)
   - Partly done 2026-12-27: the simulator is booted before the tests, and a stall is stopped, logged and retried once: a faked stall on the MacBook stopped at 61 seconds against a limit of 60, left its logs and passed on the second try. Remainder: ID-1230.
 
 - ID-1213 BLD: the caches of closed pull requests and deleted branches are deleted before they crowd out the live ones.
   - Known: on 2026-12-26 7.3 GB of dead caches put the 10 GB limit at 11.6, and they were deleted by hand.
   - DoD: a workflow deletes them when a pull request closes or a branch goes, and is seen to leave live caches alone.
-  - Plan: [plan_dead-caches.md](.claude/plans/plan_dead-caches.md)
+  - Plan: [plan_dead-caches.md](.claude/plans/done/plan_dead-caches.md)
   - Partly done 2026-12-27: a workflow deletes the caches of a closed pull request or a deleted branch; a dry run on 2026-12-27 named the 6 caches of pull request 122 and left main's and the tags' alone. Remainder: ID-1229.
 
 - ID-1233 FIX: the watchdog log picture shows its dates, not $1, in every language.
@@ -561,11 +766,11 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 - ID-755 FTR: on Merlin, the larger VPN Director rule manager that ID-596 left out: a BY RULE view in DEVICES grouped in the order VPN Director acts, with each tunnel's state and whether the guard holds the rule; OpenVPN rules listed read-only; one working copy of staged changes for both views; and adding and editing WireGuard and WAN rules, ranges and remote addresses included. Raised 2026-11-29, split from ID-596 by Andrew, because it is Merlin-only and the web page already adds and edits rules.
   - DoD: as the plan's "ID-755" sections say: the view, the editor, and a range sent to a tunnel failing closed with the tunnel stopped, through a reboot, seen to fail with its rule deleted by hand in `check-claims.sh`.
-  - Plan: [plan_vpn-director-rules.md](.claude/plans/plan_vpn-director-rules.md)
+  - Plan: [plan_vpn-director-rules.md](.claude/plans/done/plan_vpn-director-rules.md)
   - Closed 2026-12-26: not planned, on Andrew's decision.
 
 - ID-127 FTR: contingency: ship our own `curl` if a firmware update breaks stock's two curl workarounds.
-  - Plan: [plan_own-curl.md](.claude/plans/plan_own-curl.md)
+  - Plan: [plan_own-curl.md](.claude/plans/done/plan_own-curl.md)
   - Closed 2026-12-26: not planned, on Andrew's decision.
 
 - ID-1162 BLD: capture every failure and change of approach as it happens, so that working practice learns from it.
@@ -581,7 +786,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1148 BLD: remove flutter_launcher_icons, which is not actively maintained, and keep the app icons as ordinary files in the project.
   - Known: its last release was 2025-06-10, and 40 of the 80 committed icons differ slightly from what it generates today. The released build 631 holds the freshly generated Android icons, so that set is committed before the generator goes.
   - DoD: the package, its wrapper, its hook rule and every icon step are gone, the committed icons are the freshly generated set, and the iPhone tests and a signed Simulator build pass on the MacBook. BUILDING.md is updated to match, as is anything in ARCHITECTURE.md, which says nothing about launcher icons today.
-  - Plan: [plan_launcher-icons.md](.claude/plans/plan_launcher-icons.md)
+  - Plan: [plan_launcher-icons.md](.claude/plans/done/plan_launcher-icons.md)
   - Closed 2026-12-26: the generator is gone and the 40 icons that differed are replaced by the fresh set; the iPhone tests and a signed Simulator build passed on the MacBook, and the Xcode project is unchanged.
 
 - ID-375 BLD: retire `tool/launcher_icons.dart` (ID-374), which closes together with ID-1148.
@@ -592,13 +797,13 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1158 TST: fix the font the pictures are drawn with, and extend the screen tests to fail on missing characters, clipped text or a main menu that scrolls, in every language.
   - Known: `translated_screens_test.dart` already opens the screens in each language at 320, 360 and 412 points, router screens only as far as their login forms. Missing characters come from a style that names its own font and so drops the fallback: button styles on the main menu, and each part of an app log line.
   - DoD: it fails on today's faults before they are fixed, and passes after.
-  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Plan: [plan_screen-checks.md](.claude/plans/done/plan_screen-checks.md)
   - Closed 2026-12-26: every screen state in Spanish, French and Chinese is checked for missing characters and cut-off text, and the menu at font sizes 1.0 and 1.15; before the fixes 42 Chinese states, the Chinese menu and a cut-off line in Spanish and French failed.
 
 - ID-1144 BUG: in Chinese the main menu doesn't quite fit a Pixel 7 Pro and has to be scrolled slightly, while Spanish and French fit.
   - Known: reproduced on 2026-12-26: with Android's font size one step up (1.15), where Andrew's phone is, the Chinese buttons are 51 points tall and the others 48, so only the Chinese menu scrolls. `main_menu_fit_test.dart` sets no language or font size.
   - DoD: the menu fits without scrolling on that screen size in every language at font sizes 1.0 and 1.15, with a test that uses a Chinese font's line height.
-  - Plan: [plan_screen-checks.md](.claude/plans/plan_screen-checks.md)
+  - Plan: [plan_screen-checks.md](.claude/plans/done/plan_screen-checks.md)
   - Closed 2026-12-26: menu labels have one line height in every language; `main_menu_fit_chinese_test.dart` scrolled by 9 at font size 1.15 before and fits after, and Andrew later saw on build 632 that the menu no longer scrolls.
 
 - ID-1146 UI: in SETTINGS > LANGUAGE, list Chinese as "Chinese, Simplified (简体中文)" so that it sorts with the others.
@@ -634,19 +839,19 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-932 SEC: the guard's own routing tables never take a default route from an OpenVPN client (security review F-12, Low).
   - Known: ARCHITECTURE's guard table copies the LAN, loopback and the router's VPN servers; the pattern for the servers also matches OpenVPN clients, and what a device would do then is inferred.
   - DoD: a `check-claims.sh` check adds a stand-in OpenVPN route and sees it left out while a server's route is kept, and fails with the old pattern.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-26: on the test router GUARD-tun failed against the guard it had, which copied the wide route in, and passed against the new one; its unit test failed first too.
 
 - ID-933 SEC: README says the kill switch covers only devices pinned to a WireGuard tunnel (security review F-04, Low).
   - Known: the app supports WireGuard only, and DEVICES already shows a device pinned to another type as, for example, "OpenVPN, not app managed". The guard leaves those pins alone by design.
   - DoD: the README in all four languages says so in one sentence.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-26: the sentence is in all four READMEs; Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
 
 - ID-1155 TST: give the router scripts a bad day with a stand-in router: rubbish from PIA, a full disk, power lost partway through a write, a wrong clock.
   - Known: cron runs are staggered by slot, and a slot's backoff file stops a second rebuild within its wait; nothing checks for a running watchdog when one is deployed. A deploy clears that file, so by reading the code a save during a rebuild could start a second rebuild of the same tunnel (not reproduced).
   - DoD: in each case, a save during a rebuild included, a pinned device is seen to stay blocked and the tunnel to end up working. Any case where it does not is reported.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Closed 2026-12-26: nine cases in `watchdog_bad_day_test.dart` pass, a save during a rebuild included. One fault was found and fixed: after the clock was put back the watchdog waited out the jump, and read an old handshake as live.
 
 - ID-882 ADD: a link opens the app on any of its screens, so an alert email can take its reader straight there. Raised 2026-12-18, from the alert email mock-up.
@@ -658,13 +863,13 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-883 DOC: README gains a "Watchdog troubleshooting" section, grouped by the reason an alert email gives, so the email can link to its own answer. Raised 2026-12-18, when the HTML alert email's five README links all went to two sections that don't answer the steps and were dropped.
   - Known: README 5.3 (`#help-watchdog`) covers setting the watchdog up and 9.1 covers checking its script yourself, and TESTING.md holds the email troubleshooting that README points to; none covers a PIA 403, wrong credentials or a suspended account.
   - DoD: the four READMEs have a troubleshooting section with sub-headings grouped by the reason the email gives, written from the script's real failure messages. Each step in the email links to its anchor in its language's README.
-  - Plan: [plan_watchdog-troubleshooting.md](.claude/plans/plan_watchdog-troubleshooting.md)
+  - Plan: [plan_watchdog-troubleshooting.md](.claude/plans/done/plan_watchdog-troubleshooting.md)
   - Closed 2026-12-26: all four READMEs have the section, each WHAT TO DO step links to it in the email's language, and `email_help_links_test.dart` passes. Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
 
 - ID-1160 CHG: COPY on ROUTER LOG and APP LOG removes home network addresses too.
   - Known: COPY removes credentials, device names and MAC addresses today, and keeps home network addresses on purpose, because they make a log readable (ID-937, ID-994). Andrew decided on 2026-12-26 that they are removed.
   - DoD: a copied log holds no home network address, on either screen, and a test fails if one gets through.
-  - Plan: [plan_issue-report.md](.claude/plans/plan_issue-report.md)
+  - Plan: [plan_issue-report.md](.claude/plans/done/plan_issue-report.md)
   - Closed 2026-12-26: a copied log labels home network addresses on both screens, the message and the four READMEs say so, and `router_log_scrub_test.dart` fails if one gets through.
 
 - ID-695 ADD: `scripts/app_store_connect.py` gains a read-only `age-rating` command that prints every age rating question Apple's API returns with its current answer, and marks each one the script doesn't answer. Raised 2026-11-24, after two new questions (Shared Location, and Dating and Relationships) had to be found from a listing run's warning.
@@ -674,13 +879,13 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1156 TST: separate reviewers set up from nothing using only the quick start and README, in each language, and report where they would be stuck or choose something unsafe.
   - Known: nothing recorded after searching the backlog. The tester's reports are the only first-time reading so far.
   - DoD: every point is corrected or recorded, for all four languages.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Closed 2026-12-26: a separate reader for each of the four languages; each point is corrected in all four or recorded with its reason in the private review notes.
 
 - ID-1150 DOC: a second, independent read of the Chinese, French and Spanish wording in the app, emails, guides and store texts.
   - Known: Andrew approved the Chinese safety strings and store texts, and the rest was checked only by back-translation during the build.
   - DoD: every finding is corrected or recorded. Andrew approves any change to wording he approved, or to a store note.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Closed 2026-12-26: each finding is corrected or recorded in the private review notes, the store descriptions with Andrew's approval. The listings get them at the release.
 
 - ID-1149 DOC: check the diagrams in ARCHITECTURE against the code, and correct any that are wrong.
@@ -691,7 +896,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1154 TST: break the safety code on purpose, one small fault at a time, and see whether the tests notice.
   - Known: line coverage is 97.5%, which says the code runs in a test and not that a fault in it would fail one.
   - DoD: faults are put into the guard and watchdog scripts, and every one the tests let through gets a test or a recorded reason.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Closed 2026-12-26: all 39 guard faults and 30 of 284 watchdog faults were tried; each one that got through has a test or a reason in the plan.
 
 - ID-719 TST: finish branch coverage (ID-718): see whether SonarCloud accepts branch data, and set a branch target for the safety-critical files only. Raised 2026-11-25, as the remainder of ID-718.
@@ -701,7 +906,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1152 BLD: measure the whole build and release pipeline, especially the waits on the iOS builds, and offer ways to shorten it.
   - Known: recent medians in `scripts/ci-job-times.csv` are 19 minutes for the iOS simulator job on a pull request and 18 for the signed iOS build at a release, then 10 for quality and static analysis.
   - DoD: each job's time is broken into its steps, and Andrew chooses from options that each say what they would save and what they would give up. Nothing in the pipeline is changed; that is ID-1161.
-  - Plan: [plan_ci-timing.md](.claude/plans/plan_ci-timing.md)
+  - Plan: [plan_ci-timing.md](.claude/plans/done/plan_ci-timing.md)
   - Closed 2026-12-26: the steps and options are in the plan and Andrew chose F, the causes of the re-runs.
 
 - ID-1161 BLD: make the pipeline changes Andrew chooses from ID-1152, which this continues, in build 633.
@@ -712,12 +917,12 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1153 DOC: review CLAUDE.md and `.claude/CONTEXT.md`, so the rules are shorter, current and not repeated.
   - Known: CONTEXT.md is 190,000 characters, of which the working rules are 71,000 and are read again after every summary of a long session. CLAUDE.md is 12,000 and is loaded every session.
   - DoD: rules that a test or hook already enforces, repeats, conflicts and out-of-date statements are listed with a proposed change for each. Nothing is removed until Andrew agrees, and the tests and hooks that read these files still pass.
-  - Closed 2026-12-26: the out of date, repeated and already enforced rules are listed with a change for each in [plan_rules-review.md](.claude/plans/plan_rules-review.md). Nothing is removed.
+  - Closed 2026-12-26: the out of date, repeated and already enforced rules are listed with a change for each in [plan_rules-review.md](.claude/plans/done/plan_rules-review.md). Nothing is removed.
 
 - ID-1159 ADD: ABOUT's button that creates a GitHub issue also gathers what is needed to look into a problem, with anything identifying removed.
   - Known: today it fills in the app version and build, the router script versions, firmware, model, licence state and phone details, and no logs or settings. GitHub issues are public.
   - DoD: a mock-up is agreed first, the button asks for the router login, and the report is shown whole with home network addresses and credentials removed. Without a login the logs are left out, and a test plants names, addresses and keys and fails if any gets through.
-  - Plan: [plan_issue-report.md](.claude/plans/plan_issue-report.md)
+  - Plan: [plan_issue-report.md](.claude/plans/done/plan_issue-report.md)
   - Closed 2026-12-26: built as the third mock-up with Andrew's two text changes; `report_screen_test.dart` finds nothing planted, logged in or out. It has not been seen on a phone; Andrew approved the Spanish, French and Chinese wording on 2026-12-26.
 
 - ID-1167 DOC: apply the rules review, so CONTEXT.md is shorter and current, which continues ID-1153.
@@ -728,7 +933,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1157 DOC: trace every claim in the README, store listings and HELP to the code or test that does it.
   - Known: the claims audit of 2026-09-30 found about 30 claims that the router's real state did not back, and much has been added since.
   - DoD: each claim names its code or test, and one with neither is corrected or reported.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Partly done 2026-12-26: three readers traced the claims, the first reader's two reports are corrected in README, the listings, the review notes, the privacy page, SECURITY.md and ten text fields, and `text_fields_keep_nothing_test.dart` holds the fields. Remainder: ID-1168.
 
 - ID-1033 FTR: the store listings' search wording brings more people to the app's page.
@@ -740,7 +945,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-1151 SEC: an adversarial security review of the whole of build 632, once its code is final.
   - Known: `security/SECURITY-REPORT-2026-12.md` reviewed build 617, and its two open findings are ID-932 and ID-933.
   - DoD: separate reviewers hunt and then try to disprove each finding, and the report is kept in a file git ignores. Findings are reported to Andrew, and none is fixed without a go.
-  - Plan: [plan_review-passes.md](.claude/plans/plan_review-passes.md)
+  - Plan: [plan_review-passes.md](.claude/plans/done/plan_review-passes.md)
   - Partly done 2026-12-26: three passes hunted, the first also challenged its findings, and the report is in a file git ignores, with nothing fixed. Remainder: ID-1170.
 
 - ID-1171 BUG: a problem report holds `Instance of 'LogEntry'` in place of each app log line.
@@ -1518,7 +1723,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 - ID-689 TST: see the watcher of ID-630 re-run a job that never got a macOS runner, once, and leave a real failure alone. Raised 2026-11-23, as the remainder of ID-685.
   - DoD: a run's job cancelled with "was not acquired by Runner" is re-run once by `rerun_unacquired.yml` and passes or fails on its own merits, seen in the Actions list.
-  - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
+  - Plan: [plan_rearchitect-cicd.md](.claude/plans/done/plan_rearchitect-cicd.md)
   - Closed 2026-12-22: the iOS simulator job of run 50972326625 was not acquired by a runner, and watcher run 50974678253 re-ran it once, which passed.
 
 - ID-1031 SEC: the OpenSSF Best Practices badge entry 13102 is answered and submitted.
@@ -1817,7 +2022,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-982 REL: a release Andrew asks for runs from a preflight check before the merge to a driver that tags, watches, publishes redrawn pictures, promotes, approves and reads each store back, applying a written failure policy. Raised 2026-12-21, after build 620 needed Andrew's intervention five times.
   - Known: BUILDING.md 2.1.10 and CHANGE-PROCESS.md 8 hold the steps as sentences (ID-979, ID-981), `check-release-driven.sh` only blocks ending a tag turn with no promotion (ID-905), and the plan lists what went wrong in build 620 and the design.
   - DoD: `release-preflight.sh` fails, naming the cause, for each condition in the plan with that condition broken, and passes with it restored; `drive-release.sh` is run on a release and finishes it with no step done by hand; and a failed pull-request step is cancelled and re-run by the script, seen on a stub.
-  - Plan: [plan_release-driver.md](.claude/plans/plan_release-driver.md)
+  - Plan: [plan_release-driver.md](.claude/plans/done/plan_release-driver.md)
   - Partly done 2026-12-21: `release-lib.sh`, `release-preflight.sh`, `watch-pr.sh` and `drive-release.sh` are built, and their 33 tests against a fake `gh` and a real git repository were each seen failing with the defect put back (the login check, the note counted in characters, the version, the title check, the re-run policy, the read-back, the cancel of a failed pull-request step). Remainder: ID-985.
 
 - ID-986 BUG: on stock, DEVICES and the widget showed the address a device had before it was given a static one, so a pin made then would be written for the wrong address. Found 2026-12-21 by Andrew on three devices, whose AiMesh list entries kept the old addresses while the neighbour table, the cache and the reservations had the new ones.
@@ -1846,7 +2051,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-946 SEC: continues ID-919, ID-920, ID-921, ID-922 and ID-941: the new release gates are switched on at GitHub and seen to work.
   - Known: GitHub runs the copy it is given, so none of this could be seen before build 617 was pushed; the workflows' text is held by tests.
   - DoD: the rules and both environments exist, a force push, an outside tag and a store job on another branch are refused, the store secrets are only in the environments, and a dry run, the weekly workflow and the next release pass.
-  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
+  - Plan: [plan_sec-release-gates.md](.claude/plans/done/plan_sec-release-gates.md)
   - Closed 2026-12-20: build 619 was released through them: its tag run (50502889619) signed, attested and published with the environments' secrets alone, and production waited for approval and then passed (50505055035). The refusals and earlier runs of 2026-12-19 are in the plan.
 
 - REL: v0.8.249 (619) passed 2026-12-20 (run 50502889619): in production on Google Play and sent to App Review. The App Store job of the alpha promotion (50504699895) was refused once by Apple with a 401 and passed when re-run.
@@ -1960,7 +2165,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-947 TST: continues ID-945: the checks of build 617 that need Andrew's hand or login.
   - Known: an install logs the emulator out of the router and only Andrew logs in (ID-856); the script needs the router's web password.
   - DoD: `webui-presence.ps1` with the router's own fingerprint reads the client list after Andrew's login, and the changed screens have been looked at.
-  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/done/plan_sec-maintainer-scripts.md)
   - Closed 2026-12-20: COPY's message and SETTINGS' note were read on the emulator, GENERATE's new key updated its widget, the script refused a wrong fingerprint and Andrew's run with the right one passed, and Andrew looked at the pictures and called them OK.
 
 - ID-950 DOC: the four alert email pictures in README are redrawn with every other picture, at the same build, by `scripts/redraw-pictures.py`.
@@ -2025,109 +2230,109 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-918 SEC: on stock, a DNS SETTINGS save that changes the server keeps the router's lookups in the tunnel chosen to carry them (security review F-01, Medium).
   - Known: ID-753 built the carrier's rules and ID-768 fixed the ISP case; measured 2026-12-19, the guard isn't run when only the server changes, and runs too early when both do.
   - DoD: a `check-claims.sh` check saves a new server both ways and counts no lookup outside the tunnel, and is seen to fail with the new guard run taken out. The save reads the rules back and writes its result to the app log and the router's log.
-  - Plan: [plan_sec-dns-save-carrier.md](.claude/plans/plan_sec-dns-save-carrier.md)
+  - Plan: [plan_sec-dns-save-carrier.md](.claude/plans/done/plan_sec-dns-save-carrier.md)
   - Closed 2026-12-19: on the stock test router `DNS-save-control`, the save without the new steps, let 80 lookups out of the WAN, and `DNS-save` and `DNS-save-carrier` let out none and went by the chosen tunnel. The app reads the rules back and logs the result to both logs, and warns on screen when one is missing.
 - ID-919 SEC: rules on `main`, `dev` and the `v*` tags, and GitHub environments for the store secrets with Andrew's approval before production (security review F-02, Medium). Andrew's GitHub settings, with the workflow change beside them.
   - Known: read 2026-12-19, neither branch is protected and the repository has no rulesets and no environments; ID-416 and ID-906 need workflows to run from `dev` and from `try/` branches.
   - DoD: a force push to `main`, a `v*` tag from outside the rule and a store job on another branch are each tried and refused, and a dry run and a real release still pass.
-  - Plan: [plan_sec-release-gates.md](.claude/plans/plan_sec-release-gates.md)
+  - Plan: [plan_sec-release-gates.md](.claude/plans/done/plan_sec-release-gates.md)
   - Partly done 2026-12-19: each store job names its environment, a production promotion waits for approval, and `scripts/check-repo-gates.sh` reads the rules every Monday, seen to fail with each one missing on a stand-in GitHub. Remainder: ID-946.
 - ID-920 SEC: the release job removes the signing files when it ends, whatever its result, and its checkout doesn't keep the token (security review F-23, Low). Same file as ID-919, so one dry run covers both.
   - Known: read 2026-12-19, `release.yml` writes `android/release.jks` and `android/key.properties` and never removes them, and its other jobs already set `persist-credentials: false`.
   - DoD: a dry run's last step lists neither file, after a build that passed and after one made to fail, and the release steps that need a token are given it by name.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Partly done 2026-12-19: the job removes both signing files whatever its result and reads that they are gone, and its checkout keeps no token, held by `release_workflow_checks_test.dart`. Remainder: ID-946.
 - ID-921 SEC: build attestations are made by the job that publishes, after the checks have passed, and the build job loses the right to make them (security review F-24, Low). After ID-919.
   - Known: read 2026-12-19, `release.yml` attests the app bundle before its "Wait for the quality and security checks" step, so a build whose checks fail is attested too.
   - DoD: a run whose checks are made to fail leaves no attestation, and a release's attestation verifies against the file Google Play was sent.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Partly done 2026-12-19: a separate publishing job attests the bundle, after the checks and only for a release, and the build job has read access alone. Remainder: ID-946.
 - ID-922 SEC: the weekly update workflow runs new upstream code in jobs that can't write to the repository, and neither it nor the release shares a build cache (security review F-03, Medium).
   - Known: ID-576 and the jobs beside it give every job `contents: write`; that a cache saved by a weekly run can reach the release job is inferred and has not been tried.
   - DoD: a job running upstream code is seen to be refused a push, each of the four update jobs still opens its pull request, and neither workflow restores a Flutter cache.
-  - Plan: [plan_sec-weekly-updates-split.md](.claude/plans/plan_sec-weekly-updates-split.md)
+  - Plan: [plan_sec-weekly-updates-split.md](.claude/plans/done/plan_sec-weekly-updates-split.md)
   - Partly done 2026-12-19: the four update jobs hold a read-only token and leave a patch, which a second job checks and opens as a pull request, and neither workflow uses a Flutter cache. Remainder: ID-946.
 - ID-923 SEC: a version read from upstream for Flutter, Gradle, `jq` or `mailsend-go` is checked for shape before a workflow step uses it (security review F-25, Low). With ID-922, the same workflow.
   - Known: the Android Gradle plugin and Kotlin versions are already matched against a pattern in `tool/android_tools.dart`; the other four are passed on as read.
   - DoD: a unit test gives each of the four a version holding shell characters and sees it refused, and fails on the code as it is now.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Closed 2026-12-19: versions holding `; echo x`, `$(id)`, a line break and others are refused for all four by unit tests that fail on the old code, and the workflows pass versions through `env:`.
 - ID-941 SEC: the iOS release revokes only the signing certificate its own run made (security review F-27, Low).
   - Known: ID-625 queues the iOS jobs so two runs can't overlap; a Development certificate made elsewhere during a run is still taken for the run's own, and only 200 are read.
   - DoD: a test lists two new certificates, one of them the run's, and sees only that one revoked, and fails on the script as it is now.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Partly done 2026-12-19: only a certificate in the runner's own keychain is revoked, a long list is read to its end, and the tests fail with either rule taken out. Remainder: ID-946.
 - ID-942 SEC: `.gitignore` covers the key, certificate and provisioning file types the project uses (security review F-28, Low).
   - Known: the Android keystore and `key.properties` are covered; on 2026-12-19 none of the missing types was tracked or in the history.
   - DoD: a test asks git about one made-up name of each type and fails on the file as it is now.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Closed 2026-12-19: `gitignore_secrets_test.dart` asks git about a made-up name of each type, fails on the old file, and `git ls-files -ci --exclude-standard` prints nothing.
 - ID-943 SEC: `scripts/get-bins.sh` installs the versions the app pins and refuses a file whose checksum differs, or it is removed (security review F-09, Low).
   - Known: README 4.1.4 sends routers the app has no helper for to this script, which supports the same two types the app does, so it helps none of them. The app's installer already pins and checks both helpers.
   - DoD: the script refuses a changed download of each helper and leaves the installed one alone, or README, TESTING and the repository no longer name it.
-  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/done/plan_sec-maintainer-scripts.md)
   - Closed 2026-12-19: the script is removed, and README 4.1.4, the app's message and the code say which two kinds of router are supported.
 - ID-944 SEC: `scripts/capture-baseline.sh` writes no password or private key to the router's flash (security review F-21, Low).
   - Known: the script's own comment says its list holds an SMTP password in plain text; `/jffs/baseline` was not on the test router on 2026-12-19.
   - DoD: a test runs it on made-up settings and finds none of their secrets in what it wrote, and still sees that a changed secret changed, and fails on the script as it is now.
-  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/done/plan_sec-maintainer-scripts.md)
   - Closed 2026-12-19: secrets are stored as salted hashes in a folder only root can read, and `clearall.sh` removes it. The three tests on made-up settings fail on the old script, which wrote every one of them in plain text.
 - ID-945 SEC: `scripts/webui-presence.ps1` sends the router's login only to the router whose certificate it was given (security review F-22, Low).
   - Known: nothing recorded; the script accepts any certificate because the router's is self-signed, and it is a maintainer's tool that the app doesn't use.
   - DoD: given another certificate's fingerprint it stops before sending the login, and with the right one it still reads the client list.
-  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/plan_sec-maintainer-scripts.md)
+  - Plan: [plan_sec-maintainer-scripts.md](.claude/plans/done/plan_sec-maintainer-scripts.md)
   - Partly done 2026-12-19: the test router's own certificate stopped it before the login with no fingerprint and with a wrong one, and with the right one it read the list from a stand-in router. Remainder: ID-947.
 - ID-914 DOC: ROUTER-DNS.md section 4, example table lists the same PIA region twice which is wrong, example PIA regions should be different.
   - Closed 2026-12-19: `wgc4` is now `pia-aus_perth` in the table, the text and the diagram.
 - ID-924 DOC: SECURITY.md sections 3, 4 and 7 say only what the project does (security review F-26, Low). After ID-919 and ID-921, which make two of its statements true.
   - Known: ID-340 and ID-870 corrected earlier overstatements; read 2026-12-19, nothing enforces checks before `main`, releases carry no `.apk` or `.sha1`, and only the app bundle is attested.
   - DoD: every statement in those three sections names the workflow step or repository setting behind it in the plan, each read back on the day.
-  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/plan_sec-pipeline-lows.md)
+  - Plan: [plan_sec-pipeline-lows.md](.claude/plans/done/plan_sec-pipeline-lows.md)
   - Closed 2026-12-19: sections 3, 4 and 7 are rewritten, and each statement was read against the workflow step or the GitHub rule the plan's table names for it. The GitHub rules they describe are switched on by ID-946.
 - ID-925 SEC: only root can change the app's files on the router (security review F-19, Low).
   - Known: ID-482 made the writes atomic and set no modes; measured 2026-12-19, the app's folder is `drwxrwxrwx` under a `/jffs` that is `drwxr-xr-x`, so closing the folder protects what is in it.
   - DoD: after a connection every file and the folder read back with the plan's modes, and a `check-claims.sh` check fails with the old modes put back. Both log lines are in the plan.
-  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Plan: [plan_sec-router-files.md](.claude/plans/done/plan_sec-router-files.md)
   - Closed 2026-12-19: on the test router the app's command corrected 19 modes and then found 0 to correct, and `FILES-modes` failed on the old scripts and passes on the new ones, with `FILES-modes-off` as its control. `router_file_modes_test.dart` holds both log lines.
 - ID-926 SEC: the watchdog gives PIA's token to `curl` on its input, not its command line, and its temporary files are readable by root only (security review F-18, Low). With ID-925, one script update.
   - Known: the PIA login already goes to `curl` that way, and ID-400 empties ASUS's `curl` record afterwards; the token is still an argument when a new key is registered.
   - DoD: `SECRET-curllst` looks for the token during a real rebuild as well as the login, and is seen to fail on the old script. The rebuild's own log lines are unchanged.
-  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Plan: [plan_sec-router-files.md](.claude/plans/done/plan_sec-router-files.md)
   - Closed 2026-12-19: `SECRET-token` reads `curl`'s record of a whole real rebuild, failed on the old script and passes on the new one, with a made-up token as its control. The rebuild's own log lines are unchanged.
 - ID-927 SEC: the app and the watchdog accept PIA's CA certificate only if it is the one the app carries (security review F-05, Low). With ID-925, one script update.
   - Known: ID-325 and ID-409 do this for PIA's server list key, a different key; the CA is downloaded and checked only for being a certificate, and the copy on the test router matched PIA's on 2026-12-19.
   - DoD: a `check-claims.sh` check puts another certificate in its place and sees the rebuild refuse it, and fails with the comparison taken out. Both log lines are in the plan.
-  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Plan: [plan_sec-router-files.md](.claude/plans/done/plan_sec-router-files.md)
   - Closed 2026-12-19: with another authority's certificate in place, `CA-rebuild` failed on the old script and on the new one the rebuild put PIA's back, logged it and registered its key; `CA-off`, with the comparison taken out, could not register. `pia_key_check.yml` now compares the carried copy with PIA's daily, and it matched.
 - ID-928 SEC: the watchdog says so in its log whenever it sends a lookup unencrypted, in every place it can (security review F-20, Low). With ID-925, one script update.
   - Known: ID-307 made the lookups encrypted and logged the fallback in one function; three others added since (the exit address, ID-844's and the email's) ask the router's own resolver and log nothing.
   - DoD: with the encrypted resolver made unreachable, a test of each of the three sees one log line naming the host, and fails on the script as it is now.
-  - Plan: [plan_sec-router-files.md](.claude/plans/plan_sec-router-files.md)
+  - Plan: [plan_sec-router-files.md](.claude/plans/done/plan_sec-router-files.md)
   - Closed 2026-12-19: with the encrypted resolver unreachable, each of the three lookups logs one line naming the host, and the tests fail on the old script.
 - ID-929 SEC: two runs of the stock guard can't overlap, however long the first takes (security review F-13, Low). First of the guard items, because the others change what a run does.
   - Known: ID-361 found that runs a second apart crash a firmware daemon and ID-364 spaced them out; the lock is broken after 10 seconds while a run can take about 25, inferred from the code.
   - DoD: a test holds the lock with a live run for longer than 10 seconds and sees the second wait, sees a dead run's lock taken, and fails on the script as it is now.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-19: 5 of the lock tests fail on the old lock, and on the router `GUARD-lock` failed on the old script and passes on the new, waiting for a run that held the lock for 14 seconds.
 - ID-930 SEC: when the guard's script is damaged, pinned devices are blocked at boot rather than left unguarded (security review F-17, Low).
   - Known: ID-484 makes a damaged script say so and email, and stop; a reboot has already cleared the rules by then (ID-213).
   - DoD: a `check-claims.sh` check runs a cut-short copy with a device's rules taken out and sees the device blocked, and fails with the fallback removed. Both log lines are in the plan.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-19: on the router `GUARD-damaged` failed on the old script and passes on the new, and `GUARD-damaged-off`, the fallback removed, shows the device with a way out. Both log lines are held by tests.
 - ID-931 SEC: DISABLE, APPLY and DELETE don't go on, or don't report success, when the guard isn't holding every pinned device (security review F-16, Low).
   - Known: the app warns today and carries on (`FailClosedGuard.ensure` returns null), and ID-320 made the count a reading of the kernel's rules.
   - DoD: with the guard made to fail, DISABLE leaves the tunnel up and says why on screen, in the app log and in the router's log, and the test fails on the code as it is now.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-19: with the guard made to fail, DISABLE and DELETE stop before the tunnel and APPLY ends in an error naming the devices, on screen and in both logs. The tests fail with each check taken out (5, and 1 for APPLY).
 - ID-934 SEC: on stock the app reads whether Download Master is enabled, and warns when it isn't (security review F-11, Low).
   - Known: README 4.1 says to leave Download Master installed and 5.4.1 answers "Do I need to do anything?" with "No"; only `check-claims.sh` (`GUARD-hook`) reads the setting.
   - DoD: with it switched off the app warns on connecting and in both logs, README 5.4.1 names the requirement, and the test fails with the read removed.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-19: the app reads the setting at each first connection and warns on screen and in both logs unless it is exactly `yes`; 3 tests fail with the read removed, and the test router answered `yes`. README 5.4.1 names the requirement.
 - ID-935 SEC: UNINSTALL takes out and counts every routing rule the app makes, on stock and Merlin, even when the guard's script is missing (security review F-10, Low). Last of the guard items, so its list is complete.
   - Known: the fallback removes priorities 88 to 91 on stock and six of Merlin's; the rules added since by ID-753, ID-815, ID-636 and ID-652 are cleared only by the script.
   - DoD: with the script deleted first, UNINSTALL leaves none of the app's rules and says how many it removed in both logs, and a test fails when a priority the app uses is missing from its list.
-  - Plan: [plan_sec-guard-hardening.md](.claude/plans/plan_sec-guard-hardening.md)
+  - Plan: [plan_sec-guard-hardening.md](.claude/plans/done/plan_sec-guard-hardening.md)
   - Closed 2026-12-19: UNINSTALL's own commands, run on the router, counted 9 rules, 16 with seven added, and 0 afterwards, and two rules of the user's at the same priorities stayed. 3 tests fail with a priority missing from the list; a whole UNINSTALL was not run there, and is END-1.
 - ID-936 TST: the protections that have no check which breaks them each get one, and the count of encrypted lookups survives a firewall rebuild (security review F-14, Low). After the guard items, so each is written once.
   - Known: CONTEXT.md section 1 requires such a check; the plan lists the seven without one, and ID-918 brings the DNS save's own.
@@ -2137,22 +2342,22 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-937 SEC: ROUTER LOG's COPY takes out credentials and the network's own identifiers, and says that it did (security review F-29, Low).
   - Known: ID-323 filters the app's own log and nothing filters the router's; the firmware's dynamic DNS client was seen writing an authorisation header to it on 2026-12-19.
   - DoD: a test copies a log holding invented examples of each and finds none on the clipboard, fails on the code as it is now, and README 5.7 says what is taken out.
-  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/done/plan_sec-app-privacy.md)
   - Closed 2026-12-19: a log with nine invented identifiers goes through the real COPY button and none reaches the clipboard, and the test fails with the filter taken out. README 5.7 says what is taken out and that a screenshot isn't filtered.
 - ID-938 SEC: a password containing a quote mark is taken out of the app log whole (security review F-06, Low).
   - Known: ID-323 and build 482 added the two filters, and no test gives either a password with a `'` in it; the part after the mark was seen to pass both on 2026-12-19.
   - DoD: tests give both filters such a password in each form the app sends it, and fail on the code as it is now.
-  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/done/plan_sec-app-privacy.md)
   - Closed 2026-12-19: six passwords holding quote marks go through both filters in each form the app sends, and no three letters of one are left; 5 and 4 tests fail with the old patterns back.
 - ID-939 FIX: FORGET ROUTER IP says the router's SSH key was deleted only when it has read that it is gone (security review F-07, Low).
   - Known: ID-338 made it read the address back, and the key's deletion still swallows a failure; a key left behind refuses a changed router, so this fails closed.
   - DoD: a test makes the deletion fail and sees the message say so, and fails on the code as it is now.
-  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/done/plan_sec-app-privacy.md)
   - Closed 2026-12-19: with a key file that can't be deleted the message says so and what to do, on screen and in the app log, and the test fails with the failure swallowed as before.
 - ID-940 SEC: each home screen widget key on the router names the kind of device that made it, and README and SECURITY.md say what to do when a phone is lost (security review F-08, Low).
   - Known: ID-407's REMOVE takes every widget key off from any phone, which is the remedy and isn't described as one; ID-398 gave every key the same comment on purpose.
   - DoD: two devices' keys are told apart in the router's list, REMOVE still takes off old and new ones, and both documents give the lost-phone steps. The two log lines stay as they are.
-  - Plan: [plan_sec-app-privacy.md](.claude/plans/plan_sec-app-privacy.md)
+  - Plan: [plan_sec-app-privacy.md](.claude/plans/done/plan_sec-app-privacy.md)
   - Closed 2026-12-19: a new key's comment names `android` or `ios` and the day, old and new keys are both counted, and REMOVE takes both; 2 tests fail with the old matching. README 5.13.1 and SECURITY.md section 8 give the lost-phone steps.
 
 2026-12-18 v0.8.246 build 616 - Sonar's Dart rules are screened before a push, a release is never left at its tag, iOS 15 kept
@@ -2275,7 +2480,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-884 ADD: the alert email's layout in Dart: one model of an email, a plain-text builder and an HTML builder in the app's dark look, with the new wording (the review and donation endings, the footer last, "reconfigures"). Designed with Andrew on a mock-up, 2026-12-18.
   - Known: the plain-text email is built twice, in `watchdog_email_layout.dart` and in the router script, and the plan has every decision; mailsend-go's README doesn't say whether a two-part message can be sent.
   - DoD: the HTML builder's output is read back by tests for its sections, colours from `lib/app_colors.dart`, escaping and the two endings, and the plain text carries the same wording.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Closed 2026-12-18: `lib/watchdog_email_html.dart` and the `AlertEmail` model in `watchdog_email_layout.dart` pass the new `test/unit/email_html_test.dart` and the reworked `email_layout_test.dart`, and the script's tail now carries the new wording; the suite went from 3309 to 3334 passed, `flutter analyze --fatal-infos` clean. Nothing is sent as HTML yet: that is ID-885.
 - ID-889 REL: the GitHub Actions pins move to their latest releases: subosito/flutter-action v2.23.0 to v2.24.0, SonarSource/sonarqube-scan-action v8.5.1 to v9.0.0, google/osv-scanner-action v2.7.1 to v2.8.0, github/codeql-action v4.39.6 to v4.39.7 and softprops/action-gh-release v3.0.5 to v3.0.6. Andrew ran `scripts/build.ps1` on 2026-12-18, which rewrote 21 lines in six workflow files.
   - Known: the pins are commit SHAs with the version in a comment, so a bump is a changed SHA and comment in each place the action is used.
@@ -2284,33 +2489,33 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-885 ADD: the watchdog script sends the HTML alert email, as HTML only, on both firmwares, and the test email does the same. Continues ID-884, which built the layout.
   - Known: mailsend-go v1.0.15's README lists `body -msg`, `-file` and `-mime-type`, says `body` can't repeat and says nothing of multipart or of whether `-mime-type` goes into Content-Type verbatim; BusyBox sendmail takes whatever headers the script writes.
   - DoD: a real alert from each firmware's router arrives in Gmail as the designed card, and a test shows the script reproduces the Dart constants for every HTML piece.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Now: measured 2026-12-18: Gmail showed the two-part test broken (`=` and `=E2=80=94` in the text, the styling lost) and the HTML-only one right, so the email goes as HTML only (`-mime-type text/html` on stock), as Andrew first asked.
   - Partly done 2026-12-18: both firmwares send HTML only, the Dart builder and the script's shell functions agree on a whole FAILED document (`email_script_test.dart`), and the full suite passes at 3356; no email from a router has been seen in Gmail. Remainder: ID-890.
 - ID-886 ADD: the alert carries the new facts, each shown only when the script can read it: a timeline, the checks after a rebuild, the previous server, how long the tunnel was up, the likely cause and the next attempt's clock time. The exit IP and place come from PIA's own lookup through the tunnel, as NETWORK's do (Andrew, 2026-12-18), so no other party learns anything.
   - Known: the script holds the last-good time, the backoff ladder and the attempt count today (`down_for`, `backoff_for`, `ATTEMPTV`), and nothing records the previous server or the uptime before a drop.
   - DoD: each fact is read back from its source in a shell test, a fact that can't be read is left out of the email, and the next attempt's time matches the cron tick after the backoff.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Partly done 2026-12-18: 21 tests in `watchdog_alert_facts_test.dart` read each fact back from the fake router's state and leave it out when unreadable, and the next attempt's time is checked against the cron tick (`backoff_test.dart`); the date and arithmetic helpers have not run on the router's BusyBox. Remainder: ID-890.
 - ID-887 ADD: a WAN outage is recorded in a small file in /tmp and shown as one timeline entry in the next alert. Today a WAN outage sends nothing and logs "no Internet on WAN interface, exiting." (ID-064).
   - Known: the script exits 0 on a WAN failure by design, and no state file records it; the plan has the file's name and lifetime.
   - DoD: the file is written by a failed WAN check, read by the next alert, cleared after a SUCCESS or RECOVERED alert and kept after FAILED, each seen in a shell test and by `scripts/check-claims.sh` on the router.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Partly done 2026-12-18: a failed WAN check writes the file, the next alert shows it as a timeline entry, SUCCESS and RECOVERED clear it and FAILED keeps it, each seen in `watchdog_alert_facts_test.dart`; no `scripts/check-claims.sh` check exists yet. Remainder: ID-890.
 - ID-888 ADD: the alert ends with the review request when the app was bought from a store and with the donation request (PayPal and Patreon) when it was not. The app writes the flag at deploy, from `Entitlement.purchasingAvailable` and `isUnlocked`.
   - Known: ABOUT's `licenceStatus` already tells them apart, "licensed" for a store purchase and "homegrown" for a copy built without a store key (Andrew, 2026-12-18); only "licensed" gets the review ask and everything else the donation ask.
   - DoD: a store-bought build's email shows only the review ending and a self-built copy's only the donation ending, each seen in a test of the builder and on a router.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Partly done 2026-12-18: the flag is written at deploy as `wgcN_wd_store_bought` and the builder, the script and the test email show the review ending only for "1" and the donation ending otherwise, each seen in tests; a copy bought later keeps the donation ask until its next deploy, and no email has been seen on a router. Remainder: ID-890.
 - ID-890 TST: the HTML alert email is seen working on a router and in Gmail. Continues ID-885, ID-886, ID-887 and ID-888, whose tests all pass but which have not run on the router's BusyBox.
   - Known: tests run the generated script under a POSIX shell with fake router commands, which cannot show BusyBox `date`, `grep -E` or `printf` behaviour or the script's size against its integrity check.
   - DoD: a deployed watchdog's SUCCESS, FAILED and RECOVERED emails reach Gmail on the phone and the web, dark mode included, and `scripts/check-claims.sh` has a check for the WAN outage file seen failing and then passing on the router.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Partly done 2026-12-18: `check-claims.sh` section 1e, run on the router for wgc1, printed `PASS WANFILE` (two checks with no internet leave the file with a count of 2), `PASS WANFILE-clear` and `PASS WANFILE-off` (a copy with the write taken out leaves none); the build 612 script ran there under BusyBox with no error and sent `Alert email sent (RECOVERED)` after `Mail Sent Successfully`. The router also sent a FAILED (from a copy of the script stopped before any rebuild), a deploy SUCCESS and, from a real rebuild of wgc1, `Reconfig SUCCESS: region pia-nz via 158.173.167.211:1337` then `Alert email sent (SUCCESS)`; Andrew read the RECOVERED one and called it ok, the others are unread, and `check-claims.sh quick` has not been run. Remainder: ID-891.
 - ID-892 GUI: the label in each of the email's two ending buttons is centred in its cell. Andrew saw the labels left in stretched cells, on the donation buttons, on 2026-12-18.
   - Known: the buttons sit in a full-width table whose cells stretch to fill it, and the cells had no alignment (`watchdog_email_html.dart`).
   - DoD: both endings' buttons carry a centred cell in the builder and the script, and Andrew sees a licensed email with centred review buttons and a homegrown one with centred donation buttons.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Closed 2026-12-18: each button's cell is `width="50%" align="center"` with `text-align:center`, seen in `email_html_test.dart` for both endings; Andrew read the licensed email the router sent at 13:57 (script generated by this code, licence flag read as 1) and called it ok.
 - ID-894 DOC: CHANGE-PROCESS.md section 8 step 5 says to read SonarCloud through the SonarQube MCP server, with the `curl` calls as the fallback, and a memory note records how the server is set up. Andrew's request, 2026-12-18, after the server was fixed.
   - Known: step 5 and CLAUDE.md name only `curl` calls; the server is the hosted HTTP one at `https://api.sonarcloud.io/mcp`, set in the user-level `~/.claude.json`, and needs no Docker (mcp.sonarqube.com/llms.txt).
@@ -2319,22 +2524,22 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-893 DOC: README and the other markdown that show the watchdog's alert email show the new HTML emails (RECOVERED, FAILED and SUCCESS) in place of the text ones, with the router's name, address and devices changed to made-up ones. Not TESTING.md's "R6. Sending email by hand", which stays as it is (Andrew, 2026-12-18).
   - Known: README section 5.3.1 held three text blocks and a fourth in 5.4.1, ARCHITECTURE.md and CONTEXT.md called the email plain text; Andrew's three real emails of 2026-12-18 show the layout, and only RECOVERED has the licensed (review) ending.
   - DoD: no markdown or image outside R6 shows a text alert email, and none shows a real router name, MAC or LAN address.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Closed 2026-12-18: `images/alert-email-success.png`, `-failed.png` and `-recovered.png` are the app's own builder run on made-up data with the review ending, shown in README in place of the four text blocks, and ARCHITECTURE.md and CONTEXT.md now say HTML; a grep of the markdown finds no `Subject: cfg-pia-wg alert` block or `WHAT HAPPENED` line outside R6, the plans and the old run sheets, and none of the router's real names or addresses; the pictures were rendered with headless Chrome and not looked at.
 - ID-891 TST: `check-claims.sh quick` is run with its new WAN outage file check, and the emails are read in Gmail. Continues ID-890.
   - Known: ID-890's Partly done line records what the router ran and sent on 2026-12-18; `check-claims.sh quick` stops a tunnel and uses a PIA login.
   - DoD: `quick` ends with no FAIL, and Andrew has read the router's emails in Gmail.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Partly done 2026-12-18: `check-claims.sh quick`, run on the router with the build 612 script, ended `== 69 passed, 0 failed` and `== restored`, with `PASS WANFILE`, `PASS WANFILE-clear` and `PASS WANFILE-off` among them and wgc1 and wgc5 handshaking again afterwards; Andrew read the RECOVERED, FAILED, SUCCESS and licensed emails and called them ok. Remainder: ID-895.
 - ID-895 TST: Andrew looks at the alert emails in Gmail's dark mode on the phone and the web. Continues ID-891.
   - Known: ID-891's Partly done line records that he read all four emails and called them ok; it does not say which Gmail theme he read them in.
   - DoD: Andrew says the emails read well with Gmail's dark theme on and off.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Closed 2026-12-18: Andrew tested the emails in light and dark modes and said they appear correctly; he redeployed both watchdogs, and the deployed email he sent back has the centred buttons (ID-892).
 - ID-896 DOC: README section 5.3.1 shows a sample watchdog-deployed email after "...rather than months later during an outage:", as a picture. Andrew's request, 2026-12-18.
   - Known: the section named the deployed email in words only; Andrew's raw copy of a deployed email shows its layout, a single "Connected to" tile and the default connection note.
   - DoD: README has the picture, made from the app's builder on made-up data with the review ending, with no real router name or address.
-  - Plan: [plan_html-alert-email.md](.claude/plans/plan_html-alert-email.md)
+  - Plan: [plan_html-alert-email.md](.claude/plans/done/plan_html-alert-email.md)
   - Closed 2026-12-18: `images/alert-email-deployed.png` is in README after that sentence, now ending in a colon; the picture was rendered with headless Chrome and not looked at.
 - ID-897 REL: the packages `flutter pub outdated` shows behind move to their latest within `pubspec.yaml`'s constraints, with the Gradle lockfile and licence notices regenerated; none is a major version. Andrew's request, 2026-12-18.
   - Known: ID-831 moved purchases_flutter to 12 and ID-833 recorded what a RevenueCat bump leaves behind: the two iOS `Package.resolved` files pin its native bridge and can be regenerated only on the Mac, so the iOS job on GitHub is where a stale one shows.
@@ -2367,7 +2572,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-866 ADD: a new user is offered the quick start guide, and the guide says what is free and what needs the unlock, and covers DNS SETTINGS and the speed tests.
   - Known: QUICKSTART named NETWORK only as step 9's check and DNS only as a tip linking README 4.2, and the app kept no first-run marker, only the remembered router address (`router_prefs.dart`). Help opens with `LaunchMode.platformDefault`, which can stay inside the app, while NETWORK's links use `externalApplication`.
   - DoD: while no router address is remembered, each start offers QUICKSTART in the default browser until "Don't ask again" is ticked, and each case has a test. QUICKSTART.md matches the text agreed in the plan, and the documents that list what the app keeps name the new file.
-  - Plan: [plan_quickstart-popup.md](.claude/plans/plan_quickstart-popup.md)
+  - Plan: [plan_quickstart-popup.md](.claude/plans/done/plan_quickstart-popup.md)
   - Partly done 2026-12-13: built, with 17 tests passing, the empty-file test seen to fail when the file is written to, and the full run passing; not published or tried on a device. Remainder: ID-869.
 - ID-870 DOC: SECURITY.md said the app keeps two values while listing three, and SECURITY-REPORT left PIA's server list out of what is remembered.
   - Closed 2026-12-13: both now name the server list; SECURITY-REPORT.md is not tracked, so its change is local only.
@@ -2413,7 +2618,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Closed 2026-12-12: `android_tools.dart --check` reads the list from the latest CodeQL release (`Kotlin 1.8.0 to 2.4.2\ *x*`, so 2.4.29) and takes the newest Kotlin within it; run on that day's lists it gave `kotlin=2.4.21` with 2.5.0 out, and the PR says "Held back: Kotlin 2.5.0 is out". Its `--set` moves `kCodeqlKotlinMax` with Kotlin, as the pinned-Kotlin test holds Kotlin to it, and an unread list holds Kotlin to that constant. Tests in `android_tools_test.dart`, `bot_pr_test.dart` and `ci_config_test.dart`; one caught `--set` rewriting its own replacement text, not the constant.
 - ID-844 FIX: while the default connection's tunnel was down on 2026-12-12 (PIA rotated wgc5's credentials), NETWORK showed `No answer from PIA: TimeoutException after 0:00:10.000000: Future not completed`, the log `Exception: couldn't find an address for PIA that a tunnel carries`, and the alert email said unpinned devices "can reach the internet without a VPN while this tunnel is down", true only of a tunnel switched off. Errors read in plain words and say what is down, wherever a down tunnel shows: NETWORK's card, rows, no-route lines and log, PIA's login and region list (blaming PIA only when PIA is the cause), the DNS screens' log, the home screen widget (which also learns the default connection), and the watchdog email's notes, rebuild failures and curl codes, by event.
   - DoD: the sixteen fixes in the plan read as written there, each with a test, and TESTING.md's BRK-12 (ID-847) passes on the router before a release carries the email's new notes.
-  - Plan: [plan_outage-messages.md](.claude/plans/plan_outage-messages.md)
+  - Plan: [plan_outage-messages.md](.claude/plans/done/plan_outage-messages.md)
   - Partly done 2026-12-12: the sixteen fixes are built, each with a test, 3224 passing. BRK-12's measurement passed on the router: three minutes into the break both `10000:` rules still used table 5, wgc5's handshake was 207 s old with the interface up, and an unpinned PC's lookup "DNS request timed out" and its ping lost 3 of 3; the rebuild logged `Reconfig SUCCESS` and `Alert email sent (SUCCESS)`, and the email Andrew received said "While it was down, those devices had no internet, name lookups included, until it was working again." Remainder: ID-848.
 - ID-848 TST: the rest of BRK-12 for ID-844: the app's screens and the widget during the break, which the run of 2026-12-12 didn't reach (its tap on NETWORK failed). Its email passed. Raised 2026-12-12, as the remainder of ID-844.
   - Closed 2026-12-12: with wgc5's schedule paused and its handshake 312 and 323 s old, the widget read "1 tunnel down" and "wgc5 · not answering · default connection · 0 pinned"; NETWORK's device card said "PIA didn't answer within 10 seconds, … wgc5:pia-aus_melbourne, the router's default connection, isn't answering.", wgc5's row "Public address: not checked, as this device couldn't look up `www.privateinternetaccess.com`, as DNS didn't answer." and "State: up, not answering"; APP LOG had the same reason with no `Exception:`. Two earlier runs read stale screens, the second because REFRESH has no label while NETWORK's own lookup runs; the last waited for it.
@@ -2568,16 +2773,16 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-817 TST: the DNS test fixtures and the check-claims verdict tests use documentation addresses in place of real ones.
   - Closed 2026-12-03: `git grep` finds none left outside `.claude/testing/`, and the three test files pass.
 - ID-807 BUG: on stock, DEVICES showed devices that were on as offline and listed a switched-off AiMesh node as a device, since ID-715 read a device missing from `nmp_cache.js` as off and stock's cache leaves out devices that are on. On stock a device is now on when the AiMesh client list (`/tmp/clientlist.json`) or the cache says so, at the list's address, and paired nodes in `cfg_relist` are left out; Merlin's list is built as before.
-  - Plan: [plan_devices-stock-list.md](.claude/plans/plan_devices-stock-list.md)
+  - Plan: [plan_devices-stock-list.md](.claude/plans/done/plan_devices-stock-list.md)
   - Closed 2026-12-03: on the router's live reads the new list put 10 devices on, the number the ASUS app shows, and `device_list_stock_mesh_test.dart` and the full suite pass. Seen correct in the app on 2026-12-03.
 - ID-809 REL: update (unpin?) package cli_util which shows as "! cli_util 0.6.1 (overridden) (0.6.2 available)" as at 2026-12-01.
   - Closed 2026-12-03: locked at 0.6.2, inside the `^0.6.0` override, which stays because flutter_launcher_icons 0.14.4, still the latest, asks for `^0.4.1`; 0.6.2 only adds `flutterExecutable`. The notices tool ran unchanged, and `tool/launcher_icons.dart` wrote identical icons and left the Xcode project as it was.
 - ID-813 BUG: the App Store showed 0.8.225's "What's New" for 0.8.232 and 0.8.234, because Apple copies the last version's note into a new one and promotion kept any note that wasn't empty. Promotion now writes this build's TestFlight notes, the release's Play note, whenever the version's differs, while the version can still be edited.
-  - Plan: [plan_app-store-whats-new.md](.claude/plans/plan_app-store-whats-new.md)
+  - Plan: [plan_app-store-whats-new.md](.claude/plans/done/plan_app-store-whats-new.md)
   - Closed 2026-12-03: promote run 46402960710 showed 0.8.234 found ready and no note written; `scripts/test_app_store_connect.py` passes 29 of 29, and its two tests of a copied note fail on the script as it was. It is seen working at this release's promotion.
 - ID-811 FIX: when an APPLY moves devices off a tunnel, to the default connection or Internet, and any of them holds a DHCP reservation, one popup lists them with a tick box each, pre-ticked where the reservation is in the app's own form, and OK removes the ticked ones while CANCEL cancels the APPLY. Devices pinned and then unpinned no longer leave their reservation behind unasked.
   - DoD: the app log and the router log each say `Removed N DHCP reservation(s): <devices>`, and the reservation is gone from `dhcp_staticlist` read back after the APPLY.
-  - Plan: [plan_devices-reservation-removal.md](.claude/plans/plan_devices-reservation-removal.md)
+  - Plan: [plan_devices-reservation-removal.md](.claude/plans/done/plan_devices-reservation-removal.md)
   - Closed 2026-12-03: the popup, the removal with its read-back and both log lines are built, on stock and Merlin, and `device_reservation_removal_test.dart` and the full suite pass. Seen correct in the app on 2026-12-03.
 - ID-805 UI: when copying text from the NETWORK screen, pasting strips out line feeds.
   - Closed 2026-12-03: NETWORK's selection now joins its lines with a line break, as the app log's does (`LineJoiningSelectionDelegate`); the new test in `network_screen_test.dart` passes, and on the screen as it was it copied `NETWORKThis deviceAddress: ...` with every line run together.
@@ -2596,10 +2801,10 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-799 UI: fix DNS SETTINGS title, currently centred, should be left aligned.
   - Closed 2026-12-03: the scaffold's column centred its header, which is as wide as its text, and it is now at the left; the new test in `dns_options_screen_test.dart` has it level with the cards, where before the fix it sat at 169 against their 20. Seen correct in the app on 2026-12-03.
 - ID-808 UI: HELP sits beside HOME on one row, HELP at the left, each half the width, wherever HELP was a line of its own above HOME or another bottom button, so the screens have more room. Every HELP button, in screens and pop-ups, has the house teal border with its peach label.
-  - Plan: [plan_help-home-row.md](.claude/plans/plan_help-home-row.md)
+  - Plan: [plan_help-home-row.md](.claude/plans/done/plan_help-home-row.md)
   - Closed 2026-12-03: `help_button_test.dart` checks HELP beside HOME in equal halves and HELP's teal border with its peach label, on screens, dialogs and the log rows, and the house style in CONTEXT.md 4.1 and ARCHITECTURE 13 is the new standard. Seen correct in the app on 2026-12-03.
 - ID-810 UI: a pop-up's buttons, HELP among them, are spaced evenly and centred across the row, wrapping to a second centred row where they don't fit.
-  - Plan: [plan_help-home-row.md](.claude/plans/plan_help-home-row.md)
+  - Plan: [plan_help-home-row.md](.claude/plans/done/plan_help-home-row.md)
   - Closed 2026-12-03: `help_button_test.dart` measures every gap equal, ends included, and the slot editor and watchdog form tests have HELP and CANCEL on one row as wide as SAVE; the README and store pictures are redrawn by `readme_screenshots_test.dart` and the three crop scripts. Seen correct in the app on 2026-12-03.
 - ID-814 REL: update the Play and App store descriptions. Include the new DNS functionality, and that reading is free, writing requires purchase.
   - Closed 2026-12-03: both descriptions gain "Your DNS, set and seen", on DNS SETTINGS and DNS PATHS in the screens' own terms, and "Looking is free" names DNS beside the one-time purchase to write; Play's is 3991 characters and the App Store's 3669, under both stores' 4000.
@@ -2747,39 +2952,39 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Closed 2026-11-29: the check uses the nvram deletion on a throwaway slot, with the pinned device and the router put back afterwards; the web-page deletion is not run, and ID-613's result for ID-606 will say which way it was done.
 - ID-711 TST: see NETWORK's Router box (ID-706) show the right WAN address, DDNS name, name, domain and LAN address on a stock router. Raised 2026-11-25, as the remainder of ID-706, built and checked on Merlin only.
   - Closed 2026-11-29: on stock (ASUSWRT 3.0.0.4.388_24386, build 599) NETWORK's Router box showed the WAN IP, DDNS name, hostname, domain and LAN IP, each equal to its `nvram get` (`wan0_ipaddr`, `ddns_hostname_x` with `ddns_enable_x` 1, `lan_hostname`, `lan_domain`, `lan_ipaddr`); TESTING.md NET-7 now says the box sits below This device (ID-744) and records the stock pass, with the hand logout left to `network_screen_test.dart`.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-712 TST: see NETWORK's tunnel status (ID-600) and TEST SPEED (ID-604) work on a stock router. Raised 2026-11-25, as the remainder of ID-696, which passed on Merlin only.
   - Closed 2026-11-29: on stock (ASUSWRT 3.0.0.4.388_24386, build 599) NET-5, NET-6 and NET-7 passed: the card matched `wg show`, the watchdog's own restart ("Restarting wgc1 through VPN Fusion") raised the restart count from 1 to 2 in the card and the log, TEST SPEED ran through the tunnel with one rule at 1004 and none after, and the no-route case said so; the one failure, a missing Tunnel ping because the tunnel's gateway answered only with a rule into the tunnel's table, is fixed in `tunnel_status.dart` with a test, and TESTING.md's NET-5 no longer says a SAVE & DEPLOY raises the count.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-613 TST: the hand tests for build 581's fixes that weren't run, on stock and on the watchdog form. Stock: ID-609 (a slot DNS change in WATCHDOG restarts the slot and its devices use the new servers, WD-DNS), ID-610 (ROUTER DNS ROUTING's sentence for slot DNS servers the router's own DNS doesn't use), ID-612 (the watchdog form refuses Quad9 where stock's curl 7.84 may also lack HTTP/2, WD-DOH) and ID-606's DEVICES label for a profile deleted in the web interface. Merlin: WD-DNS through the app's screens, which build 581 covers with automated tests and the router-side measurement only. Raised 2026-11-16, the release run having only a Merlin router.
   - Closed 2026-11-29: on stock (3.0.0.4.388_24386, build 599) WD-DNS passed (the redirect and the firmware's rules named the new servers, and bash.ws saw only Google for the pinned desktop), WD-DOH passed (Quad9 refused with nothing written, Cloudflare deployed), ID-610's sentence read as built, and ID-606's deleted profile (a throwaway slot's row deleted by nvram, ID-772) showed as "deleted VPN" with the guard's blackhole and no rule at 90; the Merlin half passed earlier the same day, and each result is in TESTING.md (the SET-10 and DEV-20 entries, WD-DNS and WD-DOH).
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-773 FIX: ROUTER DNS OPTIONS could not switch DNS-over-TLS off on its own: the router's own lookups failed, so the save was undone every time. Raised 2026-11-29 by the DoT and Prevent client auto DoH test on stock, the same failure as the DoT-off run on Merlin.
   - Closed 2026-11-29: switching DNS-over-TLS (and putting it back) now also runs `restart_wan_dns`, before stubby and dnsmasq, which rewrites the list dnsmasq forwards to; measured on stock 3.0.0.4.388_24386 (lookups 0 and 0 without it, 1 and 1 with it), and the app's own generated apply and restore commands were run on the router (`@@LOOKUP ok` both ways, the settings and the backup as they should be), with tests in `dns_options_test.dart`.
 - ID-774 FIX: on stock, ROUTER DNS OPTIONS' first card said "Encrypted, strict" for the router's own lookups, which stock sends as ordinary DNS to the DNS Server setting, and its ISP DNS text said "not through a tunnel" while devices' lookups went through the default tunnel. Raised 2026-11-29 by DNS-1 and DNS-2 on stock.
   - Partly done 2026-11-29: on stock the card now says "Not encrypted" in amber with a note that devices that aren't pinned use DNS-over-TLS, and the ISP's DNS note and confirmation say what happens to devices' lookups while a tunnel is the default connection (measured: dnsmasq's servers were 9.9.9.9 and 149.112.112.112, the default tunnel's, and the lookups left from the tunnel's address), with tests. Remainder: ID-775.
 - ID-751 TST: see the DNS menu (ID-594) work on a stock router: every option ROUTER DNS OPTIONS shows and sets, the apply action, the backup and restore, and the routing choice through a reboot. Raised 2026-11-29, as the stock remainder of ID-594, built to run on both firmwares but checked on Merlin first.
   - Partly done 2026-11-29: on stock (3.0.0.4.388_24386, build 599) DNS-1 and DNS-2 passed: every option the screen shows read back in `nvram get`, the backup, restore and the undo of a bad hostname worked, every preset's certificate verified on port 853 from the router, and the apply action is the router's own page's (`restart_wan_dns`, `restart_stubby`, `restart_dnsmasq`); the run found ID-773 (DNS-over-TLS could not be switched off alone, fixed) and ID-774 (stock's card and ISP wording, fixed, image remainder ID-775). The choice of what carries the router's lookups through a reboot, and a check that fails with its rule deleted, are ID-753's. Remainder: ID-753.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-753 ADD: on stock, the choice of what carries the router's own lookups (ID-594): the rules at priorities 1010 and 1011 for each of the router's DNS addresses, kept through the boot hook. Raised 2026-11-29, as the stock remainder of ID-594, whose Merlin half is built and measured.
   - Closed 2026-11-29: on stock the choice of what carries the router's own lookups is built: `guard.sh` keeps the pair at 1010 and 1011 for each address of the DNS Server setting into the chosen tunnel's guard table (or `main` for the internet connection), kept through its boot hook and put in once the clock is set, and the card shows on stock with the app installing the guard first; measured on 3.0.0.4.388_24386 by hand, by the guard, with the tunnel stopped (Network is unreachable, lookups refused) and through a reboot (clock at 31 s, rules and route in the same sample), and `check-claims.sh quick` passes all eight CARRIER checks on stock, including the deleted-by-hand rule showing the leak (61 passed, 0 failed); tests in `guard_carrier_test.dart`, `dns_options_test.dart` and the screen test.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-578 SEC: rerun GRD-7 on stock with `check-reboot.sh` as fixed on 2026-11-14, the next time the router is on stock. Until then counted any answer but the WAN address read before the reboot as the tunnel, and the router's WAN address can change at a reboot (it did on Merlin that day), so a leak through the new address would have passed. README 5.4.1's "no leak across three restarts in a row" rests on those passes; the earlier runs that found leaks (4 of 6) are unaffected.
   - Closed 2026-11-29: three passes of GRD-7 on stock (3.0.0.4.388_24386, build 599) with the check as fixed on 2026-11-14: the router's WAN address changed at each reboot and no probe answered from it or from any other address, blocked 87, 89 and 58 seconds and back through the tunnel at 89, 91 and 59 seconds; README 5.4.1's claim stands and TESTING.md says so.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-588 TST: WGT-2 on stock, the next time the router is on stock (with ID-578): an answering tunnel's widget row names the devices pinned to it (ID-587). The line is built the same way as on Merlin, where MRL-15 passed.
   - Closed 2026-11-29: on stock (3.0.0.4.388_24386, build 599) the home screen widget's rows named the devices pinned to each tunnel (`wgc1 · up · TABLET`, and the others on wgc5) and refreshed to the current time on Check the router now; GENERATE was not re-run, as the key was already installed, which TESTING.md's WGT-2 records.
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-305 CHG: stock's mail sender moves to `mailsend-go` v1.0.13, so a failed send's diagnostics include the server's certificate (`-printCerts`). Diagnostics only: v1.0.12 already verifies the certificate when sending (`InsecureSkipVerify: !VerifyCert`), and upstream says there's "no need to update unless you need certificate details" (issue #76).
   - Closed 2026-11-29: on stock (3.0.0.4.388_24386, build 599) the pinned `mailsend-go` is v1.0.13 (hashes from the project's checksum file, the release's own digests and my own download, equal for both architectures; the archives now wrap one directory, which the installer opens one level down), a router on v1.0.12 is offered it again in the same dialog, TEST EMAIL sent with it, and a failed send's diagnosis names the certificate the server presented (`-info -printCerts`, which sends no mail and no login): the command printed the chain on the router and the app's path is shown by tests.
 - ID-655 TST: WD-29 on stock, continuing ID-629: a tunnel that mends itself after a FAILED alert sends one RECOVERED email (ID-628), and the SUCCESS-then-healthy case of ID-650 sends nothing. Run by Claude in the stock session with ID-639, with this release's watchdog deployed.
   - Closed 2026-11-29: WD-29 run on stock firmware (stock 3.0.0.4.388_24386) on wgc1:pia-nz with build 599's watchdog: one FAILED email at 22:50, one RECOVERED at 22:55 within one check of the cut being removed and nothing on the next two checks; then wgc1 stopped (vpnc_unit=0, stop_vpnc), rebuilt by the next check, one SUCCESS and no RECOVERED over the two checks after. Andrew read the four emails and they matched the log. Result recorded in TESTING.md WD-29.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-639 TST: the next time the router is on stock, re-measure the stock statements in ROUTER-DNS.md sections 2 to 6 and README 5.2.2 (with ID-578, ID-588, ID-613 and ID-655), which date from September 2026 and are the only ones not checked since Merlin's DNS was measured on 2026-11-20. Claude runs it over SSH from a run sheet written beforehand with each step's expected result first, when Andrew has swapped the router to stock and given permission for that session (his instruction, 2026-11-22), in one session: (1) devices that aren't pinned, with a tunnel as the default, with the router's DNS Server setting, the DoT list and the slots' DNS all different; (2) the router's own lookups when the slot holding a shared address stops, which September's record says move to the next-highest slot; (3) ID-594's rule through a reboot and with the slot stopped; (4) the highest-numbered slot carrying a shared address, and DNS-over-TLS switched off; (5) the ROUTER DNS ROUTING and ROUTER RESOLVER STATUS screens read on stock with each default.
   - Closed 2026-11-29: re-measured on stock (3.0.0.4.388_24386) in one session from the run sheet in .claude/plans/plan_stock-session.md, with ID-578, ID-588, ID-613 and ID-655 done before it. (1) An unpinned device (the desktop, taken off the policy list the way the app does), wgc5 as default, DNS Server 1.1.1.2, DoT list 8.8.8.8 and slots on Quad9: no rewrite, the router's own DoT connection to 8.8.8.8 left from the internet address, the device's web traffic went dev wgc5, and the router's ordinary lookup went to 1.1.1.2 on eth0. (2) With both slots listing Quad9, lookups to 9.9.9.9 left from wgc5's address; with wgc5 stopped, rules 1016 and 1017 were gone and they left from wgc1's; started again, back to wgc5 (sent as explicit queries to 9.9.9.9, because the DNS Server keys I wrote did not change wan0_dns). (3) ID-594's carrier rule through a reboot and with the slot stopped was measured under ID-753 and is cited, not rerun. (4) Setup B (DoT list on Quad9): the device's DoT left from wgc5's address; with wgc5's server cut, its new lookups all failed (DNS server failure) while the router's own lookup to 1.1.1.2 worked; DoT off with the default on wgc5 gave dnsmasq wgc5's servers (9.9.9.9, 149.112.112.112), which the docs did not say (ID-776, ID-777). (5) ROUTER DNS ROUTING and ROUTER RESOLVER STATUS were read in the emulator with the default on wgc5, on wgc1 with DoT off, and on the internet with DoT off, and each agreed with the router (default on wgc1 with DoT off: devices to 9.9.9.9 via wgc5, ordinary DNS). Everything was put back: the policy list is identical to the saved copy, the default is wgc5, DoT is on with the original list, and no cut rule remains.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
-  - Plan: [plan_stock-session.md](.claude/plans/plan_stock-session.md)
+  - Plan: [plan_stock-session.md](.claude/plans/done/plan_stock-session.md)
 - ID-776 FIX: the stock ISP DNS note said a tunnel carries your devices' lookups "through the tunnel", which is only true when no higher-numbered slot lists the same DNS servers; measured on stock on 2026-11-29 with DNS-over-TLS off and wgc1 as the default, dnsmasq was given wgc1's servers (9.9.9.9, 149.112.112.112) and the lookups left through wgc5, which lists them too and is higher. The note now says they leave through the highest-numbered tunnel that lists those servers, which is the default tunnel unless a higher one shares them.
   - Closed 2026-11-29: `kStockIspTunnelNote` in dns_options.dart reworded; the one test that checks the note is by constant, so it is unchanged.
 - ID-777 DOC: ROUTER-DNS.md and README 5.2.2 said stock answers an unpinned device from the router's own settings "whatever your default connection is"; that holds with DNS-over-TLS on (measured), and with it off stock gives dnsmasq the default slot's DNS servers when a tunnel is the default, or the DNS Server setting when the internet is. Both now say so, with the measurement, and table 5 for wgc5 (rules 1016 and 1017) is recorded as measured instead of "follows the same pattern".
@@ -3021,7 +3226,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 - ID-630 BLD: rearchitect cicd, so a release is fast and the app is still always checked before it: verify once, build once, and publish what was verified and built. Raised 2026-11-19, after v0.8.216.
   - Partly done 2026-11-23: the release jobs now build and sign beside the checks and publish only after `scripts/wait-for-checks.sh` has seen every check pass, a release run leaves out the builds the signed builds replace, a pull request builds the iOS simulator only when iOS changed, the weekly scan skips the two big builds, and a watcher re-runs a job that never got a runner. Remainder: ID-685.
   - Partly done 2026-11-23: a dry run of the new `release.yml` took 10.9 minutes against 26.6 for v0.8.219's tag run, 15.7 saved, and two earlier runs with a failing check ended both release jobs at the wait with nothing published. Remainder: ID-685.
-  - Plan: [plan_rearchitect-cicd.md](.claude/plans/plan_rearchitect-cicd.md)
+  - Plan: [plan_rearchitect-cicd.md](.claude/plans/done/plan_rearchitect-cicd.md)
 - ID-685 BLD: a tag run on a source tree that a release run on dev already covered skips the checks and reuses the signed iOS build Apple validated, so the tree is checked once and built once.
   - Partly done 2026-11-23: a release run on dev records that the checks passed and keeps the signed .ipa and SBOM Apple's check accepted, named by the tree's hash, and a tag run on the same tree finds them only from a successful release.yml run on dev, main or a tag, falling back to checking and building as before. Remainder: ID-689.
   - Partly done 2026-11-23: `find_recorded_build_test.dart`, `wait_for_checks_test.dart` and `release_gate_test.dart` hold each rule, and the reuse is first seen on this release. Remainder: ID-689.
@@ -3041,7 +3246,7 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 - REL: v0.8.219 (589) passed 2026-11-22 (run 45005122359, attempt 1): every quality and security check, the signed Android build to Play's internal track and the GitHub release, and the signed iOS build to TestFlight, with an iOS runner at once. Promoted for real, with no dry run, from internal to alpha (run 45007306364), to beta (45007367019) and to production (45007424693) on both stores; the App Store version 0.8.219 is with App Review and releases on approval.
 - ID-673 TST: a release block's header summary is at most 100 characters and one sentence, with no prose under it, checked on the newest block; the play note is in end-user terms, most important first.
-  - Plan: [plan_change-process.md](.claude/plans/plan_change-process.md)
+  - Plan: [plan_change-process.md](.claude/plans/done/plan_change-process.md)
   - Closed 2026-11-22: `release_header_length_test.dart`, which flags the released headers of builds 587 (208 characters) and 588 (292) as its own proof, and CHANGE-PROCESS.md section 7 says so.
 - ID-674 DOC: `promotion/posts.md` records Andrew's SNBForums announcement of build 589, as he wrote it.
   - Closed 2026-11-22: the row and the text are in the file; the thread's address is not recorded.
@@ -3084,7 +3289,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - ID-645 BLD: the pinned GitHub Actions SHAs are refreshed in four workflows, by `build.ps1` run by Andrew on 2026-11-21: `actions/setup-java` v6.2.0 to v6.3.0, `MobSF/mobsfscan` 1.1.0 to 1.2.0, and `github/codeql-action` init, analyze and upload-sarif v4.39.3 to v4.39.4 (`quality_and_security.yml`, `release.yml`, `target_api_reminder.yml`, `weekly_updates.yml`). Listed here under the new rule that changed source is always in the block (CHANGE-PROCESS.md section 1); it was found in the working tree without an item.
   - Closed 2026-11-21: `ci_config_test.dart` and the rest of the suite pass with the new pins; the workflows' own run on the pull request is the proof they work.
 - ID-646 DOC: CHANGE-PROCESS.md says that anything built is listed at once and a partly built item is split, Andrew's two rules of 2026-11-21.
-  - Plan: [plan_change-process.md](.claude/plans/plan_change-process.md)
+  - Plan: [plan_change-process.md](.claude/plans/done/plan_change-process.md)
   - Closed 2026-11-21: `change_process_test.dart` fails when either rule's wording goes; the chart rendered and read.
 - ID-647 DOC: `.claude/CONTEXT.md` section 1 says that Claude tells Andrew in the chat, before the call, whenever a tool will need him to approve a permissions prompt, so he can switch windows. Andrew's rule, after two Chrome calls timed out on 2026-11-21 with him at his keyboard and not knowing a prompt was waiting.
   - Closed 2026-11-21: the rule is in section 1; the next Chrome call followed it and went through.
@@ -3093,13 +3298,13 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - ID-651 DOC: `promotion/posts.md` records that Viktor Jaep, who maintains the Asus-Merlin Addon Software Catalog on SNBForums, added cfg-pia-wg to it on 2026-11-21 (post #90, as Andrew pasted it). A third party's listing, not Andrew's post.
   - Closed 2026-11-21: the row has the wording as pasted and says the thread's address isn't recorded.
 - ID-649 BLD: two Claude Code hooks keep CHANGE-PROCESS.md section 1 from being forgotten: a `PostToolUse` reminder after each edit and a `Stop` check at the end of each turn, both from `scripts/check-changelog-current.sh`.
-  - Plan: [plan_change-process.md](.claude/plans/plan_change-process.md)
+  - Plan: [plan_change-process.md](.claude/plans/done/plan_change-process.md)
   - Closed 2026-11-21: `test/unit/changelog_current_hook_test.dart` runs the script in a throwaway git repository, 9 cases: nothing changed, source changed with and without CHANGELOG, a document, BACKLOG and plan files exempt, the second stop letting the turn end, the edit reminder, and a Windows path with backslashes and either case of the drive letter (it failed first, and the test's own way of passing the path was the fault); the new hook fired on the first edit after it was installed.
 - ID-641 ARC: the documentation and the app's code are split by firmware, after the 2026-11-20 Merlin DNS findings.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
   - Closed 2026-11-22: all five decisions answered, each an item (ID-640, ID-654, ID-636, ID-652, ID-653, ID-639) or a rule in CONTEXT.md section 1.
 - ID-650 BUG: the watchdog sent RECOVERED five minutes after a SUCCESS for the same outage, claiming an earlier attempt had failed (seen 2026-11-20, Merlin 388.13, build 586).
-  - Plan: [plan_script-updates.md](.claude/plans/plan_script-updates.md)
+  - Plan: [plan_script-updates.md](.claude/plans/done/plan_script-updates.md)
   - Closed 2026-11-22: failures are counted apart from attempts (the third line of the backoff file); four tests fail on build 587's script and pass now; WD-29 run on Merlin (ID-629); stock's run is ID-655.
 - ID-640 FIX: the app's text about devices that aren't pinned was stock's, and wrong on Merlin with a tunnel as the default connection.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
@@ -3129,7 +3334,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
   - Closed 2026-11-22: run on a throwaway wgc3: the hold was lifted and restored with no DoH server and stayed on with one; it found ID-663.
 - ID-629 TST: continuing ID-650: WD-29 on Merlin, with the SUCCESS-then-healthy case.
-  - Plan: [plan_script-updates.md](.claude/plans/plan_script-updates.md)
+  - Plan: [plan_script-updates.md](.claude/plans/done/plan_script-updates.md)
   - Closed 2026-11-22: run on a throwaway slot: one FAILED, one RECOVERED and nothing after, and no RECOVERED after a SUCCESS; the slot must not share the router's DNS; stock's run is ID-655.
 - ID-663 BUG: the SUCCESS email after a rebuild of a slot sharing the router's DNS, with no DoH server, failed on name resolution (found in ID-660).
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
@@ -3144,7 +3349,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
   - Closed 2026-11-22: on Merlin UDP and TCP port 53 to any server were rewritten, port 443 was not, port 853 was refused; the table says what was not measured.
 - ID-634 FTR: every email the watchdog sends states the app version and build it was deployed from.
-  - Plan: [plan_script-updates.md](.claude/plans/plan_script-updates.md)
+  - Plan: [plan_script-updates.md](.claude/plans/done/plan_script-updates.md)
   - Closed 2026-11-22: the script's emails had it from build 554; the app's test email now has it; a test for each email type.
 - ID-656 TST: continuing ID-666: both DNS screens read on Merlin with the internet as the default connection.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
@@ -3159,10 +3364,10 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
   - Closed 2026-11-22: posted as a comment 2026-11-22, the post left as it was; the text is in `promotion/posts.md`.
 - ID-668 BUG: installing a newer app didn't update the Merlin guard on a router with the guard and no watchdog script.
-  - Plan: [plan_script-updates.md](.claude/plans/plan_script-updates.md)
+  - Plan: [plan_script-updates.md](.claude/plans/done/plan_script-updates.md)
   - Closed 2026-11-22: `refreshMerlinGuardIfInstalled`, called when no watchdog script needs updating; six tests, and the one for an old guard fails without the change.
 - ID-669 DOC: the captures from the 2026-11-22 review: a claim about the app cites the code behind it, no images in the chat, a work item line is at most two sentences, and the review is a commit step.
-  - Plan: [plan_change-process.md](.claude/plans/plan_change-process.md)
+  - Plan: [plan_change-process.md](.claude/plans/done/plan_change-process.md)
   - Closed 2026-11-22: CONTEXT.md sections 1 and 1.1 and CHANGE-PROCESS.md sections 3 and 8 (steps 6 and 7); `work_item_length_test.dart` fails on a longer line, a line that is not DoD, Plan, Now or Closed, and bold; the detail of 30 older items is in their plan files.
 - ID-661 DOC: restructure ROUTER-DNS.md by firmware: a stock how-to and a Merlin how-to, and each firmware's routing underneath.
   - Plan: [plan_dns.md](.claude/plans/plan_dns.md)
@@ -3186,7 +3391,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - ID-632 DOC: ROUTER-DNS.md no longer says Asuswrt-Merlin "hasn't been tested yet". Merlin's DNS has been measured since build 575 (ID-572, ID-574, ID-581, 388.13_0, 2026-11-13) and ROUTER DNS ROUTING has read it since build 577, so the opening now says what was measured, and that the rules in the document are stock's. Sections 2 to 6 then say what each firmware does wherever they differ, from Merlin measurements taken on 2026-11-20 (one run each, on one router): with a tunnel as the default connection, devices that aren't pinned use the default slot's DNS servers through that tunnel, not the router's DoT list; the router's own programs ask its local dnsmasq, not the DNS Server setting; a DNS address shared by slots is held by the first slot to start, not the highest-numbered; and when that slot stops the route is dropped and the router's lookups leave over the WAN until a sharing slot starts (raised as ID-636). The same stock-only claim was corrected in README 5.2.2 and its second reason for matching DNS, ARCHITECTURE row 8 of section 2, its 2026-09-19 history row and 6.10's DNS paragraph, which now holds the measurements. Scope widened from sections 3 to 6, with Andrew's agreement.
   - Closed 2026-11-20: Merlin measured over SSH with WSL's key, read-only apart from two test slots made for the purpose (wgc2 and wgc3, throwaway keys, nothing committed to flash) and a stop and restart of wgc1; every key unset and `ip rule` back to the baseline afterwards, both tunnels handshaking. Later the same day, with Andrew's authority to change the router so long as it was put back: the default connection switched to the internet and back (twice: the whole-LAN DNS rewrite goes and unpinned devices' lookups are answered by the router); DNS Director switched off and on (no difference to unpinned devices while the default is a tunnel); DoT switched off and back with a WAN restart (two command-line attempts first, which weren't measurements): the router's own lookups become ordinary DNS to the DNS Server setting; a lookup sent to a stopped slot's DNS address leaves from the WAN address and is answered; and Merlin's source at tag 3004.388.13 gives the mechanism for first-to-start and for the dropped route. All restored: the rule file byte for byte, `ip rule` identical, `iptables -t nat -S` identical apart from the order of two independent `MASQUERADE` rules. The stock statements were not re-measured (the router is on Merlin) and are ID-639; the section 2 diagram has not been rendered; the app's overlap note does show on Merlin since build 581, so README and ROUTER-DNS.md now say so. A second round the same day repeated the default-internet runs with the old DNS flows deleted first, the default on wgc1, and the first-to-start runs in both directions, and sent a real lookup into a slot with no handshake (sent, no answer); all agreed. A text audit found that the app's messages about devices that aren't pinned, and README 5.5's line on the resolver check, are stock's: README is corrected and the app's text is ID-640. promotion/blog/article.md still carries the stock-only "default connection doesn't decide DNS" line.
 - ID-635 DOC: every process rule and step moved out of CHANGELOG.md, BACKLOG.md and ARCHITECTURE.md appendix 14 into CHANGE-PROCESS.md, so CHANGELOG.md holds what was done (the release blocks) and BACKLOG.md what is not (Current Release, Next Release, Unconfirmed BUGs, FTR, New work items). Each file opens with a line saying to read CHANGE-PROCESS.md, and the appendix is a pointer. The empty DOC and Codebase cleanup sections are gone.
-  - Plan: [plan_change-process.md](.claude/plans/plan_change-process.md)
+  - Plan: [plan_change-process.md](.claude/plans/done/plan_change-process.md)
   - Closed 2026-11-20: `flutter test` 2369 passed; the release notes for v0.8.216 built from the new CHANGELOG.md are byte for byte those built from the old; `changelog_ids_test.dart` and `changelog_structure_test.dart` read BACKLOG's two release sections and the release blocks; `change_process_test.dart` fails when either file loses its pointer line or a rule grows back in it.
 - ID-642 DOC: `.claude/plans/plan_dns.md` (renamed from `plan_firmware-split.md`) is the one place that shows the DNS work items together: a map of each item with what it decides or waits for, the Merlin findings, how they were measured, and the recommended split by firmware. The two older DNS plans link up to it, and ID-641 points at it. It holds relationships and no status, which stays in each item's `Now:` line.
   - Closed 2026-11-20: `test/unit/dns_map_test.dart` fails when an ID in the map's first column is in neither BACKLOG.md nor CHANGELOG.md, or when an older DNS plan stops linking up, seen to fail with the map's ID-594 row changed and to pass with it restored..
@@ -3272,7 +3477,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - ID-589 TST: WGT-8 on an iPhone, with the next TestFlight build: the Tunnels widget's rows name the devices pinned to each tunnel (ID-587), read from the same line as Android's.
   - DoD: WGT-8 passed on an iPhone, a row naming a pinned device.
   - Closed 2026-11-16: WGT-8 tested on an iPhone and passed, Andrew's report; the Tunnels widget's rows name the devices pinned to each tunnel.
-- ID-414 BLD: CLOSED **the Kotlin Gradle plugin warning stays, and is cosmetic.** `home_widget` and `workmanager_android` apply the Kotlin Gradle Plugin only when built-in Kotlin is off, and the app has it on (`android.builtInKotlin=true`): measured 2026-11-17, neither plugin nor `:app` has it applied. Flutter 3.50's warning is a text scan that matches the guarded line, upstream closed the pull requests that would remove the text (home_widget #479, workmanager #744, 2026-10-09), and both plugins are still at their latest releases (0.10.0 and 0.10.9). Andrew's decision, 2026-11-17: nothing is forked and no issue is raised with Flutter. A Flutter release that makes the scan fail the build fails the debug build on the weekly Flutter PR (ID-410), which then opens as a draft. Detail and the measurement: [plan_kgp-plugins.md](.claude/plans/plan_kgp-plugins.md).
+- ID-414 BLD: CLOSED **the Kotlin Gradle plugin warning stays, and is cosmetic.** `home_widget` and `workmanager_android` apply the Kotlin Gradle Plugin only when built-in Kotlin is off, and the app has it on (`android.builtInKotlin=true`): measured 2026-11-17, neither plugin nor `:app` has it applied. Flutter 3.50's warning is a text scan that matches the guarded line, upstream closed the pull requests that would remove the text (home_widget #479, workmanager #744, 2026-10-09), and both plugins are still at their latest releases (0.10.0 and 0.10.9). Andrew's decision, 2026-11-17: nothing is forked and no issue is raised with Flutter. A Flutter release that makes the scan fail the build fails the debug build on the weekly Flutter PR (ID-410), which then opens as a draft. Detail and the measurement: [plan_kgp-plugins.md](.claude/plans/done/plan_kgp-plugins.md).
 
 2026-11-16 v0.8.212 build 582 - SonarCloud's two findings on the release PR fixed, for the release of build 581's fixes
 
@@ -3701,7 +3906,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
   - To check first: whether the web interface's Authorized Keys box has a length limit, so that saving that page could cut a long line short and break the widget. If it has, this is a fix, not tidiness.
   - Not urgent: the limit that broke GENERATE with five keys (ID-407) is fixed: the key list is sent in pieces.
   - DoD: a widget works through a line under 250 characters, a test fails if the inline read comes back, and WGT-7 passes on a phone.
-  - Plan: [plan_widget-key-script.md](.claude/plans/plan_widget-key-script.md)
+  - Plan: [plan_widget-key-script.md](.claude/plans/done/plan_widget-key-script.md)
   - Closed 2026-11-05: WGT-2 and WGT-7 passed on a phone and the router, and the web interface's Authorized Keys box takes typing again; `widget_key_service_test.dart` fails if the inline read comes back, seen to fail.
 
 2026-11-03 v0.8.193 build 563 - ARCHITECTURE.md's stock vpnc_unit diagram back to its original text, in plain ASCII so it lines up on phones
@@ -3886,7 +4091,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - REL: v0.8.180 (550) passed 2026-10-25 (run 40185678464): Android to Play's internal track; iOS to TestFlight from the tag, its Development certificate revoked at the end (9 before); both SBOMs on the release.
 - ID-424 TST: measure how often iOS lets the app refresh in the background.
   - DoD: a day's refresh times from an iPhone are recorded.
-  - Plan: [plan_ios-widget.md](.claude/plans/plan_ios-widget.md)
+  - Plan: [plan_ios-widget.md](.claude/plans/done/plan_ios-widget.md)
   - Closed 2026-10-26: B11, 25 Oct 14:38 to 26 Oct 20:03, 14 runs: 5 read the router, all between 08:53 and 09:56 about 16 minutes apart, and 9 found the phone locked; none from 15:45 to 08:53 overnight. The times are in the plan.
 - CHG: WIP 3 -> 2 bullets. Removed: ID-424, closed, above.
 - ID-439 ADD: the iOS widget refreshes itself in the background. After ID-424.
@@ -3895,7 +4100,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - CHG: 1.1 lost ID-439, closed, above.
 - ID-470 CHG: Android's widget doesn't refresh while the phone is locked, as iOS's won't (Andrew, 2026-10-21).
   - DoD: measured whether Android refreshes while locked today; if it does, it skips while locked, with a test.
-  - Plan: [plan_ios-widget.md](.claude/plans/plan_ios-widget.md)
+  - Plan: [plan_ios-widget.md](.claude/plans/done/plan_ios-widget.md)
   - Closed 2026-10-26, won't do, Andrew's decision: Android keeps refreshing while the phone is locked, as it always has; only the iPhone skips a locked phone (option A for ID-439).
 - CHG: BACKLOG lost ID-470, closed, above.
 - CHG: BACKLOG gained ID-478, new main menu colours, on hold (Andrew, 2026-10-26); the choices so far are in `plan_menu-colours.md`.
@@ -3982,7 +4187,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - REL: v0.8.169 (539) released 2026-10-25, run 40162469563: Android to Play's internal track; iOS to TestFlight from the tag, its Development certificate revoked at the end.
 - ID-469 REL: the next tag uploads its own iOS build to TestFlight.
   - DoD: the build shows in TestFlight, and Certificates, IDs & Profiles shows no new certificate left by each run.
-  - Plan: [plan_promote-both-stores.md](.claude/plans/plan_promote-both-stores.md)
+  - Plan: [plan_promote-both-stores.md](.claude/plans/done/plan_promote-both-stores.md)
   - Closed 2026-10-25: v0.8.169's tag run (40162469563) uploaded build 539 to TestFlight itself, and revoked the Development certificate it made: 9 certificates before and after.
 
 2026-10-25 v0.8.170 build 540 - ABOUT's UPDATE WATCHDOG VERSION and login link tested by tapping them
@@ -3995,11 +4200,11 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 
 - ID-471 TST: the tests and build.ps1 work on a Mac as well as on Windows.
   - DoD: build.ps1 all passes on both, with the tests' progress on one line on the Mac.
-  - Plan: [plan_mac-build.md](.claude/plans/plan_mac-build.md)
+  - Plan: [plan_mac-build.md](.claude/plans/done/plan_mac-build.md)
   - Closed 2026-10-25: Andrew's build.ps1 all passed on the Windows desktop, at build 538, after passing on the MacBook.
 - ID-475 BLD: build.ps1 builds the iOS app on a Mac.
   - DoD: build.ps1 ipa on the MacBook leaves an .ipa, and Windows is unchanged.
-  - Plan: [plan_mac-build.md](.claude/plans/plan_mac-build.md)
+  - Plan: [plan_mac-build.md](.claude/plans/done/plan_mac-build.md)
   - Closed 2026-10-25: built and signed on the MacBook (Apple Distribution, RL4UB6WKMV); build.ps1 all on Windows passed as before.
 
 2026-10-25 v0.8.168 build 538 - the iOS widget is done, and a CI release revokes the Development certificate it makes
@@ -4007,7 +4212,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - REL: v0.8.167 (537) released 2026-10-25, run 40143382383: Android to Play's internal track; iOS uploaded to App Store Connect for TestFlight from the tag, with its notes and testers.
 - ID-438 ADD: an iOS home screen widget showing the last status the app read.
   - DoD: it shows each tunnel's state as last read.
-  - Plan: [plan_ios-widget.md](.claude/plans/plan_ios-widget.md)
+  - Plan: [plan_ios-widget.md](.claude/plans/done/plan_ios-widget.md)
   - Closed 2026-10-25: WGT-8 passed (Andrew) on an iPhone 11 running build 537 from TestFlight.
 
 2026-10-25 v0.8.167 build 537 - the iOS widget asks for background refreshes and logs when it gets them, build.ps1 builds the .ipa on a Mac, and the slot screen is split by mode
@@ -4021,10 +4226,10 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 
 - CHG: WIP 2 -> 4 bullets. Added: ID-471 and ID-473, found building on the MacBook.
 - ID-474 BLD: build.ps1 and build.sh stop at the start when a release build has no signing key.
-  - Plan: [plan_mac-build.md](.claude/plans/plan_mac-build.md)
+  - Plan: [plan_mac-build.md](.claude/plans/done/plan_mac-build.md)
   - Closed 2026-10-24: with the check lifted from each script, a missing key.properties and a missing keystore stopped it, and the real setup passed.
 - ID-473 BLD: Mac and Linux builds don't print Java's restricted-method warning.
-  - Plan: [plan_mac-build.md](.claude/plans/plan_mac-build.md)
+  - Plan: [plan_mac-build.md](.claude/plans/done/plan_mac-build.md)
   - Closed 2026-10-25: Andrew's build.ps1 all on the MacBook passed with no restricted-method warning.
 - CHG: BACKLOG ID-472 removed, a duplicate of ID-414; its 2026-10-24 check is now in ID-414.
 - BLD: the iOS Swift package versions (`Package.resolved`, two copies Xcode keeps) are committed, so CI and the Mac build the same RevenueCat.
@@ -4037,7 +4242,7 @@ On Asuswrt-Merlin, when a slot lists the same DNS servers as your router and tha
 - DOC: removed "1.3. iOS version" from BACKLOG.md
 - ID-468 REL: "Promote release" promotes the same build on Google Play and the App Store.
   - DoD: v0.8.164's tag run passes, with the iOS upload skipped and the iOS SBOM attached, and a dry run shows both stores.
-  - Plan: [plan_promote-both-stores.md](.claude/plans/plan_promote-both-stores.md)
+  - Plan: [plan_promote-both-stores.md](.claude/plans/done/plan_promote-both-stores.md)
   - Closed 2026-10-21: tag run 39542215493 passed with the upload skipped and both SBOMs attached; dry runs 39544201487 (alpha) and 39544205094 (production) showed both stores.
 - CHG: WIP 2 -> 1 bullets. Removed: ID-468, closed, above.
 - REL: v0.8.164 (534) promoted to Play production, 2026-10-21 (run 39544595728). The App Store side reported 0.8.164 still with App Review.

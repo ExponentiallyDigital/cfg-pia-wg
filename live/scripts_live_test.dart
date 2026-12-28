@@ -12,7 +12,7 @@
 // by checking every script on the router is whole. The on-screen half of each test (the snackbar, the
 // red ABOUT row, the held back key, the widget) is covered by the widget tests in CI and stays a hand
 // step in TESTING.md. With email alerts on, ABT-7, LOG-8 and GRD-10 send real alert emails: that is
-// part of what they test. The log goes to .claude/testing/, which git ignores.
+// part of what they test. The log goes to .claude/testing/logs/, which git ignores.
 //
 // Start state: stock firmware; wgc1's and wgc5's watchdogs deployed by build 554 or later, both tunnels
 // answering; the fail-closed guard installed. About 4 minutes, most of it ABT-9's 60-second wait.
@@ -31,6 +31,8 @@ import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/widget_status_service.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'live_log.dart';
 
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 const _guard = '$kRouterAppDir/guard.sh';
@@ -416,9 +418,7 @@ class _ScriptsRun {
 
   Future<void> close() async {
     if (_connected) _client.close();
-    final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-    final f = File('.claude/testing/${stamp}_live_scripts.log');
-    f.parent.createSync(recursive: true);
+    final f = liveLogFile('scripts');
     f.writeAsStringSync(_log.toString());
     _say('Log: ${f.path}');
   }

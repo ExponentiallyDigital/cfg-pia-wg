@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kLib = 'scripts/emulator-lib.sh';
 
 /// A dump as uiautomator writes it: Flutter's text in content-desc, REFRESH busy (no label) or ready.
@@ -15,30 +17,22 @@ String _dump({bool refreshReady = true}) => '<?xml version="1.0"?><hierarchy rot
     '<node index="2" text="State: up, not answering" content-desc="" bounds="[0,400][1080,440]" />'
     '</hierarchy>';
 
-bool _shPresent() {
-  try {
-    return Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
-
 void main() {
-  final skip = _shPresent() ? null : 'sh is needed';
+  final skip = scriptToolsPresent(const ['sh']) ? null : 'sh is needed';
   late Directory dir;
   late String ui;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('emulator_lib_');
-    ui = '${dir.path}/ui.xml'.replaceAll(r'\', '/');
+    ui = '${dir.path}/ui.xml';
     File(ui).writeAsStringSync(_dump());
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
   /// Runs [body] in sh with the library sourced and UI set to the recorded dump: (exit code, stdout).
   (int, String) run(String body) {
-    final lib = File(kLib).absolute.path.replaceAll(r'\', '/');
-    final r = Process.runSync('sh', ['-c', '. "$lib"; UI="$ui"; $body']);
+    final lib = scriptPath(File(kLib).absolute.path);
+    final r = runScript(['-c', '. "$lib"; UI="${scriptPath(ui)}"; $body']);
     return (r.exitCode, '${r.stdout}'.trim());
   }
 
@@ -60,19 +54,19 @@ void main() {
 
   // ID-1004: a line the reader did not list was reported to Andrew as missing from the screen.
   test('texts says with its output that a line it does not list may still be on the screen', () {
-    final lib = File(kLib).absolute.path.replaceAll(r'\', '/');
-    final r = Process.runSync('sh', ['-c', '. "$lib"; UI="$ui"; texts']);
+    final lib = scriptPath(File(kLib).absolute.path);
+    final r = runScript(['-c', '. "$lib"; UI="${scriptPath(ui)}"; texts']);
     expect('${r.stderr}', contains('not listed here may still be on the screen'));
     expect('${r.stdout}', isNot(contains('may still be')), reason: 'the list itself stays as it was');
   }, skip: skip);
 
   test('wait_for returns once the label shows, and fails when it never does', () {
     // dump is replaced: the first read has REFRESH busy, the next ready, as NETWORK's lookup does.
-    final busy = '${dir.path}/busy.xml'.replaceAll(r'\', '/');
+    final busy = '${dir.path}/busy.xml';
     File(busy).writeAsStringSync(_dump(refreshReady: false));
-    final stub = 'n=0; dump() { n=\$((n+1)); if [ \$n -lt 2 ]; then cp "$busy" "\$UI"; else cp "$ui.ready" "\$UI"; fi; }; sleep() { :; }';
+    final stub = 'n=0; dump() { n=\$((n+1)); if [ \$n -lt 2 ]; then cp "${scriptPath(busy)}" "\$UI"; else cp "${scriptPath(ui)}.ready" "\$UI"; fi; }; sleep() { :; }';
     File('$ui.ready').writeAsStringSync(_dump());
     expect(run('$stub; wait_for REFRESH 10 && echo n=\$n').$2, 'n=2');
-    expect(run('dump() { cp "$busy" "\$UI"; }; sleep() { :; }; wait_for REFRESH 4').$1, 1);
+    expect(run('dump() { cp "${scriptPath(busy)}" "\$UI"; }; sleep() { :; }; wait_for REFRESH 4').$1, 1);
   }, skip: skip);
 }

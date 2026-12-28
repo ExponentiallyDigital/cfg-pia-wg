@@ -175,6 +175,12 @@ class WorkItemTest(unittest.TestCase):
     def test_open_lists_current_and_blocked_with_where_each_stands(self):
         self.assertEqual(self.run_it('open'), 'ID-10 (current): waiting on something.\nID-11 (current): no Now: line\nID-12 (blocked): waits for Apple.\n')
 
+    def test_a_count_of_all_is_questioned_and_still_written(self):
+        for text in ('all thirteen new languages are In Review', 'Every one of the 12 pages was read', 'all of the twenty-two passed'):
+            self.assertIn('count it from the items it names', work_item.count_warning(text), text)
+        for text in ('all is well', 'thirteen languages are In Review', 'every page was read', 'all tests pass', 'overall 12', '', None):
+            self.assertIsNone(work_item.count_warning(text), text)
+
     def test_the_real_files_are_read(self):
         records = Records(work_item.ROOT)
         self.assertTrue(work_item.open_items(records))

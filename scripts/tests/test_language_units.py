@@ -36,6 +36,21 @@ class TheEnglish(unittest.TestCase):
             extra = len(lines) - len(want)
             self.assertEqual(extra, 2 * (built.count('<a id=') - l.read(guide).count('<a id=')))
 
+    def test_a_diagrams_words_are_pieces_and_go_back_into_their_places(self):
+        line = '  P["YOUR DEVICES"] -- "pinned" --> W5["wgc5: Melbourne"]'
+        parts = l.diagram_line(line)
+        self.assertEqual([p[1] for p in parts], ['YOUR DEVICES', 'pinned'])
+        self.assertEqual(''.join(b + m + a for b, m, a in parts).replace(l.SAME_LINE, ''), line)
+        for whole in ('%%{init: {"htmlLabels": false}}%%', '  W1["wgc1: Sydney"]', '  classDef step fill:#1A1D2E', ''):
+            self.assertEqual(l.diagram_line(whole), [(whole, '', '')])
+        quick = [u.text for u in EN if u.name.startswith('QUICKSTART.md/')]
+        self.assertIn('YOUR DEVICES', quick)
+        built = l.build_guide('QUICKSTART.md', 'xx', [t.replace('YOUR DEVICES', 'IHRE').replace('pinned', 'zu') if len(t) < 13 else t for t in quick], set())
+        self.assertIn('  P["IHRE"] -- "zu" --> W5["wgc5: Melbourne"]\n', built)
+        self.assertNotIn(l.SAME_LINE, built)
+        with self.assertRaisesRegex(AssertionError, 'a quote mark inside a label'):
+            l.build_guide('QUICKSTART.md', 'xx', [t.replace('TABLET', 'TAB"LET') for t in quick], set())
+
     def test_a_heading_keeps_the_address_its_links_use(self):
         self.assertEqual(l.slug('4. Prerequisites \\& requirements'), '4-prerequisites--requirements')
         readme = l.read('README.md')

@@ -8,18 +8,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
+
 const String kScript = 'scripts/check-read-back.sh';
 const String kDenied = '"permissionDecision":"deny"';
-
-bool _toolsPresent() {
-  try {
-    return Process.runSync('git', ['--version']).exitCode == 0 &&
-        Process.runSync('jq', ['--version']).exitCode == 0 &&
-        Process.runSync('sh', ['-c', 'true']).exitCode == 0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 /// The script's stdout for [command] run by [tool] in [repo].
 String _run(Directory repo, String command, {String tool = 'Bash'}) {
@@ -29,10 +21,10 @@ String _run(Directory repo, String command, {String tool = 'Bash'}) {
       'tool_name': tool,
       'tool_input': {'command': command},
     }));
-    final script = File(kScript).absolute.path.replaceAll(r'\', '/');
+    final script = scriptPath(File(kScript).absolute.path);
     // Process.runSync has no stdin, and JSON with backslashes does not survive a Windows command line: redirect a file.
-    final r = Process.runSync('sh', ['-c', 'sh "\$1" pre < "\$2"', 'x', script, stdinFile.path.replaceAll(r'\', '/')],
-        workingDirectory: repo.path, stdoutEncoding: utf8);
+    final r = runScript(['-c', 'sh "\$1" pre < "\$2"', 'x', script, scriptPath(stdinFile.path)],
+        workingDirectory: repo.path);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     return '${r.stdout}';
   } finally {
@@ -45,7 +37,7 @@ const String kPyClaim = "print('updated a.txt')\n";
 const String kPyRead = "print('a.txt now holds', open('a.txt', encoding='utf-8').read())\nprint('updated')\n";
 
 void main() {
-  final ok = _toolsPresent();
+  final ok = scriptToolsPresent(const ['git', 'jq']);
   final skip = ok ? false : 'needs git, jq and sh';
   late Directory repo;
 

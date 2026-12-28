@@ -9,7 +9,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 ### 1.0.1 Tests and code
 
 - **Tests are required for every change**, and coverage is at least 80%. Every widget a test needs carries a `snake_case` `Key`; add one with a new control.
-- **The run that counts before a commit is `sh scripts/full-test.sh [--coverage]`.** A plain `flutter test` records nothing (ID-1107). Read a full run from its whole output: grep for `[E]` and `All tests passed!`.
+- **The run that counts before a commit is `sh scripts/full-test.sh [--coverage]`.** It runs the whole project's analysis first and records both (ID-1271); a plain `flutter test` records nothing (ID-1107). Read a full run from its whole output: grep for `[E]` and `All tests passed!`.
 - **A test that something is absent also checks that what should be there is** (2026-12-26, ID-1171: a problem report held no planted secret because it held no log either).
 - Before adding a top-level declaration beside a class, read where the class ends.
 - **The whole project's `flutter analyze --fatal-infos`**, not `dart analyze` on changed files.
@@ -44,6 +44,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **A claim about firmware names what it rests on (measured with date, source at a tag, or inferred) and which firmware**; unnamed reads as stock's. That includes code comments. Read the path through, every call opened. Merlin's source is cloned in WSL at `/home/andrew/gitrepos/asuswrt-merlin.ng`; don't download it.
 - **A statement about the router, the emulator or what Andrew did quotes the line it rests on**; anything more is marked inferred. CI, tools and platforms likewise.
 - A single hardware observation is provisional; say what was measured, then the inference. Retract in place. Say how many observations a statement rests on.
+- **After the second same refusal by an outside service, read the state of each thing it names before trying again** (2026-12-28, ID-1271: Apple refused the App Store version five times in 34 minutes over one stuck picture, seen only when each picture's state was read).
 - **When the router disagrees, watch it rather than reason about it**: snapshot, change through the reference, diff whole namespaces, sample over time, early rather than after the guesses run out. Writing a setting is not applying it: check the layer that enforces it.
 - Before using a check as evidence, say what it would show under each answer. Count the events a test can expect before running it, interleave conditions, and give a long test a lock and a launch that survives logout. A loop started on the router ends itself.
 - Measure DNS with each candidate setting set differently, and a control. A device-side "it works" is tested with an uncached page on a fresh connection.
@@ -52,6 +53,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - A number, an "all" or an "every" is counted from the items it names, listed first. Wording that could mean done or still to do is asked about.
 - A record names what was and was not seen. A fault that is reported is looked for everywhere before it is called fixed.
 - A new scanner is seen to find something planted before "nothing found" is reported.
+- **A script that moves or changes many files is run without a pipe, and its result is read before the next step starts** (2026-12-28, ID-1281: a failed check was hidden by a pipe and the next step ran).
 
 ### 1.0.4 Working with Andrew
 
@@ -82,6 +84,8 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **A translated document takes every button and screen name from the app's strings.**
 - Pictures are redrawn only when he says, the whole set, with `python scripts/redraw-pictures.py`; say they were not looked at.
 - A file the app newly saves on the phone is named in SECURITY.md.
+- **What goes in `.claude/testing` goes in one of its folders**, named `YYYY-MM-DD_what-it-is`; its README.md says which folder, and where a file moved on 2026-12-28 is now (ID-1276).
+- **A plan with no open work item, and that no code or current document names, is in `.claude/plans/done/`.** Move it there when its last item closes, with the links to it (ID-1277).
 - **Never record real network identifiers in a tracked file**: addresses, host and DDNS names, MACs, logins, PIA username, router models. Use invented values; real readings go under `.claude/testing/`. Before a commit, grep for the current WAN address prefix.
 
 ### 1.0.6 Tools
@@ -109,9 +113,13 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | No real network identifiers | `no_lan_identifiers_test.dart` |
 | Translated guides use the app's labels | `translated_labels_test.dart` |
 | No English word on a screen | `no_english_in_code_test.dart` |
+| The privacy policy and SECURITY.md say the iPhone's side of what they say of Android | `both_platforms_named_test.dart` |
 | A saved file is named in SECURITY.md | `saved_files_named_test.dart` |
 | Shell scripts parse | `shell_scripts_parse_test.dart` |
+| A test starts a shell only through `test/posix_shell.dart` (`runScript` for a project script), which uses WSL | `script_shell_test.dart` |
 | No stray file in the repository root | `no_stray_root_file_test.dart` |
+| No loose file at the top of `.claude/testing`; a live test's log goes in its `logs` folder | `testing_folder_test.dart` |
+| A count of "all" or "every" in a work item is questioned | `work_item.py` |
 | No formatter on a tracked file; no BusyBox-missing command; no `sed -i` under `lib/` or `test/`; no push with tracked changes | `check-bash-rules.sh` |
 | The router only through `router.sh`; no `gh run watch` or `gh pr checks --watch`; no Git Bash path given to Python | `check-bash-rules.sh` |
 | A correction names where it was captured; open items are re-read after a commit, a release step or Andrew's answer | `check-records-current.sh` |
@@ -144,7 +152,7 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
   4. a Claude Code hook, only where no test can see it, as the `PostToolUse` and `Stop` hooks in `.claude/settings.json`, which run `scripts/check-changelog-current.sh` to ask whether what was built is in CHANGELOG's current block (CHANGE-PROCESS.md section 1, ID-649).
 
   A rule broken twice that is still only a sentence is what this loop exists to stop. Relearning something already recorded counts as breaking it.
-- **Work after a compaction starts from the documents, not the summary** (Andrew, 2026-12-19: rules were broken one after another on a summary alone). A PreToolUse hook denies an Edit, a Write, a `git commit` or a `git push` until section 1 of this file has been read since the last compaction, and a commit until CHANGE-PROCESS.md has too (`scripts/check-docs-read.sh`, `test/unit/docs_read_hook_test.dart`, rung 4, ID-912). Reads that sit in the verbatim tail the compaction keeps can count as before it, so the hook may ask for a read already in context; read the file again.
+- **Work after a compaction starts from the documents, not the summary** (Andrew, 2026-12-19: rules were broken one after another on a summary alone). A PreToolUse hook denies an Edit, a Write, a `git commit` or a `git push` until section 1 of this file has been read since the last compaction, and a commit until CHANGE-PROCESS.md has too (`scripts/check-docs-read.sh`, `test/unit/docs_read_hook_test.dart`, rung 4, ID-912). Reads that sit in the verbatim tail the compaction keeps can count as before it, so the hook may ask for a read already in context; read the file again. The check stays exact: a read even one line short is refused, and loosening it is not to be proposed again (Andrew, 2026-12-28, ID-1281).
 - **A rung-3 check replaces its sentence** with a one-line pointer to the check, so §1 stops growing.
 - **Offer a review at the end of a session that had a correction** (Andrew's choice, 2026-11-13; required from 2026-11-22: "it is important that we regularly do a review so that we improve our working processes"): one line at the end of the reply, and a step in CHANGE-PROCESS.md section 8 (step 7), since a commit is where a session usually ends. It was skipped through 2026-11-22 until Andrew noticed, and again on 2026-12-19, so a Stop hook now blocks the end of a turn that follows a correction until the reply mentions a review (`scripts/check-review-offered.sh`, `test/unit/review_offered_hook_test.dart`, rung 4, ID-913); it matches wording, so it is a net. When he takes it up: what went wrong, the proposed capture and its rung. He says go before anything is written.
 

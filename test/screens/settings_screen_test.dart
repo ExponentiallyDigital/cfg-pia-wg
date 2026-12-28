@@ -21,12 +21,44 @@ import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widget_key.dart';
 import 'package:cfg_pia_wg/widget_key_service.dart' show widgetKeyLine;
 import 'package:cfg_pia_wg/widgets/ssh_creds_dialog.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:cfg_pia_wg/widget_bridge.dart' show buildWidgetData;
+import 'package:cfg_pia_wg/widget_status.dart' show WidgetStatus, WidgetTunnelInfo;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 
 import '../watchdog_test_utils.dart';
 import '../widget_key_router_fake.dart';
+
+/// Stands in for the widget's own storage, answering as the home_widget plugin does: null deletes a value.
+Map<String, Object?> _widgetStorage({void Function()? onRedraw}) {
+  final shown = <String, Object?>{};
+  const channel = MethodChannel('home_widget');
+  final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (call) async {
+    final args = call.arguments is Map ? call.arguments as Map : const {};
+    switch (call.method) {
+      case 'getWidgetData':
+        return shown[args['id']];
+      case 'saveWidgetData':
+        args['data'] == null ? shown.remove(args['id']) : shown[args['id'] as String] = args['data'];
+      case 'updateWidget':
+        onRedraw?.call();
+    }
+    return true;
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  return shown;
+}
+
+/// A reading as a refresh saves it, naming a region and a device.
+Map<String, Object> _oneTunnelShown() => buildWidgetData(
+    WidgetStatus(
+      tunnels: const [WidgetTunnelInfo(slot: 1, region: 'Oslo', up: true, handshakeAgeSeconds: 0, pinnedDeviceNames: ['TABLET'])],
+      checkedAt: DateTime(2026, 12, 28),
+    ),
+    now: DateTime(2026, 12, 28),
+    canRefresh: true);
 
 /// In-memory stand-in for [RouterPrefs]. A widget test body runs under fake async, which drives
 /// timers and microtasks but does NOT complete real file I/O - so a store backed by the filesystem
@@ -186,6 +218,17 @@ void main() {
   });
 
   group('uninstall from router', () {
+    late Map<String, Object?> shown;
+    late WidgetKeyStore store;
+    var cancelled = 0;
+
+    setUp(() {
+      shown = _widgetStorage();
+      FlutterSecureStoragePlatform.instance = TestFlutterSecureStoragePlatform({});
+      store = WidgetKeyStore();
+      cancelled = 0;
+    });
+
     Future<RecordingSSHClient> pumpAndConfirm(
       WidgetTester tester, {
       bool backupsExist = true,
@@ -209,7 +252,13 @@ void main() {
         MaterialApp(
           home: SessionScope(
             controller: c,
-            child: Scaffold(body: SettingsScreen(testClientFactory: (_, _, _) async => ssh)),
+            child: Scaffold(
+              body: SettingsScreen(
+                testClientFactory: (_, _, _) async => ssh,
+                testWidgetKeyStore: store,
+                testCancelRefresh: () async => cancelled++,
+              ),
+            ),
           ),
         ),
       );
@@ -226,6 +275,18 @@ void main() {
       await tester.pumpAndSettle();
       return ssh;
     }
+
+    // ID-1270: with no key left on the router, as after another device's REMOVE, this phone's own part was skipped.
+    testWidgets('clears what this phone keeps for the widget, though the router has no key left', (tester) async {
+      await store.save(generateWidgetKeyPair().seed);
+      shown.addAll(_oneTunnelShown());
+      expect('$shown', allOf(contains('Oslo'), contains('TABLET')), reason: 'there is something to delete');
+      await pumpAndConfirm(tester);
+
+      expect(await store.exists(), isFalse);
+      expect(shown.keys.toSet(), {'badge', 'compact_badge_text', 'refresh_label'});
+      expect(cancelled, 1);
+    });
 
     testWidgets('restores both boot scripts, then removes the app directory', (tester) async {
       final ssh = await pumpAndConfirm(tester, backupsExist: true);
@@ -1547,11 +1608,18 @@ void main() {
     late Map<String, String> backing;
     late WidgetKeyStore store;
 
+    late Map<String, Object?> shown;
+    var redraws = 0;
+
     setUp(() {
       backing = {};
       FlutterSecureStoragePlatform.instance = TestFlutterSecureStoragePlatform(backing);
       store = WidgetKeyStore();
+      redraws = 0;
+      shown = _widgetStorage(onRedraw: () => redraws++);
     });
+
+    void showStatus() => shown.addAll(_oneTunnelShown());
 
     SessionController connected() => SessionController(tickInterval: const Duration(hours: 1))
       ..routerIp = '192.168.1.1'
@@ -1639,6 +1707,7 @@ void main() {
 
     testWidgets('a copy that cannot be deleted still ends REMOVE, and the app log says so', (tester) async {
       store = _RefusingStore(removing: true);
+      showStatus();
       final c = connected();
       final key = widgetKeyLine(generateWidgetKeyPair().publicKeyBytes, comment: widgetKeyComment(deviceName: 'iPhone'));
       await openDialog(tester, controller: c, ssh: FakeKeysRouter(key).client);
@@ -1649,6 +1718,7 @@ void main() {
 
       expect(button(tester, 'widget_key_remove').onPressed, isNotNull);
       expect(c.log.map((e) => e.message).join('\n'), contains("this phone's copy could not be cleared"));
+      expect('$shown', isNot(contains('Oslo')), reason: 'the last status goes whatever became of the key');
     });
 
     // ID-407: all three, always - REMOVE has to be there for a phone whose own key was lost with its
@@ -1909,6 +1979,8 @@ void main() {
       const own = 'ssh-ed25519 AAAAOWN andrew@laptop';
       final r = FakeKeysRouter('$own\n${line(pair)}\n${line(generateWidgetKeyPair())}\n${line(generateWidgetKeyPair())}');
       final c = connected();
+      showStatus();
+      expect('$shown', allOf(contains('Oslo'), contains('TABLET')), reason: 'there is something to delete');
       await openDialog(tester, controller: c, ssh: r.client);
       await tester.tap(find.byKey(const Key('widget_key_remove')));
       await tester.pumpAndSettle();
@@ -1926,6 +1998,10 @@ void main() {
       expect(c.log.where((e) => e.message.endsWith('Widget key: removed 3 widget keys from the router')), hasLength(1));
       expect(r.client.commands.where((cmd) => cmd.startsWith('logger -t ') && cmd.contains('removed 3 widget keys from the router')), hasLength(1));
       expect(cancelled, 1, reason: 'a job that can no longer log in should not keep waking the phone');
+      // ID-1270: the last status went with it, and the widget was redrawn to say so.
+      expect(shown.keys.toSet(), {'badge', 'compact_badge_text', 'refresh_label'});
+      expect(shown['compact_badge_text'], 'Not checked');
+      expect(redraws, 2, reason: 'both widgets');
     });
 
     testWidgets('REMOVE works on a phone with no key of its own, which is when leftovers block GENERATE', (tester) async {
@@ -1959,6 +2035,7 @@ void main() {
 
     testWidgets('REMOVE leaves the phone untouched if the router side fails', (tester) async {
       await store.save(generateWidgetKeyPair().seed);
+      showStatus();
       await openDialog(tester, ssh: RecordingSSHClient(throwOn: const ['nvram get sshd_authkeys']));
       await tester.tap(find.byKey(const Key('widget_key_remove')));
       await tester.pumpAndSettle();
@@ -1967,6 +2044,7 @@ void main() {
 
       expect(await store.exists(), isTrue);
       expect(tester.widget<Text>(find.byKey(const Key('widget_key_note'))).data, contains('Not removed'));
+      expect('$shown', contains('Oslo'), reason: 'the widget still works, so it keeps its reading');
     });
 
     testWidgets('CLOSE dismisses without changing anything', (tester) async {

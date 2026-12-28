@@ -6,7 +6,7 @@ import shutil
 import sys
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHROME = any(os.path.exists(p) for p in ('C:/Program Files/Google/Chrome/Application/chrome.exe',
                                          '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')) or shutil.which('google-chrome')
 try:

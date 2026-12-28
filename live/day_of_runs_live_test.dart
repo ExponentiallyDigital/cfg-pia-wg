@@ -36,6 +36,7 @@ import 'package:cfg_pia_wg/router_slot_service.dart' show openSshClient;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'day_of_runs.dart';
+import 'live_log.dart';
 
 const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 
@@ -85,9 +86,7 @@ void main() {
       result('LOG-9 files', left.isEmpty, left.isEmpty ? 'no error file left by a finished run' : 'left: $left');
     } finally {
       client.close();
-      final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-      final f = File('.claude/testing/${stamp}_live_log9.log');
-      f.parent.createSync(recursive: true);
+      final f = liveLogFile('log9');
       f.writeAsStringSync(out.toString());
       say('Log: ${f.path}');
     }
@@ -171,9 +170,7 @@ void main() {
       await sh('logger "**LOG-9 active END** live/day_of_runs_live_test.dart"');
     } finally {
       client.close();
-      final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '');
-      final f = File('.claude/testing/${stamp}_live_log9_active.log');
-      f.parent.createSync(recursive: true);
+      final f = liveLogFile('log9-active');
       f.writeAsStringSync(out.toString());
       say('Log: ${f.path}');
     }

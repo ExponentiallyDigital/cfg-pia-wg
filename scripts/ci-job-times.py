@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Records how long each GitHub Actions job took, in scripts/ci-job-times.csv (ID-1032), and each step, in ci-step-times.csv (ID-1241).
+"""Records how long each GitHub Actions job took, in scripts/ci-data/ci-job-times.csv (ID-1032), and each step, in ci-step-times.csv (ID-1241).
 
 Run from the repository's root, with gh logged in:  python scripts/ci-job-times.py
 It adds the jobs of finished runs that are not recorded yet, so run it before each commit (CHANGE-PROCESS.md section 8).
@@ -31,12 +31,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-RECORD = Path(__file__).with_name("ci-job-times.csv")
+DATA = Path(__file__).with_name("ci-data")
+RECORD = DATA / "ci-job-times.csv"
 COLUMNS = ["run_id", "started_utc", "workflow", "event", "job", "conclusion", "minutes"]
-STEP_RECORD = Path(__file__).with_name("ci-step-times.csv")
+STEP_RECORD = DATA / "ci-step-times.csv"
 STEP_COLUMNS = ["workflow", "job", "step", "seconds"]
 KEEP = 20  # how many times of a step are kept
-OUTCOMES = Path(__file__).with_name("ci-job-outcomes.csv")
+OUTCOMES = DATA / "ci-job-outcomes.csv"
 OUTCOME_COLUMNS = ["run_id", "attempt", "started_utc", "workflow", "job", "machine", "outcome"]
 RECENT = 10  # the attempts a job is judged on
 BEFORE = 40  # the attempts before those that it is judged against
