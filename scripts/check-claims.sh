@@ -743,9 +743,17 @@ rm -f /tmp/check-claims.dnat
 # first device on the LAN: nothing is sent. Every client route main holds on a server's device is checked: wgs for
 # WireGuard, tun2 for OpenVPN, ppp other than the WAN for PPTP.
 srv_clients() { ip route show table main | awk -v w="$WAN" '$1 != "default" {for (i = 2; i < NF; i++) if ($i == "dev" && $(i + 1) != w && $(i + 1) ~ /^(wgs|tun2|ppp)[0-9]/) {print $1 ">" $(i + 1); break}}'; }
+# A LAN address no rule names, so its traffic follows the default connection (ID-1336).
+srv_unassigned() {
+  SP="$(nvram get lan_ipaddr | sed 's/[.][0-9]*$//')"
+  for SH in 253 252 251 250 249 248 247 246 245 244; do
+    ip rule show | grep -qF "from $SP.$SH " || { echo "$SP.$SH"; return; }
+  done
+}
+# srv_check [ADDRESS]: asked for the first device on the LAN, or for the address given.
 srv_check() {
   SBAD=""; SN=0
-  SSRC="$(ip neigh show dev br0 | awk '$1 ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/ {print $1; exit}')"
+  SSRC="${1:-$(ip neigh show dev br0 | awk '$1 ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/ {print $1; exit}')}"
   [ -n "$SSRC" ] || SSRC="$(nvram get lan_ipaddr | sed 's/[.][0-9]*$/.2/')"
   for SE in $(srv_clients); do
     SD="${SE%>*}"; SV="${SE#*>}"; SN=$((SN + 1))
@@ -826,7 +834,9 @@ if [ "$FW" = stock ] && [ "$SN" != 0 ]; then
       SRVSAVED="$(ip route show table "$SRVDT" | grep -E ' dev (wgs|tun2|ppp)[0-9]+( |$)')"
       for C in $(ip rule show | awk '$1 == "80:" && $4 == "to" {print $5}'); do ip rule del from all to "$C" priority 80; done
       echo "$SRVSAVED" | while read -r R; do [ -n "$R" ] && ip route del $R table "$SRVDT"; done
-      srv_check
+      # Asked for an address that is assigned to nothing: an assigned device goes by the guard's own table, which this doesn't
+      # break, so with one first on the LAN nothing was seen to go wrong (2026-12-30, ID-1336).
+      srv_check "$(srv_unassigned)"
       [ -n "$SBAD" ] && pass SRV-broken "with the rule out and table $SRVDT short of the client routes, the check sees it:$(echo "$SBAD" | cut -c1-120)" ||
         fail SRV-broken "the check sees the rule taken out" "it saw nothing wrong"
       srv_restore
@@ -1178,7 +1188,7 @@ if [ -n "$E" ]; then
     CR="$(route_of "$IP" 1.1.1.1)"
     "$D/guard.sh" >/dev/null 2>&1
   }
-  if ! grep -q 'pinned device(s) blocked' "$D/guard.sh"; then
+  if ! grep -qE '(pinned|assigned) device\(s\) blocked' "$D/guard.sh"; then
     fail GUARD-damaged "a damaged guard.sh blocks the pinned devices" "the deployed guard only says it is damaged (it is from before build 617): update it"
   else
     cut_guard ''

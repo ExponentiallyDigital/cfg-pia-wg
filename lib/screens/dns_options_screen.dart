@@ -30,12 +30,14 @@ import '../fail_closed_guard.dart';
 import '../firmware.dart';
 import '../plain_error.dart';
 import '../session_controller.dart';
+import '../widgets/app_alert.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/common_fields.dart';
 import '../widgets/paywall.dart';
 import '../help_anchors.dart';
 import '../widgets/help_button.dart';
+import '../widgets/slot_text.dart' show SlotText;
 import 'router_dns_screen.dart' show DnsReportScreen;
 
 /// The end of the amber note about a tunnel that lists the router's DNS addresses: both firmwares have the card that chooses who carries
@@ -483,7 +485,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
         _carrierOption(current, value, label, help: help, looked: looked, inUse: inUse);
     final today = _carrierToday(s);
     return _card(currentL10n.dnsCarrierTitle, [
-      _note(currentL10n.dnsCarrierNote),
+      _note(stock ? currentL10n.dnsCarrierNote : currentL10n.dnsCarrierNoteMerlin),
       for (final n in slots) option('wgc$n', _slotName(s, n), inUse: s.carrierChoice == 'wgc$n'),
       option('wan', currentL10n.dnsYourConnection, inUse: s.carrierChoice == 'wan'),
       option('', currentL10n.dnsRouterChooses,
@@ -503,7 +505,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Wrap(spacing: 8, children: [
-                    Text(label, style: const TextStyle(color: kText, fontSize: 13)),
+                    SlotText(label, style: const TextStyle(color: kText, fontSize: 13)), // ID-1316
                     if (inUse)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -541,8 +543,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
   Future<bool> _confirm(String title, String body, String action) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: Text(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(body, style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpDns, [
@@ -556,8 +557,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
 
   Future<void> _message(String title, String body) => showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: kSurface,
+        builder: (ctx) => AppAlert(
           title: Text(title, style: const TextStyle(color: kText, fontSize: 15)),
           content: Text(body, style: const TextStyle(color: kMuted, fontSize: 13)),
           actions: dialogActions(kHelpDns, [AppButton(label: currentL10n.buttonOk, onPressed: () => Navigator.pop(ctx))]),
@@ -570,8 +570,7 @@ class _DnsOptionsScreenState extends State<DnsOptionsScreen> {
     if (!await _paid() || !mounted) return;
     if (e.resolver == kDnsIsp &&
         !await _confirm(currentL10n.dnsUseIspTitle,
-            '${currentL10n.dnsUseIspBody}'
-            '${_releasesCarrier ? ' ${currentL10n.dnsTunnelReleased}' : ''}${isStockFirmware ? ' $kStockIspTunnelNote' : ''}',
+            [currentL10n.dnsUseIspBody, if (_releasesCarrier) currentL10n.dnsTunnelReleased, if (isStockFirmware) kStockIspTunnelNote].join('\n\n'),
             currentL10n.dnsUseIspButton)) {
       return;
     }

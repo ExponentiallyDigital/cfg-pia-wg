@@ -12,6 +12,10 @@ updates:
       # Monday evening, not morning (ID-837, Andrew, 2026-12-11). Dependabot follows the time zone, summer time included.
       time: "18:00"
       timezone: "Australia/Melbourne"
+    # A week, so that a bad version of an action has time to be noticed and withdrawn before we take it (ID-1330).
+    # Security updates don't wait. scripts/pin-actions-latest.sh and .ps1 keep the same week.
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns:

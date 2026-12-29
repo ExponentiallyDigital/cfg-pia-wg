@@ -152,7 +152,8 @@ void main() {
 
     test("GitHub's own messages decide how an attempt ended, and a stopped or refused one says nothing", () async {
       final code = File('${dir.path}/ask.py')
-        ..writeAsStringSync('import importlib.util, sys\n'
+        ..writeAsStringSync('import importlib.util, os, sys\n'
+            'sys.path.insert(0, os.path.dirname(sys.argv[1]))\n'
             's = importlib.util.spec_from_file_location("t", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n'
             'for c, said in [("success", ""), ("skipped", ""), ("cancelled", "The job was not acquired by Runner of type hosted even after multiple attempts"),\n'
             '    ("cancelled", "The job has exceeded the maximum execution time of 45m0s"), ("cancelled", "The run was canceled by @someone."),\n'

@@ -36,7 +36,7 @@ void main() {
     const w = DnsWording.stock;
 
     test('the clause after "so" is the one resolverAdvice always used', () {
-      expect(w.unpinnedLookupsFail, "devices that aren't pinned to a VPN can't look names up");
+      expect(w.unpinnedLookupsFail, "devices that aren't assigned to a VPN can't look names up");
     });
 
     test('the heading over the resolver files', () {
@@ -44,14 +44,14 @@ void main() {
     });
 
     test("the watchdog's log lines end as they always did", () {
-      expect(w.watchdogResolverTail, "so devices that aren't pinned can't look names up");
+      expect(w.watchdogResolverTail, "so devices that aren't assigned to a VPN can't look names up");
     });
 
     test("the slot form's note, word for word", () {
       expect(
           w.overlapNote,
           'Your router uses this address for its own encrypted DNS. While this slot is running, the '
-          "router's lookups, and those of every device you have not pinned, travel through it - and stop "
+          "router's lookups, and those of every device you have not assigned to a VPN, travel through it - and stop "
           'if it stops answering.');
     });
 
@@ -65,7 +65,7 @@ void main() {
 
     test('the advice, as before', () {
       expect(_advice(w, running: false),
-          "The router's DNS (dnsmasq) isn't running, so devices that aren't pinned to a VPN can't look names up. Reboot the router.");
+          "The router's DNS (dnsmasq) isn't running, so devices that aren't assigned to a VPN can't look names up. Reboot the router.");
     });
   });
 
@@ -73,7 +73,7 @@ void main() {
     test('the advice says the router\'s own lookups fail and that those devices are not affected', () {
       expect(_advice(_tunnel, running: false),
           "The router's DNS (dnsmasq) isn't running, so the router's own lookups fail, though devices that "
-          "aren't pinned use the default tunnel's DNS servers and still look names up. Reboot the router.");
+          "aren't assigned use the default tunnel's DNS servers and still look names up. Reboot the router.");
     });
 
     test('it never says that devices that are not pinned cannot look names up', () {
@@ -93,7 +93,7 @@ void main() {
     test('the advice names them, and the router\'s own lookups', () {
       expect(_advice(_internet, running: false),
           "The router's DNS (dnsmasq) isn't running, so the router's own lookups fail, and so do those of "
-          "devices that aren't pinned, which use its resolver while the default connection is the internet. Reboot the router.");
+          "devices that aren't assigned to a VPN, which use its resolver while the default connection is the Internet. Reboot the router.");
     });
 
     test("the heading is stock's, since those devices use it", () {
@@ -104,8 +104,7 @@ void main() {
   group('Merlin with the default not known: both are said, neither is claimed', () {
     test('the advice covers both', () {
       final advice = _advice(_unknown, running: false);
-      expect(advice, contains("devices that aren't pinned, when the default connection is the internet"));
-      expect(advice, contains("(with a tunnel as the default they use its DNS servers instead)"));
+      expect(advice, contains("the router's own lookups fail, and so may those of devices that aren't assigned"));
     });
 
     test('the heading is the router\'s own', () {
@@ -116,17 +115,16 @@ void main() {
   test("Merlin's note and the watchdog's lines name the router's own lookups first, and no default", () {
     for (final w in [_tunnel, _internet, _unknown]) {
       expect(w.overlapNote, startsWith('Your router uses this address for its own lookups.'));
-      expect(w.overlapNote, contains('they travel through it'));
+      expect(w.overlapNote, contains('They go through this VPN while it\'s on, and halt if it stops answering.'));
       expect(w.watchdogResolverTail, startsWith("so the router's own lookups fail"));
     }
   });
 
   test("Merlin's note says what the hold does and what it doesn't cover (ID-636)", () {
     const note = _tunnel;
-    expect(note.overlapNote, contains('While this slot is stopped, disabled or being rebuilt, the router refuses them'));
-    expect(note.overlapNote, contains('rather than send them over your internet connection'));
-    expect(note.overlapNote, contains('The first two minutes after a reboot are not covered.'));
-    expect(note.overlapNote, contains('Different DNS servers for the router and this slot avoid all of this.'));
+    expect(note.overlapNote, contains("While it's off or being rebuilt, the router refuses them, except in the first two minutes after a reboot."));
+    expect(note.overlapNote, contains("If your default connection is the Internet, this also applies to devices that you haven't assigned."));
+    expect(note.overlapNote, contains('give the router and this VPN different DNS servers.'));
     expect(DnsWording.stock.overlapNote, isNot(contains('refuses')), reason: 'stock has no hold');
   });
 
@@ -199,9 +197,9 @@ void main() {
 
     test('the advice on the screen is the model\'s', () {
       final advice = build(_tunnel).whereType<DnsCheck>().first.advice!;
-      expect(advice, contains("devices that aren't pinned use the default tunnel's DNS servers and still look names up"));
+      expect(advice, contains("devices that aren't assigned use the default tunnel's DNS servers and still look names up"));
       final stock = build(DnsWording.stock).whereType<DnsCheck>().first.advice!;
-      expect(stock, contains("devices that aren't pinned to a VPN can't look names up"));
+      expect(stock, contains("devices that aren't assigned to a VPN can't look names up"));
     });
   });
 
@@ -223,8 +221,8 @@ void main() {
 
     test('stock\'s script is as it always was', () {
       final script = buildWatchdogScript(cfg, firmware: RouterFirmware.stock);
-      expect(script, contains('log "Router resolver FAILED: no answer from 127.0.0.1 in 6s, so devices that aren\'t pinned can\'t look names up"'));
-      expect(script, contains('log "Router resolver FAILED: 127.0.0.1 could not look up example.com, so devices that aren\'t pinned can\'t look names up"'));
+      expect(script, contains('log "Router resolver FAILED: no answer from 127.0.0.1 in 6s, so devices that aren\'t assigned to a VPN can\'t look names up"'));
+      expect(script, contains('log "Router resolver FAILED: 127.0.0.1 could not look up example.com, so devices that aren\'t assigned to a VPN can\'t look names up"'));
     });
 
     test("Merlin's script names the router's own lookups, and nothing is left unreplaced", () {
@@ -232,7 +230,7 @@ void main() {
       const tail = "so the router's own lookups fail, and so do those of any device that relies on its resolver";
       expect(script, contains('log "Router resolver FAILED: no answer from 127.0.0.1 in 6s, $tail"'));
       expect(script, contains('log "Router resolver FAILED: 127.0.0.1 could not look up example.com, $tail"'));
-      expect(script, isNot(contains("devices that aren't pinned can't look names up")));
+      expect(script, isNot(contains("devices that aren't assigned to a VPN can't look names up")));
       expect(script, isNot(contains('__RRTAIL__')));
     });
   });

@@ -39,6 +39,7 @@ These are for the primary build pathway, Windows with VS Code. Building on a Mac
 - A connected physical Android device (with USB Debugging enabled) or an active Android Virtual Device (AVD) Emulator.
 - In WSL, which `flutter test` uses: `sudo apt install shellcheck`, and [actionlint](https://github.com/rhysd/actionlint/releases). `test/unit/lint_tools_test.dart` runs both on the scripts and the workflows, and skips, saying so, where they aren't installed (ID-1239). `scripts/picture_languages.py` needs `sudo apt install tesseract-ocr` and `tesseract-ocr-<model>` for each language; it names the ones that are missing.
 - Optional, to run the security scans before GitHub does: `uv tool install zizmor==1.33.1`, [Scorecard](https://github.com/ossf/scorecard/releases) on your `PATH` (checked against its checksum file). Then `zizmor --offline .github/workflows`, `sh scripts/mobsfscan.sh` in WSL and `scorecard --repo=github.com/ExponentiallyDigital/cfg-pia-wg`, which reads `main` and needs a token in `GITHUB_AUTH_TOKEN`. Snyk is in `scripts/release-preflight.sh`.
+- Optional, to redraw the README and store pictures (`python scripts/redraw-pictures.py`, Windows only): numpy and Pillow. PyTorch makes the check for missing characters far quicker, about a minute on an NVIDIA graphics card: `python -m pip install --index-url https://download.pytorch.org/whl/cu132 "torch==2.16.0+cu132"`, a download of about 2.3 GB. Then `python -c "import torch; print(torch.cuda.is_available())"` prints `True`. Without a card, `python -m pip install torch` still helps.
 - mobsfscan runs in WSL or Linux only, never the Windows build of it, which silently skips its semgrep rules (ID-1029). Install it once in WSL with `sudo apt install python3-venv`, `python3 -m venv ~/.venvs/mobsfscan` and `~/.venvs/mobsfscan/bin/pip install mobsfscan==1.2.0`, then run `wsl.exe sh scripts/mobsfscan.sh` from the repository's root.
 
 ## 2. Building
@@ -239,7 +240,7 @@ Play accepts each version code once. Once a build's upload has succeeded, a seco
 4. `sh scripts/watch-pr.sh <pull request number>`, run by Claude with the Monitor tool so that each line is read as it comes (ID-1252): the pull request's checks, read job by job and step by step. A step that has failed in a job still running cancels the run and re-runs its failed jobs once (step 4 below); a download error, a 429 or an unresolved host is re-run once; a job no runner took is re-run up to four times, as `rerun_unacquired.yml` does; anything else stops it with the log. It ends `every check passed` only when SonarCloud, CodeQL and the rest have passed too. A step that runs well past its recorded times is named with a `SLOW STEP` line, once, and left running: more than half as long again as its longest recent time, and at least two minutes more (`scripts/ci-data/ci-step-times.csv`, ID-1241).
 5. The router claim check on the test router, run during testing and again before each release (ID-1168): `/bin/sh /jffs/cfg-pia-wg/check-claims.sh quick`, every line `PASS`. It needs Andrew's yes for router work, or he runs it.
 6. `sh scripts/release-preflight.sh <pull request number>`, after the checks, since SonarCloud has nothing to read before them (ID-988): every line `ok` (a `note` about pictures is a fact, not a failure), or the cause named and fixed first. It checks that the `gh` login can approve production, that no release run is going, that `pubspec.yaml` and the newest block agree, the play note's length, SonarCloud's two counts, and whether the store screenshots or listing text changed. When code in `lib/`, `scripts/`, `android/` or `ios/` changed since the last tag, it also runs Snyk's code scan on a copy of that commit, and fails on anything not in `scripts/snyk-known.txt`; the same code is scanned once, and a `skip` line means the scan did not run, usually because the Snyk tool is signed out (`snyk auth`) or the month's scans are used up. Merge with a merge commit when it passes.
-7. `sh scripts/drive-release.sh <build>`: it tags, watches the release run job by job, publishes both listings when a picture or the listing text changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It names a slow step as step 4 does, and cancels nothing. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
+7. `sh scripts/drive-release.sh <build>`, which can be started again with the same command at any point: it watches what is still going and doesn't repeat what has passed (ID-1294). It tags, watches the release run job by job, publishes both listings when a picture or the listing text changed, promotes to alpha, beta and production on both stores, approves production once with the login, and reads each store's answer back from the production run's log. It names a slow step as step 4 does, and cancels nothing. It stops, naming the cause and the log's last lines, on anything its policy does not re-run once: a download error, a 429, a job no runner took, an unresolved host, and Apple's 401 on a promotion.
 
    **When Andrew wants to try the test builds before production, run it one stage at a time** (ID-1211): `sh scripts/drive-release.sh <build> auto <stage>`, the stage being `tag`, `listings`, `alpha`, `beta` and then `production`. Each one ends by naming the next, and stops if the one before it hasn't happened. Without a stage it runs them all.
 8. Count the failures: `python scripts/failure_count.py`, for the review. It counts the whole log by kind and day, and lists Andrew's corrections with where each was captured (ID-1221).
@@ -281,19 +282,7 @@ A tag can't be made again for the same version, and a signed release build can f
 
    Google Play goes to production. The App Store version is created, the build attached and the version sent to App Review, and it releases when Apple approves.
 
-   **How long the stores' reviews take** (ID-987), one line for each release and store measured, from the submission to the approval or the version being available. A release that follows while the last one still waits on App Review can't make its App Store version, so read the last one's status first.
-   - App Store, 0.8.249: 10 hours 46 minutes. Submitted 19 December 2026 at 07:34 Pacific (15:34 UTC), available 20 December at 13:20 Melbourne time (02:20 UTC).
-   - App Store, 0.8.252: 8 hours 41 minutes. Submitted 21 December 2026 at 03:59 Pacific (11:59 UTC), approved 22 December at 07:40 Melbourne time (21 December 20:40 UTC).
-   - Google Play, 0.8.252: 24 minutes. Promoted to production 21 December 2026 at 11:59 UTC, live at 23:23 Melbourne time (12:23 UTC).
-   - App Store, 0.8.260: 7 hours 16 minutes. Submitted 24 December 2026 at 06:54 Pacific (14:54 UTC), approved 25 December at 09:10 Melbourne time (24 December 22:10 UTC).
-   - TestFlight needs no line: 0.8.252 was there at 22:55 Melbourne time on 21 December, when its upload finished.
-   - App Store, 0.8.253: 10 hours 32 minutes. Submitted 21 December 2026 at 21:32 Pacific (22 December 05:32 UTC), live 23 December at 03:04 Melbourne time (22 December 16:04 UTC).
-   - Google Play, 0.8.253: 24 minutes. Promoted to production 22 December 2026 at 05:32 UTC, live at 16:56 Melbourne time (05:56 UTC).
-   - TestFlight, 0.8.253: there at 16:28 Melbourne time on 22 December (05:28 UTC).
-   - App Store, 0.8.263: 11 hours 48 minutes. Submitted 27 December 2026 at 15:05 Melbourne time (04:05 UTC), approved 28 December at 02:53 (27 December 15:53 UTC).
-   - Google Play, 0.8.264: 23 minutes or less. Promoted to production 27 December 2026 at 21:18 UTC, and seen live with all twelve listings at 21:41 UTC. Google's approval was noted at 08:46 Melbourne time on 28 December (21:46 UTC).
-   - TestFlight, 0.8.264: there at 07:42 Melbourne time on 28 December (27 December 20:42 UTC).
-   - App Store, 0.8.264: 5 hours 27 minutes. Submitted 27 December 2026 at 14:08 Pacific (22:08 UTC), approved 28 December at 14:35 Melbourne time (03:35 UTC).
+   **How long the stores' reviews take** is in [scripts/ci-data/store-review-times.csv](scripts/ci-data/store-review-times.csv), a row for each release and store (ID-1312). `python scripts/store_review_times.py` prints the average, minimum and maximum, and its `add` puts in a new time. A release that follows while the last one still waits on App Review can't make its App Store version, so read the last one's status first.
 
 **Adding a country to the App Store takes two lists.** The app's own availability does not carry to the unlock purchase: tick the country under Pricing and Availability for the app, and under In-App Purchases > Router features > Availability for the purchase. France was ticked for the app alone on 23 December 2026, and until 25 December the unlock could not be bought there (ID-1133).
 
@@ -308,7 +297,7 @@ Direct dependencies only; see `pubspec.lock` for the resolved transitive graph a
 | Package                  | Purpose                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `dartssh2`               | SSH connection to the router - every slot and watchdog operation runs over it             |
-| `flutter_secure_storage` | Keystore-backed storage for the optional home screen widget's key and router login name   |
+| `flutter_secure_storage` | Secure storage (Android's Keystore, the iPhone's Keychain) for the optional home screen widget's key and router login name |
 | `home_widget`            | Writes what the home screen widget shows, and redraws it                                  |
 | `http`                   | HTTP REST connection pipelines to PIA APIs                                                |
 | `package_info_plus`      | Querying app package metadata dynamically from `pubspec.yaml` for version reporting       |
@@ -372,7 +361,9 @@ Linux
 
 The `scripts\pin-actions-latest.sh/ps1` scripts automate the process of hardening GitHub Actions by pinning them to secure commit SHAs, then check every pin. `build.ps1` and `build.sh` run them only when you add `-updatepins`, as in `build.ps1 debug -updatepins`, and then stop the build if a pin does not match its tag. Without it a build leaves the workflow files alone and checks no pin.
 
-For each action in `.github/workflows/*.yml` the script finds the highest semver tag through the GitHub API, resolves it to a full commit SHA, and rewrites the line in place. Both are cached for 24 hours in the untracked `.github/pin-cache.json`, and a cached SHA is only reused for the tag it was resolved from. When the API cannot answer (offline, rate limited, or a bad token) the tag and SHA come from `git ls-remote`, which needs no token. Last of all, every pin is checked against the tag named in its comment, again with `git ls-remote`, independently of the API and the cache.
+For each action in `.github/workflows/*.yml` the script finds the highest semver tag that was released at least seven days ago, through the GitHub API, resolves it to a full commit SHA, and rewrites the line in place. Both are cached for 24 hours in the untracked `.github/pin-cache.json`, and a cached SHA is only reused for the tag it was resolved from. When the API cannot answer (offline, rate limited, or a bad token) the tag and SHA come from `git ls-remote`, which needs no token. Last of all, every pin is checked against the tag named in its comment, again with `git ls-remote`, independently of the API and the cache.
+
+A new version waits seven days before it is taken, by these scripts and by Dependabot (`cooldown` in `.github/dependabot.yml`), so that a bad one has time to be noticed and withdrawn. Dependabot's security updates don't wait. The age is GitHub's own date for the release, not the commit's, and a version whose age can't be read isn't taken. The script's line for an action names a newer version that is still waiting.
 
 The token comes from `GITHUB_TOKEN`. Options: `-n` / `-DryRun` writes nothing, `-f` / `-ForceRefresh` bypasses the tag cache, `-v` / `-Verbose` shows every API request and git lookup, `-d` / `-WorkflowDir` and `-t` / `-Token` override the defaults. Set `NO_COLOR` to turn off colours.
 
@@ -436,13 +427,14 @@ Exit codes: `0` when every pin matches its tag, `1` when one does not (the check
 
 - Keeping the build environment up to date is mostly automatic. Every Monday `weekly_updates.yml` opens up to three pull requests into `dev`, each checked with analyze, the tests and a debug build in the same run, and opened as a draft when any of them fails:
   - **Flutter**, when a newer stable is out: it moves the pin in `pubspec.yaml`. Before merging, run `flutter upgrade` locally so your Flutter matches.
-  - **Packages**: `flutter pub upgrade` within the constraints, with the Gradle lockfiles and `THIRD-PARTY-NOTICES.md` regenerated to match. Its description lists the major versions left behind.
+  - **Packages**: `flutter pub upgrade` within the constraints, with the Gradle lockfiles and `THIRD-PARTY-NOTICES.md` regenerated to match, and Xcode's two `Package.resolved` files moved to what `purchases_flutter` asks for (`tool/ios_package_pins.dart`, ID-1298, which runs on any machine). Its description lists the major versions left behind. The iPhone tests are still run on the MacBook before the commit that takes it (`sh scripts/ios-tests.sh`).
   - **Gradle, the Android Gradle plugin and Kotlin**, each to its latest release, with the Gradle wrapper's checksum, the lockfiles and `THIRD-PARTY-NOTICES.md` to match (`tool/android_tools.dart`, ID-576). Its description says where each stands against the pinned Flutter's own known limits, read from Flutter's `gradle_utils.dart`: the project has run past them since ID-479, so the gate is the PR's own checks. A debug build doesn't shrink or sign, so run the release dry run before the next release.
   - By hand, for a major version:
 
     ```cmd
     flutter pub upgrade --major-versions
     .\android\gradlew -p android :dependencies :app:dependencies --write-locks
+    dart run tool/ios_package_pins.dart
     dart run tool/third_party_notices.dart
     ```
 

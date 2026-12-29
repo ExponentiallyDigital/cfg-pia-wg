@@ -21,6 +21,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_alert.dart';
 import 'app_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -116,9 +117,8 @@ class _FirmwareNoticeDialogState extends State<_FirmwareNoticeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlert(
       key: const Key('firmware_notice'),
-      backgroundColor: kSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Row(
         children: [

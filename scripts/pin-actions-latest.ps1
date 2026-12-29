@@ -4,12 +4,16 @@
 
 .DESCRIPTION
     For each action found in .github/workflows/*.yml (and *.yaml):
-      1. Looks up the latest release tag via the GitHub API (cached with a 24h TTL)
+      1. Looks up the newest tag released at least 7 days ago via the GitHub API (cached with a 24h TTL)
       2. Resolves that tag to a full commit SHA (cached against the tag it was resolved from)
       3. Rewrites in-place as:  owner/repo@<sha> # v<latest>
     When the API cannot answer (offline, rate limit, bad token) the tag and SHA come from `git ls-remote`,
     which needs no token. Last of all every pin is checked against the tag named in its comment, again
     with `git ls-remote`.
+
+    A release waits 7 days before it is taken, so that a bad one has time to be noticed and withdrawn (ID-1330).
+    Its age is GitHub's own date for the release, never the commit's, which its author can set. One whose age
+    can't be read isn't taken. What is pinned already stays, however young.
 
     Each action gets one status line:
       ok          already pinned to its latest tag's commit
@@ -76,6 +80,7 @@ $ErrorActionPreference = "Stop"
 # when offline and is handled here, so it must not throw.
 $PSNativeCommandUseErrorActionPreference = $false
 $Started = Get-Date
+. "$PSScriptRoot/patient-save.ps1"
 
 $ESC = [char]27
 if ($env:NO_COLOR) {
@@ -86,6 +91,9 @@ if ($env:NO_COLOR) {
 
 $CacheFile = ".github/pin-cache.json"
 $CacheTtlSeconds = 24 * 60 * 60
+$MinAgeDays = 7
+# How many newer versions to ask the age of, before staying with what is pinned.
+$MaxAgeLookups = 10
 $SemverPattern = '^v?\d+(\.\d+){0,2}$'
 $ShaPattern = '^[0-9a-f]{40}$'
 # Matches:  [leading ws][- ]uses: owner/repo[/path]@ref [# comment]
@@ -179,13 +187,17 @@ function ConvertTo-SortableVersion {
     }
 }
 
-function Select-HighestSemver {
-    # The highest plain semver tag; on a tie (v4 and v4.0.0) the longer, more specific name wins.
+function Get-SortedSemver {
+    # The plain semver tags, lowest first; on a tie (v4 and v4.0.0) the longer, more specific name is the higher.
     param($Tags)
     return $Tags |
         Where-Object { $_ -match $SemverPattern } |
-        Sort-Object -Property @{ Expression = { ConvertTo-SortableVersion $_ } }, @{ Expression = { $_.Length } } |
-        Select-Object -Last 1
+        Sort-Object -Property @{ Expression = { ConvertTo-SortableVersion $_ } }, @{ Expression = { $_.Length } }
+}
+
+function Select-HighestSemver {
+    param($Tags)
+    return Get-SortedSemver $Tags | Select-Object -Last 1
 }
 
 function Test-IsOlderVersion {
@@ -278,10 +290,47 @@ function Get-TagForCommit {
     return $names[0]
 }
 
+function Get-WaitNote {
+    # $null when a release has had its week, or what to say of one that has to wait.
+    param([string]$Tag, $PublishedAt)
+    # Checked first: Get-SecondsSince takes a date it can't read for a very old one.
+    if ($PublishedAt -is [datetime]) { $PublishedAt = $PublishedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
+    if ("$PublishedAt" -notmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') { return "$Tag (age not known)" }
+    $age = Get-SecondsSince $PublishedAt
+    if ($age -ge $MinAgeDays * 86400) { return $null }
+    return "$Tag ($(Format-Age $age) old)"
+}
+
+function Select-AgedTag {
+    # The newest version that has had its week, and the newer ones that have to wait. A version that is pinned already is
+    # chosen without asking its age.
+    param([string]$Repo, $Tags)
+    $pinned = Select-HighestSemver @($entries | Where-Object { $_.Repo -eq $Repo -and $_.Ref -match $ShaPattern -and $_.Tag } | ForEach-Object { $_.Tag })
+    $waiting = New-Object System.Collections.Generic.List[string]
+    $newestFirst = @(Get-SortedSemver $Tags)
+    [array]::Reverse($newestFirst)
+    foreach ($candidate in $newestFirst) {
+        if ($pinned -and -not (Test-IsOlderVersion -Candidate $pinned -Current $candidate)) {
+            return @{ Tag = $candidate; Waiting = $waiting }
+        }
+        if ($waiting.Count -ge $MaxAgeLookups) {
+            if ($pinned) { continue }
+            break
+        }
+        $release = Invoke-GitHubApi "https://api.github.com/repos/$Repo/releases/tags/$candidate"
+        $published = if ($release.StatusCode -eq 200) { $release.Body.published_at } else { $null }
+        $note = Get-WaitNote $candidate $published
+        if (-not $note) { return @{ Tag = $candidate; Waiting = $waiting } }
+        $waiting.Add($note)
+    }
+    return @{ Tag = $null; Waiting = $waiting }
+}
+
 function Resolve-LatestTag {
     param([string]$Repo)
 
-    $cachedTag = Get-CacheValue $Repo "latestTag"
+    # Not the older field latestTag, which was chosen without the wait.
+    $cachedTag = Get-CacheValue $Repo "agedTag"
     $cachedChecked = Get-CacheValue $Repo "lastChecked"
     if (-not $ForceRefresh -and $cachedTag -and $cachedChecked) {
         $age = Get-SecondsSince $cachedChecked
@@ -318,20 +367,24 @@ function Resolve-LatestTag {
         $page++
     }
 
-    $tag = Select-HighestSemver $allTags
+    $aged = Select-AgedTag $Repo $allTags
+    $tag = $aged.Tag
+    $waiting = $aged.Waiting -join ', '
     $source = "API"
     if (-not $failure) {
-        Write-Verbose "$Repo tags API: $($allTags.Count) tags over $page page(s), highest semver $tag"
+        Write-Verbose "$Repo tags API: $($allTags.Count) tags over $page page(s), chosen $tag, waiting $waiting"
     }
 
     # Fallback: repo has no semver-looking tags at all (rare - e.g. an
     # action that only ever cuts GitHub Releases without matching git
     # tags). Only in that case do we trust /releases/latest.
-    if (-not $tag -and -not $failure) {
+    if (-not $tag -and -not $failure -and -not $waiting) {
         $result = Invoke-GitHubApi "https://api.github.com/repos/$Repo/releases/latest"
         if ($result.StatusCode -eq 200) {
             $tag = $result.Body.tag_name
             $source = "releases API"
+            $waiting = if ($tag) { Get-WaitNote $tag $result.Body.published_at } else { "" }
+            if ($waiting) { $tag = $null }
         } else {
             $failure = "no semver tags, releases API $(Format-HttpStatus $result.StatusCode)"
         }
@@ -340,21 +393,26 @@ function Resolve-LatestTag {
     if (-not $tag -and $failure) {
         $remote = Get-RemoteTags $Repo
         if ($remote) {
-            $tag = Select-HighestSemver $remote.Keys
+            $aged = Select-AgedTag $Repo $remote.Keys
+            $tag = $aged.Tag
+            $waiting = $aged.Waiting -join ', '
             $source = "git"
         }
     }
 
     if ($tag) {
-        Set-CacheValue $Repo "latestTag" $tag
+        Set-CacheValue $Repo "agedTag" $tag
         Set-CacheValue $Repo "lastChecked" (Get-NowIso)
-        return @{ Tag = $tag; Source = $source }
+        return @{ Tag = $tag; Source = $source; Waiting = $waiting }
     }
 
     if ($cachedTag) {
         return @{ Tag = $cachedTag; Source = "stale cache, $failure" }
     }
 
+    if ($waiting) {
+        return @{ Tag = $null; Failure = "no version is known to be $MinAgeDays days old: $waiting" }
+    }
     if (-not $failure) { $failure = "no usable tag in tags or releases" }
     return @{ Tag = $null; Failure = "$failure, git could not list tags" }
 }
@@ -553,6 +611,10 @@ foreach ($repo in $repos) {
         }
     }
 
+    if ($latest.Tag -and $latest.Waiting) {
+        foreach ($e in $mine) { $e.Detail += "; waits for its $MinAgeDays days: $($latest.Waiting)" }
+    }
+
     foreach ($g in @($mine | Group-Object -Property Status, Detail)) {
         $e = $g.Group[0]
         $counts[$e.Status] += $g.Count
@@ -579,7 +641,7 @@ foreach ($fg in @($entries | Group-Object -Property { $_.File.FullName })) {
     foreach ($c in $changed) { $lines[$c.Index] = $c.NewLine }
     if (-not $DryRun) {
         $text = $lines -join $fileNewline[$fg.Name]
-        [System.IO.File]::WriteAllText($fg.Name, $text, (New-Object System.Text.UTF8Encoding $false))
+        Save-Patiently { [System.IO.File]::WriteAllText($fg.Name, $text, (New-Object System.Text.UTF8Encoding $false)) }
     }
     $plural = if ($changed.Count -eq 1) { "" } else { "s" }
     $written.Add("$($fg.Group[0].File.Name) ($($changed.Count) line$plural)")

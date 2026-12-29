@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../watchdog_harness.dart';
 
-const String kUse = "This tunnel is the router's default connection, used by every device not pinned to another tunnel.";
+const String kUse = "This tunnel is the router's default connection, used by every device not assigned to another tunnel.";
 const String kUp = "$kUse If it stops answering, they have no internet until the watchdog rebuilds it. If it's switched off, "
     'they use your internet connection directly, without the VPN.';
 const String kFixed = '$kUse While it was down, those devices had no internet, name lookups included, until it was working again.';
@@ -109,7 +109,7 @@ void main() {
     await h.run();
     await h.run();
     final event = mailRows(h.mails.last).firstWhere((l) => l.startsWith('Event: '));
-    expect(event, endsWith('so devices pinned to it cannot look names up, and nor can any device not pinned to another tunnel, as '
+    expect(event, endsWith('so devices assigned to it cannot look names up, and nor can any device not assigned to another tunnel, as '
         "this is the router's default connection"));
   }, skip: skip);
 
@@ -118,7 +118,7 @@ void main() {
     h.dns('fail');
     await h.run();
     await h.run();
-    expect(mailRows(h.mails.last).firstWhere((l) => l.startsWith('Event: ')), endsWith('so devices pinned to it cannot look names up'));
+    expect(mailRows(h.mails.last).firstWhere((l) => l.startsWith('Event: ')), endsWith('so devices assigned to it cannot look names up'));
   }, skip: skip);
 
   test('control: when it is not, there is no such paragraph', () async {

@@ -20,12 +20,12 @@ PLAY_SHOT_FONT to use another.
 import json
 import os
 import sys
-import time
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arabic_text  # noqa: E402
+import patient_save  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'play-store', 'screenshots')
@@ -344,18 +344,10 @@ def build(src, caption, font_file, dst, W, H):
     im.paste(shot, (x, y), rounded(shot, radius))
     ImageDraw.Draw(im).rounded_rectangle([x - 2, y - 2, x + sw + 1, y + sh + 1], radius + 2, outline=BORDER, width=max(3, round(3 * k)))
 
-    # Written aside, then moved into place, retrying: on Windows a virus scanner or a sync tool can
-    # hold a file it has just seen being written, for a moment.
+    # Written aside, then moved into place, patiently: on Windows another program can hold the file for a moment.
     tmp = dst + '.tmp.png'
     im.save(tmp, optimize=True)
-    for attempt in range(20):
-        try:
-            os.replace(tmp, dst)
-            break
-        except OSError:
-            if attempt == 19:
-                raise
-            time.sleep(0.5)
+    patient_save.patiently(lambda: os.replace(tmp, dst), wait=10)
     return os.path.getsize(dst)
 
 

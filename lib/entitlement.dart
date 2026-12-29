@@ -84,8 +84,15 @@ abstract class Entitlement {
   /// [storeName] at the start of a sentence.
   static String get storeNameStart => _appStore ? currentL10n.storeNameAppleStart : 'Google Play';
 
+  /// The devices one purchase covers, as the purchase screen names them: the store account is what they share, and Google Play and
+  /// the App Store don't share purchases. An iPhone never reads "Android" (guideline 2.3.10).
+  static String get deviceBrand => _appStore ? 'Apple' : 'Android';
+
   /// The account a purchase belongs to.
   static String get accountName => _appStore ? currentL10n.storeAccountApple : currentL10n.storeAccountGoogle;
+
+  /// RESTORE PURCHASE's note, which names this phone's account. Two whole sentences, as a language can change the word's form (ID-1327).
+  static String get restoreNote => _appStore ? currentL10n.setRestoreNoteApple : currentL10n.setRestoreNote;
 
   /// The entitlement identifier configured in the RevenueCat dashboard. This string has to match
   /// exactly, and a mismatch fails in the worst way available: purchases succeed and unlock nothing.

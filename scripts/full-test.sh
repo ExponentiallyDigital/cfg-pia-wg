@@ -39,6 +39,18 @@ trap 'rmdir "$going" 2> /dev/null' EXIT
 # From a subshell that ends at once: started directly, the guard was stopped with this script (seen 2026-12-27).
 (sh "$guard" "$$" "$going" "$PWD/$stamp" > /dev/null 2>&1 < /dev/null &)
 
+# What the check of every screen covers, as one number: the app, its packages and pictures, and the picture test with what it
+# reads. The version is left out of pubspec.yaml, since every build changes it. Nothing when it can't be worked out.
+fits_passed=.claude/fits-passed
+drawn_digest() {
+  {
+    git ls-files -co --exclude-standard -- lib assets pubspec.lock test/release ':(glob)test/*.dart' | sort -u | while IFS= read -r f; do
+      [ -f "$f" ] && printf '%s ' "$f" && git hash-object -- "$f"
+    done
+    grep -v '^version:' pubspec.yaml
+  } 2> /dev/null | git hash-object --stdin 2> /dev/null
+}
+
 # run_flutter FILE ARGS...: flutter ARGS, its output in FILE, known to the guard until it ends.
 run_flutter() {
   out=$1
@@ -105,8 +117,13 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
   # Every screen, popup and router state in every language, at the pictures' own width and on phones 320, 360 and 412 wide,
   # for text cut off and characters the fonts can't draw (ID-1158, ID-1232). The picture test builds them and draws nothing;
   # it needs the fonts a Windows or macOS machine has, and says it skipped where they aren't. The languages run side by side.
-  if [ -f test/release/readme_screenshots_test.dart ]; then
-    rm -f "$log".fit.*
+  # Left out, and said, while nothing that draws a screen has changed since it last passed (ID-1311).
+  drawn=$(drawn_digest)
+  if [ -f test/release/readme_screenshots_test.dart ] && [ -n "$drawn" ] && [ "$drawn" = "$(cat "$fits_passed" 2> /dev/null)" ]; then
+    echo "full-test.sh: the screens were not checked again: nothing that draws one has changed since that check last passed."
+  elif [ -f test/release/readme_screenshots_test.dart ]; then
+    rm -f "$log".fit.* "$fits_passed"
+    unchecked=
     fits=
     for arb in lib/l10n/app_*.arb; do
       code=${arb##*app_}
@@ -127,6 +144,7 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
         cat "$fit" >> "$log"
         if grep -q 'All tests skipped' "$fit"; then
           echo "full-test.sh: the screens were not checked in '$code': the fonts the picture test needs are not on this machine."
+          unchecked=1
         elif ! grep -q 'All tests passed!' "$fit"; then
           echo "In '$code' at width $width (0 is the pictures' own):"
           grep -E ' \[E\]|missing characters:|clipped:|cropped:|overflowed by' "$fit" | head -10
@@ -140,6 +158,8 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
       echo "full-test.sh: not recorded, the screens above did not pass. The whole output is in $log." >&2
       exit 1
     fi
+    # Not when a file changed while they were being built.
+    if [ -z "$unchecked" ] && [ -n "$drawn" ] && [ "$drawn" = "$(drawn_digest)" ]; then printf '%s\n' "$drawn" > "$fits_passed"; fi
   fi
   mv "$stamp" "$marker"
   tail -3 "$log"

@@ -2,8 +2,8 @@
 //
 //   flutter test live/network_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER and CFG_LIVE_PASS
-// are set (the same names as devices_live_test.dart). It changes nothing NETWORK doesn't change each time
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). It changes nothing NETWORK doesn't change each time
 // it opens: one routing rule per tunnel, added for the request and taken out again, which NET-2 and
 // NET-3 check is gone. It asks PIA through the app's own code, as NETWORK does, from this computer for
 // "This device" and from the router through each tunnel. The log goes to .claude/testing/logs/, which git
@@ -23,14 +23,13 @@ import 'dart:io';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/network_lookup.dart';
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_log.dart';
+import 'live_login.dart';
 
-const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 
 /// An RFC 1918, carrier-grade NAT or link-local address, which no internet service would answer with.
 bool _private(String ip) {
@@ -46,22 +45,22 @@ bool _private(String ip) {
 
 void main() {
   final env = Platform.environment;
-  final missing = [for (final n in _needed) if ((env[n] ?? '').trim().isEmpty) n];
+  final login = LiveLogin.from(env);
   test('NETWORK, on a live router', () async {
-    final run = _NetworkRun(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!);
+    final run = _NetworkRun(login);
     try {
       await run.go();
     } finally {
       await run.close();
     }
     expect(run.failures, isEmpty, reason: run.failures.join('\n'));
-  }, skip: missing.isEmpty ? false : 'set ${missing.join(', ')}');
+  }, skip: login.missing.isEmpty ? false : 'set ${login.missing.join(', ')}');
 }
 
 class _NetworkRun {
-  _NetworkRun(this.router, this.user, this.pass);
+  _NetworkRun(this.login);
 
-  final String router, user, pass;
+  final LiveLogin login;
   final List<String> failures = [];
   final StringBuffer _log = StringBuffer();
   SSHClient? _client;
@@ -92,9 +91,8 @@ class _NetworkRun {
       _result('NET-1', false, 'no answer from ${kIpLookupService.name}: $e');
     }
 
-    _say('Connecting to $router as $user...');
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    _client = await openSshClient(router, user, pass, hostKeys: keys);
+    _say('Connecting to ${login.router} as ${login.user}, with ${login.how}...');
+    _client = await login.open();
     final firmware = classifyFirmwareTag(await _sh('nvram get 3rd-party'));
     if (firmware == null) {
       _result('NET-2', false, 'this router firmware is not supported');

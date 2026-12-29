@@ -16,10 +16,11 @@ Todos os dispositivos da sua casa, privados e seguros, por meio de uma VPN em ce
 **Você vai precisar de:** uma assinatura existente da PIA (o app usa seu nome de usuário e senha da PIA, e você não paga nada a mais à PIA), e um roteador ASUS compatível com WireGuard (a maioria é, mas nem todos, com firmware ASUS ou Merlin). Com o firmware de fábrica, você também vai precisar de um pen drive USB. Instale o app ([3](README.pt.md#3-pre-built-release)). Não tem roteador ASUS? Pule para o passo 10.
 
 > [!IMPORTANT]
-> **Ver é grátis**. Alterar o roteador exige um desbloqueio vitalício, em compra única.
+> Alterar o roteador exige um desbloqueio vitalício, em compra única.
 >
-> - **Gratuito para todos, para sempre:** configurações INDEPENDENTE, a REDE e seus testes de velocidade, e a visualização das VPNs, dispositivos, DNS e registros do seu roteador. Você sempre pode DESATIVAR ou EXCLUIR uma VPN ou um watchdog, e remover tudo o que o app instalou no seu roteador; suas VPNs configuradas são mantidas.
-> - **Precisa do desbloqueio:** fazer alterações no seu roteador. Na primeira vez que você tocar em algo que faça isso, o app oferece o desbloqueio. Uma compra única, vitalícia. Sem assinatura, nunca. Você compra no app, separadamente da sua assinatura da PIA. Nada é rastreado. Sem ID de publicidade e sem anúncios, nunca. Quer de graça? O código-fonte está no GitHub, com instruções de compilação. O que você paga é para não ter que compilá-lo você mesmo. Sua compra também ajuda a pagar o suporte e o desenvolvimento que mantêm o app funcionando.
+> - **Gratuito para todos, para sempre:** configurações [INDEPENDENTE](https://www.exponentiallydigital.com/app/standalone), a [REDE](https://www.exponentiallydigital.com/app/network) e seus testes de velocidade, e a visualização das VPNs do seu roteador em [GERENCIAR](https://www.exponentiallydigital.com/app/manage), [DISPOSITIVOS](https://www.exponentiallydigital.com/app/devices), [DNS](https://www.exponentiallydigital.com/app/dns) e no [REGISTRO DO ROTEADOR](https://www.exponentiallydigital.com/app/router-log). Você sempre pode DESATIVAR ou EXCLUIR uma [VPN](https://www.exponentiallydigital.com/app/manage) ou um [WATCHDOG](https://www.exponentiallydigital.com/app/watchdog), e remover com [DESINSTALAR](https://www.exponentiallydigital.com/app/settings) tudo o que o app instalou no seu roteador; suas VPNs configuradas são mantidas.
+> - **Precisa do desbloqueio:** fazer alterações no seu roteador. Na primeira vez que você tocar em algo que faça isso, o app oferece o desbloqueio. Uma compra única, vitalícia. Sem assinatura, nunca. Você compra no app, separadamente da sua assinatura da PIA. Nada é rastreado. Sem ID de publicidade e sem anúncios, nunca.
+> - **Quer tudo de graça?** Compile sua própria versão: o código-fonte está no GitHub, com instruções de compilação. Prefere não fazer isso? Desbloqueie uma única vez e, em cerca de dez minutos e pelo preço de umas duas xícaras de café, todos os dispositivos da sua casa podem estar em uma VPN que se reconstrói sozinha quando a chave da PIA expira. Você também ajuda o suporte e o desenvolvimento a continuar.
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["NOVOS DISPOSITIVOS"] -- "padrão" --> W5
   T["TABLET"] -- "atribuído" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ No seu celular, com o app instalado? Toque no nome da tela abaixo para abri-la.
 
 7. **[DISPOSITIVOS](https://www.exponentiallydigital.com/app/devices)**: primeiro, ligue todos os seus dispositivos. No topo da tela, ajuste a **conexão padrão** para **wgc5** ([5.4.3](README.pt.md#543-the-default-connection)). Descendo pela tela, toque em cada dispositivo e selecione **wgc5**, depois em **APLICAR** na parte de baixo da tela. Se um dispositivo mostrar "conecte este dispositivo uma vez para atribuí-lo", volte a este passo na próxima vez em que ele estiver ligado. Um dispositivo não aparece? Faça-o usar sua rede, por exemplo abrindo uma página web nele, e depois toque em **ATUALIZAR** (no Merlin, puxe a lista para baixo, [5.4.5](README.pt.md#545-where-the-device-list-comes-from)). O app pode dar a um dispositivo um endereço fixo, para que a atribuição continue com ele ([5.4.2](README.pt.md#542-a-practical-how-to)). Ao mudar a **conexão padrão**, todos os túneis são reiniciados, e a operação leva até um minuto para terminar (depois disso, mover um dispositivo é quase imediato).
 8. **[REDE](https://www.exponentiallydigital.com/app/network)**: mostra por onde sai cada túnel e o endereço que este dispositivo está usando, então você não precisa de uma página web externa. Um dispositivo atribuído deve mostrar sua região da PIA, e não seu provedor de internet, e seus sites e logins de costume funcionam normalmente. Quer medir a velocidade? **TESTAR VELOCIDADE** no cartão do roteador mede sua conexão com a internet sem a VPN, e **TESTAR VELOCIDADE** no cartão de um túnel mede essa VPN. Cada teste usa bastante dados e pede sua confirmação antes ([5.5](README.pt.md#55-network---public-addresses)).
+
+**O DNS não segue simplesmente o restante do seu tráfego.** Antes de abrir um site, o dispositivo consulta o endereço desse site. Essa consulta tem seus próprios servidores, suas próprias configurações e, às vezes, seu próprio caminho. Veja abaixo uma configuração recomendada:
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 130, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["CONSULTA DNS<br/>quem pergunta?"]
+  Q --> AW5["SEUS<br/>DISPOSITIVOS<br/>(atribuídos)"]
+  Q --> AW1["TABLET<br/>(atribuído)"]
+  Q --> ADH["OS<br/>WATCHDOGS"]
+  Q --> AS["NOVOS<br/>DISPOSITIVOS,<br/>O ROTEADOR"]
+  AW5 --> W5["wgc5: Melbourne<br/>(conexão padrão)<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["Servidor<br/>DoH<br/>Cloudflare"]
+  AS --> S["RESOLVEDOR<br/>(criptografia ativada)<br/>Cloudflare"]
+  W5 -.-> WD(["definido em<br/>WATCHDOG"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["definido em<br/>CONFIGURAÇÕES DE DNS"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>Quem pergunta decide quais servidores DNS respondem (firmware de fábrica: no Merlin, os dispositivos novos usam o wgc5).</em></p>
+
 9. *Opcional*, **[CONFIGURAÇÕES DE DNS](https://www.exponentiallydigital.com/app/dns-settings)**: escolha um resolvedor em **RESOLVEDOR** (não o Quad9, se a sua VPN o usar, como acontece por padrão), confira a **CRIPTOGRAFIA** e depois toque em **SALVAR**. Em seguida, o app testa uma consulta DNS e restaura suas configurações antigas se a consulta falhar ([5.6](README.pt.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). Mais detalhes em [ROUTER-DNS.md](ROUTER-DNS.md).
 
 **Chegou um dispositivo novo?** Ele usa o wgc5 assim que se conecta, mas atribua-o também. Até você fazer isso, ele pode acessar a internet sem a VPN se esse túnel estiver desativado ou sendo reconstruído.

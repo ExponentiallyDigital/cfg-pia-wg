@@ -22,6 +22,7 @@
 // never closed here; that would pull it out from under the next action. The slot list is refreshed
 // after every action, and a processing overlay covers the screen while busy.
 
+import 'app_alert.dart';
 import 'dart:async';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -31,6 +32,7 @@ import 'package:flutter/services.dart';
 import 'app_button.dart';
 
 import '../app_colors.dart';
+import '../default_connection.dart' show isDefaultConnection;
 import '../l10n.dart';
 import '../device_assignment.dart' show joinNames;
 import '../firmware.dart';
@@ -46,6 +48,7 @@ import 'app_scaffold.dart';
 import 'applying_panel.dart';
 import 'common_fields.dart';
 import 'error_presenter.dart';
+import 'helper_offer.dart';
 import 'log_buttons.dart';
 import 'log_copy.dart';
 import 'paywall.dart';
@@ -70,7 +73,13 @@ String get kStaleConfigHint => currentL10n.staleConfigHint;
 bool looksLikeStaleConfig(String message) =>
     message.contains('did not come up') || message.contains('never answered it') || message.contains('Connectivity check failed');
 
-enum SlotModalMode { manage, watchdog }
+enum SlotModalMode {
+  manage,
+  watchdog;
+
+  /// Only the watchdog sends email.
+  bool get needsMailsend => this == watchdog;
+}
 
 /// What DISABLE's confirmation says about the devices pinned to the slot: [names] when they could be
 /// read, null when they could not, and nothing at all when there are none.
@@ -92,6 +101,15 @@ String? movedDeviceWarning(List<String>? names) {
   final moved = names.length == 1 ? kMovedPhrase : currentL10n.movedPhraseMany;
   return currentL10n.movedNames(names.length, joinNames(names), moved);
 }
+
+/// What DISABLE's and DELETE's confirmations say about the devices that aren't pinned, when the slot is the default
+/// connection: they carry on without a VPN (ID-1302). Null when it isn't the default, and an "if" when [isDefault] is
+/// null, since it couldn't be read.
+String? defaultConnectionWarning(bool? isDefault, {required bool deleting}) => switch (isDefault) {
+  false => null,
+  true => deleting ? currentL10n.defaultDeleting : currentL10n.defaultDisabling,
+  null => deleting ? currentL10n.defaultDeletingUnknown : currentL10n.defaultDisablingUnknown,
+};
 
 /// What DISABLE's and DELETE's confirmations say when the slot lists a DNS address the router also uses for its own
 /// lookups, on Merlin (ID-636). A stopped slot's route is gone, and Merlin's own WAN route would carry those
@@ -118,6 +136,10 @@ class SlotModal extends StatelessWidget {
   final SessionController controller;
   final Future<SSHClient> Function() connect;
   final RouterSlots initialSlots;
+
+  /// Whether the helper programs stock needs were looked for on connecting, and found. False while the app is locked, and then
+  /// the first paid button makes the check (ID-1290).
+  final bool helpersChecked;
   final PiaService piaService;
   // Test seams.
   final RouterSlotService Function(SSHClient)? slotServiceFactory;
@@ -129,6 +151,7 @@ class SlotModal extends StatelessWidget {
     required this.controller,
     required this.connect,
     required this.initialSlots,
+    required this.helpersChecked,
     required this.piaService,
     this.slotServiceFactory,
     this.watchdogServiceFactory,
@@ -283,8 +306,7 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
   }) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: SlotText(title, style: const TextStyle(color: kText, fontSize: 15)),
         content: _confirmBody(message, warning),
         actions: dialogActions(_helpAnchor, [
@@ -337,22 +359,31 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
 
   Future<void> _info(String title, String message) => showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: kSurface,
+    builder: (ctx) => AppAlert(
       title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
       content: SlotText(message, style: const TextStyle(color: kText, fontSize: 13)),
       actions: dialogActions(_helpAnchor, [AppButton(label: context.l10n.buttonOk, onPressed: () => Navigator.pop(ctx))]),
     ),
   );
 
-  /// The names of the devices pinned to [slot], for a confirmation to show: by VPN Fusion's list on
-  /// stock and VPN Director's rules on Merlin (ID-567), and null when they could not be read.
-  Future<List<String>?> _pinnedNames(int slot) async {
+  /// What a DISABLE or DELETE of [slot] does to anything other than the slot, for its confirmation: the devices pinned
+  /// to it, by VPN Fusion's list on stock and VPN Director's rules on Merlin (ID-213, ID-567), those that aren't pinned
+  /// when it is the default connection (ID-1302), and the router's own lookups. What can't be read is still warned of.
+  Future<String?> _effectsOf(int slot, SlotInfo? info, {required bool deleting}) async {
+    List<String>? pinned;
+    bool? isDefault;
     try {
-      return await _slotSvc(await _spec.connect()).pinnedDeviceNames(slot);
+      final client = await _spec.connect();
+      pinned = await _slotSvc(client).pinnedDeviceNames(slot);
+      isDefault = await isDefaultConnection(client, slot);
     } catch (_) {
-      return null;
+      // Both stay null, which each warning words as an "any device" or an "if".
     }
+    return joinWarnings([
+      deleting ? movedDeviceWarning(pinned) : pinnedDeviceWarning(pinned),
+      defaultConnectionWarning(isDefault, deleting: deleting),
+      routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: deleting),
+    ]);
   }
 
   // Slots run side by side, but stock caps how many (vpnc_max_conn); Merlin reports no limit.
@@ -533,11 +564,61 @@ abstract class _SlotModalState<T extends _SlotScreen> extends State<T> {
   /// An action that is ALREADY null stays null: it is greyed for a reason of its own - nothing to
   /// stop, no slot selected - and turning that into a sales pitch would be answering a question the
   /// user did not ask. The paywall is only ever the answer to a deliberate tap.
+  ///
+  /// Decided when the button is tapped, not when it is drawn: an unlock or a refund can arrive from the store while this
+  /// screen is open, and it isn't redrawn for one (ID-1290).
   VoidCallback? _gated(String pitch, VoidCallback? action) {
-    if (action == null || _c.isUnlocked) return action;
+    if (action == null) return null;
     return () async {
-      if (await Paywall.show(context, _c, pitch: pitch) && mounted) action();
+      if (!_c.isUnlocked && !await Paywall.show(context, _c, pitch: pitch)) return;
+      if (!mounted || (!_helpersChecked && !await _helpersReady())) return;
+      if (mounted) action();
     };
+  }
+
+  late bool _helpersChecked = _spec.helpersChecked;
+
+  /// The check connecting leaves out while the app is locked: whether the helper programs are there, offering what is
+  /// missing. False when they aren't, and then the slot list stays with nothing opened.
+  ///
+  /// [justInstalled] is what an install has just written, so the log can say so once the router is read again, as on connecting.
+  Future<bool> _helpersReady({List<String> justInstalled = const []}) async {
+    final missing = await _readMissingHelpers();
+    if (missing == null || !mounted) return false;
+    if (!missing.isEmpty) return _offerMissing(missing);
+    if (justInstalled.isNotEmpty) {
+      _c.logEntry(currentL10n.installedAll(justInstalled.reduce(currentL10n.listAnd)), isSuccess: true);
+    }
+    return _helpersChecked = true;
+  }
+
+  /// Offers [missing], and looks at the router again when that may have changed it.
+  Future<bool> _offerMissing(MissingHelpers missing) async {
+    final outcome = await offerHelpers(context, _c, missing, connect: _spec.connect, busy: (on) {
+      if (mounted) setState(() => _processing = on);
+    });
+    if (!mounted) return false;
+    return switch (outcome) {
+      HelperOutcome.installed => _helpersReady(justInstalled: missing.paths),
+      HelperOutcome.askAgain => _helpersReady(),
+      HelperOutcome.declined || HelperOutcome.failed => false,
+    };
+  }
+
+  /// What the router lacks, or null after saying why it couldn't be read.
+  Future<MissingHelpers?> _readMissingHelpers() async {
+    setState(() => _processing = _reading = true);
+    MissingHelpers? missing;
+    Object? error;
+    try {
+      missing = await MissingHelpers.read(_slotSvc(await _spec.connect()), needMailsend: _spec.mode.needsMailsend);
+    } catch (e) {
+      error = e;
+    }
+    if (!mounted) return null;
+    setState(() => _processing = _reading = false);
+    if (error != null) await AppErrors.system(context, _c, plainError(error));
+    return missing;
   }
 
   Widget _btn(String key, String verb, String label, VoidCallback? onTap) => Padding(
@@ -750,16 +831,11 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     final slot = _selected;
     final info = _selectedInfo;
     final wdActive = info?.watchdogActive ?? false;
-    // Named before asking, because this is the one effect of a DISABLE on something other than the
-    // slot: a device pinned here keeps no internet at all while it is off (ID-213).
-    final pinned = await _pinnedNames(slot);
+    final effects = await _effectsOf(slot, info, deleting: false);
     final ok = await _confirm(
       currentL10n.disableVpnTitle(slotLabel(slot, info?.desc ?? '')),
       message: wdActive ? currentL10n.disableVpnWatchdog : currentL10n.disableVpnPlain,
-      warning: joinWarnings([
-        pinnedDeviceWarning(pinned),
-        routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: false),
-      ]),
+      warning: effects,
       confirmLabel: currentL10n.buttonDisable,
     );
     if (!ok) return;
@@ -850,14 +926,11 @@ class _ManageSlotsState extends _SlotModalState<_ManageSlots> {
     // Names both, because it removes both: the watchdog's script, schedule and settings go with
     // the slot, and neither comes back from an ENABLE afterwards (ID-095).
     final hasWatchdog = wdActive || (info?.watchdogConfigured ?? false);
-    final pinned = await _pinnedNames(slot);
+    final effects = await _effectsOf(slot, info, deleting: true);
     final ok = await _confirm(
       currentL10n.deleteVpnTitle(slotLabel(slot, info?.desc ?? '')),
       message: hasWatchdog ? currentL10n.deleteVpnWatchdog : currentL10n.deleteVpnPlain,
-      warning: joinWarnings([
-        movedDeviceWarning(pinned),
-        routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
-      ]),
+      warning: effects,
       confirmLabel: currentL10n.buttonDelete,
       destructive: true,
     );
@@ -1000,13 +1073,10 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     final slot = _selected;
     final info = _selectedInfo;
     // "and VPN": DELETE here tears down the underlying slot too, which the old wording buried.
-    final pinned = await _pinnedNames(slot);
+    final effects = await _effectsOf(slot, info, deleting: true);
     final ok = await _confirm(
       currentL10n.deleteWatchdogTitle(slotLabel(slot, info?.desc ?? '')),
-      warning: joinWarnings([
-        movedDeviceWarning(pinned),
-        routerDnsWarning(slotDns: info?.dns ?? '', routerDns: _slots.routerDotServers, deleting: true),
-      ]),
+      warning: effects,
       confirmLabel: currentL10n.buttonDelete,
       destructive: true,
     );
@@ -1467,8 +1537,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
     final ok =
         await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: kSurface,
+          builder: (ctx) => AppAlert(
             title: SlotText(context.l10n.clearWatchdogLogTitle(label), style: const TextStyle(color: kText, fontSize: 15)),
             content: Text(leftToRight(context.l10n.clearWatchdogLogBody(slot)), style: const TextStyle(color: kMuted, fontSize: 13)),
             actions: dialogActions(kHelpWatchdog, [

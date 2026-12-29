@@ -1,6 +1,8 @@
 // test/widgets/error_presenter_test.dart - input-batch vs system-one + single-modal-at-a-time.
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/router_service_queue.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/error_presenter.dart';
 
@@ -56,6 +58,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.modalsOpen, isFalse);
 
+    c.dispose();
+  });
+
+  // ID-1326: the app can't clear a stuck router, so what to do about it is the one line in bold red. The log has it plain.
+  testWidgets('a stuck router says in bold red to turn it off and on', (tester) async {
+    final c = _controller();
+    final message = RouterServiceWedgedException(parseRcService('restart_vpnc@@4023@@alive')).toString();
+    await tester.pumpWidget(_host(c, (ctx) => AppErrors.system(ctx, c, message)));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    final spans = (tester.widget<Text>(find.text(message)).textSpan! as TextSpan).children!.cast<TextSpan>();
+    final red = spans.where((s) => s.style?.color == kError).single;
+    expect(red.text, 'Turn it off and on at the power.');
+    expect(red.style!.fontWeight, FontWeight.bold);
+    expect(c.log.last.message, endsWith(message));
     c.dispose();
   });
 

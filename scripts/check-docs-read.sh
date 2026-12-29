@@ -20,6 +20,8 @@
 [ "$1" = "pre" ] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
+# shellcheck disable=SC1091 # command-lib.sh, checked as a file of its own
+. "$(cd "$(dirname "$0")" && pwd)/command-lib.sh"
 input=$(cat)
 root=$(git rev-parse --show-toplevel 2>/dev/null | tr '\\' '/' | tr -d '\r')
 [ -n "$root" ] || exit 0
@@ -28,7 +30,7 @@ tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null | tr -d '\
 need_process=no
 case "$tool" in
   Bash)
-    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
+    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null | commands_run)
     case "$cmd" in
       *'git commit'*) need_process=yes ;;
       *'git push'*) ;;

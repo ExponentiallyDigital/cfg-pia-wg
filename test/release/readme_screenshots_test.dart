@@ -504,6 +504,7 @@ void main() {
         controller: c,
         connect: () async => _router(),
         initialSlots: slots(),
+        helpersChecked: true,
         piaService: PiaService(),
         quietRefreshInterval: null,
       );
@@ -953,6 +954,7 @@ void main() {
         controller: c,
         connect: () async => flowRouter(),
         initialSlots: initial,
+        helpersChecked: true,
         piaService: pia ?? PiaService(),
         quietRefreshInterval: null,
       );

@@ -120,7 +120,7 @@ void main() {
     test('out the internet: said so, and plain over the internet', () {
       final l = pinnedLine('9.9.9.9 from 192.168.1.20 via 198.51.100.1 dev eth0', 'wgc1');
       expect(l.where.kind, DnsTagKind.internet);
-      expect(l.encryption?.label, 'plain, over the internet');
+      expect(l.encryption?.label, 'plain, over the Internet');
     });
   });
 }

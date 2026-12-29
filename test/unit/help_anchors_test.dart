@@ -68,9 +68,9 @@ void main() {
   // only show progress: they have no buttons at all, and nothing to be helped with until they end.
   test('every dialog has a HELP button', () {
     // FormCard (ID-859) is the frame three dialogs share: each use is a dialog that needs HELP, and its own definition in
-    // common_fields.dart (the class's constructor and the Dialog inside it) is not one.
-    const progressOnly = {'lib/widgets/applying_panel.dart': 1, 'lib/screens/settings_screen.dart': 1, 'lib/widgets/common_fields.dart': 2};
-    final dialog = RegExp(r'\b(AlertDialog|Dialog|FormCard)\(');
+    // common_fields.dart (the class's constructor and the Dialog inside it) is not one. AppAlert (ID-1304) is the same in app_alert.dart.
+    const progressOnly = {'lib/widgets/applying_panel.dart': 1, 'lib/screens/settings_screen.dart': 1, 'lib/widgets/common_fields.dart': 2, 'lib/widgets/app_alert.dart': 2};
+    final dialog = RegExp(r'\b(AppAlert|AlertDialog|Dialog|FormCard)\(');
     final help = RegExp(r'\b(dialogActions|dialogButtons|HelpButton)\(');
     final short = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {

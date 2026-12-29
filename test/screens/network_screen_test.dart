@@ -38,7 +38,7 @@ const _phone = NetworkFacts(ip: '198.51.100.7', country: 'Australia', city: 'Syd
 const _reply = '{"ip":"203.0.113.9","cn":"Australia","cty":"Melbourne","isp":"PIA Exit"}';
 
 /// A router with wgc5 up as "Melbourne, Australia", answering the lookup through it with [tunnel].
-RecordingSSHClient _router({
+RecordingSSHClient _router({String region = 'Melbourne, Australia', 
   String firmwareTag = 'merlin',
   String tunnel = _reply,
   String up = 'wgc5',
@@ -51,7 +51,7 @@ RecordingSSHClient _router({
     RecordingSSHClient(responder: (cmd) {
       if (cmd == kDefaultConnectionCommand) return defaultConnection;
       if (cmd == 'nvram get 3rd-party') return firmwareTag;
-      if (cmd == 'nvram get wgc5_desc') return 'Melbourne, Australia';
+      if (cmd == 'nvram get wgc5_desc') return region;
       if (cmd == kUpInterfacesCommand) return up;
       if (cmd.contains(kTunnelLookupMarker)) return '\n${kTunnelLookupMarker}5\n$tunnel\n';
       if (cmd.contains(kTunnelStatusMarker)) return status;
@@ -358,9 +358,11 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('network_speed_wgc5')));
     await tester.tap(find.byKey(const Key('network_speed_wgc5')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('about 2.5 MB for each 1 Mbps', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Cloudflare', findRichText: true), findsWidgets);
-    expect(find.textContaining('never your home address', findRichText: true), findsOneWidget);
+    // ID-1323: these three lines and no more. README 5.5, which HELP opens, has the rest.
+    expect(
+        find.text("Takes up to 60 seconds. At 100 Mbps, uses about 250 MB each way.\n\nCloudflare sees only this tunnel's PIA address, never your home IP address."
+            '\n\nMeasures the router, not your Wi-Fi.'),
+        findsOneWidget);
     await tester.tap(find.byKey(const Key('network_speed_cancel')));
     await tester.pumpAndSettle();
     expect(ssh.commands.where((c) => c.contains(kSpeedMarker)), isEmpty);
@@ -391,8 +393,8 @@ void main() {
     testWidgets('the Router card has TEST SPEED, and its confirmation says whose address Cloudflare sees and the data', (tester) async {
       await openConfirm(tester);
       expect(find.text('Test the speed of your internet connection?'), findsOneWidget);
-      expect(find.textContaining('sees your home address'), findsOneWidget);
-      expect(find.textContaining('counts against any data limit'), findsOneWidget);
+      expect(find.textContaining('Cloudflare sees your home IP address.'), findsOneWidget);
+      expect(find.textContaining('about 250 MB each way, which counts towards any data limit.'), findsOneWidget);
       expect(find.textContaining('PIA address'), findsNothing, reason: 'that is the tunnel test\'s wording');
     });
 
@@ -495,7 +497,7 @@ void main() {
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
-      expect(find.textContaining('takes up to 60 seconds'), findsOneWidget, reason: key);
+      expect(find.textContaining('Takes up to 60 seconds'), findsOneWidget, reason: key);
       expect(find.textContaining('45 seconds'), findsNothing, reason: key);
       await tester.tap(find.byKey(const Key('network_speed_cancel')));
       await tester.pumpAndSettle();
@@ -560,7 +562,7 @@ void main() {
     const message = '429, test limit exceeded, try again after about 33 minutes';
     expect(textOf(tester, const Key('network_wgc5')), contains(message));
     expect(textOf(tester, const Key('network_wgc5')), isNot(contains(kSpeedFailed)));
-    expect(r.c.log.any((e) => e.message.contains('the speed test of wgc5 was refused by Cloudflare: $message') && e.isWarning), isTrue);
+    expect(r.c.log.any((e) => e.message.contains('the speed test of wgc5:Melbourne, Australia was refused by Cloudflare: $message') && e.isWarning), isTrue);
   });
 
   testWidgets('TEST SPEED with no address for the server tests nothing and says so', (tester) async {
@@ -574,6 +576,40 @@ void main() {
     expect(ssh.commands.where((c) => c.contains(kSpeedMarker)), isEmpty);
     expect(textOf(tester, const Key('network_wgc5')), contains(kSpeedFailed));
     expect(r.c.log.any((e) => e.message.contains("couldn't find an address for Cloudflare")), isTrue);
+  });
+
+  // ID-1305: the log said only wgc5, and the slot may hold another region by the time it is read.
+  testWidgets('the app log names the region with the slot, and the pop-up and the router\'s own test stay as they were', (tester) async {
+    Future<List<String>> logOf(RecordingSSHClient ssh, {String key = 'network_speed_wgc5', String? address = '104.18.40.93'}) async {
+      final r = await pump(tester, ssh: ssh, speedAddress: address);
+      final from = r.c.log.length;
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('aus_melbourne').hitTestable(), findsNothing, reason: 'the pop-up is as it was');
+      await tester.tap(find.byKey(const Key('network_speed_confirm')));
+      await tester.pumpAndSettle();
+      final lines = [for (final e in r.c.log.skip(from)) e.message.replaceFirst(RegExp(r'^\[[0-9:]+\] '), '')];
+      await tester.pumpWidget(const SizedBox());
+      return lines.where((l) => l.contains('wgc5') || l.contains('internet connection')).toList();
+    }
+
+    const region = 'pia-aus_melbourne';
+    for (final (what, speed, address) in [
+      ('a result', _speedReply, '104.18.40.93'),
+      ('no route', '@@SPEED wgc5\n@@NOROUTE\n', '104.18.40.93'),
+      ('no figure', '@@SPEED wgc5\n', '104.18.40.93'),
+      ('refused', '@@SPEED wgc5\nH 429\nRA 1967\n', '104.18.40.93'),
+      ('could not be run', _speedReply, null),
+    ]) {
+      final lines = await logOf(_router(speed: speed, region: region), address: address);
+      expect(lines, hasLength(2), reason: '$what: the start and how it ended');
+      expect(lines, everyElement(contains('wgc5:$region')), reason: what);
+    }
+    expect(await logOf(_router(region: '')), everyElement(allOf(contains('wgc5'), isNot(contains('wgc5:')))));
+    final wan = await logOf(_router(region: region), key: 'network_speed_wan');
+    expect(wan, isNotEmpty);
+    expect(wan, everyElement(isNot(contains('wgc5'))));
   });
 
   testWidgets('a tunnel with no route in the lookup offers no speed test', (tester) async {

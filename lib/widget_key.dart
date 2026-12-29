@@ -24,8 +24,8 @@
 //
 // This file does not connect anywhere. [generateWidgetKeyPair] and [openSshPublicKeyLine] are
 // pure - no I/O, no randomness in the second one - so the format can be tested without a device.
-// [WidgetKeyStore] is the one piece of I/O, and it is narrow by construction: one key, in Android's
-// Keystore-backed secure storage, nothing else ever written there (see widget_key_test.dart's "no
+// [WidgetKeyStore] is the one piece of I/O, and it is narrow by construction: one key, in secure
+// storage (Android's Keystore, the iPhone's Keychain), nothing else ever written there (see widget_key_test.dart's "no
 // other key" test, the same discipline no_secret_prefs_test.dart applies to router_prefs.dart).
 //
 // Installing the key on the router - the `command="…"` restriction's actual value, and how it
@@ -113,7 +113,7 @@ Uint8List _u32(int value) => (ByteData(4)..setUint32(0, value)).buffer.asUint8Li
 /// `openssh-key-v1` plainly: the magic, cipher and KDF both `none`, one key, the public blob, then
 /// a private section carrying the same public key again and the 64-byte `seed || public` pair
 /// Ed25519 implementations expect, padded to a multiple of 8. No passphrase: the seed was already
-/// behind Android's Keystore, and a passphrase the app would have to keep beside it protects
+/// behind Android's Keystore or the iPhone's Keychain, and a passphrase the app would have to keep beside it protects
 /// nothing.
 String openSshPrivateKeyPem(Uint8List seed, Uint8List publicKeyBytes, {String comment = ''}) {
   if (seed.length != 32) {
@@ -248,7 +248,7 @@ List<String> _linesWithout(String current, String? keyBlob) => current
 /// before (ID-438), and only on this device, so it is never in a backup. Not synchronised to iCloud.
 const IOSOptions kWidgetKeyIosOptions = IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device);
 
-/// Keeps exactly two things, both Keystore-backed: the widget key's seed, and the router login
+/// Keeps exactly two things, both in the Keystore or the Keychain: the widget key's seed, and the router login
 /// name that key was installed under. Nothing else may ever be written through this - see
 /// widget_key_test.dart's "nothing but" test, which names both and would fail on a third.
 ///

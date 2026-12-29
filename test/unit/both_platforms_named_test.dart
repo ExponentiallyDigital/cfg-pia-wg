@@ -1,4 +1,4 @@
-// The privacy policy and SECURITY.md say what happens on an iPhone wherever they say what happens on Android (ID-1271).
+// The privacy policy, SECURITY.md and README's Privacy section say what happens on an iPhone wherever they say what happens on Android (ID-1271).
 //
 // iOS was added after both were written, and on 2026-12-28 Andrew found the policy still describing Android's Keystore
 // and sandbox alone. A paragraph that names Android's side and not Apple's fails here, unless it is on the list below
@@ -44,6 +44,20 @@ void main() {
     final page = htmlParagraphs(File('play-store/privacy.html').readAsStringSync());
     expect(page.where(_android.hasMatch), isNotEmpty, reason: 'the page was read');
     expect(oneSided(page), isEmpty, reason: 'say what happens on iPhone and iPad, or that it is Android only');
+  });
+
+  // ID-1273: the policy was put right in build 635, and README's own Privacy section was not.
+  test("README's Privacy section names the Keychain beside the Keystore, in every language", () {
+    final readmes = [for (final f in Directory('.').listSync().whereType<File>()) if (RegExp(r'README(\.\w+)?\.md$').hasMatch(f.path)) f];
+    expect(readmes, hasLength(12));
+    for (final f in readmes) {
+      final lines = f.readAsLinesSync();
+      final start = lines.lastIndexWhere((l) => RegExp(r'^## 10\.').hasMatch(l));
+      expect(start, isNonNegative, reason: f.path);
+      final named = lines.skip(start).where((l) => l.contains('Keystore')).toList();
+      expect(named, hasLength(1), reason: f.path);
+      expect(named.single, allOf(contains('Android'), contains('iPhone'), contains('iPad')), reason: f.path);
+    }
   });
 
   test('SECURITY.md names both, and every exception is still there', () {

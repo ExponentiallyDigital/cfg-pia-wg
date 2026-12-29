@@ -445,6 +445,15 @@ String? addressMismatchNote(LanDevice d, {required bool pinned}) {
   return currentL10n.pinReservationDiffers('${d.ip}', reservedIp);
 }
 
+/// A device row's [warnings] in one line, with the full stop of [language] after one that another follows (ID-1332). Several
+/// were written to stand alone, without one, and two ran together: "APPLY puts it back A rule you didn't make ...".
+String joinWarnings(List<String> warnings, String language) {
+  final stop = language == 'ja' || language.startsWith('zh') ? '\u3002' : '.';
+  return [
+    for (final (i, w) in warnings.indexed) i < warnings.length - 1 && !RegExp('[.!?\u3002\uFF01\uFF1F]\$').hasMatch(w) ? '$w$stop' : w,
+  ].join(' ');
+}
+
 /// The assigned rules whose address no device has (ID-644). A pin sits on an address, not a device, so
 /// one left behind by a device that moved keeps holding the address for whoever is given it next, with
 /// no row to show it.

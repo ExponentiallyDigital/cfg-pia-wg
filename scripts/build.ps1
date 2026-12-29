@@ -267,10 +267,11 @@ if (-not $SKIP_ICONS) {
     # for the iPhone tests again (ID-1289).
     $plist = Join-Path (Get-Location) "ios/Runner/Info.plist"
     $plistBytes = [IO.File]::ReadAllBytes($plist)
+    . "$PSScriptRoot/patient-save.ps1"
     $plistLines = { (([IO.File]::ReadAllLines($plist)).Trim() | Where-Object { $_ -ne '' }) -join "`n" }
     $plistBefore = & $plistLines
     dart run flutter_native_splash:create
-    if ((& $plistLines) -ceq $plistBefore) { [IO.File]::WriteAllBytes($plist, $plistBytes) }
+    if ((& $plistLines) -ceq $plistBefore) { Save-Patiently { [IO.File]::WriteAllBytes($plist, $plistBytes) } }
 } else {
     Write-Host "${YELLOW}Skipping splash screen generation...${RESET}"
 }

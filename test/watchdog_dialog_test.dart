@@ -324,12 +324,12 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'DNS servers'), '9.9.9.9, 149.112.112.112');
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '9.9.9.9');
     await tester.pump();
-    expect(note(), startsWith("This address is also this tunnel's DNS server"));
+    expect(note(), startsWith('This VPN uses the same address for DNS.'));
     expect(note(), isNot(contains('on this router')));
 
     await tester.enterText(find.widgetWithText(TextFormField, 'DNS servers'), '8.8.8.8');
     await tester.pump();
-    expect(note(), startsWith('The watchdog resolves PIA'));
+    expect(note(), startsWith('The watchdog looks up PIA through this server'));
   });
 
   // ID-221: two addresses in the field were compared as one string, so neither was ever flagged; and
@@ -345,7 +345,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'DNS servers'), '1.1.1.1, 76.76.2.1');
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '76.76.10.1, 76.76.2.1');
     await tester.pump();
-    expect(note(), startsWith("This address is also this tunnel's DNS server"), reason: 'the second address matches');
+    expect(note(), startsWith('This VPN uses the same address for DNS.'), reason: 'the second address matches');
 
     await tester.enterText(find.widgetWithText(TextFormField, 'DNS servers'), '1.1.1.1');
     await tester.pump();
@@ -357,7 +357,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '76.76.2.1');
     await tester.pump();
-    expect(note(), startsWith('The watchdog resolves PIA'));
+    expect(note(), startsWith('The watchdog looks up PIA through this server'));
   });
 
   // ID-653: on Merlin a rebuild with no DoH server looks PIA's names up through the router's resolver, which the guard's
@@ -366,8 +366,8 @@ void main() {
   group("the form's hint about the router's hold (ID-653)", () {
     test('only on Merlin, only when the slot shares the router\'s DNS, and only without a DoH server', () {
       useMerlin();
-      expect(dohHoldHint(sharesRouterDns: true, hasDoh: false), startsWith("This VPN's DNS servers are also the router's own."));
-      expect(dohHoldHint(sharesRouterDns: true, hasDoh: false), contains('Choose a DoH server and the hold stays on throughout.'));
+      expect(dohHoldHint(sharesRouterDns: true, hasDoh: false), startsWith('This VPN and the router use the same DNS servers.'));
+      expect(dohHoldHint(sharesRouterDns: true, hasDoh: false), contains('Choose one to prevent that.'));
       expect(dohHoldHint(sharesRouterDns: true, hasDoh: true), isNull);
       expect(dohHoldHint(sharesRouterDns: false, hasDoh: false), isNull);
       useStock();
@@ -414,27 +414,25 @@ void main() {
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '9.9.9.9');
     await tester.pump();
     expect(note(),
-        "This address is also this tunnel's DNS server, so the router sends its own lookups to it through this tunnel - "
-        "the watchdog's included. If the tunnel breaks, the watchdog cannot look up PIA to repair it. Choose an address "
-        'this tunnel does not use for DNS.');
+        "This VPN uses the same address for DNS. If its tunnel breaks, the watchdog can't look up PIA to repair it. "
+        'Choose another address.');
 
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '1.1.1.2');
     await tester.pump();
     expect(note(),
-        'The router already uses this address for its own encrypted DNS. If a tunnel uses it for DNS too, the '
-        "router's lookups to it go through that tunnel, and the watchdog's go with them. Choose an address nothing else uses.");
+        "The router uses this address for its own encrypted DNS. If a VPN uses it too, the watchdog's lookups go through "
+        'that tunnel. Choose an address nothing else uses.');
 
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '76.76.10.1');
     await tester.pump();
     expect(note(),
-        "wgc2 uses this address for DNS, so the router sends the watchdog's lookups to it through that tunnel. If one "
-        'breaks, this watchdog cannot look up PIA. Choose an address no tunnel uses for DNS.');
+        "wgc2 uses this address for DNS. If its tunnel breaks, this watchdog can't look up PIA. Choose an address no VPN uses.");
 
     await tester.enterText(find.byKey(const Key('wd_doh_ip')), '76.76.2.1');
     await tester.pump();
     expect(note(),
-        'The watchdog resolves PIA over an encrypted connection to this address. The DoH URL must be a name, not an IP '
-        'address. The DoH server address is how that name is reached. Leave both empty to look names up in the clear.');
+        'The watchdog looks up PIA through this server, encrypted. The URL needs a name, not an IP address. '
+        'Leave both empty to use ordinary, unencrypted DNS.');
   });
 
   // ID-170: "Something else" left the last resolver's URL and address in the fields.
@@ -779,7 +777,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('wd_save')));
       await tester.tap(find.byKey(const Key('wd_save')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('wgc1 is empty again'), findsOneWidget);
+      expect(find.textContaining('leaves wgc1 empty again'), findsOneWidget);
       expect(find.textContaining('keeps trying on its schedule'), findsNothing);
     });
 
@@ -1316,7 +1314,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.list_alt));
     await tester.pumpAndSettle();
     expect(find.text('Warning'), findsOneWidget);
-    expect(find.textContaining('verified on 2026-10-01'), findsOneWidget);
+    expect(find.textContaining('the last list that passed, from 2026-10-01'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('error_ok')));
     await tester.pumpAndSettle();

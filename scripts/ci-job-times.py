@@ -31,6 +31,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+import patient_save
+
 DATA = Path(__file__).with_name("ci-data")
 RECORD = DATA / "ci-job-times.csv"
 COLUMNS = ["run_id", "started_utc", "workflow", "event", "job", "conclusion", "minutes"]
@@ -111,7 +113,7 @@ def read_steps(path):
 
 
 def write_steps(path, times):
-    with path.open("w", encoding="utf-8", newline="") as handle:
+    with patient_save.opened(path, "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(STEP_COLUMNS)
         writer.writerows([*key, " ".join(map(str, seconds))] for key, seconds in sorted(times.items()))
@@ -188,7 +190,7 @@ def outcomes_from_gh(limit, known):
 
 def add_outcomes(path, new):
     everything = {(row["run_id"], row["attempt"], row["job"], row["workflow"]): row for row in read(path) + new}
-    with path.open("w", encoding="utf-8", newline="") as handle:
+    with patient_save.opened(path, "w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=OUTCOME_COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(sorted(everything.values(), key=lambda row: (row["started_utc"], row["run_id"], row["job"])))
@@ -277,7 +279,7 @@ def main():
     write_steps(args.steps, step_times([run for run in runs if str(run["databaseId"]) not in known], read_steps(args.steps)))
     added = [row for row in rows(runs) if row["run_id"] not in known]
     everything = sorted(recorded + added, key=lambda row: (row["started_utc"], row["run_id"], row["job"]))
-    with args.out.open("w", encoding="utf-8", newline="") as handle:
+    with patient_save.opened(args.out, "w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(everything)

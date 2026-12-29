@@ -6,6 +6,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../tool/patient_save.dart';
+
 final RegExpMatch pictureVersion =
     RegExp(r'^version:\s*([\d.]+)\.(\d+)\+(\d+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!;
 
@@ -33,5 +35,5 @@ void recordPicture(String path) {
   final builds = file.existsSync() ? Map<String, dynamic>.from(jsonDecode(file.readAsStringSync()) as Map) : <String, dynamic>{};
   builds[path] = pictureLabel;
   final sorted = {for (final k in builds.keys.toList()..sort()) k: builds[k]};
-  file.writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(sorted)}\n');
+  savePatiently(file, '${const JsonEncoder.withIndent('  ').convert(sorted)}\n');
 }

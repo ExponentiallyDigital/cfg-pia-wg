@@ -2,12 +2,11 @@
 // by adb with nobody tapping (ID-494): TESTING ABT-8's phone steps, and the widget's line in ABT-7,
 // with GENERATE's first refresh (ID-493).
 //
-//   $env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'
-//   $env:CFG_LIVE_ROUTER = '<router>:22'; $env:CFG_LIVE_USER = '<login>'; $env:CFG_LIVE_GO = '1'
+//   $env:CFG_LIVE_GO = '1'
 //   flutter test live/app_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER and CFG_LIVE_PASS
-// are set; without CFG_LIVE_GO=1 it checks the start state and changes nothing. The PC reaches the
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). Without CFG_LIVE_GO=1 it checks the start state and changes nothing. The PC reaches the
 // router over SSH for setting up and checking; the app does the rest, on the emulator, tapped by adb
 // from what `uiautomator` reads off the screen. CFG_LIVE_ADB_DEVICE picks the emulator (default
 // emulator-5554).
@@ -25,23 +24,21 @@ import 'dart:io';
 
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_script_integrity.dart';
-import 'package:cfg_pia_wg/router_slot_service.dart' show openSshClient;
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_log.dart';
+import 'live_login.dart';
 
-const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 const _package = 'com.exponentiallydigital.pia_wireguard_cfga';
 
 void main() {
   final env = Platform.environment;
-  final missing = [for (final n in _needed) if ((env[n] ?? '').trim().isEmpty) n];
+  final login = LiveLogin.from(env);
   test('the app on the emulator, against a live router', () async {
-    final run = _AppRun(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!,
+    final run = _AppRun(login,
         _Adb(env['CFG_LIVE_ADB_DEVICE']?.trim().isNotEmpty == true ? env['CFG_LIVE_ADB_DEVICE']!.trim() : 'emulator-5554'),
         allowed: env['CFG_LIVE_GO']?.trim() == '1');
     try {
@@ -50,7 +47,7 @@ void main() {
       await run.close();
     }
     expect(run.failures, isEmpty, reason: run.failures.join('\n'));
-  }, skip: missing.isEmpty ? false : 'set ${missing.join(', ')}');
+  }, skip: login.missing.isEmpty ? false : 'set ${login.missing.join(', ')}');
 }
 
 /// One thing on the screen, as `uiautomator dump` reports it.
@@ -168,9 +165,9 @@ class _Adb {
 }
 
 class _AppRun {
-  _AppRun(this.router, this.user, this.pass, this.adb, {required this.allowed});
+  _AppRun(this.login, this.adb, {required this.allowed});
 
-  final String router, user, pass;
+  final LiveLogin login;
   final _Adb adb;
   final bool allowed;
   final List<String> failures = [];
@@ -196,9 +193,8 @@ class _AppRun {
   Future<bool> _whole(String path, String name) async => (await _sh("tail -n 1 '$path'")) == scriptEndLine(name);
 
   Future<void> go() async {
-    _say('Connecting to $router as $user...');
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    _client = await openSshClient(router, user, pass, hostKeys: keys);
+    _say('Connecting to ${login.router} as ${login.user}, with ${login.how}...');
+    _client = await login.open();
     _connected = true;
     if (classifyFirmwareTag(await _sh('nvram get 3rd-party')) != RouterFirmware.stock) {
       _result('START', false, 'this run is for stock firmware');

@@ -87,6 +87,8 @@ void main() {
 
   test('an old name is taken out of the guard\'s own lines and of the not-held lines', () {
     final log = [
+      _syslog(englishL10n.writtenNotHeldNames('the guard misses 1 device', 'Attic Camera').replaceAll('the Internet', 'the internet')),
+      _syslog('Fail-closed guard: Den Speaker 192.168.1.23 is assigned to a VPN profile that no longer exists, so it is kept off the Internet'),
       _syslog('Fail-closed guard on for Lounge Tablet 192.168.1.20 (wgc1)'),
       _syslog('Fail-closed guard removed for Spare Phone 192.168.1.21'),
       _syslog('Fail-closed guard: Old Speaker 192.168.1.22 is pinned to a VPN profile that no longer exists, so it is kept off the internet'),
@@ -95,7 +97,7 @@ void main() {
       'Dec 26 14:03:00 kernel: Lounge Tablet, Spare Phone, Old Speaker left',
     ].join('\n');
     final out = _scrub(log);
-    for (final name in ['Lounge Tablet', 'Spare Phone', 'Old Speaker', 'Hall Camera', 'Porch Camera', 'Gate Camera']) {
+    for (final name in ['Attic Camera', 'Den Speaker', 'Lounge Tablet', 'Spare Phone', 'Old Speaker', 'Hall Camera', 'Porch Camera', 'Gate Camera']) {
       expect(out, isNot(contains(name)), reason: name);
     }
   });

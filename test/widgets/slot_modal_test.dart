@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:cfg_pia_wg/widgets/applying_panel.dart';
 import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/default_connection.dart' show kDefaultConnectionCommand;
 import 'package:cfg_pia_wg/device_assignment.dart' show kDeviceSourcesCommand, kSourceSeparator;
 import 'package:cfg_pia_wg/entitlement.dart';
 import 'package:cfg_pia_wg/firmware.dart';
@@ -127,6 +128,7 @@ Widget _host(RecordingSSHClient ssh, SlotModalMode mode, RouterSlots initial, Se
                 controller: c,
                 connect: connect ?? () async => ssh,
                 initialSlots: initial,
+                helpersChecked: true,
                 piaService: pia ?? _FakePia(),
                 quietRefreshInterval: quietRefresh,
                 slotServiceFactory: (cl) => RouterSlotService(cl,
@@ -305,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // ID-095: pauses, and says so - the settings and the script stay for ENABLE to resume.
-      expect(find.textContaining('PAUSES its watchdog'), findsOneWidget);
+      expect(find.text('Stops this VPN and pauses its watchdog. Settings are kept, and ENABLE starts both again.'), findsOneWidget);
       await tester.tap(_inDialog('CANCEL'));
       await tester.pumpAndSettle();
       expect(ssh.ran('nvram set wgc1_enable=0'), isFalse);
@@ -542,8 +544,8 @@ void main() {
       await tester.tap(find.byKey(const Key('slot_enable')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('rotation interval'), findsOneWidget, reason: 'the dialog explains');
-      expect(c.log.where((e) => e.message.contains('rotation interval')), isEmpty, reason: 'the log does not');
+      expect(find.textContaining('left unused can expire'), findsOneWidget, reason: 'the dialog explains');
+      expect(c.log.where((e) => e.message.contains('left unused can expire')), isEmpty, reason: 'the log does not');
 
       await tester.pumpWidget(const SizedBox());
       c.dispose();
@@ -1498,7 +1500,7 @@ void main() {
       // The session default is Quad9, which is what this router uses for itself.
       expect(find.byKey(const Key('dns_matches_router_note')), findsOneWidget);
       expect(find.textContaining('9.9.9.9 and 149.112.112.112'), findsOneWidget);
-      expect(find.textContaining('those of every device you have not pinned'), findsOneWidget,
+      expect(find.textContaining('those of every device you have not assigned to a VPN'), findsOneWidget,
           reason: "stock's note is as it was");
 
       await tester.enterText(find.byType(DnsField), '1.1.1.1, 1.0.0.1');
@@ -1532,9 +1534,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('dns_matches_router_note')), findsOneWidget);
-      expect(find.textContaining("with a tunnel as the default they use that tunnel's DNS servers instead"), findsOneWidget);
-      expect(find.textContaining('the router refuses them rather than send them over your internet connection'), findsOneWidget);
-      expect(find.textContaining('every device you have not pinned'), findsNothing);
+      expect(find.textContaining("If your default connection is the Internet, this also applies to devices that you haven't assigned."), findsOneWidget);
+      expect(find.textContaining("While it's off or being rebuilt, the router refuses them"), findsOneWidget);
+      expect(find.textContaining('every device you have not assigned to a VPN'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       c.dispose();
@@ -2211,7 +2213,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('paywall_buy')), findsOneWidget);
       // The watchdog pitch has to do the selling: a locked WATCHDOG screen shows nothing to look at.
-      expect(find.textContaining('the watchdog gets a new key, rebuilds the connection and emails you'), findsOneWidget);
+      expect(find.textContaining('it gets a new one, rebuilds the tunnel and emails you'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('paywall_close')));
       await tester.tap(find.byKey(const Key('paywall_close')));
       await tester.pumpAndSettle();
@@ -2251,12 +2253,12 @@ void main() {
   group('DISABLE names the devices it will cut off', () {
     test('one device, several, none, and a list that could not be read', () {
       expect(pinnedDeviceWarning(['Study PC']),
-          'Study PC is pinned to this VPN, and will have no internet until you ENABLE this VPN again or move it '
-          'to another VPN in DEVICES.');
-      expect(pinnedDeviceWarning(['Study PC', 'TV-Lounge']), startsWith('Study PC and TV-Lounge are pinned to this VPN'));
-      expect(pinnedDeviceWarning(['Study PC', 'TV-Lounge']), contains('or move them to another VPN'));
+          'Study PC will have no internet until you ENABLE this VPN or move it in DEVICES.');
+      expect(pinnedDeviceWarning(['Study PC', 'TV-Lounge']),
+          'Study PC and TV-Lounge will have no internet until you ENABLE this VPN or move them in DEVICES.');
       expect(pinnedDeviceWarning(const []), isNull);
-      expect(pinnedDeviceWarning(null), startsWith('Any device pinned to this VPN will have no internet'));
+      expect(pinnedDeviceWarning(null),
+          'Any device assigned to this VPN will have no internet until you ENABLE it or move the device in DEVICES.');
     });
 
     testWidgets('on stock the confirmation names them, before anything is sent', (tester) async {
@@ -2287,7 +2289,8 @@ void main() {
       await tester.tap(find.byKey(const Key('slot_disable')));
       await tester.pumpAndSettle();
 
-      expect(tester.widget<Text>(find.byKey(const Key('confirm_warning'))).textSpan!.toPlainText(), startsWith('Study PC is pinned to this VPN'));
+      expect(tester.widget<Text>(find.byKey(const Key('confirm_warning'))).textSpan!.toPlainText(),
+          startsWith('Study PC will have no internet until you ENABLE this VPN'));
       expect(ssh.ran('nvram set wgc1_enable=0'), isFalse);
 
       await tester.pumpWidget(const SizedBox());
@@ -2303,18 +2306,17 @@ void main() {
     test('DISABLE: the router refuses them while the VPN is down, and what fails', () {
       useMerlin();
       expect(routerDnsWarning(slotDns: '9.9.9.9, 149.112.112.112', routerDns: router, deleting: false),
-          "149.112.112.112 and 9.9.9.9 are also the router's own DNS servers. While this VPN is down, the router refuses its "
-          "lookups to them instead of sending them over your internet connection, so the router and any device that relies on "
-          "its resolver can't look up names until you ENABLE it again.");
+          "The router also uses this VPN's DNS servers, 149.112.112.112 and 9.9.9.9. While the VPN is off, the router and "
+          "devices that use its DNS can't look up names.");
       expect(routerDnsWarning(slotDns: '9.9.9.9, 8.8.8.8', routerDns: router, deleting: false),
-          startsWith("9.9.9.9 is also the router's own DNS server. While this VPN is down, the router refuses its lookups to it"));
+          startsWith("The router also uses this VPN's DNS server, 9.9.9.9. While the VPN is off"));
     });
 
     test('DELETE: nothing carries them afterwards, so they leave by the internet from the home address', () {
       useMerlin();
       expect(routerDnsWarning(slotDns: '9.9.9.9', routerDns: router, deleting: true),
-          "9.9.9.9 is also the router's own DNS server. Once this VPN is gone nothing carries those lookups, so the router "
-          'sends them over your internet connection, from your home address.');
+          "The router also uses this VPN's DNS server, 9.9.9.9. After this, its lookups go over your internet connection, "
+          'without a VPN.');
     });
 
     test('nothing shared, nothing to say; and stock has no hold, so it says nothing', () {
@@ -2352,8 +2354,8 @@ void main() {
         await tester.pumpAndSettle();
 
         final text = tester.widget<Text>(find.byKey(const Key('confirm_warning'))).textSpan!.toPlainText();
-        expect(text, contains("also the router's own DNS servers."));
-        expect(text, deleting ? contains('sends them over your internet connection') : contains('the router refuses its lookups'));
+        expect(text, contains("The router also uses this VPN's DNS servers"));
+        expect(text, deleting ? contains('its lookups go over your internet connection') : contains("can't look up names"));
         expect(ssh.ran('nvram set wgc1_enable=0'), isFalse, reason: 'asked first');
 
         await tester.pumpWidget(const SizedBox());
@@ -2366,11 +2368,11 @@ void main() {
   group('DELETE names the devices it will move to the Internet', () {
     test('one device, several, none, and a list that could not be read', () {
       expect(movedDeviceWarning(['Study PC']),
-          'Study PC is pinned to this VPN, and will be moved to the Internet, with no VPN. You can pick another VPN '
-          'for it in DEVICES.');
-      expect(movedDeviceWarning(['Study PC', 'TV-Lounge']), startsWith('Study PC and TV-Lounge are pinned to this VPN'));
+          'Study PC will be moved to the Internet, with no VPN. Pick another VPN for it in DEVICES.');
+      expect(movedDeviceWarning(['Study PC', 'TV-Lounge']),
+          'Study PC and TV-Lounge will be moved to the Internet, with no VPN. Pick another VPN for them in DEVICES.');
       expect(movedDeviceWarning(const []), isNull);
-      expect(movedDeviceWarning(null), startsWith('Any device pinned to this VPN will be moved to the Internet'));
+      expect(movedDeviceWarning(null), 'Any device assigned to this VPN will be moved to the Internet, with no VPN.');
     });
 
     for (final mode in SlotModalMode.values) {
@@ -2403,7 +2405,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.widget<Text>(find.byKey(const Key('confirm_warning'))).textSpan!.toPlainText(),
-            startsWith('Study PC is pinned to this VPN, and will be moved to the Internet'));
+            startsWith('Study PC will be moved to the Internet, with no VPN.'));
         // R4: the move itself in red, the rest in amber.
         final spans = <TextSpan>[];
         tester.widget<Text>(find.byKey(const Key('confirm_warning'))).textSpan!.visitChildren((s) {
@@ -2417,6 +2419,88 @@ void main() {
         c.dispose();
       });
     }
+  });
+
+  // ID-1302: with the default connection off, a device that isn't pinned uses the internet with no VPN (measured on stock
+  // on 2026-12-28), and neither confirmation said so.
+  group("DISABLE and DELETE say what happens to devices that aren't pinned", () {
+    const disabling = "This is your default connection. While it's off, devices you haven't assigned will use the Internet "
+        'without a VPN.';
+    const deletingIt = "Your default connection will change to Internet, so devices you haven't assigned will have no VPN.";
+
+    test('the default, another VPN, and a router that could not be read', () {
+      expect(defaultConnectionWarning(true, deleting: false), disabling);
+      expect(defaultConnectionWarning(true, deleting: true), deletingIt);
+      expect(defaultConnectionWarning(false, deleting: false), isNull);
+      expect(defaultConnectionWarning(false, deleting: true), isNull);
+      expect(defaultConnectionWarning(null, deleting: false),
+          "If this is your default connection, devices you haven't assigned will use the Internet without a VPN while it's off.");
+      expect(defaultConnectionWarning(null, deleting: true),
+          "If this is your default connection, it will change to Internet, and devices you haven't assigned will have no VPN.");
+    });
+
+    /// What the router answers: wgc1 and wgc5 are there, and [defaultSlot] is the default connection.
+    String answer(String cmd, {required bool stock, required int defaultSlot}) {
+      const clientlist = 'pia-aus_melbourne>WireGuard>1>>pw>1>9>>>0>0>cfg-pia-wg<pia-nz>WireGuard>5>>pw>1>5>>>0>0>cfg-pia-wg';
+      if (cmd == 'nvram get vpnc_clientlist') return clientlist;
+      if (cmd != kDefaultConnectionCommand) return '';
+      const m = '@@CFGPIAWG-DEFAULT@@';
+      return [
+        stock ? '' : 'merlin',
+        stock ? '${10 - defaultSlot}' : '',
+        stock ? clientlist : '',
+        stock ? '' : '<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC$defaultSlot',
+        '192.168.1.1',
+        '255.255.255.0',
+        '',
+        '',
+        '',
+      ].map((p) => '$m\n$p\n').join() + m;
+    }
+
+    /// The warning the [button]'s confirmation shows for wgc1, or null when it shows none.
+    Future<String?> warningFor(WidgetTester tester, SlotModalMode mode, String button, String Function(String) router) async {
+      final c = _controller();
+      final ssh = RecordingSSHClient(responder: router);
+      await tester.pumpWidget(_host(ssh, mode, _slots({1: _slot(1, desc: 'aus_melbourne', enabled: true)}), c));
+      await _open(tester);
+      await tester.tap(find.byKey(const Key('slot_row_1')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(Key(button)));
+      await tester.tap(find.byKey(Key(button)));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'the confirmation itself');
+      expect(ssh.commands.any((x) => x.contains('nvram set') || x.contains('nvram unset') || x.contains('service ')), isFalse,
+          reason: 'asked first');
+      final warning = find.byKey(const Key('confirm_warning'));
+      final text = warning.evaluate().isEmpty ? null : tester.widget<Text>(warning).textSpan!.toPlainText();
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+      return text;
+    }
+
+    for (final stock in [true, false]) {
+      for (final (mode, button, said) in [
+        (SlotModalMode.manage, 'slot_disable', disabling),
+        (SlotModalMode.manage, 'slot_delete', deletingIt),
+        (SlotModalMode.watchdog, 'slot_delete', deletingIt),
+      ]) {
+        testWidgets('${stock ? 'stock' : 'Merlin'}, ${mode.name} $button: said for the default connection only', (tester) async {
+          stock ? useStock() : useMerlin();
+          addTearDown(useMerlin);
+          String router(int slot, String cmd) => answer(cmd, stock: stock, defaultSlot: slot);
+          expect(await warningFor(tester, mode, button, (cmd) => router(1, cmd)), said);
+          expect(await warningFor(tester, mode, button, (cmd) => router(5, cmd)), isNull);
+        });
+      }
+    }
+
+    testWidgets("a router whose answer is cut short gets the 'if'", (tester) async {
+      useStock();
+      addTearDown(useMerlin);
+      expect(await warningFor(tester, SlotModalMode.manage, 'slot_disable', (_) => ''),
+          startsWith('If this is your default connection'));
+    });
   });
 
   // ID-325: CREATE says so when the regions on offer come from the last list that passed.
@@ -2434,9 +2518,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Warning'), findsOneWidget);
-    expect(find.textContaining('verified on 2026-10-01'), findsOneWidget);
+    expect(find.textContaining('the last list that passed, from 2026-10-01'), findsOneWidget);
     expect(find.textContaining('might have been tampered with'), findsOneWidget);
-    expect(c.log.any((e) => e.message.contains('verified on 2026-10-01')), isTrue);
+    expect(c.log.any((e) => e.message.contains('the last list that passed, from 2026-10-01')), isTrue);
 
     await tester.tap(find.byKey(const Key('error_ok')));
     await tester.pumpAndSettle();

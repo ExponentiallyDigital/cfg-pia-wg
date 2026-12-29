@@ -3,8 +3,9 @@
 //
 //   flutter test live/devices_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER, CFG_LIVE_PASS,
-// CFG_LIVE_TABLET and CFG_LIVE_DESKTOP are set; changes nothing unless CFG_LIVE_GO=1 as well. It
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). It needs CFG_LIVE_TABLET and
+// CFG_LIVE_DESKTOP too, the two devices' addresses; changes nothing unless CFG_LIVE_GO=1 as well. It
 // makes the router calls APPLY and MANAGE make, through the app's own services, and runs e2e.sh
 // before and after each, exactly as the sheet has a person do. The first FAIL stops the run, since
 // every step starts from the one before it, and whatever happens TABLET and DESKTOP go back to the
@@ -19,19 +20,20 @@ import 'package:cfg_pia_wg/device_assignment.dart';
 import 'package:cfg_pia_wg/device_assignment_service.dart';
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_log.dart';
+import 'live_login.dart';
 import 'live_plan.dart';
 
 void main() {
-  final missing = LiveConfig.missing(Platform.environment);
+  final login = LiveLogin.from(Platform.environment);
+  final missing = [...login.missing, ...LiveConfig.missing(Platform.environment)];
   test('DEVICES and the default connection, on a live router', () async {
-    final run = _LiveRun(LiveConfig.fromEnv(Platform.environment)!);
+    final run = _LiveRun(LiveConfig.fromEnv(Platform.environment)!, login);
     try {
       await run.go();
     } finally {
@@ -42,9 +44,10 @@ void main() {
 }
 
 class _LiveRun {
-  _LiveRun(this.config);
+  _LiveRun(this.config, this.login);
 
   final LiveConfig config;
+  final LiveLogin login;
   final List<String> failures = [];
   final StringBuffer _log = StringBuffer();
   late final SSHClient _client;
@@ -82,11 +85,8 @@ class _LiveRun {
       (await runRouterCommand(_client, cmd, allowFailure: true)).stdout;
 
   Future<void> go() async {
-    _say('Connecting to ${config.router} as ${config.user}...');
-    // A store of its own: under flutter test the app's is inert. The first run records the router's
-    // key, and every later run is checked against it.
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    _client = await openSshClient(config.router, config.user, config.pass, hostKeys: keys);
+    _say('Connecting to ${login.router} as ${login.user}, with ${login.how}...');
+    _client = await login.open();
     _connected = true;
     _devices = DeviceAssignmentService(_client, onLog: _onLog);
     _slots = RouterSlotService(_client, onLog: _onLog);

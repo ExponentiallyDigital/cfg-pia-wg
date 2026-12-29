@@ -16,10 +16,11 @@ Elk apparaat in uw huis, privé en veilig, via een VPN in ongeveer tien minuten.
 **U hebt nodig:** een bestaand PIA-abonnement (de app gebruikt uw PIA-gebruikersnaam en -wachtwoord, en u betaalt PIA niets extra's) en een ASUS-router die WireGuard ondersteunt (de meeste wel, maar niet alle, met ASUS- of Merlin-firmware). Op fabrieksfirmware hebt u ook een USB-stick nodig. Installeer de app ([3](README.nl.md#3-pre-built-release)). Geen ASUS-router? Ga dan naar stap 10.
 
 > [!IMPORTANT]
-> **Kijken is gratis**. Voor het wijzigen van uw router is een eenmalige ontgrendeling nodig, die voor altijd geldt.
+> Voor het wijzigen van uw router is een eenmalige ontgrendeling nodig, die voor altijd geldt.
 >
-> - **Gratis voor iedereen, voor altijd:** STANDALONE-configuraties, NETWERK en de snelheidstests, en het bekijken van de VPN's, apparaten, DNS en logboeken van uw router. U kunt altijd een VPN of een watchdog UITSCHAKELEN of VERWIJDEREN, en alles verwijderen wat de app op uw router heeft gezet; uw ingestelde VPN's blijven bewaard.
-> - **Heeft de ontgrendeling nodig:** het doorvoeren van wijzigingen op uw router. De eerste keer dat u op iets tikt dat dat doet, biedt de app de ontgrendeling aan. Eén betaling, voor altijd. Geen abonnement, nooit. U koopt hem in de app, los van uw PIA-abonnement. Er wordt niets gevolgd. Geen advertentie-ID en nooit advertenties. Wilt u hem gratis? De broncode staat op GitHub, met bouwinstructies. Waar u voor betaalt, is dat u de app niet zelf hoeft te bouwen. Uw aankoop helpt ook de ondersteuning en ontwikkeling te betalen die ervoor zorgen dat hij blijft werken.
+> - **Gratis voor iedereen, voor altijd:** [STANDALONE](https://www.exponentiallydigital.com/app/standalone)-configuraties, [NETWERK](https://www.exponentiallydigital.com/app/network) en de snelheidstests, en het bekijken van de VPN's van uw router via [BEHEREN](https://www.exponentiallydigital.com/app/manage), [APPARATEN](https://www.exponentiallydigital.com/app/devices), [DNS](https://www.exponentiallydigital.com/app/dns) en uw [ROUTERLOGBOEK](https://www.exponentiallydigital.com/app/router-log). U kunt altijd een [VPN](https://www.exponentiallydigital.com/app/manage) of een [WATCHDOG](https://www.exponentiallydigital.com/app/watchdog) UITSCHAKELEN of VERWIJDEREN, en met [DEÏNSTALLEREN](https://www.exponentiallydigital.com/app/settings) alles verwijderen wat de app op uw router heeft gezet; uw ingestelde VPN's blijven bewaard.
+> - **Heeft de ontgrendeling nodig:** het doorvoeren van wijzigingen op uw router. De eerste keer dat u op iets tikt dat dat doet, biedt de app de ontgrendeling aan. Eén betaling, voor altijd. Geen abonnement, nooit. U koopt hem in de app, los van uw PIA-abonnement. Er wordt niets gevolgd. Geen advertentie-ID en nooit advertenties.
+> - **Wilt u alles gratis?** Bouw de app zelf: de broncode staat op GitHub, met bouwinstructies. Liever niet? Ontgrendel de app één keer en in ongeveer tien minuten, en voor de prijs van een paar koppen koffie, kan elk apparaat in uw huis een VPN gebruiken die zichzelf opnieuw opbouwt wanneer de sleutel van PIA verloopt. Zo helpt u ook om de ondersteuning en ontwikkeling voort te zetten.
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["NIEUWE APPARATEN"] -- "standaard" --> W5
   T["TABLET"] -- "toegewezen" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ Hebt u de app op uw telefoon geïnstalleerd? Tik op de schermnaam hieronder om h
 
 7. **[APPARATEN](https://www.exponentiallydigital.com/app/devices)**: schakel eerst al uw apparaten in. Stel bovenaan het scherm de **Standaardverbinding** in op **wgc5** ([5.4.3](README.nl.md#543-the-default-connection)). Scrol naar beneden, tik op elk apparaat en kies **wgc5**, en tik daarna onderaan het scherm op **TOEPASSEN**. Staat bij een apparaat "verbind dit apparaat één keer om het toe te wijzen", kom dan terug naar deze stap wanneer het weer aan staat. Ziet u een apparaat niet? Zorg dat het uw netwerk gebruikt, bijvoorbeeld door een webpagina erop te openen, en tik daarna op **VERNIEUWEN** (op Merlin trekt u de lijst naar beneden, [5.4.5](README.nl.md#545-where-the-device-list-comes-from)). De app kan een apparaat een vast adres geven, zodat de toewijzing bij het apparaat blijft ([5.4.2](README.nl.md#542-a-practical-how-to)). Wanneer u de **Standaardverbinding** wijzigt, worden alle tunnels opnieuw gestart; dat duurt tot een minuut (daarna is het verplaatsen van een apparaat vrijwel direct).
 8. **[NETWERK](https://www.exponentiallydigital.com/app/network)**: toont waar elke tunnel naar buiten komt en het adres dat dit apparaat gebruikt, zodat u geen externe webpagina nodig hebt. Een toegewezen apparaat hoort uw PIA-regio te tonen, niet uw provider, en uw gebruikelijke sites en aanmeldingen werken gewoon. Hoe snel is het? **SNELHEID TESTEN** op de kaart Router meet uw internetverbinding zonder het VPN, en **SNELHEID TESTEN** op de kaart van een tunnel meet dat VPN. Elke test gebruikt veel data en vraagt eerst om bevestiging ([5.5](README.nl.md#55-network---public-addresses)).
+
+**DNS volgt niet zomaar uw overige verkeer.** Voordat een apparaat een website kan openen, vraagt het het adres van die website op. Dat verzoek heeft zijn eigen servers, zijn eigen instellingen en soms zijn eigen route. Hieronder staat een aanbevolen opzet:
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 139, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["DNS-VERZOEK<br/>wie vraagt het?"]
+  Q --> AW5["UW<br/>APPARATEN<br/>(toegewezen)"]
+  Q --> AW1["TABLET<br/>(toegewezen)"]
+  Q --> ADH["DE<br/>WATCHDOGS"]
+  Q --> AS["NIEUWE<br/>APPARATEN,<br/>DE ROUTER"]
+  AW5 --> W5["wgc5: Melbourne<br/>(standaardverbinding)<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["DoH-<br/>server<br/>Cloudflare"]
+  AS --> S["DNS-RESOLVER<br/>(versleuteling aan)<br/>Cloudflare"]
+  W5 -.-> WD(["ingesteld in<br/>WATCHDOG"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["ingesteld in<br/>DNS-INSTELLINGEN"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>Wie het verzoek doet, bepaalt welke DNS-servers antwoorden (fabrieksfirmware: op Merlin gebruiken nieuwe apparaten wgc5).</em></p>
+
 9. *Optioneel*, **[DNS-INSTELLINGEN](https://www.exponentiallydigital.com/app/dns-settings)**: kies onder **DNS-RESOLVER** een DNS-resolver (niet Quad9, als uw VPN dat gebruikt, wat standaard zo is), controleer **VERSLEUTELING**, en tik daarna op **OPSLAAN**. De app test daarna een DNS-verzoek en zet uw oude instellingen terug als dat mislukt ([5.6](README.nl.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). Meer over DNS staat in [ROUTER-DNS.md](ROUTER-DNS.md).
 
 **Nieuw apparaat?** Het gebruikt wgc5 zodra het verbinding maakt, maar wijs het ook toe. Totdat u dat doet, kan het zonder het VPN het internet op als die tunnel is uitgeschakeld of opnieuw wordt opgebouwd.

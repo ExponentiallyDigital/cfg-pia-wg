@@ -16,6 +16,8 @@ import sys
 
 from PIL import Image
 
+import patient_save
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGUAGE = sys.argv[1] if len(sys.argv) > 1 else ''
 IMAGES = os.path.join(ROOT, 'images', LANGUAGE)
@@ -55,7 +57,7 @@ def crop_all():
             print(f'  {name}: already cropped, left as it is')
             continue
         top = max(0, min(int(anchors[name][1]) - above, full.height - height))
-        full.crop((0, top, width, top + height)).save(path)
+        save(full.crop((0, top, width, top + height)), path)
         print(f'  {name}: {width} x {height} from y {top}')
     for name, above in TO_BOTTOM.items():
         path = os.path.join(IMAGES, name)
@@ -64,7 +66,7 @@ def crop_all():
             print(f'  {name}: already cropped, left as it is')
             continue
         top = max(0, int(anchors[name][1]) - above)
-        full.crop((0, top, full.width, full.height)).save(path)
+        save(full.crop((0, top, full.width, full.height)), path)
         print(f'  {name}: from y {top} to the foot')
     for name in RECTS:
         path = os.path.join(IMAGES, name)
@@ -73,8 +75,12 @@ def crop_all():
             print(f'  {name}: already cropped, left as it is')
             continue
         left, top, right, bottom = (round(v) for v in anchors[name])
-        full.crop((left, top, right, bottom)).save(path)
+        save(full.crop((left, top, right, bottom)), path)
         print(f'  {name}: {right - left} x {bottom - top}')
+
+
+def save(image, path):
+    patient_save.patiently(lambda: image.save(path))
 
 
 def header_with_arrow():
@@ -83,7 +89,7 @@ def header_with_arrow():
     original = Image.open(os.path.join(ROOT, 'images', '99.01-hamburger-off-main.png')).convert('RGBA')
     header = Image.open(os.path.join(IMAGES, '00.0-main-menu.png')).convert('RGBA').crop((0, 0, 1440, HEADER_HEIGHT))
     header.paste(original.crop(ARROW_BOX), ARROW_BOX[:2])
-    header.convert('RGB').save(path)
+    save(header.convert('RGB'), path)
     print(f'  99.01-hamburger-off-main.png: 00.0\'s header with the arrow')
 
 

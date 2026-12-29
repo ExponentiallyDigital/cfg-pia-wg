@@ -23,6 +23,8 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 # shellcheck disable=SC1090 # correction-words.sh, checked as a file of its own
 [ -f "$lib" ] && . "$lib" || exit 0
+# shellcheck disable=SC1090 # command-lib.sh, checked as a file of its own
+. "${lib%/*}/command-lib.sh"
 
 block() {
   reason="$1"
@@ -61,7 +63,7 @@ changed=$(stat -c %Y BACKLOG.md 2>/dev/null) || exit 0
 
 why=""
 if tail -n +"$turn" "$transcript" |
-  jq -rR 'fromjson? | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use") | .input.command? // empty' 2>/dev/null |
+  jq -rR 'fromjson? | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use") | .input.command? // empty | . + "\u001e"' 2>/dev/null | commands_run |
   grep -Eq '(^|[;&|[:space:]])(git[[:space:]]+(commit|push)|gh[[:space:]]+(pr[[:space:]]+(merge|close)|workflow[[:space:]]+run)|sh[[:space:]]+scripts/drive-release\.sh)([[:space:]]|$)'; then
   why="this turn committed, pushed or ran a release step"
 else

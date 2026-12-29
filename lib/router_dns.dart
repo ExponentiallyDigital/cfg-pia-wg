@@ -73,11 +73,15 @@ class DnsFile extends DnsBlock {
 
 /// The live check, one row per resolver, and what to do when a row failed.
 class DnsCheck extends DnsBlock {
-  const DnsCheck({required this.rows, this.resolvers = '', this.advice});
+  const DnsCheck({required this.rows, this.resolvers = '', this.tunnelsAskTheirs = false, this.advice});
   final List<DnsCheckRow> rows;
 
   /// The router's own resolvers, as the screens name them: the hostname, then the addresses in parentheses (ID-789).
   final String resolvers;
+
+  /// On Merlin a device that uses a tunnel asks that tunnel's DNS server and never the router's resolvers, whether it is
+  /// assigned to the tunnel or the tunnel is the default connection (measured 2026-11-20, ID-1306).
+  final bool tunnelsAskTheirs;
   final String? advice;
 }
 
@@ -477,10 +481,14 @@ List<String> parseDotAddresses(String rulelist) => [
 
 // ── DNS STATUS ─────────────────────────────────────────────────────────────
 
-String _role(String path, DnsWording wording) => switch (path) {
+String _role(ResolverFile file, DnsWording wording) => switch (file.path) {
       kDnsmasqConf => currentL10n.dnsRoleDnsmasq(wording.askedLookups),
       kHostsFile => currentL10n.dnsRoleHosts,
       kResolvDnsmasq => currentL10n.dnsRoleResolv(wording.askedLookups),
+      // On Merlin the setting "Use local caching DNS server as system resolver" decides what this file names, so the line
+      // follows what was read (ID-1306).
+      kResolvConf when wording.firmware == RouterFirmware.merlin =>
+        file.content.contains(kDnsmasqAddress) ? currentL10n.dnsRoleResolvConfCache : currentL10n.dnsRoleResolvConfServers,
       kResolvConf => currentL10n.dnsRoleResolvConf,
       // Any other path is the forwarder's, wherever the running one keeps it (ID-1115).
       _ => currentL10n.dnsRoleStubby,
@@ -707,6 +715,7 @@ List<DnsBlock> buildResolverStatus({
               who: _cap(kForwarderName), state: DnsCheckState.notUsed, detail: currentL10n.dnsDotOff, running: stubbyRunning),
       ],
       resolvers: resolvers,
+      tunnelsAskTheirs: wording.firmware == RouterFirmware.merlin,
       advice: resolverAdvice(
           dnsmasq: a,
           dnsmasqRunning: dnsmasqRunning,
@@ -724,7 +733,7 @@ List<DnsBlock> buildResolverStatus({
     blocks.add(DnsFile(
       name: file.path,
       written: file.written,
-      role: _role(file.path, wording),
+      role: _role(file, wording),
       content: _shown(file, stubbyRunning),
       caution: file.path == kDnsmasqConf && file.content.contains('dhcp-host=')
           ? currentL10n.dnsFileCaution
@@ -1030,7 +1039,8 @@ List<DnsFlowLine> _pinnedLines(DnsRouting r) {
         final where = pinnedWhere(e.key);
         return DnsFlowLine(
           head: currentL10n.dnsAssignedTo(e.key),
-          rest: ' → $kRouterDnsName → ${r.resolverText(dnsFor[e.key]!)}',
+          // Redirected before the router's own DNS sees it, on both firmwares, so that isn't named (ID-1306).
+          rest: ' → ${r.resolverText(dnsFor[e.key]!)}',
           note: currentL10n.dnsDevicesList(e.value.join(', ')),
           where: where,
           encryption: _encryptionOver(where),
@@ -1053,7 +1063,7 @@ DnsFlowLine _everyoneLine(DnsRouting r) {
     final where = up ? DnsTag(r.label(slot), DnsTagKind.tunnel) : DnsTag(currentL10n.dnsWhichDown(r.label(slot)), DnsTagKind.neutral);
     return DnsFlowLine(
       head: _kEverythingElse,
-      rest: ' → $target',
+      rest: ' → ${r.resolverText([target])}',
       note: currentL10n.dnsDirectorRuleFor(network),
       where: where,
       encryption: _encryptionOver(where),

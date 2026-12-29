@@ -157,7 +157,7 @@ void main() {
     test('entries the app claimed are named, even when quiet, and not as a warning', () async {
       final l = await logsFor('filter claimed 192.0.2.20/TCP 192.0.2.20/UDP\nfilter held 1 of 1\nguarded 1 of 1', quiet: true);
       expect(l.single.$2, isFalse);
-      expect(l.single.$1, allOf(contains('192.0.2.20/TCP 192.0.2.20/UDP'), contains('taken them over'), contains('unpinning')));
+      expect(l.single.$1, allOf(contains('192.0.2.20/TCP 192.0.2.20/UDP'), contains('taken them over'), contains('unassigning')));
       expect(l.single.$1, isNot(contains('taken out')), reason: 'nothing was released');
     });
 
@@ -166,7 +166,7 @@ void main() {
           'filter claimed 192.0.2.20/TCP 192.0.2.55/TCP\nfilter released 192.0.2.55/TCP\nfilter held 1 of 1\nguarded 1 of 1',
           quiet: true);
       expect(l.single.$2, isFalse);
-      expect(l.single.$1, allOf(contains('192.0.2.20/TCP 192.0.2.55/TCP'), contains('not pinned to a tunnel were taken out'), contains(': 192.0.2.55/TCP.')));
+      expect(l.single.$1, allOf(contains('192.0.2.20/TCP 192.0.2.55/TCP'), contains('not assigned to a tunnel were taken out'), contains(': 192.0.2.55/TCP.')));
     });
 
     test('a timetable on the filter is a warning', () async {

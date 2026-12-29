@@ -138,9 +138,9 @@ void main() {
     test('the wedged message names the service and says to power cycle', () {
       final e = RouterServiceWedgedException(parseRcService('restart_vpnc@@4023@@alive'));
       expect(e.toString(), contains('restart_vpnc'));
-      expect(e.toString(), contains('Power cycle'));
-      // The user has to know the app changed nothing, or they will go hunting for what it broke.
-      expect(e.toString(), contains('has been changed by this app'));
+      expect(e.toString(), contains('Turn it off and on at the power.'));
+      // ID-1326: it said the app had changed nothing, but this is thrown by awaitIdle, after a setting has been saved.
+      expect(e.toString(), contains('All changes may not have been written to your router.'));
     });
   });
 

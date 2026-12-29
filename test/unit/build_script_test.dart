@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../posix_shell.dart' show runScript, scriptToolsPresent;
+import '../posix_shell.dart' show runScript, scriptPath, scriptToolsPresent;
 
 void main() {
   final script = File('scripts/build.ps1').readAsStringSync();
@@ -65,7 +65,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync(before);
       File('${dir.path}/new').writeAsStringSync(written);
-      File('${dir.path}/step.sh').writeAsStringSync('set -eu\ndart() { cp new ios/Runner/Info.plist; }\n$step');
+      File('${dir.path}/step.sh').writeAsStringSync('set -eu\n. "${scriptPath('${Directory.current.path}/scripts/patient-save.sh')}"\ndart() { cp new ios/Runner/Info.plist; }\n$step');
       final r = runScript(['step.sh'], workingDirectory: dir.path);
       expect(r.exitCode, 0, reason: '${r.stderr}');
       return plist.readAsStringSync();
@@ -85,7 +85,7 @@ void main() {
     test('build.ps1 does the same', () {
       final step = script.substring(script.indexOf(r'$plistBytes = '), script.indexOf('Skipping splash screen'));
       expect(step.indexOf(r'$plistBefore = & $plistLines'), lessThan(step.indexOf('dart run flutter_native_splash:create')));
-      expect(step, contains(r'if ((& $plistLines) -ceq $plistBefore) { [IO.File]::WriteAllBytes($plist, $plistBytes) }'));
+      expect(step, contains(r'if ((& $plistLines) -ceq $plistBefore) { Save-Patiently { [IO.File]::WriteAllBytes($plist, $plistBytes) } }'));
     });
   });
 }

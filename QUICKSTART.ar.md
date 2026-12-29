@@ -16,10 +16,11 @@
 **ما تحتاجه:** اشتراك PIA قائم (يستخدم التطبيق اسم مستخدم PIA وكلمة مروره، ولا تدفع لـPIA أي مبلغ إضافي)، وراوتر ASUS يدعم WireGuard (معظمها يدعمه، لا كلها، ببرنامج ASUS الثابت أو Merlin). وعلى برنامج المصنع الثابت ستحتاج أيضًا إلى ذاكرة USB. ثبّت التطبيق ([3](README.ar.md#3-pre-built-release)). لا يوجد راوتر ASUS؟ انتقل إلى الخطوة 10.
 
 > [!IMPORTANT]
-> **الاطلاع مجاني**. أما تغيير راوترك فيحتاج إلى فتح الميزات بشراء واحد مدى الحياة.
+> تغيير راوترك يحتاج إلى فتح الميزات بشراء واحد مدى الحياة.
 >
-> - **مجاني للجميع إلى الأبد:** تكوينات «الوضع المستقل»، و«الشبكة» واختبارات سرعتها، والاطلاع على شبكات VPN وأجهزة راوترك وDNS وسجلاته. ويمكنك دائمًا «إيقاف» أو «حذف» شبكة VPN أو مراقبًا، وإزالة كل ما وضعه التطبيق على راوترك؛ وتبقى شبكات VPN المُعدّة لديك محفوظة.
-> - **يحتاج إلى فتح الميزات:** كتابة التغييرات على راوترك. ومن أول مرة تضغط فيها شيئًا يفعل ذلك، يعرض عليك التطبيق فتح الميزات. دفعة واحدة مدى الحياة. دون اشتراك، أبدًا. تشتريه داخل التطبيق، منفصلًا عن اشتراكك في PIA. لا يُتتبَّع شيء. لا معرّف إعلانات ولا إعلانات، أبدًا. تريده مجانًا؟ الشيفرة المصدرية على GitHub مع تعليمات البناء. ما تدفع ثمنه هو ألا تضطر إلى بنائه بنفسك. ويساعد شراؤك أيضًا في تمويل الدعم والتطوير اللذين يبقيانه يعمل.
+> - **مجاني للجميع إلى الأبد:** تكوينات [الوضع المستقل](https://www.exponentiallydigital.com/app/standalone)، و[الشبكة](https://www.exponentiallydigital.com/app/network) واختبارات سرعتها، والاطلاع على شبكات VPN في راوترك عبر [إدارة](https://www.exponentiallydigital.com/app/manage)، و[الأجهزة](https://www.exponentiallydigital.com/app/devices)، و[DNS](https://www.exponentiallydigital.com/app/dns)، و[سجل الراوتر](https://www.exponentiallydigital.com/app/router-log). ويمكنك دائمًا «إيقاف» أو «حذف» شبكة [VPN](https://www.exponentiallydigital.com/app/manage) أو [المراقب](https://www.exponentiallydigital.com/app/watchdog)، وإزالة كل ما وضعه التطبيق على راوترك عبر [إلغاء التثبيت](https://www.exponentiallydigital.com/app/settings)؛ وتبقى شبكات VPN المُعدّة لديك محفوظة.
+> - **يحتاج إلى فتح الميزات:** كتابة التغييرات على راوترك. ومن أول مرة تضغط فيها شيئًا يفعل ذلك، يعرض عليك التطبيق فتح الميزات. دفعة واحدة مدى الحياة. دون اشتراك، أبدًا. تشتريه داخل التطبيق، منفصلًا عن اشتراكك في PIA. لا يُتتبَّع شيء. لا معرّف إعلانات ولا إعلانات، أبدًا.
+> - **تريد كل شيء مجانًا؟** ابنِ التطبيق بنفسك: الشيفرة المصدرية على GitHub مع تعليمات البناء. لا تفضّل ذلك؟ افتح الميزات مرة واحدة، وفي نحو عشر دقائق وبثمن فنجانين من القهوة، يمكن أن يكون كل جهاز في منزلك على شبكة VPN تعيد بناء نفسها عند انتهاء صلاحية مفتاح PIA. وستساعد أيضًا على استمرار الدعم والتطوير.
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["الأجهزة الجديدة"] -- "افتراضي" --> W5
   T["الجهاز اللوحي"] -- "معيّن" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ flowchart LR
 
 7. **[الأجهزة](https://www.exponentiallydigital.com/app/devices)**: شغّل جميع أجهزتك أولًا. في أعلى الشاشة، اضبط **«الاتصال الافتراضي»** على **wgc5** ([5.4.3](README.ar.md#543-the-default-connection)). انزل في الشاشة، واضغط كل جهاز واختر **wgc5**، ثم اضغط **«تطبيق»** في أسفل الشاشة. إن ظهرت عبارة «صِل هذا الجهاز بالشبكة مرة واحدة ليُتاح تعيينه.»، فعُد إلى هذه الخطوة حين يكون الجهاز مشغّلًا في المرة القادمة. لا يظهر جهاز؟ اجعله يستخدم شبكتك، مثلًا بفتح صفحة ويب عليه، ثم اضغط **«تحديث البيانات»** (على Merlin، اسحب القائمة إلى الأسفل، [5.4.5](README.ar.md#545-where-the-device-list-comes-from)). قد يمنح التطبيق الجهاز عنوانًا ثابتًا حتى يبقى تعيينه معه ([5.4.2](README.ar.md#542-a-practical-how-to)). يعيد تغيير **«الاتصال الافتراضي»** تشغيل كل نفق، ويستغرق ذلك دقيقة على الأكثر (بعد ذلك، نقل الجهاز يتم تقريبًا فورًا).
 8. **[الشبكة](https://www.exponentiallydigital.com/app/network)**: تُظهر مكان خروج كل نفق، والعنوان الذي يستخدمه هذا الجهاز، فلا تحتاج إلى صفحة ويب خارجية. ينبغي أن يُظهر الجهاز المعيّن منطقة PIA الخاصة بك، لا مزوّد إنترنتك، وتعمل مواقعك المعتادة وتسجيلات دخولك كالمعتاد. وما سرعته؟ **«اختبار السرعة»** على بطاقة «الراوتر» يقيس اتصال إنترنتك دون VPN، و**«اختبار السرعة»** على بطاقة النفق يقيس ذلك الـVPN. يستهلك كل اختبار بيانات كثيرة، ويسألك قبل أن يبدأ ([5.5](README.ar.md#55-network---public-addresses)).
+
+**لا يتبع DNS ببساطة بقية حركة بياناتك.** قبل أن يتمكن أي جهاز من فتح موقع ويب، يستعلم عن عنوان الموقع. ولهذا الاستعلام خوادمه الخاصة، وإعداداته الخاصة، وأحيانًا مساره الخاص. فيما يلي إعداد موصى به:
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 109, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["⁧استعلام DNS⁩<br/>من يسأل؟"]
+  Q --> AW5["أجهزتك<br/>(معيّنة)"]
+  Q --> AW1["الجهاز اللوحي<br/>(معيّن)"]
+  Q --> ADH["كل<br/>مراقب"]
+  Q --> AS["الأجهزة الجديدة،<br/>الراوتر"]
+  AW5 --> W5["wgc5: Melbourne<br/>(الاتصال الافتراضي)<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["خادم<br/>DoH<br/>Cloudflare"]
+  AS --> S["⁧محلّل DNS⁩<br/>(التشفير مُشغَّل)<br/>Cloudflare"]
+  W5 -.-> WD(["يُضبط في<br/>المراقب"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["يُضبط في<br/>⁧إعدادات DNS⁩"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>من يسأل هو الذي يحدّد خوادم DNS التي تجيب (برنامج المصنع الثابت: على Merlin، تستخدم الأجهزة الجديدة wgc5).</em></p>
+
 9. *اختياري*، **[إعدادات DNS](https://www.exponentiallydigital.com/app/dns-settings)**: اختر محلّلًا تحت **«محلّل DNS»** (لا Quad9 إن كانت شبكة VPN لديك تستخدمه، كما تفعل افتراضيًا)، وتحقّق من **«التشفير»**، ثم اضغط **«حفظ»**. يختبر التطبيق بعدها استعلام اسم، ويعيد إعداداتك القديمة إن فشل ([5.6](README.ar.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). للمزيد، انظر [ROUTER-DNS.md](ROUTER-DNS.md).
 
 **هل لديك جهاز جديد؟** سيستخدم الجهاز wgc5 بمجرد انضمامه، لكن عيّنه أيضًا. وإلى أن تفعل، يمكنه الخروج إلى الإنترنت دون VPN إذا كان ذلك النفق مُوقَفًا أو يُعاد بناؤه.

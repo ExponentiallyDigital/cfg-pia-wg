@@ -117,6 +117,34 @@ DefaultTunnel? parseDefaultConnection(String raw) {
   );
 }
 
+/// Whether [slot] is the default connection, from [kDefaultConnectionCommand]'s output, or null when that can't be told:
+/// a reply cut short, or values that make no sense. Unlike [parseDefaultConnection], which only explains a failure,
+/// this one decides a warning, so what can't be read is never taken for the internet connection (ID-1302).
+bool? parseIsDefault(String raw, int slot) {
+  final parts = raw.split(_marker);
+  if (parts.length != _marker.allMatches(kDefaultConnectionCommand).length + 1) return null;
+  String at(int i) => parts[i + 1].trim();
+  if (at(0) == 'merlin') {
+    final rules = parseVpnDirectorRules(at(3));
+    if (rules.isEmpty) return false;
+    final subnet = lanSubnet(at(4), at(5));
+    return subnet.isEmpty ? null : defaultRuleFor(rules, subnet)?.wgSlot == slot;
+  }
+  if (at(1).isEmpty) return false; // never set: the internet connection
+  final index = int.tryParse(at(1));
+  if (index == null) return null;
+  return index != 0 && index == vpncStateIndexForSlot(parseVpncClientlist(at(2)), slot);
+}
+
+/// [parseIsDefault], read over [client]; null when it can't be read in [limit].
+Future<bool?> isDefaultConnection(SSHClient client, int slot, {Duration limit = const Duration(seconds: 10)}) async {
+  try {
+    return parseIsDefault(String.fromCharCodes(await client.run(kDefaultConnectionCommand).timeout(limit)), slot);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// The session's router's default connection, for PiaService.defaultConnection, as the session is when asked; null
 /// when it has no router login to reuse, since asking for one to explain a failure would be worse than the failure.
 /// [connect] is a test seam.

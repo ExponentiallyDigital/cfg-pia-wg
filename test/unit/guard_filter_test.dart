@@ -37,7 +37,7 @@ void main() {
       expect(g.fw(), [drop20Tcp, drop20Udp]);
       expect(g.commits(), 1, reason: 'it has to survive a reboot');
       expect('${r.stdout}', contains('filter held 1 of 1'));
-      expect(g.filterLog(), ['Network Services Filter: 1 pinned device(s) kept off the internet connection outside their tunnel']);
+      expect(g.filterLog(), ['Network Services Filter: 1 assigned device(s) kept off the internet connection outside their tunnel']);
     });
 
     test('an unchanged list costs no NVRAM write and no firewall restart', () async {

@@ -63,7 +63,12 @@ Uint8List standInFont(int ascender, int descender) {
     ..u16(_kWideAdvance)
     ..i16(0);
   // Format 13: every character in a range maps to the one glyph.
-  const ranges = [(0x20, 0x7E, 1), (0xA0, 0x24F, 1), (0x2000, 0x206F, 1), (0x3000, 0x303F, 2), (0x4E00, 0x9FFF, 2), (0xFF00, 0xFFEF, 2)];
+  // Cyrillic and Arabic are as wide as Latin in a phone's monospace, and kana as wide as Chinese. Without them each letter
+  // was drawn as the missing character, 1000 wide, and Russian looked cut off where it isn't (ID-1304).
+  const ranges = [
+    (0x20, 0x7E, 1), (0xA0, 0x24F, 1), (0x400, 0x4FF, 1), (0x600, 0x6FF, 1), (0x2000, 0x206F, 1),
+    (0x3000, 0x30FF, 2), (0x4E00, 0x9FFF, 2), (0xFF00, 0xFFEF, 2),
+  ];
   final cmap = _Table()
     ..u16(0)
     ..u16(1)

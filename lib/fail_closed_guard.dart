@@ -171,7 +171,7 @@ lw_sync() {
   elif [ -n "$LWCLAIM" ]; then
     LWOURS="$LWOURS$LWCLAIM "
     lw_say "Network Services Filter: took over entries that matched the app's own but weren't recorded as its:$LWCLAIM"
-    [ -n "$LWGONE" ] && lw_say "Network Services Filter: of those, took out the ones for devices not pinned to a tunnel:$LWGONE"
+    [ -n "$LWGONE" ] && lw_say "Network Services Filter: of those, took out the ones for devices not assigned to a tunnel:$LWGONE"
   fi
   # The new list: everything as it was, less the app's entries for devices no longer pinned, plus
   # the ones missing. An entry of the user's for a pinned device is left theirs, unless it was claimed
@@ -235,7 +235,7 @@ lw_sync() {
     nvram commit
     service restart_firewall >/dev/null 2>&1
     if [ "$LWM" -gt 0 ]; then
-      lw_say "Network Services Filter: $LWM pinned device(s) kept off the internet connection outside their tunnel"
+      lw_say "Network Services Filter: $LWM assigned device(s) kept off the internet connection outside their tunnel"
     else
       lw_say "Network Services Filter: the app's entries taken out"
     fi
@@ -349,7 +349,7 @@ if [ "$(tail -n 1 "$0" 2>/dev/null)" != "# end of guard.sh" ]; then
     case "$(ip rule show | grep -E "^9[01]:.*from $IP ")" in *lookup*) ;; *blackhole*) B=$((B + 1)) ;; esac
   done
   GB="$(wc -c < "$0" 2>/dev/null | tr -d ' ')"
-  GMSG="guard.sh is damaged ($GB bytes, and its last line is missing), so the fail-closed guard is not running. $B pinned device(s) blocked. Open the app to replace it, or update it in ABOUT."
+  GMSG="guard.sh is damaged ($GB bytes, and its last line is missing), so the fail-closed guard is not running. $B assigned device(s) blocked. Open the app to replace it, or update it in ABOUT."
   logger -t cfg-pia-wg "ERROR: $GMSG"
   for S in $(__GUARDEDSLOTS__); do
     W="${GUARD_APPDIR:-/jffs/cfg-pia-wg}/watchdog_wgc$S.sh"
@@ -503,7 +503,7 @@ H91="$(held91)"
 for IP in $ORPHAN; do
   echo "$H91" | grep -qxF "$IP" && continue
   if ip rule add from "$IP" blackhole priority 91; then
-    say "Fail-closed guard: $(name_of "$IP") is pinned to a VPN profile that no longer exists, so it is kept off the internet"
+    say "Fail-closed guard: $(name_of "$IP") is assigned to a VPN profile that no longer exists, so it is kept off the Internet"
   else
     FAIL=$((FAIL + 1))
   fi

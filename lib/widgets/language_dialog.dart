@@ -21,6 +21,7 @@ import '../app_colors.dart';
 import '../app_language.dart';
 import '../help_anchors.dart';
 import '../l10n.dart';
+import 'app_alert.dart';
 import 'app_button.dart';
 import 'help_button.dart';
 
@@ -36,29 +37,26 @@ List<String> languageCodesByName([Map<String, String> languages = kAppLanguages]
 /// The picked code, '' for the phone's language, or null when the box was closed. A tap applies; there is no SAVE.
 Future<String?> showLanguageDialog(BuildContext context, String current) => showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlert(
         key: const Key('language_dialog'),
-        backgroundColor: kSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Text(ctx.l10n.languageTitle, style: const TextStyle(color: kText, fontSize: 15)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final code in ['', ...languageCodesByName()])
-                ListTile(
-                  key: Key('language_$code'),
-                  contentPadding: EdgeInsets.zero,
-                  // 18 between two names, where a standard row leaves 36 (ID-1264).
-                  minTileHeight: 0,
-                  minVerticalPadding: 9,
-                  leading: Icon(code == current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                      color: kHighlight, size: 20),
-                  title: Text(languageChoiceName(code), style: const TextStyle(color: kText, fontSize: 13)),
-                  onTap: () => Navigator.pop(ctx, code),
-                ),
-            ],
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final code in ['', ...languageCodesByName()])
+              ListTile(
+                key: Key('language_$code'),
+                contentPadding: EdgeInsets.zero,
+                // 18 between two names, where a standard row leaves 36 (ID-1264).
+                minTileHeight: 0,
+                minVerticalPadding: 9,
+                leading: Icon(code == current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: kHighlight, size: 20),
+                title: Text(languageChoiceName(code), style: const TextStyle(color: kText, fontSize: 13)),
+                onTap: () => Navigator.pop(ctx, code),
+              ),
+          ],
         ),
         actions: dialogActions(kHelpSettings, [
           AppButton(

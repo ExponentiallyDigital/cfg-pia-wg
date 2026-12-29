@@ -5,6 +5,7 @@ Skipped where numpy, Pillow or the Windows fonts are missing, as on the checks' 
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -34,6 +35,27 @@ class FindBoxesTest(unittest.TestCase):
     def test_chinese_drawn_properly_is_not(self):
         path = self.draw('\u7aef\u53e3\u56de\u65e5\u65e7\u52a0', 'C:/Windows/Fonts/msyh.ttc')
         self.assertEqual(0, find_boxes.main([path]))
+
+    def test_pytorch_finds_what_numpy_finds(self):
+        # ID-1335: on the graphics card where there is one, and on the processor.
+        torch, best = find_boxes.with_torch()
+        if torch is None:
+            self.skipTest('needs PyTorch')
+        crossed = find_boxes.fonts()['crossed']
+        pictures = [self.draw('DNS \u4e2d', crossed), self.draw('\u7aef\u53e3\u56de', 'C:/Windows/Fonts/msyh.ttc')]
+        for path, boxes in zip(pictures, (1, 0)):
+            want = find_boxes.hits(path)[1]
+            self.assertEqual(len(want), boxes)
+            for device in {best, 'cpu'}:
+                got = find_boxes.torch_hits(find_boxes.load(path), torch, device)
+                self.assertEqual([g[1:] for g in got], [w[1:] for w in want], device)
+                for g, w in zip(got, want):
+                    self.assertAlmostEqual(g[0], w[0], places=3)
+
+    def test_without_pytorch_numpy_does_it(self):
+        path = self.draw('DNS \u4e2d', find_boxes.fonts()['crossed'])
+        with mock.patch.object(find_boxes, 'with_torch', return_value=(None, None)):
+            self.assertEqual(1, find_boxes.main([path]))
 
 
 if __name__ == '__main__':

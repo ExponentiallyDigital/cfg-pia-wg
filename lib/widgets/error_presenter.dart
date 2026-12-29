@@ -19,6 +19,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app_alert.dart';
 import 'app_button.dart';
 
 import '../app_colors.dart';
@@ -112,10 +113,23 @@ class _ErrorDialog extends StatelessWidget {
   final bool warning;
   const _ErrorDialog({required this.title, required this.messages, this.actionLabel, this.warning = false});
 
+  /// [message], with what to do about a stuck router in bold red: nothing in the app can clear it, so it is the one line that
+  /// must be seen (ID-1326).
+  static Widget _message(String message) {
+    const style = TextStyle(color: kText, fontSize: 13);
+    final action = currentL10n.wedgedPowerCycle;
+    final at = message.indexOf(action);
+    if (at < 0) return SlotText(message, style: style);
+    return Text.rich(TextSpan(style: style, children: [
+      TextSpan(text: message.substring(0, at)),
+      TextSpan(text: action, style: const TextStyle(color: kError, fontWeight: FontWeight.bold)),
+      TextSpan(text: message.substring(at + action.length)),
+    ]));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: kSurface,
+    return AppAlert(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Row(
         children: [
@@ -136,7 +150,7 @@ class _ErrorDialog extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (messages.length > 1) const Text('• ', style: TextStyle(color: kText)),
-                      Expanded(child: SlotText(m, style: const TextStyle(color: kText, fontSize: 13))),
+                      Expanded(child: _message(m)),
                     ],
                   ),
                 ))

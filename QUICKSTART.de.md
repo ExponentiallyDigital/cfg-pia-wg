@@ -16,10 +16,11 @@ Jedes Gerät in Ihrem Zuhause, privat und sicher, über ein VPN in etwa zehn Min
 **Sie brauchen:** ein bestehendes PIA-Abonnement (die App benutzt Ihren PIA-Benutzernamen und Ihr PIA-Passwort, und Sie zahlen PIA nichts zusätzlich) und einen ASUS-Router, der WireGuard unterstützt (die meisten tun das, aber nicht alle, mit Werksfirmware oder Merlin-Firmware). Mit Werksfirmware brauchen Sie außerdem einen USB-Stick. Installieren Sie die App ([3](README.de.md#3-pre-built-release)). Kein ASUS-Router? Gehen Sie zu Schritt 10.
 
 > [!IMPORTANT]
-> **Ansehen ist kostenlos**. Änderungen an Ihrem Router brauchen eine einmalige Freischaltung, die für immer gilt.
+> Änderungen an Ihrem Router brauchen eine einmalige Freischaltung, die für immer gilt.
 >
-> - **Für alle kostenlos, für immer:** eigenständige Konfigurationen mit STANDALONE, NETZWERK und seine Geschwindigkeitstests, und das Ansehen der VPNs, Geräte, des DNS und der Protokolle Ihres Routers. Sie können ein VPN oder einen Watchdog jederzeit DEAKTIVIEREN oder LÖSCHEN und alles entfernen, was die App auf Ihren Router gebracht hat; Ihre eingerichteten VPNs bleiben erhalten.
-> - **Braucht die Freischaltung:** Änderungen auf Ihren Router übertragen. Wenn Sie zum ersten Mal auf etwas tippen, das dies tut, bietet die App die Freischaltung an. Eine einmalige Zahlung, für immer. Niemals ein Abo. Sie kaufen sie in der App, getrennt von Ihrem PIA-Abonnement. Nichts wird nachverfolgt. Keine Werbe-ID und niemals Werbung. Wollen Sie es kostenlos? Der Quellcode steht auf GitHub, mit einer Anleitung zum Kompilieren. Sie zahlen dafür, dass Sie es nicht selbst bauen müssen. Ihr Kauf hilft außerdem, den Support und die Entwicklung zu finanzieren, die es am Laufen halten.
+> - **Für alle kostenlos, für immer:** [STANDALONE](https://www.exponentiallydigital.com/app/standalone)-Konfigurationen, [NETZWERK](https://www.exponentiallydigital.com/app/network) und seine Geschwindigkeitstests, das Ansehen der VPNs Ihres Routers über [VERWALTEN](https://www.exponentiallydigital.com/app/manage), [GERÄTE](https://www.exponentiallydigital.com/app/devices), [DNS](https://www.exponentiallydigital.com/app/dns) und Ihr [ROUTER-PROTOKOLL](https://www.exponentiallydigital.com/app/router-log). Sie können ein [VPN](https://www.exponentiallydigital.com/app/manage) oder einen [WATCHDOG](https://www.exponentiallydigital.com/app/watchdog) jederzeit DEAKTIVIEREN oder LÖSCHEN und mit [ENTFERNEN](https://www.exponentiallydigital.com/app/settings) alles entfernen, was die App auf Ihren Router gebracht hat; Ihre eingerichteten VPNs bleiben erhalten.
+> - **Braucht die Freischaltung:** Änderungen auf Ihren Router übertragen. Wenn Sie zum ersten Mal auf etwas tippen, das dies tut, bietet die App die Freischaltung an. Eine einmalige Zahlung, für immer. Niemals ein Abo. Sie kaufen sie in der App, getrennt von Ihrem PIA-Abonnement. Nichts wird nachverfolgt. Keine Werbe-ID und niemals Werbung.
+> - **Wollen Sie alles kostenlos?** Kompilieren Sie die App selbst: Der Quellcode steht auf GitHub, mit einer Anleitung zum Kompilieren. Lieber nicht? Schalten Sie sie einmal frei, und in etwa zehn Minuten und für den Preis von ein paar Tassen Kaffee kann jedes Gerät in Ihrem Zuhause über ein VPN laufen, das sich selbst neu aufbaut, wenn der Schlüssel von PIA abläuft. Außerdem helfen Sie, dass Support und Entwicklung weitergehen.
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["NEUE GERÄTE"] -- "Standard" --> W5
   T["TABLET"] -- "zugewiesen" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ Haben Sie die App auf Ihrem Telefon installiert? Tippen Sie auf den Bildschirmna
 
 7. **[GERÄTE](https://www.exponentiallydigital.com/app/devices)**: Schalten Sie zuerst alle Ihre Geräte ein. Stellen Sie oben auf dem Bildschirm die **Standardverbindung** auf **wgc5** ein ([5.4.3](README.de.md#543-the-default-connection)). Blättern Sie nach unten, tippen Sie auf jedes Gerät und wählen Sie **wgc5**, dann unten auf dem Bildschirm **ANWENDEN**. Wenn bei einem Gerät steht „verbinden Sie dieses Gerät einmal, um es zuzuweisen“, kommen Sie zu diesem Schritt zurück, wenn es das nächste Mal eingeschaltet ist. Taucht ein Gerät nicht auf? Bringen Sie es dazu, Ihr Netzwerk zu nutzen, etwa indem Sie auf ihm eine Webseite öffnen, und tippen Sie dann auf **AKTUALISIEREN** (bei Merlin ziehen Sie die Liste nach unten, [5.4.5](README.de.md#545-where-the-device-list-comes-from)). Die App weist einem Gerät eventuell eine feste Adresse zu, damit die Zuweisung erhalten bleibt ([5.4.2](README.de.md#542-a-practical-how-to)). Wenn Sie die **Standardverbindung** ändern, wird jeder Tunnel neu gestartet, und das dauert bis zu einer Minute (danach geht das Verschieben eines Geräts fast sofort).
 8. **[NETZWERK](https://www.exponentiallydigital.com/app/network)**: zeigt, wo jeder Tunnel herauskommt und welche Adresse dieses Gerät benutzt, Sie brauchen also keine externe Webseite. Ein zugewiesenes Gerät sollte Ihre PIA-Region zeigen, nicht Ihren Internetanbieter, und Ihre üblichen Seiten und Anmeldungen funktionieren wie gewohnt. Wie schnell ist es? **GESCHWINDIGKEIT TESTEN** auf der Karte des Routers misst Ihre Internetverbindung ohne das VPN, und **GESCHWINDIGKEIT TESTEN** auf der Karte eines Tunnels misst dieses VPN. Jeder Test verbraucht viele Daten und fragt Sie zuerst ([5.5](README.de.md#55-network---public-addresses)).
+
+**DNS folgt nicht einfach Ihrem übrigen Datenverkehr.** Bevor ein Gerät eine Website öffnen kann, fragt es die Adresse der Website ab. Diese Abfrage hat ihre eigenen Server, ihre eigenen Einstellungen und manchmal auch ihren eigenen Weg. Hier ist eine empfohlene Einrichtung:
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 138, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["DNS-ABFRAGE<br/>Wer fragt?"]
+  Q --> AW5["IHRE GERÄTE<br/>(zugewiesen)"]
+  Q --> AW1["TABLET<br/>(zugewiesen)"]
+  Q --> ADH["DIE<br/>WATCHDOGS"]
+  Q --> AS["NEUE GERÄTE,<br/>DER ROUTER"]
+  AW5 --> W5["wgc5: Melbourne<br/>(Standardverbindung)<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["DoH-<br/>Server<br/>Cloudflare"]
+  AS --> S["DNS-RESOLVER<br/>(Verschlüsselung an)<br/>Cloudflare"]
+  W5 -.-> WD(["eingestellt in<br/>WATCHDOG"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["eingestellt in<br/>DNS-EINSTELLUNGEN"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>Wer fragt, entscheidet, welche DNS-Server antworten (Werksfirmware: Unter Merlin benutzen neue Geräte wgc5).</em></p>
+
 9. *Optional*, **[DNS-EINSTELLUNGEN](https://www.exponentiallydigital.com/app/dns-settings)**: Wählen Sie unter **DNS-RESOLVER** einen aus (nicht Quad9, wenn Ihr VPN es benutzt, was standardmäßig der Fall ist), prüfen Sie die **VERSCHLÜSSELUNG**, und wählen Sie dann **SPEICHERN**. Die App testet danach eine Namensabfrage und stellt Ihre alten Einstellungen wieder her, wenn sie fehlschlägt ([5.6](README.de.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)). Mehr dazu in [ROUTER-DNS.md](ROUTER-DNS.md).
 
 **Neues Gerät?** Es nutzt wgc5, sobald es sich verbindet, aber weisen Sie es trotzdem zu. Bis Sie das tun, kann es ohne das VPN ins Internet gelangen, wenn dieser Tunnel deaktiviert ist oder gerade neu aufgebaut wird.

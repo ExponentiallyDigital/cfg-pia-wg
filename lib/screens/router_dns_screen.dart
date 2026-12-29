@@ -238,9 +238,10 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         DnsVerdict(:final text, :final lead) => Container(
             padding: const EdgeInsetsDirectional.only(start: 10, top: 2, bottom: 2),
             decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: kHighlight, width: lead ? 3 : 2))),
-            child: _t(
+            // A slot's name in its own colour, as in the logs and in the lines below it (ID-1316).
+            child: SlotText(
                 text,
-                lead
+                style: lead
                     ? const TextStyle(color: kText, fontSize: 13, height: 1.45)
                     : const TextStyle(color: kHighlight, fontSize: 12, height: 1.45)),
           ),
@@ -307,13 +308,17 @@ class _DnsReportScreenState extends State<DnsReportScreen> {
         decoration:
             BoxDecoration(color: kField, border: Border.all(color: kBorder), borderRadius: BorderRadius.circular(8)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text.rich(TextSpan(style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5), children: [
-            TextSpan(text: currentL10n.dnsLiveCheck),
-            const TextSpan(text: 'example.com', style: TextStyle(color: kText)),
-            TextSpan(text: currentL10n.dnsThroughResolvers),
-            if (c.resolvers.isNotEmpty) ...[TextSpan(text: leftToRight(c.resolvers), style: const TextStyle(color: kText)), const TextSpan(text: ', ')],
-            TextSpan(text: currentL10n.dnsAsDevices),
-          ])),
+          if (c.tunnelsAskTheirs && c.resolvers.isEmpty)
+            _t(currentL10n.dnsLiveCheckNoneRead, const TextStyle(color: kHighlight, fontSize: 12, height: 1.5))
+          else
+            Text.rich(TextSpan(style: const TextStyle(color: kHighlight, fontSize: 12, height: 1.5), children: [
+              TextSpan(text: currentL10n.dnsLiveCheck),
+              const TextSpan(text: 'example.com', style: TextStyle(color: kText)),
+              TextSpan(text: currentL10n.dnsThroughResolvers),
+              if (c.resolvers.isNotEmpty) TextSpan(text: leftToRight(c.resolvers), style: const TextStyle(color: kText)),
+              if (c.resolvers.isNotEmpty && !c.tunnelsAskTheirs) const TextSpan(text: ', '),
+              TextSpan(text: c.tunnelsAskTheirs ? currentL10n.dnsTunnelsAskTheirs : currentL10n.dnsAsDevices),
+            ])),
           for (final r in c.rows) ...[
             const SizedBox(height: 8),
             _checkRow(r),

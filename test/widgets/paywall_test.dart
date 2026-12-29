@@ -5,6 +5,8 @@
 // reaches the app log, and that Restore answers in the same words as the settings screen.
 import 'dart:io';
 
+import 'package:cfg_pia_wg/app_colors.dart';
+import 'package:cfg_pia_wg/l10n.dart';
 import 'package:cfg_pia_wg/session_controller.dart';
 import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:cfg_pia_wg/widgets/paywall.dart';
@@ -63,25 +65,105 @@ void main() {
     return null;
   }
 
+  // The words of a line drawn in teal, in order.
+  List<String> tealIn(WidgetTester tester, String line) {
+    final span = tester.widget<Text>(find.text(line)).textSpan! as TextSpan;
+    return [
+      for (final part in span.children!.cast<TextSpan>())
+        if (part.style?.color == kHighlight) part.text!,
+    ];
+  }
+
   group('wording', () {
     testWidgets('reads as agreed', (tester) async {
       await open(tester, offer());
       expect(find.text(r'UNLOCK FOR LIFE - $9.99'), findsOneWidget);
       expect(find.text('One lifetime payment. No subscription, ever.'), findsOneWidget);
-      expect(find.textContaining('You do not need a computer or any scripts.'), findsOneWidget);
+      expect(find.textContaining('No computer, no scripts, no keys to copy.'), findsOneWidget);
+      expect(find.text('Buy once for all your Android devices: phone, tablet and future ones!'), findsOneWidget);
+      expect(find.text('Nothing is tracked. No advertising id and no ads, ever.'), findsOneWidget);
       expect(find.textContaining('with or without a router'), findsNothing);
-      expect(find.textContaining('Your configured VPNs are kept'), findsOneWidget);
+      expect(find.textContaining('your configured VPNs are retained'), findsOneWidget);
+      expect(find.text('Want everything for free?'), findsOneWidget);
+      expect(find.textContaining('Build your own: the source code is on GitHub'), findsOneWidget);
+    });
+
+    // ID-1324: it was the last thing on the page, in grey, under NOT NOW.
+    testWidgets('what buying gets is above the buy button, and what stays free is under it', (tester) async {
+      await open(tester, offer());
+      final buy = tester.getTopLeft(find.byKey(const Key('paywall_buy'))).dy;
+      for (final above in ['In about ten minutes', 'A few taps on your phone or tablet', 'Buy once for all your']) {
+        expect(tester.getBottomLeft(find.textContaining(above)).dy, lessThan(buy), reason: above);
+      }
+      for (final below in ['What stays free', 'Want everything for free?']) {
+        expect(tester.getTopLeft(find.text(below)).dy, greaterThan(buy), reason: below);
+      }
+    });
+
+    testWidgets('the key phrases are teal, and the paragraph between them has none', (tester) async {
+      await open(tester, offer());
+      expect(tealIn(tester, "In about ten minutes, for the price of a couple of cups of coffee, every device in your home can be on a VPN that rebuilds itself when PIA's key expires."),
+          ['about ten minutes', 'a couple of cups of coffee', 'rebuilds itself']);
+      expect(tealIn(tester, 'One lifetime payment. No subscription, ever.'), ['One lifetime payment']);
+      expect(tealIn(tester, 'Works offline once bought, and keeps working.'), ['Works offline']);
+      expect(tester.widget<Text>(find.textContaining('A few taps')).textSpan, isNull);
+    });
+
+    test('every language marks the same number of phrases, and no other purchase text has an asterisk', () {
+      expect(AppLocalizations.supportedLocales, hasLength(12));
+      for (final code in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(code);
+        int marks(String s) => '*'.allMatches(s).length;
+        expect(marks(l.paywallGet), 6, reason: '$code');
+        for (final tick in [l.paywallLineOnce, l.paywallLineDevices('Android'), l.paywallLineOffline, l.paywallLineNoTracking]) {
+          expect(marks(tick), 2, reason: '$code: $tick');
+        }
+        for (final plain in [l.paywallTaps, l.paywallFreeBody, l.paywallBuildTitle, l.paywallBuildBody, l.pitchCreate, l.pitchWatchdog]) {
+          expect(marks(plain), 0, reason: '$code: $plain');
+        }
+      }
+    });
+
+    // App Review refuses an app that names another platform (guideline 2.3.10).
+    testWidgets('an iPhone reads Apple devices, and never Android', (tester) async {
+      await open(tester, offer());
+      expect(find.textContaining('all your Apple devices'), findsOneWidget);
+      expect(find.textContaining('Android'), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('the card has the title and colour of the screen it was opened from', (tester) async {
+      for (final (pitch, title, colour) in [
+        (Pitch.create, 'CREATE A VPN', kManageColour),
+        (Pitch.enable, 'ENABLE A VPN', kManageColour),
+        (Pitch.edit, 'EDIT A VPN', kManageColour),
+        (Pitch.watchdog, 'WATCHDOG', kWatchdogColour),
+        (Pitch.watchdogEnable, 'WATCHDOG', kWatchdogColour),
+        (Pitch.redeploy, 'WATCHDOG', kWatchdogColour),
+        (Pitch.assign, 'DEVICES', kAssignColour),
+        (Pitch.dnsOptions, 'DNS SETTINGS', kDnsColour),
+        (Pitch.maxVpns, 'MAX ACTIVE VPNS', kSettingsColour),
+        (Pitch.widgetKey, 'HOME SCREEN WIDGET KEY', kSettingsColour),
+        (Pitch.secureStartup, 'SECURE STARTUP', kSettingsColour),
+      ]) {
+        await open(tester, offer(), pitch: pitch);
+        final card = find.byKey(const Key('paywall_pitch_card'));
+        expect(find.descendant(of: card, matching: find.text(title)), findsOneWidget, reason: title);
+        expect(find.descendant(of: card, matching: find.text(pitch)), findsOneWidget, reason: title);
+        expect(((tester.widget<Container>(card).decoration! as BoxDecoration).border! as Border).top.color, colour, reason: title);
+        await tapKey(tester, 'paywall_close');
+      }
     });
 
     test('the manage pitches speak of a tunnel and a slot', () {
       expect(Pitch.enable, startsWith('Enabling brings a tunnel up'));
-      expect(Pitch.edit, "Editing writes a slot's settings back to your router.");
+      expect(Pitch.edit, "Change this VPN's region or settings right here. No router web page needed.");
     });
 
-    test('the watchdog pitch names the chosen interval and the worse case', () {
-      expect(Pitch.watchdog, contains('at your chosen check interval'));
+    // With an expired key the devices have no internet, not an unprotected one (measured 2026-12-12, ID-844).
+    test('the watchdog pitch says what happens without it, and not that anyone was unprotected', () {
+      expect(Pitch.watchdog, endsWith('your VPN stops when the key expires, and stays down until you fix it yourself.'));
+      expect(Pitch.watchdog, isNot(contains('protected')));
       expect(Pitch.watchdog, isNot(contains('every few minutes')));
-      expect(Pitch.watchdog, endsWith('the VPN was off and you were not protected.'));
     });
   });
 

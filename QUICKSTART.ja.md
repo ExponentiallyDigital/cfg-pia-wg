@@ -16,10 +16,11 @@
 **必要なもの:** 既存の PIA サブスクリプション（アプリは PIA のユーザー名とパスワードを使います。PIA への追加料金はかかりません）、そして WireGuard に対応した ASUS ルーター（ASUS ファームウェアでも Merlin ファームウェアでも、対応しているものがほとんどですが、すべてではありません）。純正ファームウェアの場合は、USB メモリーも必要です。アプリをインストールしてください([3](README.ja.md#3-pre-built-release))。ASUS ルーターをお持ちでない場合は、手順 10 にお進みください。
 
 > [!IMPORTANT]
-> **閲覧は無料です**。ルーターを変更するための機能は、1回限りの購入（永続）でロック解除されます。
+> ルーターを変更するための機能は、1回限りの購入（永続）でロック解除されます。
 >
-> - **全員、永久に無料:** 「スタンドアロン」の構成、「ネットワーク」と速度テスト、ルーターの VPN、デバイス、DNS、ログの閲覧。VPN やウォッチドッグは、いつでも「無効化」または「削除」できます。また、アプリがルーターに導入したものはすべて削除できます。設定済みの VPN は残ります。
-> - **ロック解除が必要な操作:** ルーターへの変更の書き込み。その操作を初めてタップすると、アプリがロック解除を提案します。支払いは一度だけです。サブスクリプションはなく、今後も発生しません。購入はアプリ内で行い、PIA のサブスクリプションとは別になります。一切追跡されません。広告も、広告 ID もありません。無料で使いたい場合は、ソースコードが GitHub にあり、ビルド手順も付いています。支払いの対価は、自分でビルドする手間を省けることです。購入代金は、アプリを動かし続けるためのサポートと開発にも役立ちます。
+> - **全員、永久に無料:** [スタンドアロン](https://www.exponentiallydigital.com/app/standalone)の構成、[ネットワーク](https://www.exponentiallydigital.com/app/network)と速度テスト、[管理](https://www.exponentiallydigital.com/app/manage)でのルーターの VPN の閲覧、[デバイス](https://www.exponentiallydigital.com/app/devices)、[DNS](https://www.exponentiallydigital.com/app/dns)、[ルーターログ](https://www.exponentiallydigital.com/app/router-log)の閲覧。[VPN](https://www.exponentiallydigital.com/app/manage) や[ウォッチドッグ](https://www.exponentiallydigital.com/app/watchdog)は、いつでも「無効化」または「削除」できます。また、アプリがルーターに導入したものは、[アンインストール](https://www.exponentiallydigital.com/app/settings)ですべて削除できます。設定済みの VPN は残ります。
+> - **ロック解除が必要な操作:** ルーターへの変更の書き込み。その操作を初めてタップすると、アプリがロック解除を提案します。支払いは一度だけです。サブスクリプションはなく、今後も発生しません。購入はアプリ内で行い、PIA のサブスクリプションとは別になります。一切追跡されません。広告も、広告 ID もありません。
+> - **すべて無料で使いたいですか？** ご自分でビルドしてください。ソースコードは GitHub にあり、ビルド手順も付いています。それは避けたいですか？ 一度ロック解除すれば、約10分とコーヒー数杯分の値段で、ご家庭のすべてのデバイスを、PIA の鍵の期限が切れると自動で再構築される VPN に接続できます。サポートと開発の継続にも役立ちます。
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["新しいデバイス"] -- "既定" --> W5
   T["タブレット"] -- "割り当て済み" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ flowchart LR
 
 7. **[デバイス](https://www.exponentiallydigital.com/app/devices)**: まず、すべてのデバイスの電源を入れてください。画面の上部で、**既定の接続**を **wgc5** に設定します([5.4.3](README.ja.md#543-the-default-connection))。画面を下にスクロールし、各デバイスをタップして **wgc5** を選び、画面の一番下にある **適用** をタップします。デバイスに「割り当てるには、このデバイスを一度接続してください。」と表示された場合は、次回そのデバイスの電源を入れたときに、この手順に戻ってください。デバイスが表示されない場合は、Web ページを開くなどして、そのデバイスでネットワークを使ってから、**更新** をタップしてください(Merlin では、リストを下に引っ張ります([5.4.5](README.ja.md#545-where-the-device-list-comes-from)))。アプリは、割り当てがそのデバイスに残るように、デバイスに固定アドレスを割り当てる場合があります([5.4.2](README.ja.md#542-a-practical-how-to))。**既定の接続**を変更すると、すべてのトンネルが再起動し、完了までに最大1分かかります(その後、デバイスを移動する操作はほぼ即座に完了します)。
 8. **[ネットワーク](https://www.exponentiallydigital.com/app/network)**: 各トンネルの出口と、このデバイスが使用しているアドレスが表示されるため、外部の Web ページは必要ありません。割り当てたデバイスには、プロバイダーではなく PIA のリージョンが表示されるはずです。普段お使いのサイトやログインも、いつも通り使えます。速度はどれくらいでしょうか？ ルーターのカードにある **速度をテスト** は、インターネット接続（VPN なし）の速度を測定し、トンネルのカードにある **速度をテスト** は、その VPN の速度を測定します。どちらのテストも多くのデータを使用するため、実行前に確認が表示されます([5.5](README.ja.md#55-network---public-addresses))。
+
+**DNS は、ほかの通信と必ずしも同じ経路をたどるわけではありません。** デバイスはウェブサイトを開く前に、そのサイトのアドレスを問い合わせます。この問い合わせ（クエリ）には専用のサーバーと専用の設定があり、経路も別になることがあります。推奨する設定は次のとおりです：
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 114, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["DNS クエリ<br/>送信元は？"]
+  Q --> AW5["お使いのデバイス<br/>（割り当て済み）"]
+  Q --> AW1["タブレット<br/>（割り当て済み）"]
+  Q --> ADH["ウォッチ<br/>ドッグ"]
+  Q --> AS["新しいデバイス、<br/>ルーター"]
+  AW5 --> W5["wgc5: Melbourne<br/>（既定の接続）<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["DoH<br/>サーバー<br/>Cloudflare"]
+  AS --> S["リゾルバー<br/>（暗号化オン）<br/>Cloudflare"]
+  W5 -.-> WD(["設定場所：<br/>ウォッチドッグ"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["設定場所：<br/>DNS 設定"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>どの DNS サーバーが応答するかは、クエリの送信元によって決まります（純正ファームウェアの場合。Merlin では、新しいデバイスは wgc5 を使います）。</em></p>
+
 9. *任意*、**[DNS 設定](https://www.exponentiallydigital.com/app/dns-settings)**: **リゾルバー** で DNS リゾルバーを選び（VPN が Quad9 を使っている場合は、Quad9 以外を選んでください。VPN は既定で Quad9 を使います）、**暗号化** を確認してから、**保存** をタップします。アプリはその後 DNS クエリのテストを行い、失敗した場合は元の設定に戻します([5.6](README.ja.md#56-dns---where-your-routers-lookups-go-and-every-dns-option))。詳しくは [ROUTER-DNS.md](ROUTER-DNS.md) を参照してください。
 
 **新しいデバイスを追加しましたか？** そのデバイスは、ネットワークに参加するとすぐに wgc5 を使いますが、割り当ても行ってください。割り当てるまでは、そのトンネルが無効化されているか再構築中の場合、VPN なしのインターネット接続を使ってしまうことがあります。

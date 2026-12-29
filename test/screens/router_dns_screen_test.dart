@@ -76,7 +76,64 @@ Future<String?> _selectAllAndCopy(WidgetTester tester, String inside) async {
   return clipboard;
 }
 
+/// [_router] on Merlin, whose `/etc/resolv.conf` names [resolver].
+String Function(String) _merlin(String resolver) => (cmd) {
+      if (cmd.contains('@@FW')) return '@@FW\nmerlin\n@@RULES 1\n\n@@LAN\n192.168.1.1\n255.255.255.0\n';
+      if (cmd.contains('@@FILE')) return '${kFilesFixture.split('@@FILE /etc/resolv.conf').first}@@FILE /etc/resolv.conf 02:04\nnameserver $resolver';
+      return _router(cmd);
+    };
+
 void main() {
+  // ID-1306: lines written for stock were shown on Merlin too, where they don't hold (measured in November 2026).
+  group('DNS STATUS on each firmware', () {
+    const start = "Live check: looks up example.com through the router's own resolvers, security.cloudflare-dns.com (1.1.1.2, 1.0.0.2)";
+    const stockRole = "The router's own lookups: your DNS Server setting, then the router's encrypted forwarder (stubby) when DNS-over-TLS is on.";
+    const cache = "Where the router's own lookups go: to the router's DNS (dnsmasq), set up by the files above.";
+    const servers = "Where the router's own lookups go: to these servers.";
+    for (final (what, router, ending, role) in [
+      ('stock', _router, ', the way your devices do.', stockRole),
+      ('Merlin, asking its own DNS', _merlin('127.0.0.1'), ". Devices that use a tunnel ask that tunnel's DNS server instead.", cache),
+      ('Merlin, asking other servers', _merlin('1.1.1.2'), ". Devices that use a tunnel ask that tunnel's DNS server instead.", servers),
+    ]) {
+      testWidgets(what, (tester) async {
+        await _pumpDns(tester, _connected(), router: router);
+        await _open(tester, 'dns_resolver_status');
+        String plain(String s) => s.replaceAll(RegExp('[\u2066-\u2069\u200e\u200f]'), '');
+        final all = [for (final t in tester.widgetList<Text>(find.byType(Text))) plain(t.data ?? t.textSpan!.toPlainText())];
+        expect(all, contains('$start$ending'));
+        for (final r in [stockRole, cache, servers]) {
+          expect(all.any((t) => t.contains(r)), r == role, reason: r);
+        }
+      });
+    }
+
+    // ID-1316: the name was in the sentence's own white, though the logs and DNS PATHS give each slot its colour.
+    testWidgets("the first sentence has the slot's name in its slot's colour, and the rest as it was", (tester) async {
+      const routes = '1.1.1.2 1.1.1.2 dev wgc1 src 10.0.0.2\n1.0.0.2 1.0.0.2 dev wgc1 src 10.0.0.2\n';
+      await _pumpDns(tester, _connected(), router: (cmd) {
+        final said = _router(cmd);
+        return cmd.contains('@@RESOLV') ? said.replaceFirst('@@ROUTES\n', '@@ROUTES\n$routes') : said;
+      });
+      await _open(tester, 'dns_resolver_status');
+      final lead = tester.widgetList<Text>(find.byType(Text)).singleWhere((t) => (t.textSpan?.toPlainText() ?? '').contains('Its own lookups go through'));
+      final colours = <String, Color?>{};
+      lead.textSpan!.visitChildren((s) {
+        if (s is TextSpan && s.text != null) colours[s.text!] = s.style?.color;
+        return true;
+      });
+      expect(lead.style?.color, kText);
+      final slot = colours.keys.singleWhere((t) => t.startsWith('wgc1:'));
+      expect(colours[slot], slotColour(1));
+      expect(colours.entries.where((e) => e.key != slot).map((e) => e.value), everyElement(isNull), reason: 'the rest takes the line\'s own colour');
+    });
+
+    testWidgets('Merlin with no resolver read has a sentence of its own', (tester) async {
+      await _pumpDns(tester, _connected(), router: (cmd) => cmd.contains('pidof') ? '@@dnsmasq 4754\n@@NVRAM\n' : _merlin('127.0.0.1')(cmd));
+      await _open(tester, 'dns_resolver_status');
+      expect(find.textContaining("through the router's own resolvers. Devices that use a tunnel", findRichText: true), findsOneWidget);
+    });
+  });
+
   group('DNS', () {
     testWidgets('three buttons, each with a line under it, in its own colour and with icons used nowhere else', (tester) async {
       await _pumpDns(tester, _connected());
@@ -189,7 +246,8 @@ void main() {
       // A line and its tags on one line, as the screen shows them, then the next line on its own (ID-800).
       expect(copied, contains('Internet, encrypted (DoT)'));
       expect(copied,
-          contains("Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9) wgc1:pia-aus_perth, plain, inside the tunnel\n"));
+          contains("Devices assigned to wgc1:pia-aus_perth → dns.quad9.net (9.9.9.9) wgc1:pia-aus_perth, plain, inside the tunnel Devices: 192.168.1.55\n"),
+          reason: 'the note fits beside the tag, now that the line is shorter');
       expect(copied, contains('plain, inside the tunnel PIA and the resolver.\n'), reason: 'a key tag and what it means');
       expect(copied, isNot(contains('Internetencrypted')));
       expect(copied, isNot(contains(' ,')));
@@ -201,7 +259,7 @@ void main() {
 
       expect(find.textContaining("Only assigned devices' lookups go through a tunnel."), findsOneWidget);
       expect(find.text('plain, inside the tunnel'), findsNWidgets(2), reason: 'the key, and the assigned devices');
-      expect(find.text('plain, over the internet'), findsNWidgets(3), reason: "the key, and the router's own two DNS servers");
+      expect(find.text('plain, over the Internet'), findsNWidgets(3), reason: "the key, and the router's own two DNS servers");
       expect(find.text('encrypted (DoH)'), findsNWidgets(4), reason: 'the four watchdogs');
       expect(find.text('not configured'), findsOneWidget, reason: 'wgc4');
     });
@@ -327,7 +385,7 @@ void main() {
       final rows = [
         ('encrypted', 'Only the resolver.'),
         ('plain, inside the tunnel', 'PIA and the resolver.'),
-        ('plain, over the internet', 'Your internet provider and the resolver.'),
+        ('plain, over the Internet', 'Your internet provider and the resolver.'),
       ];
       for (final (label, who) in rows) {
         expect(tag(label).dx, tag('encrypted').dx, reason: '$label starts where the first tag does');
@@ -354,7 +412,7 @@ void main() {
       await _open(tester, 'dns_routing');
       SlotBadge badge(String label) => tester.widgetList<SlotBadge>(find.byType(SlotBadge)).firstWhere((b) => b.label == label);
       expect((badge('plain, inside the tunnel').text, badge('plain, inside the tunnel').bg), (kMuted, kTagNeutralBg), reason: 'not a warning: it is how the firmware works');
-      expect((badge('plain, over the internet').text, badge('plain, over the internet').bg), (kWarn, kTagPlainBg));
+      expect((badge('plain, over the Internet').text, badge('plain, over the Internet').bg), (kWarn, kTagPlainBg));
       expect((badge('encrypted').text, badge('encrypted').bg), (kHighlight, kTagTunnelBg));
     });
   });

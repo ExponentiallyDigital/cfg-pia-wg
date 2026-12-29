@@ -28,6 +28,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_alert.dart';
 import 'app_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -138,9 +139,8 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
   Widget build(BuildContext context) {
     final binaries = widget.binaries;
     final words = InstallWording(binaries, widget.installed);
-    return AlertDialog(
+    return AppAlert(
       key: const Key('install_binaries'),
-      backgroundColor: kSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Row(
         children: [
@@ -152,50 +152,48 @@ class _InstallBinariesDialogState extends State<_InstallBinariesDialog> {
           ),
         ],
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(words.intro, style: const TextStyle(color: kText, fontSize: 13)),
-            const SizedBox(height: 12),
-            // Provenance in full: what, which version, from where, to where. The user is agreeing
-            // to run an executable on their router and is entitled to see all of it.
-            for (final b in binaries) ...[
-              Text(installLine(b, widget.installed),
-                  style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
-              Text(leftToRight(context.l10n.installTo(b.destination)), style: const TextStyle(color: kMuted, fontSize: 11)),
-              // The expected hash, shown so it can be checked against the project's own published
-              // checksums rather than taken on trust. Saying "we verify a checksum" without saying
-              // which one asks the user to believe us about the very thing being verified.
-              // One for each processor: the router's own decides which is fetched and checked (ID-1181).
-              for (final asset in b.assets.values) ...[
-                Text(context.l10n.installFrom(asset.sourceLabel), style: const TextStyle(color: kMuted, fontSize: 11)),
-                Text('sha256 ${asset.sha256}', style: const TextStyle(color: kMuted, fontSize: 9, fontFamily: 'monospace')),
-              ],
-              const SizedBox(height: 8),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(words.intro, style: const TextStyle(color: kText, fontSize: 13)),
+          const SizedBox(height: 12),
+          // Provenance in full: what, which version, from where, to where. The user is agreeing
+          // to run an executable on their router and is entitled to see all of it.
+          for (final b in binaries) ...[
+            Text(installLine(b, widget.installed),
+                style: const TextStyle(color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(leftToRight(context.l10n.installTo(b.destination)), style: const TextStyle(color: kMuted, fontSize: 11)),
+            // The expected hash, shown so it can be checked against the project's own published
+            // checksums rather than taken on trust. Saying "we verify a checksum" without saying
+            // which one asks the user to believe us about the very thing being verified.
+            // One for each processor: the router's own decides which is fetched and checked (ID-1181).
+            for (final asset in b.assets.values) ...[
+              Text(context.l10n.installFrom(asset.sourceLabel), style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text('sha256 ${asset.sha256}', style: const TextStyle(color: kMuted, fontSize: 9, fontFamily: 'monospace')),
             ],
-            Text(context.l10n.installChecksum, style: const TextStyle(color: kMuted, fontSize: 11)),
-            const SizedBox(height: 12),
-            Text.rich(
-              key: const Key('install_binaries_readme_link'),
-              TextSpan(children: [
-                TextSpan(text: words.selfInstallStart, style: const TextStyle(color: kMuted, fontSize: 11)),
-                TextSpan(
-                  text: currentL10n.prerequisitesLink,
-                  style: const TextStyle(
-                    color: kHighlight,
-                    fontSize: 11,
-                    decoration: TextDecoration.underline,
-                    decorationColor: kHighlight,
-                  ),
-                  recognizer: _recogniser,
-                ),
-                TextSpan(text: words.selfInstallEnd, style: const TextStyle(color: kMuted, fontSize: 11)),
-              ]),
-            ),
+            const SizedBox(height: 8),
           ],
-        ),
+          Text(context.l10n.installChecksum, style: const TextStyle(color: kMuted, fontSize: 11)),
+          const SizedBox(height: 12),
+          Text.rich(
+            key: const Key('install_binaries_readme_link'),
+            TextSpan(children: [
+              TextSpan(text: words.selfInstallStart, style: const TextStyle(color: kMuted, fontSize: 11)),
+              TextSpan(
+                text: currentL10n.prerequisitesLink,
+                style: const TextStyle(
+                  color: kHighlight,
+                  fontSize: 11,
+                  decoration: TextDecoration.underline,
+                  decorationColor: kHighlight,
+                ),
+                recognizer: _recogniser,
+              ),
+              TextSpan(text: words.selfInstallEnd, style: const TextStyle(color: kMuted, fontSize: 11)),
+            ]),
+          ),
+        ],
       ),
       actions: dialogActions(kHelpBinaries, [
         AppButton(

@@ -89,7 +89,7 @@ It runs stock firmware. The VPN used is `wgc1:pia-nz`, and a deploy may briefly 
 
 SSH on the router needs Andrew's permission for this work: to send the two fault emails, read the log and check the settings.
 
-**Not covered:** Merlin. The simulated router the tests use is a stock one, so Merlin's script is built, compared and checked for valid syntax, but not run on a real router (ID-1077).
+**Not covered:** Merlin. The simulated router the tests use is a stock one, so Merlin's script is built, compared and checked for valid syntax, but not run on a real router. On 2026-12-29 it was run on the PC with Merlin's own shell and sendmail, and its Spanish emails read correctly (ID-1077).
 
 ## 9. Done when
 

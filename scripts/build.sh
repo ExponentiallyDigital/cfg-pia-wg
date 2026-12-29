@@ -240,12 +240,14 @@ if [ "$SKIP_ICONS" = false ]; then
     echo -e "${CYAN}Generating the native splash screen...${RESET}"
     # It also lays Info.plist out again. A file that differs only in its spacing is put back, since a changed ios/ asks
     # for the iPhone tests again (ID-1289).
+    # shellcheck source=scripts/patient-save.sh
+    . "$(dirname "$0")/patient-save.sh"
     PLIST=ios/Runner/Info.plist
     PLIST_COPY=$(mktemp)
     cp "$PLIST" "$PLIST_COPY"
     plist_lines() { sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d' "$1"; }
     dart run flutter_native_splash:create
-    if [ "$(plist_lines "$PLIST")" = "$(plist_lines "$PLIST_COPY")" ]; then cp "$PLIST_COPY" "$PLIST"; fi
+    if [ "$(plist_lines "$PLIST")" = "$(plist_lines "$PLIST_COPY")" ]; then patiently cp "$PLIST_COPY" "$PLIST"; fi
     rm -f "$PLIST_COPY"
 else
     echo -e "${YELLOW}Skipping splash screen generation...${RESET}"

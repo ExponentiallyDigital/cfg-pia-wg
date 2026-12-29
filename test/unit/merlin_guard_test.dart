@@ -366,7 +366,7 @@ void main() {
       final (g, _, logs) = guard('guarded 1 of 2');
       final r = await g.ensure();
       expect((r.held, r.total, r.complete), (1, 2, false));
-      expect(logs.single, contains('holds only 1 of 2 pinned devices'));
+      expect(logs.single, contains('holds only 1 of 2 assigned devices'));
     });
 
     test("turns on Merlin's scripts, and puts its line in each hook, replacing an older one of its own", () async {

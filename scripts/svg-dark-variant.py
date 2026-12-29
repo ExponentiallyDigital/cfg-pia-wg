@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+import patient_save
+
 # Box and panel fills: light to dark, keeping each one's tint.
 FILLS = {
     'FFFFFF': '161B22', 'FAFAFA': '11161D', 'E3F2FD': '0F2438', 'BBDEFB': '1A3A5C', 'F3E5F5': '2A1830',
@@ -45,7 +47,8 @@ def main() -> int:
         return 2
     src = Path(sys.argv[1])
     dst = src.with_name(src.stem + '-dark.svg')
-    dst.write_text(darken(src.read_text(encoding='utf-8')), encoding='utf-8', newline='\n')
+    dark = darken(src.read_text(encoding='utf-8'))
+    patient_save.patiently(lambda: dst.write_text(dark, encoding='utf-8', newline='\n'))
     print(f'wrote {dst}')
     return 0
 

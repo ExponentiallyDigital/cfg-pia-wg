@@ -292,8 +292,8 @@ void main() {
 
       test('says the devices were blocked when they were, in both logs', () async {
         final (app, routerLog) = await said('91:\tfrom 192.0.2.50 blackhole');
-        expect(app, ["The guard's script on the router was damaged and has been replaced. Pinned devices were blocked until now."]);
-        expect(routerLog.single, contains('Pinned devices were blocked until now.'));
+        expect(app, ["The guard's script on the router was damaged and has been replaced. Assigned devices were blocked until now."]);
+        expect(routerLog.single, contains('Assigned devices were blocked until now.'));
       });
 
       test('and does not when their tunnel rules were still there', () async {
@@ -350,7 +350,7 @@ void main() {
           final red = <String>[];
           await checkRouterScripts(c,
               canUpdate: paid, onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => isError ? red.add(m) : null);
-          expect(red.single, startsWith('The Download Master folder is not present'));
+          expect(red.single, startsWith('The Download Master folder is missing.'));
           expect(c.commands.any((x) => x.startsWith('logger') && x.contains("ERROR: The Download Master folder")), isTrue);
           expect(c.commands, contains(kRunGuardCommand));
           expect(c.files, isEmpty, reason: 'the guard that is there is run, not replaced');

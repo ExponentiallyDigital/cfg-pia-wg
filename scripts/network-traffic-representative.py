@@ -12,6 +12,8 @@ any of those belongs here too.
 import sys
 from html import escape
 
+import patient_save
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'images/network-traffic-(representative).svg'
 W = 1240
 o = []
@@ -194,5 +196,6 @@ for i, n in enumerate(notes):
 H = max(py + ph, 960) + 20
 o[0] = o[0].replace('HEIGHT', str(H))
 add('</svg>')
-open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(o) + '\n')
+with patient_save.opened(OUT, 'w', encoding='utf-8', newline='\n') as f:
+    f.write('\n'.join(o) + '\n')
 print('height', H)

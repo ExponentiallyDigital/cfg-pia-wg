@@ -158,7 +158,7 @@ void main() {
     test('devices assigned to a tunnel, by tunnel, by region and by name, plain inside the tunnel', () {
       final pinned = _flowAfter(kRoutingFixtureBlocks(), "YOUR DEVICES' LOOKUPS").first;
       expect(pinned.head, 'Devices assigned to wgc1:pia-aus_perth');
-      expect(pinned.rest, " → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9)");
+      expect(pinned.rest, ' → dns.quad9.net (9.9.9.9)', reason: 'redirected before the router sees it (ID-1306)');
       expect(pinned.note, 'Devices: TABLET');
       expect(pinned.encryption!.label, 'plain, inside the tunnel');
     });
@@ -173,7 +173,7 @@ void main() {
     test("the router's own lookups are plain DNS, and stubby only if both fail", () {
       final own = _flowAfter(kRoutingFixtureBlocks(), "THE ROUTER'S OWN LOOKUPS");
       expect(own.map((l) => l.head), ['security.cloudflare-dns.com (1.1.1.2)', 'security.cloudflare-dns.com (1.0.0.2)', "The router's encrypted forwarder"]);
-      expect(own.first.encryption!.label, 'plain, over the internet');
+      expect(own.first.encryption!.label, 'plain, over the Internet');
       expect(own.last.note, 'to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2), only if both of the above fail');
       expect(own.last.encryption!.label, 'encrypted (DoT)');
     });
@@ -287,7 +287,7 @@ void main() {
     test('COPY carries the answer, the tags and the evidence as text', () {
       final text = dnsReportText('DNS PATHS', kRoutingFixtureBlocks());
       expect(text, contains("Only assigned devices' lookups go through a tunnel."));
-      expect(text, contains("Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9) [wgc1:pia-aus_perth, plain, inside the tunnel] - Devices: TABLET"));
+      expect(text, contains("Devices assigned to wgc1:pia-aus_perth → dns.quad9.net (9.9.9.9) [wgc1:pia-aus_perth, plain, inside the tunnel] - Devices: TABLET"));
       expect(text, contains('1016:   from all to 9.9.9.9 iif lo lookup 5  # wgc5:pia-aus_melbourne'));
     });
   });

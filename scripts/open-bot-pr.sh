@@ -19,6 +19,7 @@ DIR="$2"
 [ -n "$DIR" ] && [ -d "$DIR" ] || { echo "usage: open-bot-pr.sh flutter|packages|android-tools|helpers DIR" >&2; exit 2; }
 V='[0-9]+(\.[0-9]+)*'
 LOCKS='android/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.lockfile'
+PINS='ios/(Runner\.xcodeproj/project\.xcworkspace|Runner\.xcworkspace)/xcshareddata/swiftpm/Package\.resolved'
 case "$KIND" in
   flutter)
     BRANCHES="bot/flutter-$V"
@@ -27,7 +28,7 @@ case "$KIND" in
     ;;
   packages)
     BRANCHES='bot/weekly-packages'
-    FILES="pubspec\.lock|THIRD-PARTY-NOTICES\.md|$LOCKS"
+    FILES="pubspec\.lock|THIRD-PARTY-NOTICES\.md|$LOCKS|$PINS"
     SUBJECT="Weekly package, lockfile and notices update (ID-411)"
     ;;
   android-tools)
@@ -89,11 +90,18 @@ else
   # An open pull request of the same kind for older versions is replaced by this one, and closed once it is open (ID-828).
   OLD="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName -q '.[] | "\(.number) \(.headRefName)"' |
     awk -v b="$BRANCH" -v p="bot/$KIND-" '$2 != b && index($2, p) == 1 {print $1}' | tr '\n' ' ')"
-  git push -q "$PUSH_URL" "$BRANCH" || exit 1
+  # An earlier run of this may have stopped part way (ID-1294): with the pull request open, only the closing is left; with none
+  # open, a branch of this name is what that run left behind, and is replaced.
+  OPEN="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number -q length)" || exit 1
+  if [ "$OPEN" = 0 ]; then git push -q --force "$PUSH_URL" "$BRANCH" || exit 1; fi
 fi
 DRAFT="--draft"
 [ "$READY" = true ] && DRAFT=""
-gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $DRAFT --title "$TITLE" --body-file "$DIR/body.md" || exit 1
+if [ "${OPEN:-0}" = 0 ]; then
+  gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head "$BRANCH" $DRAFT --title "$TITLE" --body-file "$DIR/body.md" || exit 1
+else
+  echo "the pull request for $BRANCH is already open, so it is left as it is"
+fi
 [ -n "$OLD" ] || exit 0
 NEW="$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json number -q .number)"
 for N in $OLD; do

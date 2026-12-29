@@ -27,6 +27,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'flutter_pin.dart' show checkedVersion;
+import 'patient_save.dart';
 
 /// Where the pins live.
 const String kInstallerPath = 'lib/binary_installer.dart';
@@ -120,7 +121,7 @@ void main(List<String> args) {
       for (var i = 0; i < args.length - 1; i++)
         if (args[i] == '--asset') args[i + 1].split('=').first: AssetPin.parse(args[i + 1].substring(args[i + 1].indexOf('=') + 1)),
     };
-    File(kInstallerPath).writeAsStringSync(withPin(source, name: _arg(args, '--name'), version: _arg(args, '--version'), assets: assets));
+    savePatiently(File(kInstallerPath), withPin(source, name: _arg(args, '--name'), version: _arg(args, '--version'), assets: assets));
     stdout.writeln('${_arg(args, '--name')} pinned at ${_arg(args, '--version')}');
     return;
   }

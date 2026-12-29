@@ -29,6 +29,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/app_alert.dart';
 import '../widgets/app_button.dart';
 
 import '../app_colors.dart';
@@ -172,8 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<bool> _ask({required String key, required String title, required Widget body, required String confirmLabel}) async =>
       await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: kSurface,
+        builder: (ctx) => AppAlert(
           title: Text(title, style: const TextStyle(color: kHighlight, fontSize: 14)),
           content: body,
           actions: dialogActions(kHelpSettings, [
@@ -199,16 +199,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       key: 'uninstall',
       title: currentL10n.setRemoveTitle,
       confirmLabel: currentL10n.devRemove,
-      body: SingleChildScrollView(
-        child: Text(
-          [
-            isStockFirmware ? currentL10n.setUninstallBodyStock(kRouterAppDir) : currentL10n.setUninstallBodyMerlin(kRouterAppDir),
-            currentL10n.setUninstallTunnels,
-            currentL10n.setUninstallPinned,
-            currentL10n.setUninstallAppKeeps,
-          ].join('\n\n'),
-          style: const TextStyle(color: kText, fontSize: 12),
-        ),
+      body: Text(
+        [
+          isStockFirmware ? currentL10n.setUninstallBodyStock : currentL10n.setUninstallBodyMerlin,
+          currentL10n.setUninstallTunnels,
+          isStockFirmware ? currentL10n.setUninstallPinned : currentL10n.setUninstallPinnedMerlin,
+          currentL10n.setUninstallAppKeeps,
+        ].join('\n\n'),
+        style: const TextStyle(color: kText, fontSize: 12),
       ),
     );
     if (!confirmed || !mounted) return;
@@ -232,8 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showUninstalled(List<String> done) async {
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: Text(currentL10n.setRemovedTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           // What was done in the body colour, what was not done - nothing there, or not the app's -
@@ -281,8 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       return await showDialog<bool>(
             context: context,
-            builder: (ctx) => AlertDialog(
-              backgroundColor: kSurface,
+            builder: (ctx) => AppAlert(
               content: Text.rich(
                 TextSpan(style: const TextStyle(color: kText, fontSize: 13), children: [
                   if (reviewListingUrl() == null)
@@ -343,11 +339,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // rather than a round trip to PIA.
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: kSurface,
+          builder: (ctx) => AppAlert(
             title: Text(currentL10n.setDeleteCertTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
             content: Text(
-              currentL10n.setDeleteCertBody(kPiaCaCertPath),
+              currentL10n.setDeleteCertBody,
               style: const TextStyle(color: kText, fontSize: 12),
             ),
             actions: dialogActions(kHelpSettings, [
@@ -406,11 +401,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       key: 'del_servers',
       title: currentL10n.setDeleteListsTitle,
       confirmLabel: currentL10n.buttonDelete,
-      body: SingleChildScrollView(
-        child: Text(
-          leftToRight(currentL10n.setDeleteListsBody(kPiaServerListPath)),
-          style: const TextStyle(color: kText, fontSize: 12),
-        ),
+      body: Text(
+        currentL10n.setDeleteListsBody,
+        style: const TextStyle(color: kText, fontSize: 12),
       ),
     );
     if (!confirmed || !mounted) return;
@@ -838,8 +831,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // ID-052: asks first, like the other rows on this screen that remove something.
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: kSurface,
+          builder: (ctx) => AppAlert(
             title: Text(currentL10n.setForgetTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
             content: Text(
               currentL10n.setForgetBody(_c.rememberedRouterIp),
@@ -913,7 +905,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _Action(
             keyValue: 'settings_restore_purchase',
             label: currentL10n.setRestorePurchase,
-            note: currentL10n.setRestoreNote,
+            note: Entitlement.restoreNote,
             icon: Icons.restore_outlined,
             onTap: _unlessBusy(_restorePurchase),
           ),
@@ -930,7 +922,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Action(
           keyValue: 'settings_del_pia_servers',
           label: currentL10n.setRemoveLists,
-          note: currentL10n.setRemoveListsNote(kPiaServerListPath),
+          note: currentL10n.setRemoveListsNote,
           icon: Icons.dns_outlined,
           onTap: _unlessBusy(_deleteServerLists),
         ),
@@ -958,7 +950,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Action(
           keyValue: 'settings_uninstall',
           label: currentL10n.setUninstallRow,
-          note: isStockFirmware ? currentL10n.setUninstallNoteStock(kRouterAppDir) : currentL10n.setUninstallNoteMerlin(kRouterAppDir),
+          note: isStockFirmware ? currentL10n.setUninstallNoteStock : currentL10n.setUninstallNoteMerlin,
           icon: Icons.delete_forever_outlined,
           destructive: true,
           onTap: _unlessBusy(_uninstall),
@@ -1251,8 +1243,7 @@ class _WidgetKeyDialogState extends State<_WidgetKeyDialog> {
     // It takes other devices' keys too, so it asks first (ID-407).
     final sure = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: kSurface,
+          builder: (ctx) => AppAlert(
             title: Text(currentL10n.setRemoveKeysTitle, style: const TextStyle(color: kHighlight, fontSize: 14)),
             content: Text(
               currentL10n.setRemoveKeysBody,
@@ -1454,10 +1445,7 @@ class _SecureStartupDialogState extends State<_SecureStartupDialog> {
                         text: currentL10n.setAllowText),
                     TextSpan(text: currentL10n.setBlockLabel, style: bold),
                     TextSpan(text: currentL10n.setBlockText),
-                    TextSpan(text: currentL10n.setAnything, style: const TextStyle(color: kError, fontWeight: FontWeight.bold)),
-                    TextSpan(
-                        text: currentL10n.setBlockRest),
-                    TextSpan(text: currentL10n.setStockCannot),
+                    TextSpan(text: currentL10n.setBlockCost, style: const TextStyle(color: kError, fontWeight: FontWeight.bold)),
                   ]),
                 ),
               ),
@@ -1552,8 +1540,7 @@ class _RebootProgressDialogState extends State<_RebootProgressDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: kSurface,
+  Widget build(BuildContext context) => AppAlert(
         title: Text(currentL10n.setRebooting, style: const TextStyle(color: kHighlight, fontSize: 14)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('$_elapsed%', key: const Key('reboot_progress_percent'), style: const TextStyle(color: kText, fontSize: 28)),

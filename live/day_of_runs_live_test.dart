@@ -1,12 +1,10 @@
 // live/day_of_runs_live_test.dart - TESTING LOG-9: a day of watchdog runs reports no script error
 // (ID-485, ID-494). Reads only; changes nothing on the router.
 //
-//   $env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'
-//   $env:CFG_LIVE_ROUTER = '<router>:22'; $env:CFG_LIVE_USER = '<login>'
 //   flutter test live/day_of_runs_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER and CFG_LIVE_PASS are
-// set. Since build 554 every error a script writes is reported, so what the router's own commands write
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). Since build 554 every error a script writes is reported, so what the router's own commands write
 // to stderr in normal running, never measured before, now shows: this measures it over a day. It reads
 // each scheduled watchdog's own log, today's and yesterday's (`/tmp/watchdog_wgcN.log` and `.old`,
 // rotated at midnight), whose lines carry the full date, so a day of runs is there however busy the
@@ -30,19 +28,18 @@ import 'dart:io';
 
 import 'package:cfg_pia_wg/firmware.dart' show kRouterAppDir;
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_script_integrity.dart' show kFirstBuildWithEndLine;
-import 'package:cfg_pia_wg/router_slot_service.dart' show openSshClient;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'day_of_runs.dart';
 import 'live_log.dart';
+import 'live_login.dart';
 
-const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 
 void main() {
   final env = Platform.environment;
-  final missing = [for (final n in _needed) if ((env[n] ?? '').trim().isEmpty) n];
+  final login = LiveLogin.from(env);
+  final missing = login.missing;
   final active = env['CFG_LIVE_GO']?.trim() == '1';
   test('LOG-9: a day of watchdog runs, on a live router', () async {
     final failures = <String>[];
@@ -58,8 +55,7 @@ void main() {
       if (!pass) failures.add('$id: $why');
     }
 
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    final client = await openSshClient(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!, hostKeys: keys);
+    final client = await login.open();
     Future<String> sh(String cmd) async => (await runRouterCommand(client, cmd, allowFailure: true)).stdout.trim();
     try {
       final slots = [for (final m in RegExp(r'#watchdog_wgc([1-5])#').allMatches(await sh('cru l'))) int.parse(m.group(1)!)]..sort();
@@ -107,8 +103,7 @@ void main() {
       if (!pass) failures.add('$id: $why');
     }
 
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    final client = await openSshClient(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!, hostKeys: keys);
+    final client = await login.open();
     Future<String> sh(String cmd) async => (await runRouterCommand(client, cmd, allowFailure: true)).stdout.trim();
     Future<void> waitGone(String pid, int seconds) async {
       var waited = 0;

@@ -51,16 +51,17 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - `notify_rc` only queues and can wedge: poll for the effect, and don't judge by `rc_service_pid`. Two consecutive sightings before an interface is "up".
 - **A statement about what a test or file covers says how much was read.** After an edit, grep for the change before saying it is made.
 - A number, an "all" or an "every" is counted from the items it names, listed first. Wording that could mean done or still to do is asked about.
-- A record names what was and was not seen. A fault that is reported is looked for everywhere before it is called fixed.
+- A record names what was and was not seen.
+- **When a fault is found, and before anything is fixed, tell Andrew three things** (2026-12-29, ID-1308: cut-off text was fixed in two pop-ups when the cause was in the pop-up they all share): the root cause and what shows it; where else in the code, the scripts and the documents the same cause could apply, and why; and the question, may Claude search those places? After the search, show what it found and propose one fix for the cause, wherever it applies. If it can't apply anywhere else, say why and don't ask. A document corrected because it was wrong is treated the same way.
 - A new scanner is seen to find something planted before "nothing found" is reported.
-- **A script that moves or changes many files is run without a pipe, and its result is read before the next step starts** (2026-12-28, ID-1281: a failed check was hidden by a pipe and the next step ran).
+- **A script that moves or changes many files is run without a pipe, and its result is read before the next step starts** (2026-12-28, ID-1281: a failed check was hidden by a pipe and the next step ran). In the background a hook sees to it (ID-1333).
 
 ### 1.0.4 Working with Andrew
 
 - **Commit only when asked**; the subject line only, `v<x.y.z> build <n> - <title>`, no date, no attribution trailer. Every commit is a build (CHANGE-PROCESS §8). On `dev` a commit is pushed; on `main` stop and confirm. Before a push, nothing tracked is left modified.
 - **A release asked for is driven to the end** and approved by the asking (CLAUDE.md has the whole rule; BUILDING 2.1.10 the steps). A handover gives each store's state in its own words and who does what next. A time for a running job comes from the job. A runbook step is copied from the command that ran.
 - **Andrew approves every play block and every translation**, from its back-translation read row by row. Before a new language, he confirms each key term.
-- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited. **A prototype is checked with `sh scripts/check-prototype.sh FILE...` before it is shown** (ID-1254: one he had approved was over the complexity limit).
+- **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited. **Whether something fits, or shows without scrolling, is said only from the app's own drawing of the screen**, never from a mock-up (2026-12-29, ID-1334: a mock-up's narrower letters showed a buy button that the real screen didn't). **A prototype is checked with `sh scripts/check-prototype.sh FILE...` before it is shown** (ID-1254: one he had approved was over the complexity limit).
 - **Wording Andrew gives is never edited to fit a limit.** Show it as he wrote it, its length and the limit, and ask (2026-12-26, ID-1214).
 - A wording that is agreed goes into the plan in the same turn.
 - **Answer every question he asks**, including one sent while work is running, before carrying on (2026-12-26, ID-1225: "Can ID-1164 be included?" went unanswered until he asked again).
@@ -68,10 +69,13 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **A long review or audit comes with a short page:** what needs him, what isn't fixed and why, what is. A revised list shows only what is new since he saw it (2026-12-26, ID-1225).
 - **Don't put asked-for work off to a later release on your own judgment.** Say what it takes and risks, and let him choose (2026-12-26, ID-1225).
 - **A setting changed in an outside service** (a store console, RevenueCat, GitHub, the router) is written in the guide that has the procedure, with what it was before and whether it went back, in the same turn (Andrew, 2026-12-26, ID-1203: a RevenueCat change for a purchase test was lost within days).
-- Check every recommendation against a principle he has stated. A question to him states the consequence in plain words. A word that could mean two things is asked about, and his latest message is read before a status is written.
+- Check every recommendation against a principle he has stated. A question to him states the consequence in plain words, and one about a text names the screen it is on, as the app names it, with the words now and the words proposed (2026-12-29, ID-1334: "the logs" meant APP LOG and ROUTER LOG, and he had to ask twice). A word that could mean two things is asked about, and his latest message is read before a status is written.
+- **Building an item starts only on his go** (2026-10-01 and 2026-12-29, ID-1307). An approval of wording, translations or scope, or a choice of option, is not a go, even as the reply to "shall I start?". Ask for the go as its own question, apart from any approval.
 - **Before saying nothing is needed from him, walk every remaining step**: a debug install logs the emulator out, and only he logs in.
+- **Before asking him to do something, look at whether it is already done**, wherever that can be seen: his website, a store's page, GitHub, the files (2026-12-28, ID-1295: he was asked to upload a privacy page that was already on his website).
 - **Tell him before a call that will raise a permission prompt.**
 - **Never show an image in the chat** unless he asks. A dump with no content means unreadable, not empty.
+- **A diagram or picture Claude makes is looked at before Andrew sees it** (`python scripts/look_at_diagrams.py FILE...`, then read the pictures; reading an image is always allowed). A new diagram starts with the facts it has to show, listed from the records, and the first showing has two or three different designs (2026-12-29, ID-1319: one took 17 drafts, judged by measurements alone).
 - Say what a Current Release edit changed. A work item's number is written into its file before it is used.
 - Hardware work gets a runsheet or script: each step's exact command and expected result first, preconditions checked and printing STOP, no tables, nothing typed goes unconfirmed, mobile data off for reachability tests.
 - A destructive router test says what it leaves for the later test. Before using a changed credential, say what is recorded about a wrong one, and add new logins and device names to `.claude/testing/private-names.txt` that day.
@@ -91,9 +95,11 @@ Each rule is stated without the story behind it. The stories, word for word as t
 ### 1.0.6 Tools
 
 - **A command for the router goes through `sh scripts/router.sh run FILE`** (`put FILE PATH` to copy one), and only with Andrew's yes for the work. The login is in `.claude/testing/router-login`; a refused one is tried once.
-- **Work items are changed with `python scripts/work_item.py`** (`add`, `move`, `now`, `close`, `partly`, `open`), not by a throwaway script (ID-1220).
+- **Work items are changed with `python scripts/work_item.py`** (`add`, `move`, `now`, `close`, `partly`, `open`), not by a throwaway script (ID-1220). Starting an item takes `--go "his words"`.
 - **A workflow change is tested from `dev` with `gh workflow run --ref dev`**, one release run at a time, a trial build only when keys, the release workflow or its machine changed, and ask first. Rehearse a new job's fetches by hand.
 - Snyk scans are few: the release preflight's one is the only one unless said first. mobsfscan runs in WSL (`sh scripts/mobsfscan.sh`). Tesseract (all twelve of the app's languages; a new language needs its own pack), ShellCheck and actionlint are in WSL too (Andrew, 2026-12-28).
+- **While working, check only the screens or pop-ups that changed:** `sh scripts/check-screens.sh NAME...`, in every language at 320, 360 and 412 (Andrew, 2026-12-29, ID-1311). The check of every screen is `full-test.sh`'s, once before a commit, and it leaves that out when nothing that draws a screen has changed since it passed.
+- **The iPhone tests run once, just before a commit.** They run earlier only for a change to `ios/` or to code that only the iPhone uses, never for wording (2026-12-29, ID-1311).
 - A change that touches the iPhone app is run on the MacBook before commit; a Simulator build for Andrew is signed. After "not acquired by Runner", run the iPhone tests there rather than waiting. A Flutter or package update needs them too, since no GitHub check builds the iPhone app (ID-1251).
 - A screen's behaviour is told from a test that lists what is on it, or from Andrew's report. The emulator is read with `scripts/emulator-lib.sh`, a timed run rehearsed first; never start your own `flutter run`. An emulator build for a purchase check carries the store key.
 - Launcher icons are files in the project.
@@ -120,6 +126,8 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | No stray file in the repository root | `no_stray_root_file_test.dart` |
 | No loose file at the top of `.claude/testing`; a live test's log goes in its `logs` folder | `testing_folder_test.dart` |
 | A count of "all" or "every" in a work item is questioned | `work_item.py` |
+| An item leaves BACKLOG only with Andrew's words saying go, read from the session's transcript | `work_item.py`, `go_words.py` |
+| A BUG or FIX is started only with its root cause, and where else it could apply, in its plan | `work_item.py` |
 | No formatter on a tracked file; no BusyBox-missing command; no `sed -i` under `lib/` or `test/`; no push with tracked changes | `check-bash-rules.sh` |
 | The router only through `router.sh`; no `gh run watch` or `gh pr checks --watch`; no Git Bash path given to Python | `check-bash-rules.sh` |
 | A correction names where it was captured; open items are re-read after a commit, a release step or Andrew's answer | `check-records-current.sh` |
@@ -133,6 +141,11 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | The iPhone tests are recorded for `ios/` and the packages, before a commit and a release | `check-bash-rules.sh`, `release-preflight.sh` |
 | A release watcher runs with the Monitor tool, not into a log | `check-bash-rules.sh` |
 | A GitHub job that begins to fail is named | `ci-job-times.py`, `watch-pr.sh` |
+| A store approval time Andrew gives is added to `scripts/ci-data/store-review-times.csv` with `store_review_times.py add` | `check-store-times.sh` |
+| The go is asked for in a question of its own, apart from any approval | `check-go-asked-alone.sh` |
+| A script saves over a tracked file only through `patient_save` (one for Python, Dart, PowerShell and sh), since Windows refuses it while git reads the file | `patient_save_test.dart` |
+| A new version of a GitHub action waits seven days | `action_cooldown_test.dart` |
+| A background command ends with its job, so that a failure is reported as one | `check-bash-rules.sh` |
 
 ### 1.1 Learning loop
 
@@ -192,7 +205,7 @@ One line a file, from its header. The fuller descriptions are in [reference.md](
 - `lib/binary_installer.dart`: installs the stock-firmware helper binaries onto the router.
 - `lib/build_info_service.dart`: Build and runtime provenance, read from the Android host.
 - `lib/clipboard_service.dart`: Emptying the system clipboard without a system popup.
-- `lib/default_connection.dart`: which tunnel is the router's default connection, and whether it is answering (ID-844).
+- `lib/default_connection.dart`: which tunnel is the router's default connection, and whether it is answering (ID-844); also whether a given slot is it, for DISABLE's and DELETE's confirmations (ID-1302).
 - `lib/device_assignment.dart`: which LAN device goes through which tunnel, as pure data.
 - `lib/device_assignment_service.dart`: reading and writing device-to-tunnel assignments over SSH.
 - `lib/device_delete.dart`: deleting a stale device record over SSH, on stock (ID-971).
@@ -271,6 +284,7 @@ One line a file, from its header. The fuller descriptions are in [reference.md](
 - `lib/widgets/firmware_notice.dart`: Dismissible warnings with a tappable README link.
 - `lib/widgets/help_button.dart`: The HELP button on every screen and dialog (ID-739).
 - `lib/widgets/install_binaries_dialog.dart`: offers to install the stock helper binaries.
+- `lib/widgets/helper_offer.dart`: looks for those binaries and makes the offer, on connecting and, for someone who was locked then, at the first paid button after an unlock (ID-1290).
 - `lib/widgets/language_dialog.dart`: SETTINGS > LANGUAGE's box (ID-1047).
 - `lib/widgets/log_buttons.dart`: the three-button row both log screens carry.
 - `lib/widgets/log_copy.dart`: COPY on ROUTER LOG and APP LOG, with what identifies this network taken out.

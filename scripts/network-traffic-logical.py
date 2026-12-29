@@ -12,6 +12,8 @@ any of those belongs here too.
 import sys
 from html import escape
 
+import patient_save
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'images/network-traffic-(logical).svg'
 W = 1300
 
@@ -253,5 +255,6 @@ text(52, ly + 30, 'Solid = a request and its reply. Dashed = the tunnel (6), or 
 H2 = ty + th + 20
 o[0] = o[0].replace(f'viewBox="0 0 {W} {H}"', f'viewBox="0 0 {W} {H2}"')
 add('</svg>')
-open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(o) + '\n')
+with patient_save.opened(OUT, 'w', encoding='utf-8', newline='\n') as f:
+    f.write('\n'.join(o) + '\n')
 print('height', H2)

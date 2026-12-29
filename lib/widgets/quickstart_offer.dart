@@ -21,6 +21,7 @@ import '../l10n.dart';
 import '../help_anchors.dart';
 import '../quickstart_prefs.dart';
 import '../session_controller.dart';
+import 'app_alert.dart';
 import 'app_button.dart';
 import 'help_button.dart';
 
@@ -56,38 +57,35 @@ class _QuickStartDialog extends StatelessWidget {
   final ValueNotifier<bool> dontAsk;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppAlert(
     key: const Key('quickstart_offer'),
-    backgroundColor: kSurface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     title: Text(context.l10n.quickstartTitle, style: const TextStyle(color: kText, fontSize: 15)),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.quickstartBody, style: const TextStyle(color: kMuted, fontSize: 13)),
-          const SizedBox(height: 8),
-          ValueListenableBuilder<bool>(
-            valueListenable: dontAsk,
-            builder: (_, ticked, _) => Row(
-              children: [
-                Checkbox(
-                  key: const Key('quickstart_dont_ask'),
-                  value: ticked,
-                  activeColor: kHighlight,
-                  checkColor: kOnPrimary,
-                  side: const BorderSide(color: kMuted),
-                  onChanged: (v) => dontAsk.value = v ?? false,
-                ),
-                Expanded(
-                  child: Text(context.l10n.quickstartDontAsk, style: const TextStyle(color: kText, fontSize: 13)),
-                ),
-              ],
-            ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.l10n.quickstartBody, style: const TextStyle(color: kMuted, fontSize: 13)),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<bool>(
+          valueListenable: dontAsk,
+          builder: (_, ticked, _) => Row(
+            children: [
+              Checkbox(
+                key: const Key('quickstart_dont_ask'),
+                value: ticked,
+                activeColor: kHighlight,
+                checkColor: kOnPrimary,
+                side: const BorderSide(color: kMuted),
+                onChanged: (v) => dontAsk.value = v ?? false,
+              ),
+              Expanded(
+                child: Text(context.l10n.quickstartDontAsk, style: const TextStyle(color: kText, fontSize: 13)),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
     actions: dialogActions(kHelpContents, [
       AppButton(

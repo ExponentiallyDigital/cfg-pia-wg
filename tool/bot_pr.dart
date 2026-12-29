@@ -252,7 +252,8 @@ BotPr packagesPr({required String upgrade, required String pubspec, required boo
           'you, not this PR.',
     '**Before you merge:**\n'
         '1. Add a CHANGELOG item to the open build.'
-        '${appMoves.isEmpty ? '' : '\n2. Open the app on the emulator and connect to the router, since packages the app ships changed.'}',
+        '${appMoves.isEmpty ? '' : '\n2. Open the app on the emulator and connect to the router, since packages the app ships changed.'
+            '\n3. Run the iPhone tests on the MacBook, `sh scripts/ios-tests.sh`: no check on GitHub does.'}',
     'Gradle, the Android Gradle plugin and Kotlin come in their own PR.',
     _footer,
   ]));

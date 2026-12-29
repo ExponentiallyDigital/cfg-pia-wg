@@ -46,7 +46,7 @@ void main() {
     test('nothing is added when there is none', () {
       final data = buildWidgetData(status(const []), now: kNow);
       expect(data['overflow_text'], '');
-      expect(data['compact_detail_text'], '2 tunnels up · 0 pinned');
+      expect(data['compact_detail_text'], '2 tunnels up · 0 assigned');
     });
   });
 
@@ -62,8 +62,8 @@ void main() {
       );
       final data = buildWidgetData(status, now: kNow);
       expect(data['badge'], 'protected', reason: 'the tunnel is up; the watchdog is what is broken');
-      expect(data['tunnel2_detail'], 'wgc5 · up · 0 pinned · watchdog broken');
-      expect(data['tunnel1_detail'], 'wgc1 · up · 0 pinned');
+      expect(data['tunnel2_detail'], 'wgc5 · up · 0 assigned · watchdog broken');
+      expect(data['tunnel1_detail'], 'wgc1 · up · 0 assigned');
       expect(data['compact_detail_text'], 'wgc5 watchdog broken · open the app');
     });
   });
@@ -98,7 +98,7 @@ void main() {
       expect(data['tunnel2_slot'], 1); // WidgetKeys.T2_SLOT
 
       expect(data['compact_badge_text'], 'Protected'); // WidgetKeys.COMPACT_BADGE_TEXT
-      expect(data['compact_detail_text'], '2 tunnels up · 3 pinned'); // WidgetKeys.COMPACT_DETAIL_TEXT
+      expect(data['compact_detail_text'], '2 tunnels up · 3 assigned'); // WidgetKeys.COMPACT_DETAIL_TEXT
     });
 
     test('one tunnel down: names who it is holding offline, in both rows and the compact line', () {
@@ -114,7 +114,7 @@ void main() {
 
       expect(data['badge'], 'down');
       expect(data['down_count'], 1);
-      expect(data['tunnel2_detail'], 'wgc1 · down · 1 pinned', reason: 'the guard line below names them; not twice');
+      expect(data['tunnel2_detail'], 'wgc1 · down · 1 assigned', reason: 'the guard line below names them; not twice');
       expect(data['tunnel2_guard'], 'DESKTOP kept offline by the guard');
       expect(data['tunnel2_state'], 'down');
       expect(data['tunnel1_guard'], ''); // tunnel 1 is answering - nobody named against it
@@ -139,16 +139,16 @@ void main() {
 
       test('up and not answering: every device not pinned elsewhere is offline, and its row says what it is', () {
         final data = buildWidgetData(withDefault(up: true), now: kNow);
-        expect(data['compact_detail_text'], 'wgc5 down · the default connection: devices not pinned elsewhere are offline');
-        expect(data['tunnel2_detail'], 'wgc5 · not answering · default connection · 0 pinned');
+        expect(data['compact_detail_text'], 'wgc5 down · the default connection: devices not assigned elsewhere are offline');
+        expect(data['tunnel2_detail'], 'wgc5 · not answering · default connection · 0 assigned');
         expect(data['tunnel1_detail'], 'wgc1 · up · TABLET', reason: 'only the default says so');
       });
 
       test('switched off: its rule goes with it, so they use the internet without the VPN', () {
         final data = buildWidgetData(withDefault(up: false), now: kNow);
         expect(data['compact_detail_text'],
-            'wgc5 down · the default connection: devices not pinned elsewhere use the internet without the VPN');
-        expect(data['tunnel2_detail'], 'wgc5 · down · default connection · 0 pinned');
+            'wgc5 down · the default connection: devices not assigned elsewhere use the Internet without the VPN');
+        expect(data['tunnel2_detail'], 'wgc5 · down · default connection · 0 assigned');
       });
 
       test('another tunnel down with nothing held gives no count of nobody', () {

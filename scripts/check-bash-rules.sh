@@ -21,6 +21,7 @@
 #               version line) that the iPhone tests have not been recorded for, or with a screen or widget change beside
 #               one in ios/ and no recorded Simulator run (scripts/ios-tests.sh, ID-1106, ID-1251);
 #             - runs watch-pr.sh or drive-release.sh in the background or into a file, where nobody reads it (ID-1252);
+#             - runs a job in the background with something after it that hides its result (ID-1333);
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
 #   post    PostToolUse on Bash. Records `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
@@ -112,8 +113,13 @@ case "$mode" in
     # Found before the directory changes, since this script may have been started by a relative path.
     lib=$(cd "$(dirname "$0")" && pwd)/ios-record-lib.sh
     . "$(dirname "$lib")/router-rules.sh"
+    . "$(dirname "$lib")/command-lib.sh"
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
     cd "$root" || exit 0
+
+    # What the command runs, without what it only searches for or shows (ID-1310). The rules about the text itself, and
+    # those that guard the router, read all of it.
+    ran=$(printf '%s' "$cmd" | commands_run)
 
     # A heredoc that carries code. A plain heredoc, a commit message's, is fine.
     if printf '%s' "$cmd" | grep -Eq '<<-?[[:space:]]*["'"'"'\\]?[A-Za-z_]' &&
@@ -125,7 +131,7 @@ case "$mode" in
     # The formatter run on a file git already has, or on a folder. The project's files were not laid out by today's
     # formatter, so it relays far more than the lines changed: on 2026-12-12 four files gained about 1,200 lines of
     # layout-only diff in build 610 (ID-863). A new file, and a check that writes nothing (--output=none), are fine.
-    fmt=$(printf '%s' "$cmd" | grep -Eo '(^|[;&|[:space:]])(dart|flutter)[[:space:]]+format([[:space:]][^;&|]*)?' | head -1)
+    fmt=$(printf '%s' "$ran" | grep -Eo '(^|[;&|[:space:]])(dart|flutter)[[:space:]]+format([[:space:]][^;&|]*)?' | head -1)
     if [ -n "$fmt" ] && ! printf '%s' "$fmt" | grep -Eq -e '--output(=|[[:space:]]+)none|-o[[:space:]]*none'; then
       for tok in $(printf '%s' "$fmt" | sed -E 's/^.*format//'); do
         case "$tok" in -*) continue ;; esac
@@ -142,7 +148,7 @@ case "$mode" in
     # sed rewriting code in place. On 2026-12-23 three edits made by scripts broke what they changed (ID-1059). A
     # bulk change is a script that counts each anchor before it replaces it; one edit is the Edit tool's.
     # A separator inside a quoted sed script, as in '3s/a/b/; 7s/c/d/', ends no command, so it is masked first.
-    masked=$(printf '%s' "$cmd" | awk '{ out = ""; for (i = 1; i <= length($0); i++) { c = substr($0, i, 1)
+    masked=$(printf '%s' "$ran" | awk '{ out = ""; for (i = 1; i <= length($0); i++) { c = substr($0, i, 1)
       if (q == "") { if (c == "\047" || c == "\"") q = c }
       else if (c == q) q = ""
       else if (c == ";" || c == "&" || c == "|") c = "_"
@@ -174,19 +180,26 @@ case "$mode" in
 
     # A watcher of Claude's own (ID-1210). On 2026-12-26 one missed a failed iPhone step that watch-pr.sh acts on, and
     # Andrew reported it first.
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|(]|[[:space:]])gh[[:space:]]+(run[[:space:]]+watch([[:space:]]|$)|pr[[:space:]]+checks[^;&|]*[[:space:]]--watch([[:space:]=]|$))'; then
+    if printf '%s' "$ran" | grep -Eq '(^|[;&|(]|[[:space:]])gh[[:space:]]+(run[[:space:]]+watch([[:space:]]|$)|pr[[:space:]]+checks[^;&|]*[[:space:]]--watch([[:space:]=]|$))'; then
       deny "ID-1210: no watcher of your own. For a pull request use sh scripts/watch-pr.sh <number>, which reads each step, cancels a run with a failed step and re-runs it once. Poll a release run in short steps with gh run view <id> --json status,jobs, and report each one."
     fi
 
     # A release watcher where nobody reads it (ID-1252). On 26 and 27 December 2026 a failed step and a stuck one were
     # reported by Andrew first. The Monitor tool delivers each line as it comes, and is not a Bash command.
     watcher='(^|[;&|(]|[[:space:]])(sh|bash)[[:space:]]+[^[:space:];&|]*(watch-pr|drive-release)\.sh([[:space:]][^;|]*)?'
-    if printf '%s' "$cmd" | grep -Eq "$watcher"; then
-      part=$(printf '%s' "$cmd" | grep -Eo "$watcher" | sed -E 's/[0-9]?>&[0-9]//g')
+    if printf '%s' "$ran" | grep -Eq "$watcher"; then
+      part=$(printf '%s' "$ran" | grep -Eo "$watcher" | sed -E 's/[0-9]?>&[0-9]//g')
       background=$(printf '%s' "$input" | jq -r '.tool_input.run_in_background // false' 2> /dev/null | tr -d '\r')
       if [ "$background" = true ] || printf '%s' "$part" | grep -Eq '>|&[[:space:]]*$' || printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])nohup[[:space:]]'; then
         deny "ID-1252: a release watcher is run with the Monitor tool, which delivers each line as it comes, never in the background or into a file nobody reads. Give Monitor the command, such as sh scripts/watch-pr.sh <number>, with timeout_ms 1800000, and tell Andrew what each line says."
       fi
+    fi
+
+    # A background job whose failure would be reported as success (ID-1333). On 2026-12-29 a redraw of the pictures stopped
+    # part way, a `tail` after it made the whole command succeed, and Andrew was told it was done.
+    if [ "$(printf '%s' "$input" | jq -r '.tool_input.run_in_background // false' 2> /dev/null | tr -d '\r')" = true ]; then
+      lost=$(printf '%s' "$cmd" | lost_result)
+      [ -z "$lost" ] || deny "ID-1333: in the background only the last part's result is reported, so a failure of '$lost' would read as success. End the command with the job itself, its output in a file (job > file 2>&1), join what must come before it with &&, and read the file in the next command."
     fi
 
     # A Git Bash path handed to Python as written (ID-1218): Python looks for C:\c\Users. Git Bash converts an argument
@@ -197,7 +210,7 @@ case "$mode" in
     fi
 
     # A commit.
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit([[:space:]]|$)'; then
+    if printf '%s' "$ran" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit([[:space:]]|$)'; then
       subject=$(printf '%s' "$cmd" | grep -o -m1 -e '-m "[^"]*"' | head -1 | sed 's/^-m "//; s/"$//')
       [ -n "$subject" ] || subject=$(printf '%s' "$cmd" | grep -o -m1 -e "-m '[^']*'" | head -1 | sed "s/^-m '//; s/'\$//")
       [ -n "$subject" ] || subject=$(printf '%s' "$cmd" | sed -n "/<<[-]*[[:space:]]*['\"]*EOF/{n;p;}" | head -1)
@@ -237,8 +250,8 @@ case "$mode" in
     fi
 
     # A branch push. A tag, or a deletion, carries no new code.
-    if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)' &&
-      ! printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
+    if printf '%s' "$ran" | grep -Eq '(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)' &&
+      ! printf '%s' "$ran" | grep -Eq 'git[[:space:]]+push[^;&|]*([[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:|[[:space:]]v[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$))'; then
       tests_fresh || deny "CLAUDE.md: run the full flutter test before pushing to CI: a file has changed since the last full run that passed started, or none has run. Run it with sh scripts/full-test.sh, in the foreground or the background (ID-1107). (Andrew, 2026-11-23)"
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before pushing to CI, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
       # A command that commits everything first leaves nothing behind.
@@ -251,7 +264,7 @@ case "$mode" in
 
     # A store workflow started from a branch the store keys are not given to (ID-1249): GitHub starts it, then refuses every
     # job. It happened on 2026-12-22 and 2026-12-26. With no --ref it runs from main, which is allowed.
-    for call in $(printf '%s' "$cmd" | grep -Eo 'gh[[:space:]]+workflow[[:space:]]+run[^;&|]*(release|promote|play_listing|app_store_listing)\.yml[^;&|]*' | tr ' \t' '\037\037'); do
+    for call in $(printf '%s' "$ran" | grep -Eo 'gh[[:space:]]+workflow[[:space:]]+run[^;&|]*(release|promote|play_listing|app_store_listing)\.yml[^;&|]*' | tr ' \t' '\037\037'); do
       ref=$(printf '%s' "$call" | tr '\037' ' ' | grep -Eo '(--ref|-r)[ =]+[^ ]+' | head -1 | sed -E "s/^(--ref|-r)[ =]+//; s/[\"']//g")
       case "$ref" in
         '' | main | dev | v[0-9]* | '$'*) ;;
@@ -260,7 +273,7 @@ case "$mode" in
     done
 
     # A trial build: release.yml's signed builds, publishing nothing.
-    if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
+    if printf '%s' "$ran" | grep -Eq 'gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+release\.yml'; then
       tests_fresh || deny "CLAUDE.md: run the full flutter test before starting a trial build, which costs 10 minutes or more: a file has changed since the last full run that passed started, or none has run. Run it with sh scripts/full-test.sh, in the foreground or the background (ID-1107). (Andrew, 2026-11-23)"
       analyze_fresh || deny "CLAUDE.md: run flutter analyze --fatal-infos over the whole project before starting a trial build, as CI does: a file has changed since it last showed no issue, or it has not run; a run in the background is not seen, so run it in the foreground. (Andrew, 2026-11-30)"
     fi
