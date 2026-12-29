@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
 import '../l10n.dart';
+import 'app_alert.dart';
 import 'slot_text.dart';
 
 /// A spinner beside "Applying - do not leave this screen.", centred on the screen.
@@ -49,9 +50,8 @@ class _ApplyingPanelState extends State<ApplyingPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppAlert(
         key: const Key('applying_panel'),
-        backgroundColor: kSurface,
         content: Row(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight)),
           const SizedBox(width: 16),

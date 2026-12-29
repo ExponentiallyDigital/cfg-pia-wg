@@ -65,8 +65,13 @@ Map<String, Object> _oneTunnelShown() => buildWidgetData(
 /// leaves the await hanging and the test reports "did not complete" rather than failing usefully.
 /// The router's SSH key, always deletable: the real store is inert under test.
 class _MemoryHostKeys extends RouterHostKeys {
+  int forgotten = 0;
+
   @override
-  Future<bool> forgetAll() async => true;
+  Future<bool> forgetAll() async {
+    forgotten++;
+    return true;
+  }
 }
 
 class _MemoryRouterPrefs extends RouterPrefs {
@@ -202,19 +207,47 @@ void main() {
 
     testWidgets('on stock, UNINSTALL says it restores the two boot scripts', (tester) async {
       await pumpSettings(tester, RouterFirmware.stock);
-      expect(find.textContaining('Restores the two boot scripts the app replaced'), findsOneWidget);
+      expect(find.textContaining('and restores the boot scripts it replaced.'), findsOneWidget);
     });
 
     testWidgets('on Merlin, UNINSTALL says nothing about boot scripts, and still says what it deletes', (tester) async {
       await pumpSettings(tester, RouterFirmware.merlin);
       expect(find.textContaining('boot scripts'), findsNothing);
-      expect(find.textContaining('Deletes $kRouterAppDir'), findsOneWidget);
+      expect(find.textContaining('Removes everything the app put on your router. Your VPN tunnels are left alone.'), findsOneWidget);
     });
 
-    testWidgets('RESTORE PURCHASE says the purchase belongs to a Google/Apple account on either build', (tester) async {
-      await pumpSettings(tester, RouterFirmware.stock);
-      expect(find.textContaining('the purchase belongs to your Google/Apple account.'), findsOneWidget);
-    });
+    // ID-1306: on Merlin a tunnel's own kill switch, when it is on, still holds its devices while it is down.
+    for (final (firmware, says, not) in [
+      (RouterFirmware.stock, 'lose the fail-closed guard: while their tunnel is down', "Merlin's own kill switch"),
+      (RouterFirmware.merlin, "Merlin's own kill switch prevents that only while it's on", 'lose the fail-closed guard'),
+    ]) {
+      testWidgets("on ${firmware.name}, UNINSTALL's question says what happens to pinned devices there", (tester) async {
+        await pumpSettings(tester, firmware);
+        await tester.ensureVisible(find.byKey(const Key('settings_uninstall')));
+        await tester.tap(find.byKey(const Key('settings_uninstall')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(says), findsOneWidget);
+        expect(find.textContaining(not), findsNothing);
+      });
+    }
+
+    // ID-1327: each phone names its own account, and neither names the other's.
+    for (final (platform, account, other) in [
+      (TargetPlatform.android, 'Google account', 'Apple'),
+      (TargetPlatform.iOS, 'Apple Account', 'Google'),
+    ]) {
+      testWidgets('RESTORE PURCHASE on ${platform.name} names the $account', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          await pumpSettings(tester, RouterFirmware.stock);
+          final note = find.textContaining('The purchase is bound to your $account.');
+          expect(note, findsOneWidget);
+          expect(tester.widget<Text>(note).data, isNot(contains(other)));
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+    }
   });
 
   group('uninstall from router', () {
@@ -375,6 +408,7 @@ void main() {
     // Tunnels, watchdog settings and cron entries are NOT part of this, and the prompt says so -
     // an uninstall that silently tore down a working VPN would be a much bigger action.
     testWidgets('the prompt says what it does NOT remove', (tester) async {
+      useStock();
       final c = SessionController(tickInterval: const Duration(hours: 1));
       addTearDown(c.dispose);
       await tester.pumpWidget(
@@ -393,8 +427,11 @@ void main() {
       expect(find.textContaining('are NOT touched'), findsOneWidget);
       // Hostile review (ID-346): UNINSTALL removes the guard and leaves the pins.
       expect(find.textContaining('lose the fail-closed guard'), findsOneWidget);
-      expect(find.textContaining('reconfigure history'), findsOneWidget);
-      expect(find.textContaining('web interface'), findsOneWidget);
+      // In the pop-up as well as in the row's own note behind it.
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('everything the app put on your router')), findsOneWidget);
+      // ID-1326: it takes the widgets' keys too, and the question didn't say so.
+      expect(find.textContaining('widget keys'), findsOneWidget);
+      expect(find.textContaining("Manage them from your router's web page"), findsOneWidget);
     });
 
     // A second ask, because REMOVE on the first dialog is one tap from a screen full of buttons
@@ -769,12 +806,16 @@ void main() {
   // IS stored, which is why it is greyed rather than hidden when there is nothing to forget.
   group('FORGET ROUTER IP', () {
     late _MemoryRouterPrefs prefs;
+    late _MemoryHostKeys keys;
 
-    setUp(() => prefs = _MemoryRouterPrefs());
+    setUp(() {
+      prefs = _MemoryRouterPrefs();
+      keys = _MemoryHostKeys();
+    });
 
     SessionController controllerWith() {
       final c = SessionController(
-          tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {}, routerPrefs: prefs, hostKeys: _MemoryHostKeys());
+          tickInterval: const Duration(hours: 1), clipboardWriter: (_) async {}, routerPrefs: prefs, hostKeys: keys);
       addTearDown(c.dispose);
       return c;
     }
@@ -797,7 +838,12 @@ void main() {
       await tester.tap(find.byKey(const Key('settings_forget_router_ip')));
       await tester.pumpAndSettle();
       // ID-052: it asks first, naming the address it is about to delete.
-      expect(find.textContaining('Deletes 192.168.1.1 from this phone'), findsOneWidget);
+      // ID-1326: it said nothing else was removed, though the key has gone with the address since ID-308 and the staged changes
+      // since ID-1181. Both are seen to go below, so the text and the button are held together.
+      expect(find.textContaining("Deletes 192.168.1.1 and the router's saved SSH key from this phone, and any DEVICES changes you haven't applied."),
+          findsOneWidget);
+      expect(find.textContaining('nothing else'), findsNothing);
+      c.stagedAssignments['192.168.1.30'] = 5;
       await tester.ensureVisible(find.byKey(const Key('settings_forget_ip_confirm')));
       await tester.tap(find.byKey(const Key('settings_forget_ip_confirm')));
       await tester.pumpAndSettle();
@@ -805,6 +851,8 @@ void main() {
       expect(find.text('Remembered router address and its SSH key deleted from device storage.'), findsOneWidget);
       expect(c.rememberedRouterIp, '');
       expect(await prefs.load(), '');
+      expect(keys.forgotten, 1);
+      expect(c.stagedAssignments, isEmpty);
       // The form goes back to the shipped default, not to a stale value.
       expect(c.routerIpPrefill, kDefaultRouterIp);
       expect(tester.widget<OutlinedButton>(find.byKey(const Key('settings_forget_router_ip'))).onPressed, isNull);
@@ -1127,9 +1175,8 @@ void main() {
       final ssh = router(current: '2');
       await open(tester, ssh);
 
-      expect(find.textContaining('Unsupported by ASUS, whose default is 2'), findsOneWidget);
+      expect(find.textContaining('The ASUS supported default is 2, changing this may stop your router from booting.'), findsOneWidget);
       expect(find.textContaining('every VPN on the router'), findsOneWidget);
-      expect(find.textContaining('may stop'), findsOneWidget);
       expect(tester.widget<TextField>(find.byKey(const Key('max_vpns_field'))).controller!.text, '2');
 
       await tester.enterText(find.byKey(const Key('max_vpns_field')), '6');
@@ -1251,17 +1298,17 @@ void main() {
         find.descendant(of: find.byKey(const Key('secure_startup_text')), matching: find.byType(RichText)),
       );
       final plain = text.text.toPlainText();
-      expect(plain, contains('briefly while the router starts'));
+      expect(plain, contains('for a few seconds while the router starts'));
       // ID-368: a change of DNS servers opens no gap since ID-364; a reset of the router's network does.
-      expect(plain, contains('for about half a minute after it resets its network'));
+      expect(plain, contains('about half a minute after its network resets'));
       expect(plain, isNot(contains('DNS servers')));
       expect(plain, contains('showing your real internet address'));
-      expect(plain, contains('can never ping anything on the internet'));
-      expect(plain, contains("Stock ASUS firmware can't block pings for just some devices."));
-      // "anything" is the cost, so it is the one red word.
+      // What blocking costs is the one part in red.
+      const cost = 'devices not on a VPN can never ping anything on the Internet.';
+      expect(plain, contains('Block: closes that gap, but $cost'));
       final spans = <TextSpan>[];
       text.text.visitChildren((span) {
-        if (span is TextSpan && span.text == 'anything') spans.add(span);
+        if (span is TextSpan && span.text == cost) spans.add(span);
         return true;
       });
       expect(spans.single.style?.color, kError);
@@ -1294,7 +1341,7 @@ void main() {
         isTrue,
         reason: "applied now, not at the router's next event",
       );
-      expect(c.log.last.message, contains("Secure startup on: devices not on a VPN can't ping the internet."));
+      expect(c.log.last.message, contains("Secure startup on: devices not on a VPN can't ping the Internet."));
     });
 
     testWidgets('BLOCK with no device on a VPN is saved for later, and says so', (tester) async {
@@ -1316,7 +1363,7 @@ void main() {
       await tester.tap(find.byKey(const Key('secure_startup_save')));
       await tester.pumpAndSettle();
       expect(ssh.commands, contains('nvram unset cfg_pia_wg_lw_icmp'));
-      expect(c.log.last.message, endsWith('Secure startup off: every device can ping the internet again.'));
+      expect(c.log.last.message, endsWith('Secure startup off: every device can ping the Internet again.'));
     });
 
     // ID-368: an outcome that isn't what was asked is a popup to dismiss, not a snackbar gone in four seconds.
@@ -1328,8 +1375,8 @@ void main() {
       await tester.tap(find.byKey(const Key('secure_startup_save')));
       await tester.pumpAndSettle();
       expect(find.text('Warning'), findsOneWidget);
-      expect(find.textContaining("Secure startup is saved, but the router hasn't applied it yet."), findsOneWidget);
-      expect(find.textContaining('whenever a tunnel starts or stops, or the router restarts'), findsOneWidget);
+      expect(find.textContaining('Secure startup is saved but not active yet.'), findsOneWidget);
+      expect(find.textContaining('when a tunnel next starts or stops, or the router restarts'), findsOneWidget);
       expect(find.textContaining('every minute'), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
       expect(c.log.last.isWarning, isTrue);
@@ -1366,7 +1413,7 @@ void main() {
       final ssh = router(tag: 'merlin');
       await open(tester, ssh);
       expect(find.text('Secure startup'), findsNothing);
-      expect(find.textContaining("Merlin's own kill switch already covers this"), findsOneWidget);
+      expect(find.textContaining("On Merlin, each VPN's own kill switch does this while it's on."), findsOneWidget);
       expect(ssh.ran('cfg_pia_wg_lw_icmp'), isFalse);
     });
 
@@ -1856,7 +1903,8 @@ void main() {
       await tester.tap(find.byKey(const Key('widget_key_generate')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('paywall_buy')).hitTestable(), findsOneWidget, reason: 'on top of the popup');
+      expect(find.byKey(const Key('paywall_pitch_card')).hitTestable(), findsOneWidget, reason: 'on top of the popup');
+      expect(find.byKey(const Key('paywall_buy')), findsOneWidget);
       expect(c.log.map((e) => e.message).join('\n'), contains('Paywall shown for settings HOME SCREEN WIDGET KEY GENERATE.'));
       expect(r.client.commands, isEmpty);
       expect(await store.exists(), isFalse);
@@ -2093,14 +2141,14 @@ void main() {
     testWidgets('the row says what it removes', (tester) async {
       await _pumpSettings(tester);
       expect(find.text('REMOVE CACHED PIA SERVERS'), findsOneWidget);
-      expect(find.textContaining("$kPiaServerListPath and this phone's copy"), findsOneWidget);
+      expect(find.textContaining("PIA's last verified server list from your router and this device."), findsOneWidget);
     });
 
     testWidgets('CANCEL leaves both copies alone', (tester) async {
       final ssh = RecordingSSHClient();
       final store = _MemoryServerListStore(held: true);
       await pump(tester, ssh, store);
-      expect(find.textContaining('a list that fails is refused outright'), findsOneWidget);
+      expect(find.textContaining("Until a new list passes PIA's check, there's no earlier one to fall back on."), findsOneWidget);
       await tester.tap(find.byKey(const Key('settings_del_servers_cancel')));
       await tester.pumpAndSettle();
       expect(ssh.commands, isEmpty);

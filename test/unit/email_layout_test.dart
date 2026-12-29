@@ -255,8 +255,8 @@ void main() {
       test('a guarded tunnel says its pinned devices had no internet while it was down', () {
         expect(stock, contains(r'elif [ "$GUARDED" -ge "$PINNED" ]; then'));
         // ID-242: by name, as DEVICE ASSIGNMENT shows them, not by count.
-        expect(stock, contains(r"the app's guard kept ${NAMES} pinned to this tunnel, and off the internet while this tunnel was down"));
-        expect(stock, contains(r"the app's guard is keeping ${NAMES} pinned to this tunnel, and off the internet until it is back"));
+        expect(stock, contains(r"the app's guard kept ${NAMES} assigned to this tunnel, and off the Internet while this tunnel was down"));
+        expect(stock, contains(r"the app's guard is keeping ${NAMES} assigned to this tunnel, and off the Internet until it is back"));
       });
 
       test('a guard with rules missing says so, and how to put it back', () {
@@ -264,12 +264,12 @@ void main() {
         expect(stock, contains('Opening DEVICES in the app and applying any change puts it back'));
         // ID-844: up and not answering, all of them are offline; only a tunnel switched off lets the unguarded ones out.
         expect(stock, contains('While this tunnel is up and not answering, all of them have no internet; if it is switched off, '
-            'the others use the internet without the VPN.'));
-        expect(stock, isNot(contains('can reach the internet with no VPN while it is down')));
+            'the others use the Internet without the VPN.'));
+        expect(stock, isNot(contains('can reach the Internet with no VPN while it is down')));
       });
 
       test('a tunnel nothing is pinned to says so', () {
-        expect(stock, contains('none on this firmware, and no devices are pinned to this tunnel'));
+        expect(stock, contains('none on this firmware, and no devices are assigned to this tunnel'));
       });
 
       test('the old fall-through claims are gone', () {
@@ -284,7 +284,7 @@ void main() {
         expect(stock, contains(r'if [ -n "$MYIDX" ] && [ "$DEFIDX" = "$MYIDX" ]; then'));
         // By tense since ID-844: the one sentence said unpinned devices "can reach the internet without a VPN while this
         // tunnel is down", true only of a tunnel switched off.
-        expect(stock, contains("This tunnel is the router's default connection, used by every device not pinned to another tunnel."));
+        expect(stock, contains("This tunnel is the router's default connection, used by every device not assigned to another tunnel."));
         for (final v in ['DEFNOTE="\$DEFNOTE_DOWN"', 'DEFNOTE="\$DEFNOTE_UP"', 'DEFNOTE="\$DEFNOTE_FIXED"']) {
           expect(stock, contains(v));
         }

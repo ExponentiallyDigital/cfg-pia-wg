@@ -24,6 +24,14 @@ void main() {
       expect(rebuilt.verifyKey.asTypedList, pair.publicKeyBytes);
     });
 
+    // ID-1299: the others check the package against itself, and would pass if both halves changed together. This answer is
+    // printed in RFC 8032, section 7.1, TEST 1. It also shows that a key saved by an older build keeps its public half.
+    test('a published key gives its published public half', () {
+      Uint8List bytes(String hex) => Uint8List.fromList([for (var i = 0; i < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)]);
+      final pair = widgetKeyPairFromSeed(bytes('9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60'));
+      expect(pair.publicKeyBytes, bytes('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a'));
+    });
+
     test('two calls give two different keys', () {
       final a = generateWidgetKeyPair();
       final b = generateWidgetKeyPair();

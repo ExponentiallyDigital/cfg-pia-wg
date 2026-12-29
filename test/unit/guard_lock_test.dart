@@ -137,8 +137,8 @@ void main() {
     });
 
     test('says why not', () {
-      expect(GuardResult.parse('guarded 1 of 2').shortfall, 'the guard holds 1 of 2 pinned devices');
-      expect(const GuardResult.notRun(1).shortfall, "the guard couldn't be run or read, with 1 device pinned");
+      expect(GuardResult.parse('guarded 1 of 2').shortfall, 'the guard holds 1 of 2 assigned devices');
+      expect(const GuardResult.notRun(1).shortfall, "the guard couldn't be run or read, with 1 device assigned");
       expect(const GuardResult.notRun(null).shortfall, "the guard couldn't be run or read");
     });
   });

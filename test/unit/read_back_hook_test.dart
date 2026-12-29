@@ -97,6 +97,29 @@ void main() {
     expect(_run(repo, "Set-Content a.txt x; Get-Content a.txt; Write-Output 'saved'", tool: 'PowerShell'), isEmpty);
   }, skip: skip);
 
+  test('a script that is only displayed, searched or copied is allowed, and the same one run is not (ID-1310)', () {
+    script('edit.py', '$kPyWrite$kPyClaim');
+    for (final shown in [
+      'cat edit.py',
+      "sed -n '1,20p' edit.py",
+      'wc -l edit.py; head -5 edit.py | grep open',
+      'grep -n "it; or" edit.py && ls -l edit.py',
+      'cp edit.py other.py # it\'s a copy',
+    ]) {
+      expect(_run(repo, shown), isEmpty, reason: shown);
+    }
+    expect(_run(repo, 'Get-Content edit.py', tool: 'PowerShell'), isEmpty);
+    for (final ran in [
+      'cat edit.py && python edit.py',
+      'cat edit.py | python -',
+      'echo "\$(python edit.py)"',
+      'cat edit.py; X=1 python -X utf8 edit.py 2>&1 | tail -3',
+      'grep x "edit.py; python edit.py',
+    ]) {
+      expect(_run(repo, ran), contains(kDenied), reason: ran);
+    }
+  }, skip: skip);
+
   test('a script git tracks is not read: it is reviewed and tested as code', () {
     script('tool.py', '$kPyWrite$kPyClaim');
     final r = Process.runSync('git', ['add', 'tool.py'], workingDirectory: repo.path);

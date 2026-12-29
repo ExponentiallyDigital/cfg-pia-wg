@@ -604,11 +604,11 @@ U 12000000 20.0
   });
 
   group('the speed service', () {
-    test('is Cloudflare, and the confirmation says how much, to whom, and what they see', () {
+    test('is Cloudflare, and the confirmation says how much data a test uses', () {
       expect(kSpeedService.host, 'speed.cloudflare.com');
-      expect(speedTestDataUse(), contains('20 seconds each way'));
-      expect(speedTestDataUse(), contains('about 2.5 MB for each 1 Mbps'));
-      expect(speedTestDataUse(), contains('a 100 Mbps tunnel uses about 250 MB each way'));
+      // 100 Mbps is 12.5 MB a second, for the seconds each way that the test runs.
+      expect(kSpeedSeconds, 20);
+      expect(speedTestDataUse(), '250 MB');
     });
   });
 }

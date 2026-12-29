@@ -121,6 +121,54 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-1333: on 2026-12-29 a redraw of the pictures stopped part way, a `tail` after it made the command succeed, and Andrew
+  // was told it was done.
+  group("a background command's result is its job's", () {
+    String pre(String command, {bool background = true}) => runHook(repo, 'pre',
+        stdin: jsonEncode({
+          'tool_input': {'command': command, 'run_in_background': background}
+        }));
+
+    test('a job with something after it that hides its failure is refused, and named', () {
+      for (final cmd in [
+        r'cd x; export A=1; date; python scripts/redraw-pictures.py > a.log 2>&1; echo "exit $?"; date; tail -5 a.log',
+        'python a.py | tail -5',
+        'flutter test\ntail a.log',
+        'python a.py || true',
+        'python a.py & python b.py & wait',
+        'python a.py; python b.py',
+        'cd x && python a.py && echo ok; date',
+        'for l in en de; do python a.py; done',
+        "A='x y' python a.py; echo done",
+        'set -e; python a.py | tail -5',
+      ]) {
+        expect(pre(cmd), allOf(contains(kDeny), contains('ID-1333'), contains(cmd.contains('flutter') ? 'flutter test' : 'python')), reason: cmd);
+      }
+    }, skip: skip);
+
+    test('a job that ends the command, or whose failure still comes through, is let through', () {
+      for (final cmd in [
+        'cd x; export A=1; python a.py > a.log 2>&1',
+        'python a.py > a.log 2>&1\n',
+        'mkdir -p out && python a.py && echo done',
+        'python a.py || exit 1',
+        r'python a.py; code=$?; tail a.log; exit $code',
+        'set -e; python a.py; python b.py; echo done',
+        'set -eo pipefail; python a.py | tail -5',
+        "python a.py 'one; two | three'",
+        'python a.py # then; tail',
+        'until [ -f done ]; do sleep 5; done',
+        'tail -5 a.log; date',
+      ]) {
+        expect(pre(cmd), isEmpty, reason: cmd);
+      }
+    }, skip: skip);
+
+    test('in the foreground, where its output is read, nothing is refused', () {
+      expect(pre('python a.py; tail -5 a.log', background: false), isEmpty);
+    }, skip: skip);
+  });
+
   group('the rules no machine can see', () {
     test('each request carries them: restate, root cause first, look before asking, follow the rules', () {
       final out = runHook(repo, 'prompt');
@@ -215,6 +263,38 @@ void main() {
     test('a single look, the script, and the words in a search are allowed', () {
       for (final c in ['gh pr checks 122', 'gh run view 123 --json status', 'sh scripts/watch-pr.sh 122', 'grep -rn "gh run watch" scripts']) {
         expect(pre(repo, c), isEmpty, reason: c);
+      }
+    }, skip: skip);
+  });
+
+  // ID-1310: a command that only searches for these words was judged as if it ran them.
+  group('words a command only names', () {
+    const named = [
+      'grep -rn "then git commit now" scripts',
+      "grep -n 'a git push here' CLAUDE.md | head -3",
+      'echo "next: gh workflow run release.yml"',
+      'git log --grep "x dart format lib" --oneline',
+      'grep -n "use sed -i lib/a.dart" CLAUDE.md',
+    ];
+    test('are let through', () {
+      for (final c in named) {
+        expect(pre(repo, c), isEmpty, reason: c);
+      }
+    }, skip: skip);
+
+    // Not a form with nothing before the word but a quote or a bracket, as in "$(git push)": the rules look for a space
+    // or a separator there, and did before ID-1310.
+    test('still count when the command runs them, after another command, in a pipe or in an if', () {
+      for (final c in [
+        'grep x a.txt; git push origin dev',
+        'cat a.txt && git commit -m "v0.0.1 build 1 - x"',
+        "echo it # don't\ngit push origin dev",
+        'echo now git push origin dev | sh',
+        'echo "\$( git push origin dev )"',
+        "cat a.txt; echo 'open\ngit push origin dev",
+        'if true; then git push origin dev; fi',
+      ]) {
+        expect(pre(repo, c), contains(kDeny), reason: c);
       }
     }, skip: skip);
   });

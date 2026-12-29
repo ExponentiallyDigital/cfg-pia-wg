@@ -144,6 +144,9 @@ void main() {
     test('are not listed when BACKLOG.md changed in the turn, or nothing happened that could make them stale', () {
       expect(run([_user('Go.', changed()), _command('git push'), _reply('Done.')]), isEmpty);
       expect(run([_reply('All done.'), _user('Thanks.', unchanged()), _command('git status'), _reply('Fine.')]), isEmpty);
+      const search = 'grep -n "every git commit is a build" CHANGE-PROCESS.md';
+      expect(run([_reply('All done.'), _user('Thanks.', unchanged()), _command(search), _reply('Fine.')]), isEmpty);
+      expect(run([_user('Go.', unchanged()), _command(search), _command('git push'), _reply('Done.')]), contains(kBlocked));
       expect(run([_reply('Shall I?'), _user('<task-notification>a job ended</task-notification>', unchanged()), _reply('Noted.')]), isEmpty,
           reason: 'a notification is not an answer');
     });

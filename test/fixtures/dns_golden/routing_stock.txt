@@ -5,19 +5,19 @@ read 04:09:30
 == WHO CAN SEE THE NAMES ==
 encrypted: Only the resolver.
 plain, inside the tunnel: PIA and the resolver.
-plain, over the internet: Your internet provider and the resolver.
+plain, over the Internet: Your internet provider and the resolver.
 First tag: the path a lookup takes.
 Second tag: who can read it.
 
 == YOUR DEVICES' LOOKUPS ==
-Devices assigned to wgc1:pia-aus_perth → the router's DNS (dnsmasq) → dns.quad9.net (9.9.9.9) [wgc1:pia-aus_perth, plain, inside the tunnel] - Devices: TABLET
+Devices assigned to wgc1:pia-aus_perth → dns.quad9.net (9.9.9.9) [wgc1:pia-aus_perth, plain, inside the tunnel] - Devices: TABLET
 All other devices → the router's DNS (dnsmasq) → security.cloudflare-dns.com (1.1.1.2, 1.0.0.2) [Internet, encrypted (DoT)] - The router asks the resolver with DNS-over-TLS.
 
 == THE TUNNELS' DNS SERVERS ==
 dns.quad9.net (9.9.9.9, 149.112.112.112) [shared by 4] - used by wgc1:pia-aus_perth, wgc2:pia-au_adelaide-pf, wgc3:pia-au_brisbane-pf and wgc5:pia-aus_melbourne. The router's own lookups don't use these servers: they go to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2).
 
 == THE WATCHDOGS' LOOKUPS ==
-A watchdog with its own DNS server reaches it via your internet connection unless a tunnel carries that address, so it can rebuild a down tunnel.
+A watchdog reaches its own DNS server over your internet connection, unless a tunnel carries that address. That lets it rebuild a tunnel that's down.
 wgc1:pia-aus_perth [Internet, encrypted (DoH)] - freedns.controld.com (76.76.2.1)
 wgc2:pia-au_adelaide-pf [Internet, encrypted (DoH)] - freedns.controld.com (76.76.2.1)
 wgc3:pia-au_brisbane-pf [Internet, encrypted (DoH)] - security.cloudflare-dns.com (1.1.1.2)
@@ -26,8 +26,8 @@ wgc5:pia-aus_melbourne [Internet, encrypted (DoH)] - freedns.controld.com (76.76
 
 == THE ROUTER'S OWN LOOKUPS ==
 Lookups made by the router itself eg. set the clock or check for firmware updates.
-security.cloudflare-dns.com (1.1.1.2) [Internet, plain, over the internet] - DNS Server setting
-security.cloudflare-dns.com (1.0.0.2) [Internet, plain, over the internet] - DNS Server setting
+security.cloudflare-dns.com (1.1.1.2) [Internet, plain, over the Internet] - DNS Server setting
+security.cloudflare-dns.com (1.0.0.2) [Internet, plain, over the Internet] - DNS Server setting
 The router's encrypted forwarder (stubby, 127.0.1.1) [Internet, encrypted (DoT)] - to security.cloudflare-dns.com (1.1.1.2, 1.0.0.2), only if both of the above fail
 
 == EVIDENCE ==

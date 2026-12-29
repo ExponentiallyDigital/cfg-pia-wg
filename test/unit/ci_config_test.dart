@@ -219,6 +219,15 @@ void main() {
     expect(flutterJob, contains('git diff -- pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md > "\$d/change.patch"'));
   });
 
+  test('the weekly package update moves the iPhone pins before its tests, and puts them in the pull request (ID-1298)', () {
+    final yaml = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
+    final job = yaml.substring(yaml.indexOf('\n  packages:'), yaml.indexOf('\n  packages-pr:'));
+    final pins = job.indexOf('run: dart run tool/ios_package_pins.dart');
+    expect(pins, greaterThan(job.indexOf('run: flutter pub upgrade')));
+    expect(pins, lessThan(job.indexOf('run: flutter test')));
+    expect(job, contains("'ios/*/Package.resolved'"));
+  });
+
   // ID-576: Gradle, the Android Gradle plugin and Kotlin move weekly too, to their latest releases, gated
   // on the job's own checks, with the release pull request named as the check a debug build can't make.
   test('the weekly Android tools update moves all three, regenerates what follows, and opens a draft on failure', () {

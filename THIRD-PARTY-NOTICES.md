@@ -25,7 +25,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`cross_file`](https://pub.dev/packages/cross_file) | 0.3.5+5 | [BSD-3-Clause](https://pub.dev/packages/cross_file/license) | transitive |
 | [`crypto`](https://pub.dev/packages/crypto) | 3.0.8 | [BSD-3-Clause](https://pub.dev/packages/crypto/license) | transitive |
 | [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) | 1.1.8 | [BSD-3-Clause](https://pub.dev/packages/cupertino_ui/license) | transitive |
-| [`dartssh2`](https://pub.dev/packages/dartssh2) | 4.5.0 | [MIT](https://pub.dev/packages/dartssh2/license) | direct |
+| [`dartssh2`](https://pub.dev/packages/dartssh2) | 4.5.1 | [MIT](https://pub.dev/packages/dartssh2/license) | direct |
 | [`equatable`](https://pub.dev/packages/equatable) | 3.0.0 | [MIT](https://pub.dev/packages/equatable/license) | transitive |
 | [`ffi`](https://pub.dev/packages/ffi) | 2.2.0 | [BSD-3-Clause](https://pub.dev/packages/ffi/license) | transitive |
 | [`ffi_leak_tracker`](https://pub.dev/packages/ffi_leak_tracker) | 0.1.2 | [BSD-3-Clause](https://pub.dev/packages/ffi_leak_tracker/license) | transitive |
@@ -62,12 +62,12 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`path_provider_linux`](https://pub.dev/packages/path_provider_linux) | 2.2.3 | [BSD-3-Clause](https://pub.dev/packages/path_provider_linux/license) | transitive |
 | [`path_provider_platform_interface`](https://pub.dev/packages/path_provider_platform_interface) | 2.1.3 | [BSD-3-Clause](https://pub.dev/packages/path_provider_platform_interface/license) | transitive |
 | [`path_provider_windows`](https://pub.dev/packages/path_provider_windows) | 2.3.1 | [BSD-3-Clause](https://pub.dev/packages/path_provider_windows/license) | transitive |
-| [`pinenacl`](https://pub.dev/packages/pinenacl) | 0.6.0 | [MIT](https://pub.dev/packages/pinenacl/license) | direct |
+| [`pinenacl`](https://pub.dev/packages/pinenacl) | 0.7.0 | [MIT](https://pub.dev/packages/pinenacl/license) | direct |
 | [`platform`](https://pub.dev/packages/platform) | 3.2.0 | [BSD-3-Clause](https://pub.dev/packages/platform/license) | transitive |
 | [`plugin_platform_interface`](https://pub.dev/packages/plugin_platform_interface) | 2.1.8 | [BSD-3-Clause](https://pub.dev/packages/plugin_platform_interface/license) | transitive |
 | [`pointycastle`](https://pub.dev/packages/pointycastle) | 4.0.0 | [MIT](https://pub.dev/packages/pointycastle/license) | direct |
 | [`pub_semver`](https://pub.dev/packages/pub_semver) | 2.2.1 | [BSD-3-Clause](https://pub.dev/packages/pub_semver/license) | transitive |
-| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.6.1 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
+| [`purchases_flutter`](https://pub.dev/packages/purchases_flutter) | 12.6.2 | [MIT](https://pub.dev/packages/purchases_flutter/license) | direct |
 | [`record_use`](https://pub.dev/packages/record_use) | 1.1.1 | [BSD-3-Clause](https://pub.dev/packages/record_use/license) | transitive |
 | [`share_plus`](https://pub.dev/packages/share_plus) | 13.3.1 | [BSD-3-Clause](https://pub.dev/packages/share_plus/license) | direct |
 | [`share_plus_platform_interface`](https://pub.dev/packages/share_plus_platform_interface) | 7.2.0 | [BSD-3-Clause](https://pub.dev/packages/share_plus_platform_interface/license) | transitive |
@@ -173,7 +173,7 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `androidx.work:work-runtime` | 2.12.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `androidx.work:work-runtime-ktx` | 2.12.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.amazon.device:amazon-appstore-sdk` | 3.0.5 | [Program Materials License](https://developer.amazon.com/support/legal/pml) |
-| `com.android.billingclient:billing` | 9.1.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms.html) |
+| `com.android.billingclient:billing` | 9.2.1 | [Android Software Development Kit License](https://developer.android.com/studio/terms.html) |
 | `com.getkeepsafe.relinker:relinker` | 1.4.5 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.android.datatransport:transport-api` | 3.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.android.datatransport:transport-backend-cct` | 3.1.8 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
@@ -193,10 +193,10 @@ The Java and Kotlin libraries the release build packages: the `releaseRuntimeCla
 | `com.google.firebase:firebase-encoders-json` | 18.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.firebase:firebase-encoders-proto` | 16.0.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `com.google.guava:listenablefuture` | 1.0 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
-| `com.revenuecat.purchases:purchases` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-hybrid-common` | 22.2.1 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-hybrid-common-store-amazon` | 22.2.1 | [MIT](http://opensource.org/licenses/MIT) |
-| `com.revenuecat.purchases:purchases-store-amazon` | 11.10.1 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases` | 11.11.1 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common` | 22.4.0 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-hybrid-common-store-amazon` | 22.4.0 | [MIT](http://opensource.org/licenses/MIT) |
+| `com.revenuecat.purchases:purchases-store-amazon` | 11.11.1 | [MIT](http://opensource.org/licenses/MIT) |
 | `dev.drewhamilton.poko:poko-annotations` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `dev.drewhamilton.poko:poko-annotations-jvm` | 0.20.2 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | `javax.inject:javax.inject` | 1 | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |

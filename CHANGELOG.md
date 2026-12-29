@@ -11,6 +11,396 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-28 v0.8.266 build 636 - a warning before your default VPN goes off, and clearer pop-ups and screens
+
+```play
+• DISABLE and DELETE now warn if that VPN is your default connection
+• Quick start: new diagrams show where your traffic and DNS go
+• Long warnings now scroll on small screens
+• Unlocking from MANAGE or WATCHDOG now offers the helper programs your router lacks
+• All screens and pop-ups polished: phrasing, brevity and accuracy
+• In English, "assigned" replaces "pinned" in the app and user documentation
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ar
+• «إيقاف» و«حذف» يحذّران الآن إن كانت شبكة VPN تلك هي اتصالك الافتراضي
+• البداية السريعة: رسوم توضيحية جديدة تبيّن مسار بياناتك وDNS
+• التحذيرات الطويلة قابلة للتمرير الآن على الشاشات الصغيرة
+• عند فتح الميزات من «إدارة» أو «المراقب»، يعرض التطبيق الآن البرامج المساعدة التي تنقص راوترك
+• تنقيح كل الشاشات والنوافذ المنبثقة: الصياغة والإيجاز والدقة
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-de
+• DEAKTIVIEREN und LÖSCHEN warnen jetzt, wenn dieses VPN Ihre Standardverbindung ist
+• Kurzanleitung: Neue Diagramme zeigen, wohin Ihre Daten und DNS gehen
+• Lange Warnungen lassen sich auf kleinen Bildschirmen jetzt scrollen
+• Freischalten unter VERWALTEN oder WATCHDOG bietet jetzt fehlende Hilfsprogramme für Ihren Router an
+• Alle Bildschirme und Pop-ups überarbeitet: Wortwahl, Kürze, Genauigkeit
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• DESACTIVAR y ELIMINAR ahora avisan si esa VPN es tu conexión predeterminada
+• Guía rápida: diagramas nuevos muestran por dónde van tu tráfico y tu DNS
+• Los avisos largos ahora se desplazan en pantallas pequeñas
+• Al desbloquear desde ADMINISTRAR o VIGILANTE, ahora se ofrecen los programas auxiliares que le faltan a tu router
+• Todas las pantallas y ventanas pulidas: redacción, brevedad y exactitud
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• DÉSACTIVER et SUPPRIMER avertissent si ce VPN est votre connexion par défaut
+• Démarrage rapide : nouveaux schémas du trajet de votre trafic et du DNS
+• Les longs avertissements défilent désormais sur petit écran
+• Déverrouiller depuis GÉRER ou CHIEN DE GARDE propose les programmes auxiliaires qui manquent à votre routeur
+• Écrans et fenêtres tous revus : formulation, concision et exactitude
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-it
+• DISATTIVA ed ELIMINA ora avvisano se quella VPN è la connessione predefinita
+• Guida rapida: nuovi diagrammi mostrano dove passano il traffico e il DNS
+• Gli avvisi lunghi ora scorrono sugli schermi piccoli
+• Sbloccando da GESTISCI o WATCHDOG, ora vengono proposti i programmi di supporto che mancano al router
+• Tutte le schermate e i popup rivisti: formulazione, brevità e precisione
+• Registro delle modifiche https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ja
+• 「無効化」と「削除」は、その VPN が既定の接続の場合に警告するようになりました
+• クイックスタート:通信と DNS の経路を示す新しい図
+• 小さい画面で、長い警告をスクロールできるようになりました
+• 「管理」または「ウォッチドッグ」からロックを解除すると、ルーターに足りないヘルパープログラムのインストールを案内します
+• すべての画面とポップアップの文章を、表現、簡潔さ、正確さの面で見直しました
+• すべての変更履歴 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-nl
+• UITSCHAKELEN en VERWIJDEREN waarschuwen nu als dat VPN uw standaardverbinding is
+• Snelstartgids: nieuwe diagrammen tonen welke weg uw verkeer en DNS nemen
+• Lange waarschuwingen kunt u nu scrollen op kleine schermen
+• Ontgrendelen via BEHEREN of WATCHDOG biedt nu de hulpprogramma's aan die uw router mist
+• Alle schermen en pop-ups bijgeschaafd: formulering, beknoptheid en juistheid
+• Wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-pt
+• DESATIVAR e EXCLUIR agora avisam se essa VPN é sua conexão padrão
+• Guia rápido: novos diagramas mostram por onde passam seu tráfego e seu DNS
+• Avisos longos agora rolam em telas pequenas
+• Desbloquear em GERENCIAR ou WATCHDOG agora oferece os programas auxiliares que faltam no seu roteador
+• Todas as telas e pop-ups revisados: redação, concisão e precisão
+• Registro de alterações https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ru
+• ОТКЛЮЧИТЬ и УДАЛИТЬ теперь предупреждают, если этот VPN — подключение по умолчанию
+• Краткое руководство: новые схемы показывают, куда идут ваш трафик и DNS
+• Длинные предупреждения теперь прокручиваются на маленьких экранах
+• При разблокировке из УПРАВЛЕНИЕ или СТОРОЖ теперь предлагаются вспомогательные программы, которых нет на роутере
+• Все экраны и окна доработаны: формулировки, краткость, точность
+• Все изменения https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 如果某个 VPN 是您的默认连接，“停用”和“删除”现在会发出警告
+• 快速入门：新的示意图展示您的流量和 DNS 走向
+• 较长的警告现在可以在小屏幕上滚动
+• 从“管理”或“看门狗”解锁后，应用现在会提示安装路由器缺少的辅助程序
+• 全面打磨所有页面和弹窗：措辞、简洁和准确
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh_Hant
+• 如果某個 VPN 是您的預設連線，「停用」和「刪除」現在會發出警告
+• 快速入門：新的示意圖展示您的流量和 DNS 走向
+• 較長的警告現在可以在小螢幕上捲動
+• 從「管理」或「看門狗」解鎖後，應用程式現在會提示安裝路由器缺少的輔助程式
+• 全面打磨所有畫面和彈出視窗：措辭、簡潔和準確
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1279 BLD: the quality workflow's Python test step passes on GitHub from scripts/tests, the rest of ID-1278.
+  - Known: the same command passes on this PC with 129 tests, and ci_config_test.dart holds the workflow to it.
+  - DoD: the step named Release script tests is green on the first run after build 635 is pushed.
+  - Closed 2026-12-28: the step named Release script tests was green in run 52278881241, the first after build 635 was pushed.
+
+- ID-1285 TST: see a link open the closed app with the saved router address, which continues ID-1284.
+  - Known: the fix is in build 635 with four tests, and a debug build can't verify a link, so only a released or test-track build shows it.
+  - DoD: with the app exited, a link to DEVICES shows the saved address in the connect box on the Android phone and on an iPhone.
+  - Closed 2026-12-28: Andrew tapped the link on an Android phone and on an iPhone with build 635 released, and reported that it works correctly on both.
+
+- ID-1297 BLD: the weekly package update of pull request 127, with the iPhone package pins moved to match.
+  - Known: its one failed test was the pin of RevenueCat's iPhone bridge, 22.2.1 where purchases_flutter 12.6.2 asks for 22.4.0; pull request 120 failed the same way (ID-1164). archive 4.8.3 has security fixes, but only the splash screen tool uses it.
+  - DoD: dartssh2 4.5.1, purchases_flutter 12.6.2, archive 4.8.3 and image 4.15.1 are in, and both Package.resolved files pin what they ask for. The full test, the iPhone tests and a signed Simulator build pass, and the app connects to the router on the emulator.
+  - Closed 2026-12-29: the full test passed with 5,190 tests, and the iPhone tests and a signed Simulator build passed on the MacBook. On the emulator Andrew connected to the router and saw all his devices in DEVICES.
+
+- ID-1298 BLD: the weekly package job moves the iPhone package pins itself, so its pull request passes when only they were behind.
+  - Known: each pin is a version and the commit its tag points to, and both pins of 22.2.1 matched RevenueCat's public tags on 2026-12-29. Only a Mac wrote them before (ID-833, ID-898, ID-952, ID-1164).
+  - DoD: a script writes both files from what purchases_flutter asks for, and stops on anything it can't read, with tests of both. The pull request script accepts those two files with version and commit lines only, and a run from dev is seen to do it.
+  - Partly done 2026-12-29: the tool writes both files, the weekly job runs it before its tests, and the pull request script takes only version and commit lines of those files, each with tests that pass. Remainder: ID-1301.
+
+- ID-1224 ADD: the unlock purchase's name and description go to App Review now in all twelve planned languages.
+  - Known: they are German, Arabic, Dutch, Traditional Chinese, Portuguese (Brazil), Turkish, Japanese, Korean, Russian, Italian, Thai and Vietnamese (ID-1050, ID-1049, ID-1052). An approved language can't fail the promotion (ID-1209).
+  - DoD: Andrew approves each translation, and App Store Connect shows all twelve approved.
+  - Plan: [plan_languages.md](.claude/plans/plan_languages.md)
+  - Closed 2026-12-29: Apple told Andrew its review of the purchase was completed at 5:31 am AEDT, and the public App Store pages for Germany, Saudi Arabia, the Netherlands, Taiwan, Brazil, Turkey, Japan, Korea, Russia, Italy, Thailand and Vietnam then showed the purchase's translated name beside its price. Apple's API gave every language's wording as approved the same day (run 52390219472), Simplified Chinese included.
+
+- ID-1259 BLD: run the command that lists what is waiting at Apple against the real App Store Connect
+  - Known: continues ID-1256, whose command is tested on recorded answers only. Apple's key is on GitHub alone, and the workflow that has it runs from main.
+  - DoD: after build 634 is merged, app_store_listing.yml runs with waiting_only and its count matches the one App Store Connect's own page shows.
+  - Closed 2026-12-29: on 2026-12-28 its count of 2 matched App Store Connect's App Review page, the app version and the beta build. On 2026-12-29, with the purchase's review over, it had no question marks left, so those clear when Apple decides.
+
+- ID-1302 FIX: DISABLE and DELETE say when the VPN is the router's default connection, since devices that aren't pinned then use the internet without a VPN, and both messages are shorter.
+  - Known: they name only the pinned devices, while the alert emails already explain the default (ID-844). Measured on stock on 2026-12-28; on Merlin it follows from ID-567's five readings, and the exact case is untested.
+  - DoD: both messages read as approved on 2026-12-29, on both firmwares, and the default's warning shows only for the default connection, each seen in a test. Andrew approves the translations from their back-translations.
+  - Plan: [plan_disable-delete-messages.md](.claude/plans/plan_disable-delete-messages.md)
+  - Closed 2026-12-29: both messages read as approved in tests on stock and Merlin, and the warning shows only for the default connection; taken out on purpose, 7 tests failed. 5,203 tests and the iPhone tests passed, and Andrew approved the translations.
+
+- ID-1303 BUG: On a small phone the bottom of DISABLE's and DELETE's warnings was cut off when several applied at once; the text now scrolls, with the title and buttons in place.
+  - Known: Nothing recorded on it; the picture check draws whole screens and never opens these two pop-ups.
+  - DoD: Both pop-ups fit phones 320, 360 and 412 wide in all twelve languages with every warning showing, in a test that failed before the fix.
+  - Plan: [plan_disable-delete-messages.md](.claude/plans/plan_disable-delete-messages.md)
+  - Closed 2026-12-29: test/widgets/confirm_popups_fit_test.dart failed in all twelve languages before the fix and passes in all twelve after it.
+
+- ID-1304 BUG: Every pop-up's text scrolls when it is taller than the phone; in twenty layouts the end was cut off with nothing to show it, the router's changed SSH key warning among them.
+  - Known: ID-1303 fixed it for DISABLE and DELETE only. The audit of 2026-12-29 found 16 of 38 cases cut at normal text size, listed in the plan.
+  - DoD: Every pop-up is drawn by one shared widget that scrolls, and a test fails on one that isn't. The 38 cases measured again in twelve languages at 320, 360 and 412 wide show none cut.
+  - Plan: [plan_disable-delete-messages.md](.claude/plans/plan_disable-delete-messages.md)
+  - Closed 2026-12-29: all 28 uses of AlertDialog are now AppAlert, and app_alert_used_test.dart fails on a new one; the form pop-ups, WIDGET KEY and SECURE STARTUP keep their own scrolling. popups_fit_test.dart (the 38) and settings_popups_fit_test.dart (the other two) show none cut in twelve languages, and 37 tests failed with the scrolling taken out.
+
+- ID-1272 DOC: the new privacy page goes on the website when build 635 is in both stores, which continues ID-1269.
+  - Known: the page says REMOVE deletes the widget's last status, which 0.8.264 and earlier don't do (ID-1270).
+  - DoD: Andrew uploads play-store/privacy.html once 0.8.265 is live in both stores, and the live page matches the file.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md)
+  - Closed 2026-12-29: Andrew uploaded the page, and Apple approved 0.8.265 on 29 December 2026 at 10:24 am AEDT, so it is live for everyone in both stores. The live page was read on 2026-12-28 and matched play-store/privacy.html apart from what Cloudflare adds.
+
+- ID-850 TST: ID-784's REMOVE on a Merlin router the next time one is loaded: a VPN Director rule to a WireGuard tunnel for an address no device holds, added by hand, removed with DEVICES' REMOVE and APPLY, and the rule list and `ip rule` read back without it, then the rules put back as saved. Raised 2026-12-12, as the Merlin half of ID-849; stock passed that day.
+  - DoD: the rule shows in the warning with REMOVE, is gone from both after APPLY, and the rules match the saved copy at the end; a failure is fixed or filed as a BUG.
+  - Closed 2026-12-29: in a throwaway test with a stand-in Merlin router, REMOVE and APPLY wrote the rule switched off and the warning went; on the real router in November a rule switched off also left `ip rule`. The rule stays in VPN Director's list switched off, as every unpin leaves it on both firmwares, and REMOVE itself was not run on a Merlin router.
+
+- ID-1036 TST: a Merlin router is seen to connect with build 623's SSH settings.
+  - Known: ID-1019 and ID-1028 were checked on stock only; the Merlin source offers curve25519 and HMAC-SHA2.
+  - DoD: an app login and a widget refresh on a Merlin router succeed.
+  - Closed 2026-12-29: the app's widget login (openWidgetSshClient) connected on this PC to Dropbear 2026.94 built from Merlin 3004.388.13, with ML-KEM alone too, and refused a changed host key. The password login uses the same settings and was not run, nor was a real Merlin router.
+
+- ID-1077 TST: continues ID-1051 and ID-1074: Spanish emails and an accented subject are read as they arrive from a Merlin router.
+  - Known: stock is read by ID-1070 and ID-1074; the Merlin script and its headers have not been run.
+  - DoD: test, alert and fault emails read correctly, subject and body, and the app log and router log show the save.
+  - Closed 2026-12-29: Merlin's script, run on this PC in its own shell with its own sendmail, sent Spanish deploy, rebuilt, failed and fault emails to a test mail server, and each subject and body read correctly. The app's test email was checked for its subject and sending only, and neither a real inbox nor the logs of a save were seen.
+
+- ID-790 TST: check DNS SETTINGS, DNS PATHS and DNS STATUS on a Merlin router the next time one is loaded, since their wording was measured on stock only. Raised 2026-11-30 by Andrew.
+  - DoD: each line, tag, sentence and help text of the three screens is read against the Merlin router, including the ENCRYPTION help (Merlin's own lookups can go through dnsmasq and stubby), the lines for devices assigned under VPN Director, and WHAT CARRIES; every one that does not hold is fixed or filed as an item, and the result is added to the plan's dated log.
+  - Plan: [plan_dns-screens.md](.claude/plans/plan_dns-screens.md)
+  - Partly done 2026-12-29: as Andrew agreed, the three screens' English wording was read against November's Merlin measurements instead of a loaded router: the ENCRYPTION help holds, and four other lines don't. Remainder: ID-1306.
+
+- ID-1312 BLD: how long the stores take is kept in scripts/ci-data/store-review-times.csv, and a time Andrew gives is added there before the turn ends.
+  - Known: BUILDING.md 2.1.10 had 6 of 10 App Store times, and others were only in CHANGELOG.md, a review file or the conversation (ID-987, ID-1039). Nothing checked that a time he gave was written down.
+  - DoD: the CSV has every time found, BUILDING.md links to it and holds none, and scripts/store_review_times.py adds a row and prints the average, minimum and maximum. A Stop hook blocks a turn that began with a store time when the CSV hasn't changed, seen to block and to pass in a test.
+  - Closed 2026-12-29: the CSV has 29 rows, BUILDING.md 2.1.10 links to it and holds no times, and the 5 tests of the script pass. The hook's 5 tests show it blocks six of Andrew's own messages until the CSV has changed, and leaves other messages alone.
+
+- ID-1307 BLD: Claude can't start building an item until Andrew has said go.
+  - Known: on 2026-12-29 an approval of translations was taken as the go, as a choice of option was on 2026-10-01. The rule was only in Claude's memory.
+  - DoD: work_item.py refuses to move an item to CHANGELOG.md without his words saying go, and an approval alone is refused, each seen in a test. CONTEXT.md 1.0.4 has the rule, and that the go is asked for as its own question.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: the tool refused Andrew's own "Translated wording is also pre-approved" and took "Go: implement all work items", both read from this session, and its tests cover an approval alone. The rule is in CONTEXT.md 1.0.4, and Claude's memory note is gone.
+
+- ID-1308 BLD: Claude finds the root cause of a fault, says where else it could apply, and asks Andrew before searching there, all before fixing anything.
+  - Known: cut-off text was fixed in two pop-ups when they all shared the cause (ID-1303, ID-1304), and the privacy page was corrected but not the README (ID-1273). CONTEXT.md 1.0.3 has only a sentence on it.
+  - DoD: CONTEXT.md 1.0.3 has the three steps. work_item.py refuses to start a BUG or FIX whose plan has no root cause, or doesn't say where else it could apply with Andrew's answer, and a test shows each refusal.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: the three steps are in CONTEXT.md 1.0.3. A test shows a fault refused with no plan, no root cause, no "Where else" and no answer in it.
+
+- ID-1309 DOC: Claude reads the measurements and documents we already have before an item asks for a test or waits for a router.
+  - Known: ID-1283 asked for a test already done, and three Merlin items waited for a router though the files settled them (ID-850, ID-1036, ID-1077). CONTEXT.md 1.1 says to search first, but no step where an item is written does.
+  - DoD: CHANGE-PROCESS.md section 3 names the files to read, ARCHITECTURE.md and the measurements under .claude/testing among them. The Known line says what was read and what it settles, and only the rest is asked for.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: CHANGE-PROCESS.md section 3 names the files to read before a test is asked for, and says what the Known line carries.
+
+- ID-1295 DOC: before Andrew is asked to do something, Claude looks at whether it is already done, wherever it can see that.
+  - Known: on 2026-12-28 he was asked to upload the privacy page, which was already on his website. CONTEXT.md 1.0.4 has the opposite check only, for saying nothing is needed from him.
+  - DoD: the rule is in CONTEXT.md 1.0.4 with its date and incident.
+  - Closed 2026-12-29: the rule is in CONTEXT.md 1.0.4 with its date and incident.
+
+- ID-1296 DOC: each store-note line, and the first line of each work item, is checked for being clear and concise before Andrew sees it.
+  - Known: CHANGE-PROCESS.md section 8 step 2 already says to word the note from the user's point of view, and a line on 2026-12-28 was still too cryptic. Andrew also couldn't tell what ID-1283 was for, though section 3 says to write items plainly.
+  - DoD: step 2 says each line is shown with one sentence on what a user would notice, and that a line needing it to be understood is rewritten first. Section 3 says the first line of a work item is clear and concise, and says what someone gets from it.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: both sentences are in CHANGE-PROCESS.md, in section 8 step 2 and section 3.
+
+- ID-1310 BUG: the read-back check no longer blocks a command that only displays a script.
+  - Known: it refused two such commands, on 2026-12-28 and 2026-12-29. It is meant for a script that is run (ID-1129).
+  - DoD: displaying a script passes and running the same script is still refused, each in a test, and the first is seen to fail before the change.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: the new test failed before the change and passes after it. The same fault was found in three more hooks, and one shared file, scripts/command-lib.sh, puts all four right.
+
+- ID-1294 BUG: the release script can be started again at any point of a release, and carries on from where the release stands.
+  - Known: on 2026-12-28 it stopped because it counted its own tag's run as another release, after the 30 minute limit on the watch that runs it. Read in the script, not seen: started again after a promotion has passed, it starts from internal to alpha again.
+  - DoD: started again, it follows its own tag's run or a promotion still running, and makes no promotion that has already passed; a run of any other tag still stops it. Each is seen in the release script's tests.
+  - Plan: [plan_release-restart.md](.claude/plans/plan_release-restart.md)
+  - Closed 2026-12-29: 12 restart tests pass, and 11 of them failed on the old script. The weekly pull request script had the same fault and is put right.
+
+- ID-1290 BUG: on stock firmware, someone who unlocks the app from a button in MANAGE or WATCHDOG isn't offered the helper programs the router lacks. WATCHDOG's form then says only that jq is missing, and nothing about mailsend-go.
+  - Known: reproduced in a throwaway test on 2026-12-29, not on a router. The offer is made only on connecting and is skipped while the app is locked, and all five locked buttons share the gap.
+  - DoD: after an unlock, each of the five buttons offers what is missing before its action runs, and each decides whether the app is locked when it is tapped. The plan's tests pass, and those that cover the fault are first seen to fail.
+  - Plan: [plan_helpers-after-unlock.md](.claude/plans/plan_helpers-after-unlock.md)
+  - Closed 2026-12-29: 20 new tests pass, and 17 of them failed with the check taken out. No other screen skips a check while locked.
+
+- ID-1305 CHG: The app log names the region with the slot when a NETWORK speed test runs, such as wgc5:pia-aus_melbourne where it now says only wgc5.
+  - Known: The speed test in lib/screens/network_screen.dart makes its own short name, and six log lines and the confirmation pop-up take it. slotLabel already gives the full name, which the tunnel's own card on NETWORK shows.
+  - DoD: The start, result, not tested, no figure, refused and could not be run lines each name the slot and its region in a test, and the router's own speed test still reads as it does now. A slot with no name stays wgc5, and the confirmation pop-up is left as it is.
+  - Closed 2026-12-29: a test reads all six lines with the region, and it failed without the change. A slot with no name, the pop-up and the router's own test read as before.
+
+- ID-1306 CHG: four lines on the DNS screens that don't hold on Merlin say what Merlin does, and two lookup lines on DNS PATHS are put right, which continues ID-790.
+  - Known: read on 2026-12-29 against November's measurements (ARCHITECTURE 6.10, ROUTER-DNS.md 4.2), and the plan lists each line with what was measured. Stock keeps its wording for the four; the line for assigned devices changes on both firmwares.
+  - DoD: the plan's six changes are on the screens and its README sentence is in all twelve READMEs, as approved, each with a test on each firmware it concerns, and stock's four lines are unchanged. Each translation is read back against the English.
+  - Plan: [plan_dns-screens.md](.claude/plans/plan_dns-screens.md)
+  - Closed 2026-12-29: built and tested on both firmwares, and read back in every language. Andrew approved the last of the wording on 2026-12-29.
+
+- ID-1273 DOC: README section 10 names where an iPhone keeps the widget's key, and not only Android's Keystore.
+  - Known: README.md says Keystore-backed secure storage, and the translated READMEs follow it (plan_privacy-ios.md). Section 5.13 has the iPhone's side already.
+  - DoD: all twelve READMEs carry the approved wording, which names the Keychain on iPhone and iPad and says that deleting the app leaves the key there. Each translation is read back against the English.
+  - Plan: [plan_privacy-ios.md](.claude/plans/plan_privacy-ios.md), "README section 10"
+  - Closed 2026-12-29: the twelve READMEs carry the wording, each read back against the English, and a test now holds them to it. ARCHITECTURE.md, BUILDING.md and three code comments that named Android only are put right too.
+
+- ID-1283 DOC: README 5.4.3 answers one question: if my default VPN stops, is a device I haven't pinned blocked, or on the internet without the VPN?
+  - Known: measured already: not answering, no internet until it is working again (2026-12-12, ID-844); switched off, on the internet without the VPN (2026-12-28, .claude/testing/measurements/2026-12-28_default-tunnel-off). When another tunnel was rebuilt, its device used the default connection for about a second (.claude/testing/runsheets/2026-09-24_fail-closed.md), which the guard now stops for pinned devices.
+  - DoD: no new router test. README and its translations have the cases in plain words, ARCHITECTURE 6.8.10 has the evidence for each, and the moment the default VPN itself restarts is written as inferred, since no record of it was found.
+  - Plan: [plan_default-vpn-stops.md](.claude/plans/plan_default-vpn-stops.md)
+  - Closed 2026-12-29: the answer is in the twelve READMEs, each read back against the English. ARCHITECTURE 6.8.10 has a table of the evidence, with the default VPN's own restart marked as inferred.
+
+- ID-1311 BLD: a quick check covers only the screens or pop-ups that changed, and the full checks run once, before a commit.
+  - Known: after two pop-ups changed, every screen was checked in every language, and the iPhone tests were run for a wording change. scripts/full-test.sh has no option for one screen.
+  - DoD: a script checks the named screens in all twelve languages at 320, 360 and 412, and stops on a name it doesn't know. full-test.sh leaves out the check of every screen only when nothing that draws one has changed since it passed, and CONTEXT.md 1.0.6 says when the iPhone tests run.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: the script checked four screens and two pop-ups in every language in 63 seconds, and stopped on a name it doesn't know. Tests show when full-test.sh leaves the check of every screen out, and CONTEXT.md 1.0.6 has both rules.
+
+- ID-1282 TST: the live tests can log in to the router with the SSH key, so Claude can run them unattended.
+  - Known: they log in through openSshClient (lib/router_slot_service.dart), which takes only a password. Claude's own commands use the key, through scripts/router.sh.
+  - DoD: each live test runs with the key and no password set, and one still logs in with the password as the app does. No password or key is written to a log.
+  - Plan: [plan_live-tests-ssh-key.md](.claude/plans/plan_live-tests-ssh-key.md)
+  - Closed 2026-12-29: all seven live tests logged in with the key, and Andrew's run with the password passed every check. The key was in none of the 13 logs searched, and his search of that run found no password.
+
+- ID-1299 BLD: pinenacl moves from 0.6.0 to 0.7.0, which pubspec.yaml's limits hold back.
+  - Known: it makes the home screen widget's login key (lib/widget_key.dart), and dartssh2 4.5.1 accepts both. 0.7.0 came out on 2026-12-19, its notes list nothing the app needs, and OSV had no known vulnerability in 0.6.0 on 2026-12-29.
+  - DoD: 0.7.0 is in, the widget key's tests pass, and a new widget key is seen to log in to a real router from Android and from an iPhone.
+  - Plan: [plan_pinenacl.md](.claude/plans/plan_pinenacl.md)
+  - Closed 2026-12-29: the published key test passes on 0.6.0 and 0.7.0, and the lock file shows only pinenacl moved. The router's log has a new key's login from the Android emulator at 14:00:24 and from the iPhone Simulator at 14:17:14 on 2026-12-29.
+
+- ID-1315 DOC: the pictures of DNS PATHS show the new wording, in the READMEs and on Google Play, in every language.
+  - Known: ID-1306 changed the line for assigned devices on that screen. Andrew asked on 2026-12-29 for only these pictures to be redrawn, so they keep the header the rest of the set has, v0.8.264 build 634.
+  - DoD: each picture made from that screen is redrawn and no other picture changes, and the new line is read back from them.
+  - Closed 2026-12-29: 83 pictures were redrawn: DNS PATHS in 11 more languages, and Google Play's and the App Store's pictures of it in every language. No other picture changed, and the old line was read back as gone in all 12 languages.
+
+- ID-1314 BUG: the iPhone tests leave a signed app on the Simulator, so that one Andrew is asked to try can save a widget key.
+  - Known: on 2026-12-29 GENERATE failed there with -34018. scripts/ios-tests-mac.sh installs the signed app first, and the tests then put an unsigned one over it.
+  - DoD: after sh scripts/ios-tests.sh --simulator, the app on the Simulator is read back as having its Keychain entitlement, and the script fails without it.
+  - Plan: [plan_signed-simulator-app.md](.claude/plans/plan_signed-simulator-app.md)
+  - Closed 2026-12-29: a whole run on the MacBook left the signed app on the Simulator, its entitlement read back from this PC. Two of the three new tests failed with the old order, and an unsigned app now fails the script.
+
+- ID-1207 TST: see the weekly job verify jq's signature, which continues ID-1173.
+  - Known: the step runs only when jq has a version newer than the pinned 1.8.2, and there was none on 2026-12-26.
+  - DoD: a weekly run that offers a new jq shows its signature verified.
+  - Closed 2026-12-29: GitHub run 52446956325 on 2026-12-29 offered jq 1.8.2 from a throwaway branch pinned one version back, and its signature check passed on the three binaries. The check prints nothing when it passes, and refused a changed copy here.
+
+- ID-1316 UI: DNS STATUS's first sentence and DNS SETTINGS' WHAT CARRIES THE ROUTER'S LOOKUPS show each slot's name in its own colour, as the router log and DNS PATHS do.
+  - Known: both draw it in the text's own white. SlotText (lib/widgets/slot_text.dart) already gives a slot its colour elsewhere.
+  - DoD: both do in a test, and Let the router choose keeps its teal box. Only the README and store pictures that show either are redrawn.
+  - Closed 2026-12-29: both new tests failed before the change and pass after it. Only DNS STATUS's README picture shows either place, and it is redrawn in all 12 languages.
+
+- ID-1317 DOC: the quick start has a simple diagram beside step 9 that shows which DNS setting each device, tunnel and the router itself uses.
+  - Known: ROUTER-DNS.md sections 2 and 3 have the facts, and its own diagrams are too detailed for the quick start.
+  - DoD: Andrew approves the diagram, and it is in all twelve quick starts, each translation read back against the English.
+  - Plan: [plan_quickstart-dns-diagram.md](.claude/plans/plan_quickstart-dns-diagram.md)
+  - Closed 2026-12-29: the DNS diagram, the text above it and the first diagram's new colours are in the twelve quick starts (QUICKSTART.md and its eleven translations), and Andrew approved them and the translations. The diagram, label and link tests pass.
+
+- ID-1319 BLD: Claude looks at every diagram it draws before Andrew sees it, and a new one starts from the recorded facts and two or three designs.
+  - Known: ID-1317's diagram took 17 drafts judged by measurements alone; reading an image has been allowed since 2026-11-29, and the memory index said otherwise.
+  - DoD: a script draws a file's diagrams on GitHub's dark and light pages, its tests pass, the rule is in CONTEXT.md 1.0.4 and the memory index is corrected.
+  - Closed 2026-12-29: scripts/look_at_diagrams.py draws both pages and its 7 tests pass, the rule is in CONTEXT.md 1.0.4, and the memory index says reading images is allowed. It was used on QUICKSTART.md and QUICKSTART.ar.md, whose pictures were looked at.
+
+- ID-1320 BLD: a reply can't ask Andrew for an approval and a go in one question, so that one answer from him is enough.
+  - Known: CONTEXT.md 1.0.4 has the rule since 2026-12-29 (ID-1307), and three questions broke it that day.
+  - DoD: a hook at the end of a turn stops such a reply, and its test shows the three questions stopped and the separate ones allowed.
+  - Closed 2026-12-29: scripts/check-go-asked-alone.sh runs at the end of every turn, and its 6 tests pass. The three questions of 2026-12-29 are stopped, and the same things asked separately are allowed.
+
+- ID-1322 FIX: the Arabic quick start's DNS diagram shows "DNS" on the correct side of its three labels.
+  - Known: 46 diagrams were read on 2026-12-29 and only this one has the fault.
+  - DoD: the three labels are looked at in a drawn picture, on the dark and the light page.
+  - Plan: [plan_quickstart-dns-diagram.md](.claude/plans/plan_quickstart-dns-diagram.md)
+  - Closed 2026-12-29: the three labels in QUICKSTART.ar.md have the right-to-left marks. The drawn picture was looked at on the dark and the light page, and DNS is on the correct side of all three; the diagram tests pass.
+
+- ID-1321 DOC: the quick start's important section links to each free screen, and its last sentence gives people a reason to buy the unlock.
+  - Known: Andrew rewrote the section on 2026-12-29, and the eleven translations still have the older wording.
+  - DoD: Andrew approves the last sentence, and the section is in the twelve quick starts (QUICKSTART.md and its eleven translations), read back against the English.
+  - Closed 2026-12-29: Andrew agreed the section in QUICKSTART.md, and its links and new bullet are in the eleven translations, read back against the English and approved by him. The label and link tests pass, and so do the 160 Python tests, 10 of which had failed until then.
+
+- ID-1324 UI: the unlock screens say the same as the quick start's important section, so people read one clear offer everywhere.
+  - Known: the text is the paywall strings in lib/l10n/app_en.arb, such as paywallFreeBody, which ends "You pay so that you do not have to build it yourself", and README section 5.14 has a longer version.
+  - DoD: Andrew approves the wording and its eleven translations, and the unlock screens are checked in every language at 320, 360 and 412.
+  - Closed 2026-12-29: the unlock screens have the quick start's offer above the buy button, a card for the button tapped and teal phrases, in twelve languages Andrew approved. The unlock screen is tested in all of them at 320, 360 and 412 with three of the eleven cards, and the unit, widget, screen and Python tests pass.
+
+- ID-1323 UI: the SPEED TEST pop-up says what it needs to in a few crisp, factual words, as it is far too long now.
+  - Known: the text is netSpeedConfirm, netSpeedConfirmWan and speedDataUse in lib/l10n/app_en.arb. Today it gives the time, the data used, who sees which address, and that it measures the router and not the Wi-Fi.
+  - DoD: Andrew approves the new wording and its eleven translations, and the pop-up is checked in every language at 320, 360 and 412.
+  - Closed 2026-12-29: the pop-up is 32 words where there were 67 and 74, in twelve languages, and Andrew approved the wording and the translations. It fits in every language at 320, 360 and 412, and the NETWORK screen's tests pass.
+
+- ID-1326 UI: every pop-up says what it does in a few plain words, and none says anything untrue.
+  - Known: each pop-up's English was read on 2026-12-29: FORGET ROUTER IP says nothing else is removed, though it also deletes the router's saved SSH key; eleven are too long and four are unclear.
+  - DoD: Andrew approves the sixteen texts and their eleven translations, and the pop-ups are checked in every language at 320, 360 and 412.
+  - Closed 2026-12-29: FORGET ROUTER IP says what it deletes, and the other fifteen pop-ups, with UNINSTALL on Merlin, have the texts Andrew approved in twelve languages. Every measured pop-up can be read to its end at 320, 360 and 412, and the unit, widget, screen and router tests pass.
+
+- ID-1318 TST: the quick start's two diagrams are looked at on GitHub after the push, so that readers see them as Andrew approved them.
+  - Known: the equal box widths use Mermaid's minNodeWidth, seen working on this PC with Mermaid 12.4.1; whether GitHub follows it isn't known.
+  - DoD: on GitHub, both diagrams in QUICKSTART.md draw, the second one's four lower boxes are the same size, and one translation is checked the same way.
+  - Plan: [plan_quickstart-dns-diagram.md](.claude/plans/plan_quickstart-dns-diagram.md)
+  - Closed 2026-12-29: Andrew looked at both diagrams on GitHub and accepts them. In his picture of the DNS one, wgc5's box is a little wider than the other three and two arrowheads sit slightly off; no translation was looked at there.
+
+- ID-1327 UI: every screen's text is true, concise and clear.
+  - Known: 317 texts were read on 2026-12-29: four are wrong, eleven too long and six unclear, and README says the router downloads PIA's certificate, which it doesn't.
+  - DoD: the approved texts are in twelve languages, README and its translations are corrected, and the changed screens are checked at 320, 360 and 412.
+  - Plan: [plan_screen-wording.md](.claude/plans/plan_screen-wording.md)
+  - Closed 2026-12-29: the approved texts are in twelve languages, and README and its eleven translations no longer say the router downloads PIA's certificate. The changed screens and pop-ups pass in every language at 320, 360 and 412, and the affected tests pass.
+
+- ID-1328 UI: the app and its guides say "assigned" and never "pinned", so there is one plain word for it.
+  - Known: the eleven translations have always said "assigned", so only the English changes. A device can also be assigned to Internet, so some sentences need "to a VPN".
+  - DoD: no text a user reads says pinned of a device: the app, the emails, README, QUICKSTART, ROUTER-DNS and the store descriptions. A test fails if one does.
+  - Plan: [plan_screen-wording.md](.claude/plans/plan_screen-wording.md)
+  - Closed 2026-12-29: the app, its emails, README, QUICKSTART, ROUTER-DNS and both store descriptions say assigned. test/unit/assigned_not_pinned_test.dart fails if pinned comes back, and the unit, widget and screen tests pass.
+
+- ID-1330 SEC: a new version of a GitHub add-on waits a week before our workflows take it.
+  - Known: code scanning alert 136 says Dependabot takes a version as soon as it is published. scripts/pin-actions-latest.sh and .ps1 did the same, when a build is run with -updatepins.
+  - DoD: Dependabot waits seven days, and both scripts take the newest version that is at least seven days old. A test fails if either takes a younger one.
+  - Plan: [plan_action-cooldown.md](.claude/plans/plan_action-cooldown.md)
+  - Closed 2026-12-29: Dependabot has a seven-day cooldown, and zizmor reports nothing in its file. test/unit/action_cooldown_test.dart runs both scripts on made-up releases, fails for each when the wait is taken out, and passes.
+
+- ID-1331 FIX: a script of ours no longer stops because git is reading the file it saves.
+  - Known: git diff makes Windows refuse a save of the file it reads: it stopped the picture redraw twice on 2026-12-29. 22 of our scripts save over a file that git tracks.
+  - DoD: those scripts try a refused save again for up to 5 seconds. A test fails if one of them saves without that.
+  - Plan: [plan_saving-files.md](.claude/plans/plan_saving-files.md)
+  - Closed 2026-12-29: 22 scripts save through a helper that tries again. test_patient_save.py holds a file as git does, gets the same error 22 and then saves; patient_save_test.dart fails on a script that saves without it.
+
+- ID-1332 FIX: two warnings on a DEVICES row no longer run together.
+  - Known: seen in images/04.8-other-vpn-director-rules.png on 2026-12-29: five warnings can be followed by another and end without a full stop.
+  - DoD: a full stop stands between two warnings in every language, and a test fails if one is missing.
+  - Plan: [plan_screen-wording.md](.claude/plans/plan_screen-wording.md)
+  - Closed 2026-12-29: the row puts the language's full stop between two warnings. join_warnings_test.dart checks each pair in every language, and the DEVICES test failed on the old code.
+
+- ID-1333 TST: a background job that fails is reported as failed.
+  - Known: on 2026-12-29 a redraw that stopped part way was reported as done, because a tail after it succeeded. CONTEXT.md 1.0.3 had the rule.
+  - DoD: a hook refuses a background command with anything after its job that hides the result, and its test shows it.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: check-bash-rules.sh refuses a background command whose job's result would be lost, and names the job. Its test holds the command that misled Claude, which slipped past the first version, and eleven that are let through.
+
+- ID-1334 DOC: two working rules: how Claude asks about a text, and when it may say that something fits.
+  - Known: Andrew had to ask twice what a question meant, and a buy button said to be on the first screen wasn't.
+  - DoD: both rules are in CONTEXT.md 1.0.4.
+  - Plan: [plan_working-rules.md](.claude/plans/plan_working-rules.md)
+  - Closed 2026-12-29: both rules are in CONTEXT.md 1.0.4, with what happened and the date.
+
+- ID-1335 TST: the checks of the redrawn pictures take minutes less, and don't complain about a picture that is right.
+  - Known: find_boxes.py takes over 20 minutes on 8 of 32 threads, and check_pictures.py can't read the build in the Spanish recovered email.
+  - DoD: find_boxes.py uses the graphics card or the whole processor and finds the same boxes, and check_pictures.py passes on that email.
+  - Plan: [plan_picture-checks.md](.claude/plans/plan_picture-checks.md)
+  - Closed 2026-12-29: find_boxes.py searched 487 pictures in 1 min 9 s on the graphics card, with numpy's scores in its test. check_pictures.py read 1,063 in 29 s and passed the Spanish email.
+
+- ID-1336 BUG: the router check's own control sees its planted fault, whichever device is first on the network.
+  - Known: on 2026-12-30 SRV-broken saw nothing wrong because it asked about a device assigned to a tunnel. What the app claims passed in the same run.
+  - DoD: SRV-broken asks about an address assigned to nothing, and check-claims.sh quick passes every line on the test router.
+  - Plan: [plan_srv-control.md](.claude/plans/plan_srv-control.md)
+  - Closed 2026-12-30: the control asks about an address assigned to nothing. On the test router check-claims.sh quick went from 88 passed and 1 failed to 89 passed and 0 failed.
+
 2026-12-28 v0.8.265 build 635 - a new quick start in twelve languages, and links that show your saved router
 
 ```play
@@ -215,6 +605,8 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
   - Known: for build 634 Apple refused the version five times between 21:18 and 21:52 UTC, after 224 new pictures were sent, with ASSET_IN_POST_PROCESSING.APP_SCREENSHOT. One of them, the first Italian iPad picture, had stopped at UPLOAD_COMPLETE with no checksum, seen about an hour after it was sent, when the other 223 were COMPLETE.
   - DoD: the listing run ends only when Apple reports every picture COMPLETE, and sends again by itself any one that stops short, naming it. Tests with recorded answers see each.
   - Partly done 2026-12-28: the listing run waits until Apple says every picture it sent is COMPLETE, and names and sends again any that stops short, seen in six tests on recorded states but not yet at Apple. Remainder: ID-1293.
+
+- REL: v0.8.265 (635) passed 2026-12-28 (run 52281524484): in production on Google Play and sent to App Review. The pull request was #126, no store listing changed, and the promotions were runs 52287688242, 52287827747 and 52287965289. On 28 December 2026 (AEDT), TestFlight offered it at 10:41 pm and the Play Store at 11:11 pm.
 
 2026-12-27 v0.8.264 build 634 - the app in Portuguese, Russian, Japanese and Italian, and more private problem reports
 

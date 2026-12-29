@@ -13,6 +13,8 @@ import sys
 
 from PIL import Image
 
+import patient_save
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = os.path.join(ROOT, 'build', 'email_pictures')
 NAMES = ['success', 'failed', 'recovered', 'deployed']
@@ -62,7 +64,8 @@ def main():
             sys.exit(f'{name}: the email is longer than {HEIGHT} pixels, so its foot would be lost')
         os.makedirs(os.path.join(ROOT, 'images', language), exist_ok=True)
         target = os.path.join(ROOT, 'images', language, f'alert-email-{name}.png')
-        image.crop((0, 0, WIDTH, min(HEIGHT, foot + FOOT))).save(target, optimize=True)
+        cropped = image.crop((0, 0, WIDTH, min(HEIGHT, foot + FOOT)))
+        patient_save.patiently(lambda: cropped.save(target, optimize=True))
         print(f'  {language or "en"} alert-email-{name}.png: {WIDTH} x {min(HEIGHT, foot + FOOT)}')
 
 

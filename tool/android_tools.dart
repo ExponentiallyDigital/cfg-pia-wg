@@ -33,6 +33,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'flutter_pin.dart' show checkedVersion;
+import 'patient_save.dart';
 
 const String kWrapperPath = 'android/gradle/wrapper/gradle-wrapper.properties';
 const String kSettingsPath = 'android/settings.gradle.kts';
@@ -157,11 +158,11 @@ String _arg(List<String> args, String name) {
 Future<void> main(List<String> args) async {
   final props = File(kWrapperPath).readAsStringSync(), settings = File(kSettingsPath).readAsStringSync();
   if (args.contains('--set')) {
-    File(kWrapperPath).writeAsStringSync(withGradle(props, _arg(args, '--gradle'), _arg(args, '--gradle-sha')));
-    File(kSettingsPath).writeAsStringSync(
+    savePatiently(File(kWrapperPath), withGradle(props, _arg(args, '--gradle'), _arg(args, '--gradle-sha')));
+    savePatiently(File(kSettingsPath),
         withPlugin(withPlugin(settings, kAgpId, _arg(args, '--agp')), kKotlinId, _arg(args, '--kotlin')));
     final self = File(kSelfPath);
-    self.writeAsStringSync(withCodeqlMax(self.readAsStringSync(), _arg(args, '--codeql-kotlin-max')));
+    savePatiently(self, withCodeqlMax(self.readAsStringSync(), _arg(args, '--codeql-kotlin-max')));
     return;
   }
   if (!args.contains('--check')) {

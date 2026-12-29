@@ -136,11 +136,12 @@ const int _code = 424242;
 /// A count for each way a language words one: Arabic goes by the last two digits, Russian by those and the last alone (ID-1261).
 const List<int> _pluralCounts = [424200, 424205, 424241, _code];
 
-/// [sentence] as a pattern, its names captured. A sentence that ends in a name is held to the end of its line.
+/// [sentence] as a pattern, its names captured. A sentence that ends in a name is held to the end of its line. Capitals don't
+/// count, as a line an older build wrote says "the internet" where this one says "the Internet" (ID-1328).
 RegExp _pattern(String sentence) {
   final body = RegExp.escape(sentence).replaceAll(_who, r'([^\r\n]+?)').replaceAll(_what, r'[^\r\n]*?');
   final end = sentence.endsWith(_who) ? r'\r?$' : '';
-  return RegExp('$_ourLine$body$end', multiLine: true);
+  return RegExp('$_ourLine$body$end', multiLine: true, caseSensitive: false);
 }
 
 /// What the app's lines name, by the sentences [sentences] gives in each language.

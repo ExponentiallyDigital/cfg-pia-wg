@@ -34,6 +34,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'patient_save.dart';
+
 const String kNoticesPath = 'THIRD-PARTY-NOTICES.md';
 const String kGradleLockPath = 'android/app/gradle.lockfile';
 const String kReleaseClasspath = 'releaseRuntimeClasspath';
@@ -421,7 +423,7 @@ Future<void> main(List<String> args) async {
   if (_normalise(current) == _normalise(rendered)) {
     stdout.writeln('$kNoticesPath unchanged ($summary).');
   } else {
-    file.writeAsStringSync(rendered);
+    savePatiently(file, rendered);
     stdout.writeln('$kNoticesPath written ($summary).');
   }
 }

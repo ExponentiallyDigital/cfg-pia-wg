@@ -90,7 +90,7 @@ class DnsWording {
   String get overlapNote => _merlin ? currentL10n.dnsOverlapMerlin : currentL10n.dnsOverlapStock;
 }
 
-const String _stockWatchdogTail = "so devices that aren't pinned can't look names up";
+const String _stockWatchdogTail = "so devices that aren't assigned to a VPN can't look names up";
 const String _merlinWatchdogTail = "so the router's own lookups fail, and so do those of any device that relies on its resolver";
 
 

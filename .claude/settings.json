@@ -145,6 +145,18 @@
             "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-records-current.sh\" 2>/dev/null || true",
             "timeout": 20,
             "statusMessage": "Checking the work items and corrections are recorded"
+          },
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-store-times.sh\" 2>/dev/null || true",
+            "timeout": 20,
+            "statusMessage": "Checking a store time Andrew gave is recorded"
+          },
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/check-go-asked-alone.sh\" 2>/dev/null || true",
+            "timeout": 20,
+            "statusMessage": "Checking the go is asked for on its own"
           }
         ]
       }

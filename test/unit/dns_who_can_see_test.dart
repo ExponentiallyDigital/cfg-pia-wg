@@ -16,7 +16,7 @@ void main() {
   final keyed = [for (final r in key.rows) r.$1.label];
 
   test('the key names the three tags, in the words of the plan', () {
-    expect(keyed, ['encrypted', 'plain, inside the tunnel', 'plain, over the internet']);
+    expect(keyed, ['encrypted', 'plain, inside the tunnel', 'plain, over the Internet']);
     expect(key.rows.map((r) => r.$2), ['Only the resolver.', 'PIA and the resolver.', 'Your internet provider and the resolver.']);
   });
 

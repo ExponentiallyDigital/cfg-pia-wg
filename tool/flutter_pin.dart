@@ -25,6 +25,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'patient_save.dart';
+
 const String kFlutterReleases = 'https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json';
 
 final RegExp _pinLine = RegExp(r'^(\s+flutter:\s*)(\d+\.\d+\.\d+)\s*$', multiLine: true);
@@ -74,7 +76,7 @@ Future<void> main(List<String> args) async {
   final file = File('pubspec.yaml');
   final setAt = args.indexOf('--set');
   if (setAt >= 0 && setAt + 1 < args.length) {
-    file.writeAsStringSync(withFlutterPin(file.readAsStringSync(), args[setAt + 1]));
+    savePatiently(file, withFlutterPin(file.readAsStringSync(), args[setAt + 1]));
     stdout.writeln('pubspec.yaml now pins Flutter ${args[setAt + 1]}');
     return;
   }

@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arabic_text  # noqa: E402
+import patient_save  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGLISH = os.path.join(ROOT, 'images', 'home-screen-widgets.png')
@@ -58,7 +59,7 @@ def lines(w):
     return [
         # The small widget's box ends at 719, and its lines are one line each, cut as Android cuts them.
         ((292, 116, 458, 147), 'Protected', w['protected'], 700, 0),
-        ((291, 167, 620, 199), '2 tunnels up • 6 pinned', w['summary'], 700, 0),
+        ((291, 167, 653, 199), '2 tunnels up • 6 assigned', w['summary'], 700, 0),
         ((563, 351, 760, 387), 'Protected', w['protected'], 778, 40),
         ((166, 529, 775, 561), None, f"wgc5 • {w['up']} • {DEVICES5}", 778, 0),
         ((166, 688, 688, 720), 'wgc1 • up • ' + DEVICES1, f"wgc1 • {w['up']} • {DEVICES1}", 778, 0),
@@ -108,7 +109,7 @@ def paint(code, font_folder):
             draw.text((x, y - font.getbbox(old or 'wgc5')[1]), text, font=font, fill=ink)
     target = os.path.join(ROOT, 'images', code, 'home-screen-widgets.png')
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    image.save(target, optimize=True)
+    patient_save.patiently(lambda: image.save(target, optimize=True))
     print(f'  {code} home-screen-widgets.png')
 
 

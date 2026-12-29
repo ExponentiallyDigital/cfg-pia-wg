@@ -20,6 +20,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_alert.dart';
 import 'app_button.dart';
 import 'applying_panel.dart';
 import 'package:flutter/services.dart';
@@ -130,8 +131,7 @@ Future<void> confirmAndExit(BuildContext context, SessionController controller) 
   final clearOnly = _appCannotClose;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: kSurface,
+    builder: (ctx) => AppAlert(
       title: Text(clearOnly ? context.l10n.clearTitle : context.l10n.exitTitle, style: const TextStyle(color: kText, fontSize: 15)),
       content: Text(
           clearOnly ? context.l10n.clearBody : context.l10n.exitBody,

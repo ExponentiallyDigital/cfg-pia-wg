@@ -89,8 +89,8 @@ void main() {
         rules: ['0:\tfrom all lookup local', hold('192.168.1.55'), hold('192.168.1.250'), hold('192.168.1.60', 5)]);
     expect(out[0],
         "$merlinOn. The app's guard also holds TABLET, 192.168.1.250 to this tunnel: no internet if it breaks or is switched off, until it is back");
-    expect(out[1], endsWith("The app's guard kept TABLET, 192.168.1.250 pinned to this tunnel, and off the internet while it was down"));
-    expect(out[2], endsWith("The app's guard is keeping TABLET, 192.168.1.250 pinned to this tunnel, and off the internet until it is back"));
+    expect(out[1], endsWith("The app's guard kept TABLET, 192.168.1.250 assigned to this tunnel, and off the Internet while it was down"));
+    expect(out[2], endsWith("The app's guard is keeping TABLET, 192.168.1.250 assigned to this tunnel, and off the Internet until it is back"));
     expect(out.join(), isNot(contains('192.168.1.60')), reason: "another slot's device is not this tunnel's");
   });
 
@@ -103,8 +103,8 @@ void main() {
     for (final s in out) {
       expect(
           s,
-          endsWith("The app's guard is not fully in place: it covers 1 of the 2 devices pinned to this tunnel (TABLET, 192.168.1.250), "
-              'so the others can reach the internet another way while it is switched off. Opening DEVICES in the app and '
+          endsWith("The app's guard is not fully in place: it covers 1 of the 2 devices assigned to this tunnel (TABLET, 192.168.1.250), "
+              'so the others can reach the Internet another way while it is switched off. Opening DEVICES in the app and '
               'applying any change puts it back'));
     }
   });

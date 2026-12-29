@@ -8,11 +8,11 @@ The watchdog lives on your router, checks each tunnel at your chosen interval, a
 
 Devices, not slots
 
-Router VPN clients are organised by slot. This app is organised by device, which is how you actually think about your network. Tap the TV, put it on a UK server. Tap the work laptop, send it straight to the internet. Tap the kids' tablet, put it on the local exit. See at a glance which device is on which VPN without touching a running tunnel. Rename a device while you're there, or take it off the internet altogether.
+Router VPN clients are organised by slot. This app is organised by device, which is how you actually think about your network. Tap the TV, put it on a UK server. Tap the work laptop, send it straight to the Internet. Tap the kids' tablet, put it on the local exit. See at a glance which device is on which VPN without touching a running tunnel. Rename a device while you're there, or take it off the Internet altogether.
 
-Pinned means pinned
+Assigned means assigned
 
-A device pinned to a tunnel uses that tunnel or nothing. If the tunnel drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. IPv4 only, so turn IPv6 off; SECURE STARTUP covers boot pings.
+A device assigned to a tunnel uses that tunnel or nothing. If it drops, expires or is being rebuilt, the device waits offline instead of slipping out unprotected. Stock ASUS firmware has no VPN kill switch, so this app builds one for IPv4. On Merlin, it also holds the device when you switch a tunnel off. IPv4 only, so turn IPv6 off; SECURE STARTUP covers boot pings.
 
 Your DNS, set and seen
 

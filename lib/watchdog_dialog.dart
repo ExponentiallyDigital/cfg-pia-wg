@@ -23,6 +23,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'widgets/app_alert.dart';
 import 'widgets/app_button.dart';
 import 'widgets/applying_panel.dart';
 
@@ -499,8 +500,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
         : currentL10n.wdDownNextFull;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: Text(context.l10n.wdPiaDownTitle, style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(context.l10n.wdPiaDownBody(what, next), style: const TextStyle(color: kMuted, fontSize: 13)),
         actions: dialogActions(kHelpWatchdog, [
@@ -522,8 +522,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     final rebuild = region != _regionIdOf(widget.regionDesc);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         // Names what is being overwritten, the same shape the delete prompts use.
         title: SlotText(context.l10n.overwriteTitle(slotLabel(widget.slotIndex, widget.regionDesc)),
             style: const TextStyle(color: kText, fontSize: 15)),
@@ -592,8 +591,7 @@ class _WatchdogDialogState extends State<WatchdogDialog> {
     final label = slotLabel(widget.slotIndex, widget.regionDesc);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: SlotText(context.l10n.saveRestartTitle(label), style: const TextStyle(color: kText, fontSize: 15)),
         content: Text(
             context.l10n.wdDnsChangedBody(widget.slotIndex),

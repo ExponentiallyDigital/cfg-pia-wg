@@ -22,6 +22,7 @@
 //   - Changes are STAGED and applied together. One service call for N changes, and one
 //     confirmation can carry every consequence rather than repeating it per row.
 import '../l10n.dart';
+import 'app_alert.dart';
 import 'dart:async';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -782,8 +783,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
   Future<void> _showBackOnline(List<LanDevice> back) {
     return showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (_) => AppAlert(
         title: Text(currentL10n.devNotDeleted, style: const TextStyle(color: kText, fontSize: 16)),
         content: Text(
           currentL10n.devBackOnline(back.length, joinNames([for (final d in back) _nameOf(d)])),
@@ -1563,7 +1563,7 @@ class _DeviceAssignmentScreenState extends State<DeviceAssignmentScreen> {
     final route = d.assignable && !_blocked(d) ? _guardNote(d) ?? _exitNote(_effectiveIndex(d)) : null;
     final pinned = d.ip != null && assignedIndexFor(_state!.policies, d.ip!) != null;
     final parts = [route, addressMismatchNote(d, pinned: pinned), _overrideNote(d)].whereType<String>().toList();
-    return parts.isEmpty ? null : parts.join(' ');
+    return parts.isEmpty ? null : joinWarnings(parts, currentL10n.localeName);
   }
 
   Widget _deviceRow(LanDevice d) {
@@ -1938,63 +1938,60 @@ class _ApplyDialog extends StatelessWidget {
   final bool restartsTunnels;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: kSurface,
+  Widget build(BuildContext context) => AppAlert(
         title: Text(currentL10n.devApplyTitle(lines.length),
             style: const TextStyle(color: kText, fontSize: 16)),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            for (final l in lines) ...[
-              Text(l.name, style: const TextStyle(color: kText, fontSize: 13)),
-              SlotText('${l.from} -> ${l.to}', style: const TextStyle(color: kMuted, fontSize: 12)),
-              const SizedBox(height: 6),
-            ],
-            for (final w in tunnelWarnings) ...[
-              const SizedBox(height: 8),
-              Text(w, style: const TextStyle(color: kWarn, fontSize: 12)),
-            ],
-            if (reservationNames.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                currentL10n.devReservationNote(reservationNames.join(', ')),
-                style: const TextStyle(color: kWarn, fontSize: 12),
-              ),
-            ],
-            if (restartsTunnels) ...[
-              const SizedBox(height: 8),
-              Text(
-                currentL10n.devRestartsTunnels,
-                style: const TextStyle(color: kWarn, fontSize: 12),
-              ),
-            ],
-            if (deletesRecords) ...[
-              const SizedBox(height: 8),
-              Text(
-                currentL10n.devDeleteRestartsScanner,
-                key: const Key('apply_delete_note'),
-                style: const TextStyle(color: kWarn, fontSize: 12),
-              ),
-            ],
-            if (scheduleWarning != null) ...[
-              const SizedBox(height: 8),
-              Text(scheduleWarning!, key: const Key('apply_schedule_warning'), style: const TextStyle(color: kWarn, fontSize: 12)),
-            ],
-            if (randomMacNames.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                currentL10n.devRandomMacNote(randomMacNames.length, joinNames(randomMacNames)),
-                style: const TextStyle(color: kWarn, fontSize: 12),
-              ),
-            ],
-            if (foreignNames.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                currentL10n.devForeignVpn(foreignNames.join(', ')),
-                style: const TextStyle(color: kWarn, fontSize: 12),
-              ),
-            ],
-          ]),
-        ),
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          for (final l in lines) ...[
+            Text(l.name, style: const TextStyle(color: kText, fontSize: 13)),
+            SlotText('${l.from} -> ${l.to}', style: const TextStyle(color: kMuted, fontSize: 12)),
+            const SizedBox(height: 6),
+          ],
+          for (final w in tunnelWarnings) ...[
+            const SizedBox(height: 8),
+            Text(w, style: const TextStyle(color: kWarn, fontSize: 12)),
+          ],
+          if (reservationNames.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              currentL10n.devReservationNote(reservationNames.join(', ')),
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ],
+          if (restartsTunnels) ...[
+            const SizedBox(height: 8),
+            Text(
+              currentL10n.devRestartsTunnels,
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ],
+          if (deletesRecords) ...[
+            const SizedBox(height: 8),
+            Text(
+              currentL10n.devDeleteRestartsScanner,
+              key: const Key('apply_delete_note'),
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ],
+          if (scheduleWarning != null) ...[
+            const SizedBox(height: 8),
+            Text(scheduleWarning!, key: const Key('apply_schedule_warning'), style: const TextStyle(color: kWarn, fontSize: 12)),
+          ],
+          if (randomMacNames.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              currentL10n.devRandomMacNote(randomMacNames.length, joinNames(randomMacNames)),
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ],
+          if (foreignNames.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              currentL10n.devForeignVpn(foreignNames.join(', ')),
+              style: const TextStyle(color: kWarn, fontSize: 12),
+            ),
+          ],
+        ]),
         actions: dialogActions(kHelpDevices, [
           AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
           AppButton(keyValue: 'apply_confirm', label: currentL10n.devApply, onPressed: () => Navigator.pop(context, true)),
@@ -2013,20 +2010,17 @@ class _DeleteDialog extends StatelessWidget {
   final List<String> extras;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: kSurface,
+  Widget build(BuildContext context) => AppAlert(
         title: Text(currentL10n.devDeleteTitle(name), style: const TextStyle(color: kText, fontSize: 16)),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              currentL10n.devDeleteBody,
-              style: const TextStyle(color: kMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            Text(currentL10n.devAlsoRemoves, style: const TextStyle(color: kText, fontSize: 13)),
-            for (final e in extras) SlotText('- $e', key: Key('delete_extra_${extras.indexOf(e)}'), style: const TextStyle(color: kWarn, fontSize: 12)),
-          ]),
-        ),
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(
+            currentL10n.devDeleteBody,
+            style: const TextStyle(color: kMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          Text(currentL10n.devAlsoRemoves, style: const TextStyle(color: kText, fontSize: 13)),
+          for (final e in extras) SlotText('- $e', key: Key('delete_extra_${extras.indexOf(e)}'), style: const TextStyle(color: kWarn, fontSize: 12)),
+        ]),
         actions: dialogActions(kHelpDevicesDelete, [
           AppButton(keyValue: 'delete_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context, false)),
           AppButton(keyValue: 'delete_confirm', label: currentL10n.buttonDelete, role: ButtonRole.destructive, onPressed: () => Navigator.pop(context, true)),
@@ -2057,40 +2051,37 @@ class _ReservationRemovalDialogState extends State<ReservationRemovalDialog> {
   late final Set<String> _ticked = {for (final c in widget.choices) if (c.appShaped) c.mac};
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: kSurface,
+  Widget build(BuildContext context) => AppAlert(
         title: Text(currentL10n.devRemoveFixedTitle(widget.choices.length),
             style: const TextStyle(color: kText, fontSize: 16)),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              currentL10n.devRemoveFixedBody(widget.choices.length),
-              style: const TextStyle(color: kMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            for (final c in widget.choices)
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Checkbox(
-                  key: Key('release_reservation_${c.mac}'),
-                  value: _ticked.contains(c.mac),
-                  activeColor: kHighlight,
-                  checkColor: kOnPrimary,
-                  side: const BorderSide(color: kMuted),
-                  onChanged: (v) => setState(() => v == true ? _ticked.add(c.mac) : _ticked.remove(c.mac)),
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(
+            currentL10n.devRemoveFixedBody,
+            style: const TextStyle(color: kMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          for (final c in widget.choices)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Checkbox(
+                key: Key('release_reservation_${c.mac}'),
+                value: _ticked.contains(c.mac),
+                activeColor: kHighlight,
+                checkColor: kOnPrimary,
+                side: const BorderSide(color: kMuted),
+                onChanged: (v) => setState(() => v == true ? _ticked.add(c.mac) : _ticked.remove(c.mac)),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(c.name, style: const TextStyle(color: kText, fontSize: 13)),
+                    Text('${c.ip}, ${c.appShaped ? currentL10n.devMadeByApp : currentL10n.devMadeOnRouter}',
+                        style: const TextStyle(color: kMuted, fontSize: 12)),
+                  ]),
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(c.name, style: const TextStyle(color: kText, fontSize: 13)),
-                      Text('${c.ip}, ${c.appShaped ? currentL10n.devMadeByApp : currentL10n.devMadeOnRouter}',
-                          style: const TextStyle(color: kMuted, fontSize: 12)),
-                    ]),
-                  ),
-                ),
-              ]),
-          ]),
-        ),
+              ),
+            ]),
+        ]),
         actions: dialogActions(kHelpDevices, [
           AppButton(
               keyValue: 'release_reservations_cancel', label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context)),
@@ -2128,13 +2119,12 @@ class _PickerDialog extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: kSurface,
+  Widget build(BuildContext context) => AppAlert(
         title: SlotText(title, style: const TextStyle(color: kHighlight, fontSize: 15)),
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView(shrinkWrap: true, children: children),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
         actions: dialogActions(kHelpDevices, [AppButton(label: _kCancel, role: ButtonRole.dismiss, onPressed: () => Navigator.pop(context))]),
       );

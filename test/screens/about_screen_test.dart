@@ -730,6 +730,7 @@ void main() {
       await tapUpdate(tester);
       expect(find.byKey(const Key('paywall_buy')), findsOneWidget);
       expect(c.log.any((e) => e.message.contains('Paywall shown for watchdog REDEPLOY.')), isTrue);
+      await tester.ensureVisible(find.byKey(const Key('paywall_close')));
       await tester.tap(find.byKey(const Key('paywall_close')));
       await tester.pumpAndSettle();
 

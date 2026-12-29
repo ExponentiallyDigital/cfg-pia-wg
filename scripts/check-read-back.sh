@@ -6,7 +6,7 @@
 # having reached that line. Section 1.1 says a rule broken again moves up a rung, to a check.
 #
 # Called by a Claude Code PreToolUse hook on Bash and PowerShell (.claude/settings.json) as `pre`, with the tool call's
-# JSON on stdin. It reads the command, and every script file the command names that git does not track (a throwaway
+# JSON on stdin. It reads the command, and every script file the command runs that git does not track (a throwaway
 # script; the project's own are read and tested as code). It denies, with the reason, one that writes a file, reports
 # that something was saved, written, stored or updated, and reads nothing after its last write.
 #
@@ -17,6 +17,8 @@
 [ "$1" = "pre" ] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
+# shellcheck disable=SC1091 # command-lib.sh, checked as a file of its own
+. "$(cd "$(dirname "$0")" && pwd)/command-lib.sh"
 input=$(cat)
 command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null | tr -d '\r')
 [ -n "$command" ] || exit 0
@@ -70,8 +72,8 @@ case "$command" in
   *python*" -c"*) printf '%s\n' "$command" | unread py && deny "This inline Python" ;;
 esac
 
-# The script files the command names.
-for word in $(printf '%s' "$command" | tr -s ' \t\n;&|()<>"'"'" '\n' | grep -E '\.(py|sh|ps1)$'); do
+# The script files the command runs. One it only displays, searches or copies is not judged (ID-1310).
+for word in $(printf '%s' "$command" | commands_run | tr -s ' \t\n;&|()<>"'"'" '\n' | grep -E '\.(py|sh|ps1)$'); do
   file=$(printf '%s' "$word" | tr '\\' '/')
   [ -f "$file" ] || continue
   git ls-files --error-unmatch -- "$file" >/dev/null 2>&1 && continue

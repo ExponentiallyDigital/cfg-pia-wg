@@ -46,7 +46,7 @@ In `full` mode the script counts packets to the encrypted resolver with rules it
 
 ## Not covered
 
-- Merlin's side of each. Known: Merlin isn't on the test router; ID-790 and ID-850 already wait for the next time it is, and these can be run then.
+- Merlin's side of each. Known: Merlin isn't on the test router; ID-1186 already waits for the next time it is, and these can be run then.
 
 ## Log
 

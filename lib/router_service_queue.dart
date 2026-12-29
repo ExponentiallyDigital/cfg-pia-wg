@@ -95,7 +95,7 @@ RcServiceState parseRcService(String raw) {
 /// the app or the user can send will be acted on, so the message has to say that plainly rather
 /// than leaving them to retry into a queue that discards.
 class RouterServiceWedgedException extends MsgException {
-  RouterServiceWedgedException(this.state) : super(Msg((l) => l.wedged(state.service)));
+  RouterServiceWedgedException(this.state) : super(Msg((l) => l.wedged(state.service, l.wedgedPowerCycle)));
   final RcServiceState state;
 
   @override

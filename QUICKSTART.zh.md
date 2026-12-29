@@ -16,10 +16,11 @@
 **您需要：** 一个现有的 PIA 订阅（应用使用您的 PIA 用户名和密码，您无需向 PIA 额外付费），以及一台支持 WireGuard 的 ASUS 路由器（大多数都支持，但并非全部，无论是 ASUS 原厂固件还是 Merlin 固件）。使用原厂固件的话，您还需要一个 U 盘。请先安装应用（[3](README.zh.md#3-pre-built-release)）。没有 ASUS 路由器？请直接跳到第 10 步。
 
 > [!IMPORTANT]
-> **查看是免费的**。更改路由器需要一次性永久解锁。
+> 更改路由器需要一次性永久解锁。
 >
-> - **对所有人永久免费：** 独立配置、网络及其测速，以及查看路由器的 VPN、设备、DNS 和日志。您随时可以停用或删除 VPN 或看门狗，并删除应用放到路由器上的全部内容；您已配置的 VPN 会保留。
-> - **需要解锁：** 向路由器写入更改。您第一次点按任何会执行此操作的功能时，应用会提供解锁。一次付费，永久使用。永不订阅。您在应用内购买，与您的 PIA 订阅分开。不做任何跟踪。没有广告 ID，也没有广告，永远如此。想免费获取？源代码在 GitHub 上，附有构建说明。您付的钱买的是不必自己动手构建。您的购买也有助于支付维持其正常运行所需的支持与开发费用。
+> - **对所有人永久免费：** [独立配置](https://www.exponentiallydigital.com/app/standalone)、[网络](https://www.exponentiallydigital.com/app/network)及其测速，以及通过[管理](https://www.exponentiallydigital.com/app/manage)查看路由器的 VPN、查看[设备](https://www.exponentiallydigital.com/app/devices)、[DNS](https://www.exponentiallydigital.com/app/dns) 和[路由器日志](https://www.exponentiallydigital.com/app/router-log)。您随时可以停用或删除 [VPN](https://www.exponentiallydigital.com/app/manage) 或[看门狗](https://www.exponentiallydigital.com/app/watchdog)，并通过[卸载](https://www.exponentiallydigital.com/app/settings)删除应用放到路由器上的全部内容；您已配置的 VPN 会保留。
+> - **需要解锁：** 向路由器写入更改。您第一次点按任何会执行此操作的功能时，应用会提供解锁。一次付费，永久使用。永不订阅。您在应用内购买，与您的 PIA 订阅分开。不做任何跟踪。没有广告 ID，也没有广告，永远如此。
+> - **想全部免费？** 自己构建：源代码在 GitHub 上，附有构建说明。不想自己动手？只需解锁一次，大约十分钟，花上几杯咖啡的钱，您家中的每台设备就都可以使用 VPN，而且当 PIA 的密钥过期时，它会自动重建。这也有助于支持与开发继续下去。
 
 > [!TIP]
 >
@@ -54,12 +55,19 @@ flowchart LR
   N["新设备"] -- "默认" --> W5
   T["平板"] -- "已指定" --> W1["wgc1: Sydney"]
 
-  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
   classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
   classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
-  class P,N,T step
+  classDef askP fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  classDef askN fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  classDef askT fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
   class W5 wgc5
   class W1 wgc1
+  class P askP
+  class N askN
+  class T askT
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#FD41A2,stroke-width:2px
+  linkStyle 2 stroke:#059CB7,stroke-width:2px
 ```
 
 </div>
@@ -80,6 +88,69 @@ flowchart LR
 
 7. **[设备](https://www.exponentiallydigital.com/app/devices)**：先开启所有设备的电源。在屏幕顶部，把**默认连接**设为 **wgc5**（[5.4.3](README.zh.md#543-the-default-connection)）。向下滚动屏幕，点每台设备并选择 **wgc5**，然后点屏幕底部的**应用**。如果某台设备显示“让此设备连接一次后才能指定它”，请等它下次开机联网时再回到这一步。设备没有出现？让它使用您的网络，例如在它上面打开一个网页，然后点**刷新**（在 Merlin 固件上，向下拉动列表，[5.4.5](README.zh.md#545-where-the-device-list-comes-from)）。应用可能会给设备分配一个固定地址，使其指定保持有效（[5.4.2](README.zh.md#542-a-practical-how-to)）。更改**默认连接**会重启所有隧道，最长需要一分钟才能完成（之后再把某台设备改到其他隧道，几乎立即生效）。
 8. **[网络](https://www.exponentiallydigital.com/app/network)**：显示每条隧道的出口以及此设备正在使用的地址，因此无需外部网页。指定的设备应显示您的 PIA 地区而非运营商，您常用的网站和登录照常可用。速度如何？路由器卡片上的**测速**测量不经 VPN 的互联网连接，隧道卡片上的**测速**测量该 VPN。每次测试都会用掉大量流量，并会先征求您同意（[5.5](README.zh.md#55-network---public-addresses)）。
+
+**DNS 并不只是跟着您的其他流量走。** 设备在打开网站之前，会先查询该网站的地址。这种查询有自己的服务器、自己的设置，有时还有自己的路径。以下是推荐的设置：
+
+<div align="center">
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
+%%{init: {"layout": "dagre", "flowchart": {"minNodeWidth": 109, "nodeSpacing": 10, "rankSpacing": 36}}}%%
+flowchart TB
+  Q["DNS 查询<br/>谁在查询？"]
+  Q --> AW5["您的设备<br/>（已指定）"]
+  Q --> AW1["平板<br/>（已指定）"]
+  Q --> ADH["各个<br/>看门狗"]
+  Q --> AS["新设备、<br/>路由器"]
+  AW5 --> W5["wgc5: Melbourne<br/>（默认连接）<br/>Quad9"]
+  AW1 --> W1["wgc1:<br/>Sydney<br/>Quad9"]
+  ADH --> DH["DoH<br/>服务器<br/>Cloudflare"]
+  AS --> S["解析器<br/>（加密已开启）<br/>Cloudflare"]
+  W5 -.-> WD(["设置位置：<br/>看门狗"])
+  W1 -.-> WD
+  DH -.-> WD
+  S -.-> DS(["设置位置：<br/>DNS 设置"])
+
+  classDef step fill:#1A1D2E,stroke:#3A3F55,color:#C8C8C8
+  classDef wgc5 fill:#1A1D2E,stroke:#BBDC17,color:#BBDC17
+  classDef wgc1 fill:#1A1D2E,stroke:#19D7F9,color:#19D7F9
+  classDef resolver fill:#1A1D2E,stroke:#FD55AC,color:#C8C8C8
+  classDef doh fill:#1A1D2E,stroke:#699CFC,color:#C8C8C8
+  classDef watchdog fill:#1A1D2E,stroke:#699CFC,color:#699CFC
+  classDef dns fill:#1A1D2E,stroke:#FD55AC,color:#FD55AC
+  class Q step
+  class S resolver
+  class W5 wgc5
+  class W1 wgc1
+  class DH doh
+  class WD watchdog
+  class DS dns
+  classDef askW5 fill:#BBDC17,stroke:#BBDC17,color:#1A1D2E
+  class AW5 askW5
+  classDef askW1 fill:#19D7F9,stroke:#19D7F9,color:#1A1D2E
+  class AW1 askW1
+  classDef askDH fill:#699CFC,stroke:#699CFC,color:#1A1D2E
+  class ADH askDH
+  classDef askS fill:#FD55AC,stroke:#FD55AC,color:#1A1D2E
+  class AS askS
+  linkStyle 0 stroke:#809710,stroke-width:2px
+  linkStyle 1 stroke:#059CB7,stroke-width:2px
+  linkStyle 2 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 3 stroke:#FD41A2,stroke-width:2px
+  linkStyle 4 stroke:#809710,stroke-width:2px
+  linkStyle 5 stroke:#059CB7,stroke-width:2px
+  linkStyle 6 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 7 stroke:#FD41A2,stroke-width:2px
+  linkStyle 8 stroke:#809710,stroke-width:2px
+  linkStyle 9 stroke:#059CB7,stroke-width:2px
+  linkStyle 10 stroke:#4A7FE0,stroke-width:2px
+  linkStyle 11 stroke:#FD41A2,stroke-width:2px
+```
+
+</div>
+
+<p align="center"><em>由哪些 DNS 服务器应答，取决于是谁在查询（原厂固件；在 Merlin 上，新设备使用 wgc5）。</em></p>
+
 9. *可选*，**[DNS 设置](https://www.exponentiallydigital.com/app/dns-settings)**：在**解析器**下选择一个（如果您的 VPN 使用 Quad9，就不要选 Quad9；VPN 默认使用的正是它），查看**加密**，然后点击**保存**。应用随后会测试一次域名查询，如果失败，会恢复您原来的设置（[5.6](README.zh.md#56-dns---where-your-routers-lookups-go-and-every-dns-option)）。更多内容见 [ROUTER-DNS.md](ROUTER-DNS.md)（英语）。
 
 **有了新设备？**它一加入网络就会使用 wgc5，但也请将它指定到该隧道。在您这样做之前，如果该隧道被关闭或正在重建，它可能不经 VPN 就访问互联网。

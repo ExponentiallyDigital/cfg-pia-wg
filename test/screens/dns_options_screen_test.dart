@@ -209,7 +209,7 @@ void main() {
       await _pump(tester, _Router(), stock: true);
       expect(find.text(kStockEncryptionHelp), findsOneWidget);
       await _pump(tester, _Router());
-      expect(find.text(kStockEncryptionHelp), findsNothing, reason: 'Merlin is not measured: its help is as it was (ID-790)');
+      expect(find.text(kStockEncryptionHelp), findsNothing, reason: 'read against what was measured on Merlin: its own line holds there (ID-1306)');
       expect(find.text('Encrypts lookups to the resolver.'), findsOneWidget);
     });
 
@@ -223,11 +223,42 @@ void main() {
     });
 
     testWidgets('the carrier card is explained, and says what happens when the tunnel is down', (tester) async {
+      const start = 'Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and';
+      const stock = "$start your devices' DNS-over-TLS.", merlin = "$start those of devices that don't use a tunnel.";
+      await _pump(tester, _Router(), stock: true);
+      expect(find.text(stock), findsOneWidget);
+      expect(find.text(merlin), findsNothing);
       await _pump(tester, _Router());
-      expect(find.text("Lookups the router sends to the resolver: its own, eg. set the clock or check for firmware updates, and your devices' DNS-over-TLS."), findsOneWidget);
+      expect(find.text(merlin), findsOneWidget, reason: "a device that uses a tunnel asks that tunnel's DNS server (ID-1306)");
+      expect(find.text(stock), findsNothing);
       expect(find.text('Let the router choose'), findsOneWidget);
       expect(find.text(kCarrierDownNote), findsOneWidget);
       expect(tester.widget<Text>(find.text(kCarrierDownNote)).style?.color, kWarn);
+    });
+
+    // ID-1316. "Let the router choose" and the value in its box stay as they were.
+    testWidgets("the carrier card's slots are in their own colours, and nothing else in it changed", (tester) async {
+      await _pump(tester, _Router());
+      final card = find.byKey(const Key('dns_card_carrier'));
+      Iterable<Text> texts(String start) =>
+          tester.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).where((t) => (t.data ?? t.textSpan!.toPlainText()).startsWith(start));
+      Color? of(Text t) {
+        Color? c;
+        t.textSpan?.visitChildren((s) {
+          c ??= s.style?.color;
+          return c == null;
+        });
+        return c ?? t.style?.color;
+      }
+
+      final option = find.descendant(of: find.byKey(const Key('dns_carrier_wgc5')), matching: find.textContaining('wgc5'));
+      expect(of(tester.widget<Text>(option)), slotColour(5));
+      expect(of(texts('Your internet connection').first), kText);
+      expect(of(texts('Let the router choose').single), kText);
+      final boxed = find.descendant(of: find.byKey(const Key('dns_carrier_firmware')), matching: find.byType(Text));
+      for (final t in tester.widgetList<Text>(boxed).where((t) => (t.data ?? '').startsWith('wgc'))) {
+        expect(of(t), kHighlight, reason: 'the box keeps its teal');
+      }
     });
 
     testWidgets('DNS Director is shown when it is on, with its mode, and an amber note', (tester) async {
@@ -255,7 +286,7 @@ void main() {
       expect(w, contains("nvram set ipv6_dnsenable='0'"));
       expect(w, contains("nvram set ipv6_dns1='2606:4700:4700::1112'"));
       expect(w, isNot(contains('restart_net')), reason: 'it would drop every tunnel');
-      expect(find.textContaining('used the next time it restarts its network'), findsOneWidget);
+      expect(find.textContaining('uses it from its next network restart, such as a reboot'), findsOneWidget);
     });
 
     testWidgets('an IPv4 address in an IPv6 field is a problem and SAVE stays off', (tester) async {
@@ -358,7 +389,7 @@ void main() {
       await tester.pumpAndSettle();
       await _tapSave(tester);
       expect(find.text("Use your ISP's DNS?"), findsOneWidget);
-      expect(find.textContaining('Your provider can see every name your router looks up.'), findsOneWidget);
+      expect(find.textContaining('Your provider can see every name it looks up.'), findsOneWidget);
       await tester.tap(find.widgetWithText(OutlinedButton, 'CANCEL').last);
       await tester.pumpAndSettle();
       expect(router.writes, isEmpty);
@@ -375,7 +406,7 @@ void main() {
       expect(find.byKey(const Key('dns_card_carrier')), findsNothing, reason: 'a tunnel can not carry the ISP\'s lookups');
       expect(find.textContaining("'Let the router choose', as your provider's resolver doesn't answer from a tunnel"), findsOneWidget);
       await _tapSave(tester);
-      expect(find.textContaining("The tunnel that carries the router's lookups is released."), findsOneWidget);
+      expect(find.textContaining("The router's lookups no longer use a tunnel."), findsOneWidget);
       await tester.tap(find.text('USE ISP DNS'));
       await tester.pumpAndSettle();
       expect(router.writes.single, contains('rm -f $kDnsCarrierFile'));
@@ -391,7 +422,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining("'Let the router choose', as your provider's resolver"), findsNothing);
       await _tapSave(tester);
-      expect(find.textContaining('is released.'), findsNothing);
+      expect(find.textContaining('no longer use a tunnel'), findsNothing);
       await tester.tap(find.text('USE ISP DNS'));
       await tester.pumpAndSettle();
       expect(router.writes.single, isNot(contains(kDnsCarrierFile)));
@@ -470,7 +501,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dns_norebind')));
       await tester.pumpAndSettle();
       await _tapSave(tester);
-      expect(find.textContaining('Saving writes your DNS settings to your router'), findsOneWidget);
+      expect(find.textContaining('Saving writes your DNS choices to your router'), findsOneWidget);
       expect(router.writes, isEmpty);
     });
 

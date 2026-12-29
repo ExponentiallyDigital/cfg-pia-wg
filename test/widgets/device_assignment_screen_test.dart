@@ -663,7 +663,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('device_apply')));
     await tester.tap(find.byKey(const Key('device_apply')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('will also be given a fixed address'), findsNothing);
+    expect(find.textContaining('will also get a fixed IP address on your router'), findsNothing);
     await tester.tap(find.text('CANCEL'));
     await tester.pumpAndSettle();
 
@@ -675,8 +675,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('device_apply')));
     await tester.tap(find.byKey(const Key('device_apply')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('will also be given a fixed address'), findsOneWidget);
-    expect(find.textContaining('stays on your router afterwards'), findsOneWidget);
+    expect(find.textContaining('will also get a fixed IP address on your router'), findsOneWidget);
+    expect(find.textContaining('The app offers to remove it when you move the device off its tunnel.'), findsOneWidget);
   });
 
   // ID-356: the ping block moved to SECURE STARTUP in SETTINGS. DEVICES is the most used screen.
@@ -784,7 +784,7 @@ void main() {
     await tester.pumpAndSettle();
     // ID-191: the cost is the restart. It used to add that a watchdog "will report the outage",
     // which a restart of seconds almost never gives it the chance to.
-    expect(find.textContaining('stops and restarts your VPN tunnels'), findsOneWidget);
+    expect(find.textContaining('restarts your VPN tunnels'), findsOneWidget);
     expect(find.textContaining('report the outage'), findsNothing);
     await tester.tap(find.byKey(const Key('apply_confirm')));
     await tester.pumpAndSettle();
@@ -966,7 +966,7 @@ void main() {
         await connect(tester, rules: foreign);
         await tester.ensureVisible(find.byKey(const Key('other_rules')));
         expect(find.text('Other VPN Director rules (3)'), findsOneWidget);
-        expect(find.textContaining('192.168.1.48/28 -> everything, through the internet'), findsOneWidget);
+        expect(find.textContaining('192.168.1.48/28 -> everything, through the Internet'), findsOneWidget);
         expect(find.textContaining('through OpenVPN 1'), findsOneWidget);
         expect(find.byKey(const Key('rule_switch_2')), findsNothing, reason: 'OpenVPN rules have no switch');
         expect(find.textContaining('Listed only: OpenVPN rules are not changed here.'), findsOneWidget);
@@ -977,15 +977,17 @@ void main() {
       testWidgets('a rule that acts before a pin is flagged on its tile and on the pinned device\'s row', (tester) async {
         await connect(tester, rules: foreign);
         await tester.ensureVisible(find.byKey(const Key('rule_flag_1')));
-        expect(find.textContaining('Acts before the pin of Laptop'), findsOneWidget);
-        expect(find.textContaining("A rule you didn't make (wanpin) may override this pin"), findsOneWidget);
+        expect(find.textContaining('Acts before the assignment of Laptop'), findsOneWidget);
+        expect(find.textContaining("A rule you didn't make (wanpin) may override this assignment"), findsOneWidget);
+        // ID-1332: the row's first warning ends before the second begins.
+        expect(find.textContaining("APPLY puts it back. A rule you didn't make (wanpin)"), findsOneWidget);
         expect(find.byKey(const Key('rule_flag_3')), findsNothing, reason: 'a switched-off rule overrides nothing');
       });
 
       testWidgets('no foreign rules, no section, and no flag', (tester) async {
         await connect(tester);
         expect(find.byKey(const Key('other_rules')), findsNothing);
-        expect(find.textContaining('may override this pin'), findsNothing);
+        expect(find.textContaining('may override this assignment'), findsNothing);
       });
 
       testWidgets('switching a rule off is staged, clears the flag, and is written in the same APPLY with the rest of the file as it was', (tester) async {
@@ -994,7 +996,7 @@ void main() {
         expect(find.byKey(const Key('rule_staged_1')), findsOneWidget);
         expect(find.text('Will be switched off'), findsOneWidget);
         expect(find.byKey(const Key('rule_flag_1')), findsNothing, reason: 'it no longer acts');
-        expect(find.textContaining('may override this pin'), findsNothing);
+        expect(find.textContaining('may override this assignment'), findsNothing);
         expect(find.text('APPLY 1 CHANGE'), findsOneWidget);
         await applyAll(tester);
 
@@ -1110,7 +1112,7 @@ void main() {
       final ssh = await connect(tester, rules: '<1>default (cfg-pia-wg)>192.168.1.0/24>>WGC1');
       await pin(tester, 'pick_5');
 
-      expect(find.textContaining('can be pinned only to a tunnel in a slot numbered'), findsOneWidget);
+      expect(find.textContaining('can be assigned to a tunnel only if its slot is numbered'), findsOneWidget);
       expect(ssh.commands.any((c) => c.startsWith('mkdir -p -m 700 /jffs/openvpn')), isFalse);
       expect(ssh.commands, isNot(contains('service restart_vpnrouting0')));
     });
@@ -1227,7 +1229,7 @@ void main() {
               policy: '1>192.168.1.20>>7>',
               rules: '0:\tfrom all lookup local\n91:\tfrom 192.168.1.20 blackhole\n100:\tfrom 192.168.1.20 lookup 7'));
       expect(tester.widget<Text>(find.byKey(const Key('exit_11:22:33:44:55:66'))).data,
-          startsWith('pinned to a VPN profile that no longer exists, so it has no internet'));
+          startsWith('assigned to a VPN profile that no longer exists, so it has no internet'));
       // Stock's index names no slot the user knows, so the row doesn't show it (ID-606).
       expect(find.textContaining('deleted VPN'), findsWidgets);
       expect(find.textContaining('profile 7'), findsNothing);
@@ -1237,7 +1239,7 @@ void main() {
       await _pumpConnected(tester,
           router: _router(policy: '1>192.168.1.20>>7>', rules: '0:\tfrom all lookup local\n100:\tfrom 192.168.1.20 lookup 7'));
       expect(tester.widget<Text>(find.byKey(const Key('exit_11:22:33:44:55:66'))).data,
-          startsWith('pinned to a VPN profile that no longer exists, and not guarded'));
+          startsWith('assigned to a VPN profile that no longer exists, and not guarded'));
     });
 
     testWidgets('a default that is not running sends unassigned devices to the internet', (tester) async {
@@ -1498,7 +1500,7 @@ void main() {
       await tester.tap(find.byKey(const Key('device_refresh')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('refresh_note')), findsOneWidget);
-      expect(find.text('ASUS blocks a refresh more than once every ten minutes, below is the current state:'), findsOneWidget,
+      expect(find.text('ASUS only allows a refresh every ten minutes. This is the current list:'), findsOneWidget,
           reason: "the limit is ASUS's, not a choice the user made");
       expect(reads(c), 2, reason: 'the list is still read');
     });
@@ -1674,6 +1676,7 @@ void main() {
           reason: 'the paywall stands in FRONT of the write, not after it');
 
       // Closing it leaves the staged change where it was: nothing is lost by declining.
+      await tester.ensureVisible(find.byKey(const Key('paywall_close')));
       await tester.tap(find.byKey(const Key('paywall_close')));
       await tester.pumpAndSettle();
       expect(find.text('APPLY 1 CHANGE'), findsOneWidget);

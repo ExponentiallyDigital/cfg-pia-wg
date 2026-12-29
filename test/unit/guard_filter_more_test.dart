@@ -106,7 +106,7 @@ void main() {
         expect(g.nv('fw_lw_enable_x'), '1');
         expect(g.nv('filter_lwlist'), '<192.0.2.20>>>>TCP<192.0.2.20>>>>UDP', reason: 'the Internet device is not blocked');
         expect(g.nv('cfg_pia_wg_lwlist').split(' '), unorderedEquals(['192.0.2.20/TCP', '192.0.2.20/UDP']));
-        expect(g.filterLog(), contains(contains('took out the ones for devices not pinned to a tunnel: 192.0.2.55/TCP 192.0.2.55/UDP')));
+        expect(g.filterLog(), contains(contains('took out the ones for devices not assigned to a tunnel: 192.0.2.55/TCP 192.0.2.55/UDP')));
       });
 
       test('with nothing pinned, nothing is claimed: the guard leaves the filter alone', () async {

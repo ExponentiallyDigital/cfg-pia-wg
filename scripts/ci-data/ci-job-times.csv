@@ -1833,3 +1833,60 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52188667259,2026-12-27T23:32:46Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.0
 52247325599,2026-12-28T07:23:19Z,Dependabot Updates,dynamic,Dependabot,success,1.9
 52269870549,2026-12-28T09:50:51Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.4
+52278881241,2026-12-28T10:47:08Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.6
+52278881241,2026-12-28T10:47:08Z,Quality & security,pull_request,zizmor workflow scan,success,0.4
+52278881241,2026-12-28T10:47:48Z,Quality & security,pull_request,CodeQL (python),success,0.8
+52278881241,2026-12-28T10:47:49Z,Quality & security,pull_request,Build debug APK,success,2.6
+52278881241,2026-12-28T10:47:50Z,Quality & security,pull_request,Build release bundle,success,6.2
+52278881241,2026-12-28T10:47:50Z,Quality & security,pull_request,MobSF security scan,success,0.7
+52278881241,2026-12-28T10:47:51Z,Quality & security,pull_request,CodeQL (actions),success,0.8
+52278881241,2026-12-28T10:47:53Z,Quality & security,pull_request,Quality & static analysis,success,14.0
+52278881241,2026-12-28T10:47:57Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.8
+52279042993,2026-12-28T10:48:11Z,Dependabot Updates,dynamic,Dependabot,success,1.8
+52279333340,2026-12-28T10:50:06Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
+52279335884,2026-12-28T10:50:21Z,Delete dead caches,delete,Delete dead caches,success,0.1
+52281480456,2026-12-28T11:03:58Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.9
+52281480915,2026-12-28T11:04:01Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
+52281524484,2026-12-28T11:04:14Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+52281524484,2026-12-28T11:04:25Z,Build and release,push,Were the checks already passed for this tree,success,0.3
+52281524484,2026-12-28T11:04:53Z,Build and release,push,Quality & security checks / zizmor workflow scan,success,0.5
+52281524484,2026-12-28T11:04:54Z,Build and release,push,Build the Android release,success,6.7
+52281524484,2026-12-28T11:05:05Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.7
+52281524484,2026-12-28T11:05:50Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
+52281524484,2026-12-28T11:05:50Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.4
+52281524484,2026-12-28T11:05:50Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.8
+52281524484,2026-12-28T11:05:52Z,Build and release,push,Quality & security checks / Quality & static analysis,success,15.4
+52281524484,2026-12-28T11:09:54Z,Build and release,push,Signed iOS build,success,32.2
+52281524484,2026-12-28T11:11:43Z,Build and release,push,Publish the Android release,success,10.6
+52281524484,2026-12-28T11:21:23Z,Build and release,push,Record the passed checks for this tree,success,0.4
+52287688242,2026-12-28T11:42:36Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
+52287688242,2026-12-28T11:42:46Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+52287688242,2026-12-28T11:42:47Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287827747,2026-12-28T11:43:33Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52287827747,2026-12-28T11:43:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287827747,2026-12-28T11:43:45Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+52287965289,2026-12-28T11:44:28Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52287965289,2026-12-28T11:44:52Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287965289,2026-12-28T11:44:53Z,Promote release,workflow_dispatch,Promote on the App Store,success,1.2
+52288432016,2026-12-28T11:47:27Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.3
+52367517071,2026-12-28T19:21:16Z,Weekly updates,schedule,"Gradle, Android Gradle plugin and Kotlin",success,2.0
+52367517071,2026-12-28T19:21:16Z,Weekly updates,schedule,Newer Flutter stable?,success,1.2
+52367517071,2026-12-28T19:21:16Z,Weekly updates,schedule,SonarCloud rules still mapped?,success,0.2
+52367517071,2026-12-28T19:21:17Z,Weekly updates,schedule,GitHub rules still in place?,success,0.3
+52367517071,2026-12-28T19:21:17Z,Weekly updates,schedule,"Packages, lockfiles and notices",success,17.7
+52367517071,2026-12-28T19:21:17Z,Weekly updates,schedule,"Router helpers (jq, mailsend-go)",success,1.1
+52367517071,2026-12-28T19:39:04Z,Weekly updates,schedule,Open the pull request (packages),success,0.3
+52390219472,2026-12-28T21:33:48Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.3
+52422675529,2026-12-29T01:08:49Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.6
+52422675529,2026-12-29T01:08:50Z,Quality & security,schedule,zizmor workflow scan,success,0.6
+52422675529,2026-12-29T01:09:31Z,Quality & security,schedule,CodeQL (actions),success,0.7
+52422675529,2026-12-29T01:09:31Z,Quality & security,schedule,Quality & static analysis,success,15.2
+52422675529,2026-12-29T01:09:32Z,Quality & security,schedule,Build debug APK,success,3.0
+52422675529,2026-12-29T01:09:32Z,Quality & security,schedule,CodeQL (java-kotlin),success,4.3
+52422675529,2026-12-29T01:09:32Z,Quality & security,schedule,CodeQL (python),success,1.2
+52422675529,2026-12-29T01:09:43Z,Quality & security,schedule,MobSF security scan,success,0.8
+52423452951,2026-12-29T01:14:27Z,OpenSSF Scorecard,schedule,Scorecard analysis,cancelled,15.1
+52436085856,2026-12-29T02:49:59Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.9
+52446956325,2026-12-29T04:13:03Z,Weekly updates,workflow_dispatch,"Router helpers (jq, mailsend-go)",success,11.5
+52448584271,2026-12-29T04:25:43Z,Delete dead caches,delete,Delete dead caches,success,0.1
+52445459955,2026-12-29T04:36:58Z,Weekly updates,workflow_dispatch,"Router helpers (jq, mailsend-go)",failure,0.6

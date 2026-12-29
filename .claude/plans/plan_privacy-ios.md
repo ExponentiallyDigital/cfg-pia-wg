@@ -46,3 +46,22 @@ The effective date changes with the text.
 ## After approval
 
 The file is changed, SECURITY.md's two sentences with it, and Andrew uploads the page. It is then read back from the website.
+
+## README section 10 (ID-1273)
+
+### Where else
+
+- Andrew's answer: yes, search SECURITY.md, the privacy page, the store listings and the other README sections, and fix what is found in this build (2026-12-29).
+
+The cause is text written when the app was Android only. Every mention of the Keystore in the project's documents, listings, app strings and code was read on 2026-12-29. Section 5.13, SECURITY.md and the privacy page name both already, and `both_platforms_named_test.dart` holds the last two to it. The store listings don't mention it. ARCHITECTURE.md's introduction, BUILDING.md's table of packages and three comments in `lib/widget_key.dart` named Android only, and are put right. The test now reads section 10 of README too.
+
+The privacy page was corrected in build 635, but README section 10, Privacy, was not. In all twelve READMEs the bullet about the home screen widget says the key and the router's login name are in Keystore-backed secure storage, which is Android only. None says that deleting the app from an iPhone leaves them behind, which was seen on a Simulator on 2026-12-28 (ID-1269). Section 5.13 already names both, so it isn't changed.
+
+Andrew approved this wording on 2026-12-29, and its eleven translations in advance:
+
+> **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in secure storage: Keystore-backed on Android, the Keychain on iPhone and iPad. **REMOVE** deletes both, along with the key on the router. On an iPhone or iPad, deleting the app leaves them in the Keychain, so use REMOVE first.
+
+- It replaces the first two sentences of the bullet. The rest of the bullet, from "A short log of what the widget's background refresh did", stays as it is.
+- The bullet is the only one in section 10 of each README that names the Keystore.
+- Each translation takes the name of the REMOVE button from the app's own strings, and its word for the Keychain from its section 5.13.
+- The translations are still read back against the English before the commit, since the approval was given before they were written. Anything that can't be said the same way in a language is shown to Andrew.

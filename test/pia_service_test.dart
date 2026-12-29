@@ -260,7 +260,7 @@ void main() {
             tokenTimeout: const Duration(milliseconds: 50), hostLookup: _answers, defaultConnection: () async => dead));
         expect(error,
             "Couldn't reach PIA's login service (no answer in 0 s): wgc5:pia-aus_melbourne, the router's default connection, "
-            "isn't answering, which leaves every device not pinned to another tunnel with no internet. This is not at PIA's end; "
+            "isn't answering, which leaves every device not assigned to another tunnel with no internet. This is not at PIA's end; "
             'try again once it answers.');
       });
 

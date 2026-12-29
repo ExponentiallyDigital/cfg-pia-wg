@@ -196,8 +196,8 @@ void main() {
 
   test('the fallback notice gives the date and says why', () {
     final notice = serverListFallbackNotice(DateTime(2026, 10, 14, 9));
-    expect(notice, contains('verified on 2026-10-14'));
+    expect(notice, contains('the last list that passed, from 2026-10-14'));
     expect(notice, contains('might have been tampered with'));
-    expect(notice, contains('added or moved since then'));
+    expect(notice, contains('added or moved since are missing'));
   });
 }

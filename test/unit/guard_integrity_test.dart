@@ -78,7 +78,7 @@ void main() {
       expect(faultCalls().single, startsWith('wgc1 fault guard.sh is damaged ('));
       // The kind, the size and the devices blocked, for the slot to say in its own language (ID-1093).
       expect(faultCalls().single, matches(RegExp(r'\| guard \d+ 1$')));
-      expect(line, contains('. 1 pinned device(s) blocked.'));
+      expect(line, contains('. 1 assigned device(s) blocked.'));
       expect(g.rules(), ['91: from 192.0.2.50 blackhole'], reason: 'ID-930: after a reboot there is nothing else to hold it');
     }, skip: skip);
 
@@ -90,7 +90,7 @@ void main() {
       await g.run();
       await g.run(['soon']);
       expect(g.rules(), ['91: from 192.0.2.50 blackhole', '91: from 192.0.2.51 blackhole']);
-      expect(g.log().last, contains('. 2 pinned device(s) blocked.'));
+      expect(g.log().last, contains('. 2 assigned device(s) blocked.'));
     }, skip: skip);
 
     test('a device whose rules are all in place keeps its tunnel, and is not called blocked', () async {
@@ -100,7 +100,7 @@ void main() {
       g.script.writeAsStringSync(cutShort(kGuardScript));
       await g.run();
       expect(g.rules(), before);
-      expect(g.log().last, contains('. 0 pinned device(s) blocked.'));
+      expect(g.log().last, contains('. 0 assigned device(s) blocked.'));
     }, skip: skip);
 
     test('"clear" on a damaged script adds nothing: UNINSTALL is taking the rules out', () async {

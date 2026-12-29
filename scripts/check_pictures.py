@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -64,15 +66,42 @@ def problems(path, text, patch, build):
     return found
 
 
+def read_pictures(*more):
+    """(path, text) for each picture, by scripts/read-pictures.ps1 with [more] of its own arguments, on half the processor."""
+    parts = max(1, (os.cpu_count() or 2) // 2)
+
+    def read(part):
+        return subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(ROOT, 'scripts', 'read-pictures.ps1'),
+                               '-Part', str(part), '-Parts', str(parts), *more], capture_output=True, encoding='utf-8', check=True).stdout
+
+    with ThreadPoolExecutor(max_workers=parts) as pool:
+        lines = [line for out in pool.map(read, range(parts)) for line in out.splitlines() if line.startswith('{')]
+    return sorted((r['path'], r['text']) for r in map(json.loads, lines))
+
+
+def read_larger(paths):
+    """Those pictures again, at three times their size."""
+    with tempfile.TemporaryDirectory() as folder:
+        listed = os.path.join(folder, 'pictures.txt')
+        with open(listed, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(paths))
+        return read_pictures('-List', listed, '-Scale', '3')
+
+
+def what_is_wrong(read, again, patch, build):
+    """The problems of the pictures [read]. One that seems wrong is read [again], larger, before it is called so: on 2026-12-29
+    a right one was, as its small "build 636" had not been made out (ID-1335)."""
+    doubted = [path for path, text in read if problems(path, text, patch, build)]
+    return [p for path, text in (again(doubted) if doubted else []) for p in problems(path, text, patch, build)]
+
+
 def main():
     with open(os.path.join(ROOT, 'pubspec.yaml'), encoding='utf-8') as f:
         patch, build = map(int, re.search(r'^version:\s*\d+\.\d+\.(\d+)\+(\d+)', f.read(), re.M).groups())
-    out = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-                          os.path.join(ROOT, 'scripts', 'read-pictures.ps1')], capture_output=True, encoding='utf-8', check=True).stdout
-    read = [json.loads(line) for line in out.splitlines() if line.startswith('{')]
+    read = read_pictures()
     if len(read) < 80:
         sys.exit(f'only {len(read)} pictures were read')
-    wrong = [p for r in read for p in problems(r['path'], r['text'], patch, build)]
+    wrong = what_is_wrong(read, read_larger, patch, build)
     print('\n'.join(wrong) or f'{len(read)} pictures read: every version is 0.8.{patch} build {build}, and every server is in its own region')
     sys.exit(1 if wrong else 0)
 

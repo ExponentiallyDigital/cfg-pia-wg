@@ -9,7 +9,17 @@
 
 .EXAMPLE
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/read-pictures.ps1
+
+.PARAMETER List
+    A file naming the pictures to read, one path from the project's folder on each line. Without it, every picture.
+
+.PARAMETER Scale
+    How many times its own size a picture is read at.
+
+.PARAMETER Part
+    Which share of the pictures to read, from 0, when they are shared out among -Parts runs at once.
 #>
+param([string]$List, [int]$Scale = 2, [int]$Part = 0, [int]$Parts = 1)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -28,16 +38,19 @@ function Wait-Operation($Operation, $Type) {
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) { throw 'Windows has no text recognition for your language.' }
 $root = Split-Path $PSScriptRoot -Parent
-foreach ($f in Get-ChildItem "$root\images\*.png", "$root\images\??\*.png", "$root\images\zh_Hant\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png",
+$pictures = if ($List) { Get-Content $List -Encoding UTF8 | ForEach-Object { Get-Item "$root\$_" } } else { Get-ChildItem "$root\images\*.png", "$root\images\??\*.png", "$root\images\zh_Hant\*.png", "$root\play-store\screenshots\*\*.png", "$root\app-store\screenshots\*\*.png",
         "$root\play-store\??\screenshots\*\*.png", "$root\app-store\??\screenshots\*\*.png",
-        "$root\play-store\zh_Hant\screenshots\*\*.png", "$root\app-store\zh_Hant\screenshots\*\*.png") {
+        "$root\play-store\zh_Hant\screenshots\*\*.png", "$root\app-store\zh_Hant\screenshots\*\*.png" }
+$pictures = @($pictures)
+for ($n = $Part; $n -lt $pictures.Count; $n += $Parts) {
+    $f = $pictures[$n]
     $file = Wait-Operation ([Windows.Storage.StorageFile]::GetFileFromPathAsync($f.FullName)) ([Windows.Storage.StorageFile])
     $stream = Wait-Operation ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     $decoder = Wait-Operation ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
     # Read at twice its size (ID-977): at its own size an email's small digits were misread, "build 620" as "build 628".
     $twice = [Windows.Graphics.Imaging.BitmapTransform]::new()
-    $twice.ScaledWidth = $decoder.PixelWidth * 2
-    $twice.ScaledHeight = $decoder.PixelHeight * 2
+    $twice.ScaledWidth = $decoder.PixelWidth * $Scale
+    $twice.ScaledHeight = $decoder.PixelHeight * $Scale
     $twice.InterpolationMode = [Windows.Graphics.Imaging.BitmapInterpolationMode]::Fant
     $bitmap = Wait-Operation ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8,
             [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $twice,

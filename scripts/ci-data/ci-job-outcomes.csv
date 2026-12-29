@@ -2193,3 +2193,60 @@ run_id,attempt,started_utc,workflow,job,machine,outcome
 52188667259,1,2026-12-27T23:32:46Z,PIA server list key check,Has PIA's key changed?,ubuntu-latest,passed
 52247325599,1,2026-12-28T07:23:19Z,Dependabot Updates,Dependabot,ubuntu-latest,passed
 52269870549,1,2026-12-28T09:50:51Z,Update App Store listing,Update the App Store listings,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:08Z,Quality & security,osv-scan,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:08Z,Quality & security,zizmor workflow scan,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:48Z,Quality & security,CodeQL (python),ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:49Z,Quality & security,Build debug APK,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:50Z,Quality & security,Build release bundle,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:50Z,Quality & security,MobSF security scan,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:51Z,Quality & security,CodeQL (actions),ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:53Z,Quality & security,Quality & static analysis,ubuntu-latest,passed
+52278881241,1,2026-12-28T10:47:57Z,Quality & security,CodeQL (java-kotlin),ubuntu-latest,passed
+52279042993,1,2026-12-28T10:48:11Z,Dependabot Updates,Dependabot,ubuntu-latest,passed
+52279333340,1,2026-12-28T10:50:06Z,Delete dead caches,Delete dead caches,ubuntu-latest,passed
+52279335884,1,2026-12-28T10:50:21Z,Delete dead caches,Delete dead caches,ubuntu-latest,passed
+52281480456,1,2026-12-28T11:03:58Z,OpenSSF Scorecard,Scorecard analysis,ubuntu-latest,passed
+52281480915,1,2026-12-28T11:04:01Z,Delete dead caches,Delete dead caches,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:04:14Z,Build and release,Tag matches pubspec.yaml,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:04:25Z,Build and release,Were the checks already passed for this tree,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:04:53Z,Build and release,zizmor workflow scan,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:04:54Z,Build and release,Build the Android release,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:05:05Z,Build and release,osv-scan,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:05:50Z,Build and release,CodeQL (actions),ubuntu-latest,passed
+52281524484,1,2026-12-28T11:05:50Z,Build and release,CodeQL (java-kotlin),ubuntu-latest,passed
+52281524484,1,2026-12-28T11:05:50Z,Build and release,CodeQL (python),ubuntu-latest,passed
+52281524484,1,2026-12-28T11:05:52Z,Build and release,Quality & static analysis,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:09:54Z,Build and release,Signed iOS build,xcode-27,passed
+52281524484,1,2026-12-28T11:11:43Z,Build and release,Publish the Android release,ubuntu-latest,passed
+52281524484,1,2026-12-28T11:21:23Z,Build and release,Record the passed checks for this tree,ubuntu-latest,passed
+52287688242,1,2026-12-28T11:42:36Z,Promote release,Check the inputs,ubuntu-latest,passed
+52287688242,1,2026-12-28T11:42:46Z,Promote release,Promote on the App Store,ubuntu-latest,passed
+52287688242,1,2026-12-28T11:42:47Z,Promote release,Promote Google Play Track,ubuntu-latest,passed
+52287827747,1,2026-12-28T11:43:33Z,Promote release,Check the inputs,ubuntu-latest,passed
+52287827747,1,2026-12-28T11:43:45Z,Promote release,Promote Google Play Track,ubuntu-latest,passed
+52287827747,1,2026-12-28T11:43:45Z,Promote release,Promote on the App Store,ubuntu-latest,passed
+52287965289,1,2026-12-28T11:44:28Z,Promote release,Check the inputs,ubuntu-latest,passed
+52287965289,1,2026-12-28T11:44:52Z,Promote release,Promote Google Play Track,ubuntu-latest,passed
+52287965289,1,2026-12-28T11:44:53Z,Promote release,Promote on the App Store,ubuntu-latest,passed
+52288432016,1,2026-12-28T11:47:27Z,Update App Store listing,Update the App Store listings,ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:16Z,Weekly updates,"Gradle, Android Gradle plugin and Kotlin",ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:16Z,Weekly updates,Newer Flutter stable?,ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:16Z,Weekly updates,SonarCloud rules still mapped?,ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:17Z,Weekly updates,GitHub rules still in place?,ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:17Z,Weekly updates,"Packages, lockfiles and notices",ubuntu-latest,passed
+52367517071,1,2026-12-28T19:21:17Z,Weekly updates,"Router helpers (jq, mailsend-go)",ubuntu-latest,passed
+52367517071,1,2026-12-28T19:39:04Z,Weekly updates,Open the pull request (packages),ubuntu-latest,passed
+52390219472,1,2026-12-28T21:33:48Z,Update App Store listing,Update the App Store listings,ubuntu-latest,passed
+52422675529,1,2026-12-29T01:08:49Z,Quality & security,osv-scan,ubuntu-latest,passed
+52422675529,1,2026-12-29T01:08:50Z,Quality & security,zizmor workflow scan,ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:31Z,Quality & security,CodeQL (actions),ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:31Z,Quality & security,Quality & static analysis,ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:32Z,Quality & security,Build debug APK,ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:32Z,Quality & security,CodeQL (java-kotlin),ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:32Z,Quality & security,CodeQL (python),ubuntu-latest,passed
+52422675529,1,2026-12-29T01:09:43Z,Quality & security,MobSF security scan,ubuntu-latest,passed
+52423452951,1,2026-12-29T01:14:27Z,OpenSSF Scorecard,Scorecard analysis,ubuntu-latest,ran out of time
+52436085856,1,2026-12-29T02:49:59Z,PIA server list key check,Has PIA's key changed?,ubuntu-latest,passed
+52446956325,1,2026-12-29T04:13:03Z,Weekly updates,"Router helpers (jq, mailsend-go)",ubuntu-latest,passed
+52448584271,1,2026-12-29T04:25:43Z,Delete dead caches,Delete dead caches,ubuntu-latest,passed
+52445459955,1,2026-12-29T04:36:58Z,Weekly updates,"Router helpers (jq, mailsend-go)",ubuntu-latest,failed

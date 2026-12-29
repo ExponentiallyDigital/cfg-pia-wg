@@ -13,9 +13,6 @@ const _tmac = 'AA:BB:CC:00:00:20';
 const _runOwn = {'DEV-11b', 'DEF-4', 'DEV-18', 'DEV-18b', 'DEV-19', 'DEV-19b', 'DEV-20', 'DEV-20b'};
 
 const _env = {
-  'CFG_LIVE_ROUTER': '192.168.1.1:22',
-  'CFG_LIVE_USER': 'admin',
-  'CFG_LIVE_PASS': 'pw',
   'CFG_LIVE_TABLET': _t,
   'CFG_LIVE_DESKTOP': _d,
 };
@@ -61,7 +58,7 @@ void main() {
   group('the configuration', () {
     test('names every variable that is missing, and nothing else', () {
       expect(LiveConfig.missing(const {}), LiveConfig.requiredNames);
-      expect(LiveConfig.missing({..._env, 'CFG_LIVE_PASS': ' '}), ['CFG_LIVE_PASS']);
+      expect(LiveConfig.missing({..._env, 'CFG_LIVE_TABLET': ' '}), ['CFG_LIVE_TABLET']);
       expect(LiveConfig.fromEnv({..._env}..remove('CFG_LIVE_DESKTOP')), isNull);
     });
 

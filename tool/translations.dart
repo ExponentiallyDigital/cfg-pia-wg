@@ -14,6 +14,8 @@ import 'dart:io';
 
 import 'package:cfg_pia_wg/script_fingerprint.dart';
 
+import 'patient_save.dart';
+
 /// The strings of `app_[code].arb`, without their descriptions.
 Map<String, String> readStrings(String code) => {
       for (final e in (jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, dynamic>).entries)
@@ -95,7 +97,7 @@ void main(List<String> args) {
     }
   }
   final now = recorded(english, readSources(code), keys);
-  sourceFile(code).writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(now)}\n');
+  savePatiently(sourceFile(code), '${const JsonEncoder.withIndent('  ').convert(now)}\n');
   final held = readSources(code);
   stdout.writeln('${keys.where((k) => held[k] == scriptFingerprint(english[k]!)).length} recorded for $code.');
 }

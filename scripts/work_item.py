@@ -9,6 +9,11 @@
   python scripts/work_item.py partly ID-N "what is built and the evidence" --remainder ID-M
   python scripts/work_item.py open          each open item of Current Release and Blocked, with its Now: line
 
+An item leaves BACKLOG.md for the block when building it starts, so that step needs --go "Andrew's words", read back from
+this session's transcript (scripts/go_words.py, ID-1307). An item that is closed with nothing built says --not-built
+instead, and add --to block, for work found on the way, says --under ID-N: the item in the block whose go it falls under.
+A BUG or a FIX also needs a plan with the headings "Root cause" and "Where else" (ID-1308).
+
 SECTION is current, blocked, next or unconfirmed (BACKLOG.md), or block (the bottom of CHANGELOG.md's newest block).
 Without --top or --after an item goes to the bottom of its section. close and partly move an item that is still in
 BACKLOG.md to the block, and take its Now: line away.
@@ -23,6 +28,9 @@ import datetime
 import re
 import sys
 from pathlib import Path
+
+import go_words
+import patient_save
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKLOG = 'BACKLOG.md'
@@ -182,7 +190,7 @@ class Records:
             if lines == self.was[name]:
                 continue
             text = self.newline[name].join(lines)
-            with open(self.root / name, 'w', encoding='utf-8', newline='') as f:
+            with patient_save.opened(self.root / name, 'w', encoding='utf-8', newline='') as f:
                 f.write(text)
             with open(self.root / name, encoding='utf-8', newline='') as f:
                 if f.read() != text:
@@ -191,7 +199,77 @@ class Records:
         return written
 
 
-def add(records, section, prefix, title, known=None, dod=None, plan=None, now=None, top=False, after=None):
+def check_go(words, messages=None):
+    """Refuses unless [words] are Andrew's go, in [messages] or this session's transcript."""
+    if not words:
+        raise Refused('building starts only on Andrew\'s go: give his words with --go "..." (CONTEXT.md 1.0.4, ID-1307)')
+    if messages is None:
+        path = go_words.transcript()
+        if path is None:
+            raise Refused('this session\'s transcript was not found, so his words could not be checked')
+        messages = go_words.conversation(path)
+    why = go_words.why_not(words, messages)
+    if why:
+        raise Refused(f'"{words}" is not Andrew\'s go: {why} (CONTEXT.md 1.0.4, ID-1307)')
+
+
+def plan_section(text, heading):
+    """What is under the heading of plan [text] that starts with [heading], its own sub-headings included, or None."""
+    lines = text.replace('\r\n', '\n').split('\n')
+    for i, line in enumerate(lines):
+        m = re.match(r'(#{2,}) (.*)', line)
+        if m and m.group(2).lower().startswith(heading.lower()):
+            end = next((j for j in range(i + 1, len(lines)) if re.match(rf'#{{1,{len(m.group(1))}}} ', lines[j])), len(lines))
+            return '\n'.join(lines[i + 1:end]).strip()
+    return None
+
+
+def check_root_cause(root, item_id, item):
+    """Refuses a BUG or a FIX whose plan doesn't say what the root cause is and where else it could apply (ID-1308)."""
+    if not re.match(r'- (?:ID-\d+ )?(BUG|FIX): ', item[0]):
+        return
+    rule = '(CONTEXT.md 1.0.3, ID-1308)'
+    link = next((re.search(r'\]\(([^)#]+)', line) for line in item if line.startswith('  - Plan: ')), None)
+    if not link or not (root / link.group(1)).is_file():
+        raise Refused(f'{item_id} is a fault, so it needs a plan with its root cause and where else that could apply {rule}')
+    text = (root / link.group(1)).read_text(encoding='utf-8')
+    # A plan for more than one item names the item in the heading of its own section.
+    own = plan_section(text, item_id)
+    text = own if own is not None else text
+    if not plan_section(text, 'Root cause'):
+        raise Refused(f'{link.group(1)} has nothing under a heading "Root cause" for {item_id} {rule}')
+    where = plan_section(text, 'Where else')
+    if not where:
+        raise Refused(f'{link.group(1)} has nothing under a heading "Where else" for {item_id} {rule}')
+    if not re.search(r"^(?:- )?(Andrew's answer|Can't apply elsewhere)\b.*: *\S", where, re.MULTILINE):
+        raise Refused(f'{link.group(1)}, "Where else", needs a line "Andrew\'s answer: ..." with what the search found, '
+                      f'or "Can\'t apply elsewhere: ..." with why {rule}')
+
+
+def check_start(records, item_id, go, not_built=False, messages=None):
+    """Refuses to take [item_id] out of BACKLOG.md for the block unless building it may start."""
+    if records.where(item_id) != BACKLOG:
+        return
+    if not_built:
+        if go:
+            raise Refused('--go and --not-built say opposite things')
+        return
+    check_go(go, messages)
+    start, end = item_range(records.lines[BACKLOG], item_id)
+    check_root_cause(records.root, item_id, records.lines[BACKLOG][start:end])
+
+
+def check_under(records, item_id):
+    """Refuses unless [item_id] is in the newest block, so its go covers work found while building it."""
+    if not item_id:
+        raise Refused('work found on the way says whose go it falls under: --under ID-N (CONTEXT.md 1.0.4, ID-1307)')
+    lines = records.lines[CHANGELOG]
+    start, end = section_range(lines, BLOCK)
+    if not item_range(lines[start:end], item_id):
+        raise Refused(f'{item_id} is not in the newest block, so its go does not cover this')
+
+
+def add(records, section, prefix, title, known=None, dod=None, plan=None, now=None, top=False, after=None, under=None):
     if prefix not in PREFIXES:
         raise Refused(f'{prefix} is not a prefix code (CHANGE-PROCESS.md section 2)')
     if dod and not known:
@@ -207,6 +285,9 @@ def add(records, section, prefix, title, known=None, dod=None, plan=None, now=No
         item.append(f'  - Plan: [{plan}](.claude/plans/{plan})')
     if now:
         item.append(f'  - Now: {checked("Now:", now)}')
+    if section == BLOCK:
+        check_under(records, under)
+        check_root_cause(records.root, item_id, item)
     name = CHANGELOG if section == BLOCK else BACKLOG
     records.lines[name] = placed(records.lines[name], section, item, top, after)
     return item_id
@@ -289,20 +370,26 @@ def parser():
     a.add_argument('--title', required=True)
     for name in ('known', 'dod', 'plan', 'now'):
         a.add_argument(f'--{name}')
+    a.add_argument('--under')
     m = sub.add_parser('move')
     m.add_argument('id')
     place(m)
+    m.add_argument('--go')
     for name in ('now', 'close', 'partly'):
         s = sub.add_parser(name)
         s.add_argument('id')
         s.add_argument('text')
         if name == 'partly':
             s.add_argument('--remainder', required=True)
+        if name in ('close', 'partly'):
+            s.add_argument('--go')
+        if name == 'close':
+            s.add_argument('--not-built', action='store_true')
     sub.add_parser('open')
     return p
 
 
-def run(argv, root=ROOT):
+def run(argv, root=ROOT, messages=None):
     args = parser().parse_args(argv)
     records = Records(root)
     if args.command == 'open':
@@ -310,12 +397,15 @@ def run(argv, root=ROOT):
         return 0
     item_id = getattr(args, 'id', None)
     if args.command == 'add':
-        item_id = add(records, args.to, args.type, args.title, args.known, args.dod, args.plan, args.now, args.top, args.after)
+        item_id = add(records, args.to, args.type, args.title, args.known, args.dod, args.plan, args.now, args.top, args.after, args.under)
     elif args.command == 'move':
+        if args.to == BLOCK:
+            check_start(records, item_id, args.go, messages=messages)
         move(records, item_id, args.to, args.top, args.after)
     elif args.command == 'now':
         set_now(records, item_id, args.text)
     else:
+        check_start(records, item_id, args.go, getattr(args, 'not_built', False), messages)
         finish(records, item_id, args.text, getattr(args, 'remainder', None))
     written = records.write()
     after = Records(root)

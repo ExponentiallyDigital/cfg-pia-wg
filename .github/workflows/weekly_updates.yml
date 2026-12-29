@@ -236,6 +236,12 @@ jobs:
       - name: Upgrade packages
         run: flutter pub upgrade | tee "$RUNNER_TEMP/upgrade.txt" # outside the checkout: a test fails on a file git doesn't know (ID-1163)
 
+      # Xcode's two Package.resolved files pin what purchases_flutter asks for (ID-1298). When it can't work them out, the
+      # pull request still opens, as a draft: ios_package_versions_test.dart fails on a pin left behind.
+      - name: Move the iPhone package pins
+        continue-on-error: true
+        run: dart run tool/ios_package_pins.dart
+
       # STRICT locking refuses a build whose dependencies differ from the lockfiles, so they are written
       # before anything builds. --config-only generates the Gradle wrapper, which isn't committed.
       - name: Regenerate the Gradle lockfiles
@@ -251,7 +257,7 @@ jobs:
         run: |
           # On one line: ls-files prints one path per line, and a value with newlines in it breaks
           # $GITHUB_OUTPUT ("Invalid format"), which failed the first run on 2026-10-16.
-          files="pubspec.lock THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile' | tr '\n' ' ')"
+          files="pubspec.lock THIRD-PARTY-NOTICES.md $(git ls-files 'android/*.lockfile' 'ios/*/Package.resolved' | tr '\n' ' ')"
           echo "files=$files" >> "$GITHUB_OUTPUT"
           if git diff --quiet -- $files; then
             echo "Nothing to update."

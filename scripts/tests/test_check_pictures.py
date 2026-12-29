@@ -1,6 +1,7 @@
 """Tests for scripts/check_pictures.py (ID-954), on the text Windows' recognition gave for the real pictures."""
 import unittest
 
+import check_pictures
 from check_pictures import problems
 
 HOME = 'images/00.0-main-menu.png'
@@ -48,6 +49,24 @@ class Problems(unittest.TestCase):
 
     def test_the_router_s_own_pages_need_no_version(self):
         self.assertEqual(self.check('images/dm-install-1.png', 'Download Master'), [])
+
+    def test_only_a_picture_that_seems_wrong_is_read_again_and_judged_by_that(self):
+        # ID-1335: the Spanish "recovered" email of 2026-12-29 was right, and its build had not been made out.
+        right, email = (LOG, 'vo.8.248 build 618'), 'images/es/alert-email-recovered.png'
+        asked = []
+
+        def again(text):
+            def read(paths):
+                asked.append(paths)
+                return [(p, text) for p in paths]
+            return read
+
+        read = [right, (email, 'wgc1:pia-nz')]
+        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.248 build 618'), 248, 618), [])
+        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.247 build 617'), 248, 618)[-1], f'{email}: names no build')
+        self.assertEqual(asked, [[email], [email]])
+        self.assertEqual(check_pictures.what_is_wrong([right], again(''), 248, 618), [])
+        self.assertEqual(len(asked), 2, 'nothing doubted, nothing read again')
 
 
 if __name__ == '__main__':

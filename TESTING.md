@@ -331,7 +331,7 @@ Every test starts on MANAGE, connected. MAN-13 and MAN-14 are in the [WD](#wd) g
 **MAN-1** Create wgc1 [hand]
 
 - Do: select wgc1, CREATE, choose a region, enter PIA details, CONTINUE.
-- See: "Slot created" and "wgc1 has been created. Remember to ENABLE it via the ENABLE button."
+- See: "Slot created" and "wgc1 created. It's off: tap ENABLE to start it."
 - See: if the PIA details were typed, the password manager offers to save them. On an iPhone: type it, don't fill it from Passwords, and see iOS offer to save it for www.exponentiallydigital.com (ID-441).
 
 **MAN-2** Create wgc5, in a different region [hand]
@@ -862,9 +862,9 @@ logger "**BRK-1 END** Expired registration (the real one, slow)"
 - Pass if, on stock: the log shows "Restarting wgc1 through VPN Fusion (vpnc_unit=N)" rather than the stop/start pair, and N matches the row wgc1 occupies in `nvram get vpnc_clientlist`, counting from 0.
 - See, in the SUCCESS email: the outage duration, the new server and its latency, and the kill-switch line, which on stock is one of:
   - nothing pinned to the tunnel: it says so;
-  - devices pinned and guarded: "the app's guard kept TABLET pinned to this tunnel, and off the internet while this tunnel was down", naming each pinned device as DEVICES does, comma-separated;
+  - devices pinned and guarded: "the app's guard kept TABLET assigned to this tunnel, and off the Internet while this tunnel was down", naming each pinned device as DEVICES does, comma-separated;
   - guard rules missing: how many are covered, and that opening DEVICES and applying puts it back.
-- See, when wgc1 is also the default connection: a paragraph of its own below the WHAT HAPPENED rows, "This tunnel is the router's default connection, used by every device not pinned to another tunnel. While it was down, those devices had no internet, name lookups included, until it was working again." The kill-switch line says nothing about it. A FAILED email says it in the present, "While it isn't answering, those devices have no internet, name lookups included" (ID-844).
+- See, when wgc1 is also the default connection: a paragraph of its own below the WHAT HAPPENED rows, "This tunnel is the router's default connection, used by every device not assigned to another tunnel. While it was down, those devices had no internet, name lookups included, until it was working again." The kill-switch line says nothing about it. A FAILED email says it in the present, "While it isn't answering, those devices have no internet, name lookups included" (ID-844).
 
 **BRK-2** Expired registration (the quick one) [hand]
 
@@ -1075,7 +1075,7 @@ logger "**BRK-12 END** The default connection up but not answering"
 
 Stock only. Assigning a device does not restart any tunnel; changing the default connection does, and has its own section, [DEF](#def). Set up: wgc1 and wgc5 up in different regions, default connection Internet.
 
-**Unattended, from the PC (ID-457):** `live/devices_live_test.dart` runs DEV-4 to DEV-8, DEV-11, DEF-1, DEF-3, DEF-4's router side, DEF-6, DEF-7, DEF-8, and DEV-18 to DEV-20's router checks with nobody tapping. It makes the same router calls APPLY and MANAGE make, through the app's own code, runs `e2e.sh` before and after each, stops at the first FAIL, and puts TABLET, DESKTOP, the default connection and both slots back. It needs this group's start state, with Time Scheduling off and empty for DEV-19, and checks it first. Its file header says how to run it. It checks the router only: the confirmations, the exit IPs on the devices and everything on screen stay the hand steps below.
+**Unattended, from the PC (ID-457):** `live/devices_live_test.dart` runs DEV-4 to DEV-8, DEV-11, DEF-1, DEF-3, DEF-4's router side, DEF-6, DEF-7, DEF-8, and DEV-18 to DEV-20's router checks with nobody tapping. It makes the same router calls APPLY and MANAGE make, through the app's own code, runs `e2e.sh` before and after each, stops at the first FAIL, and puts TABLET, DESKTOP, the default connection and both slots back. It needs this group's start state, with Time Scheduling off and empty for DEV-19, and checks it first. It logs in with Claude's SSH key, or the password (ID-1282), and its file header says how to run it. It checks the router only: the confirmations, the exit IPs on the devices and everything on screen stay the hand steps below.
 
 **Before DEV-1, paste this into your SSH session to the router.** The `e2e.sh` checks need these values, and refuse to run when one is missing (ID-282). The last line must print six values. Paste it again in every new SSH session, including after DEV-17's reboot.
 
@@ -1338,7 +1338,7 @@ DEV-23 to DEV-27 are ID-965's, on stock only (nothing about the live tables was 
 - Do: tap **REFRESH**, beside the heading.
 - See: its label becomes a spinner for about 10 to 12 seconds (the scan takes 5 to 8, then the list is read again) and then returns, and no note appears under the heading. The APP LOG and ROUTER LOG each gain one `DEVICES REFRESH` line saying the router scanned its network.
 - Do: tap **REFRESH** again at once.
-- See: the spinner, then under the heading: "ASUS blocks a refresh more than once every ten minutes, below is the current state:" Each log gains a line saying the router declined. Pulling the list down does the same as REFRESH.
+- See: the spinner, then under the heading: "ASUS only allows a refresh every ten minutes. This is the current list:" Each log gains a line saying the router declined. Pulling the list down does the same as REFRESH.
 
 **DEV-26** DEVICES agrees with the web interface [retired]
 
@@ -1453,7 +1453,7 @@ echo "$T $TMAC $D $P $I1 $I5"
 - Do: write down wgc1's region first - MANAGE shows it on the row as `wgc1:pia-<region>`. You are about to delete the slot and you need the same region back.
 - Note: deleting wgc1 moves every device pinned to it to Internet, PHONE included (DEV-16).
 - Do: DEVICES, default to wgc1, APPLY, and check DESKTOP is still pinned to wgc5.
-- Do: MANAGE, select wgc1, DELETE. See: the prompt names PHONE, in amber, before you confirm (ID-289).
+- Do: MANAGE, select wgc1, DELETE. See: before you confirm, the prompt names PHONE in amber (ID-289), and says "Your default connection will change to Internet, so devices you haven't assigned will have no VPN" (ID-1302).
 - Pass if: `nvram get vpnc_default_wan` reads `0` - deleting the default falls back to the Internet rather than leaving a dangling index - every tunnel restarts, TABLET's exit IP is your own, and DESKTOP is still on wgc5.
 - Do: **rebuild wgc1 before moving on**, in this order, because DEF-10 and every group after it expect it. These steps set up what comes next; there is nothing to check in them beyond each one working:
   - MANAGE CREATE wgc1 in the region you wrote down, then ENABLE it.
@@ -1496,7 +1496,7 @@ echo "$T $TMAC $D $P $I1 $I5"
 **GRD-1** An APPLY puts the guard in place [script]
 
 - Do: `sh /jffs/cfg-pia-wg/e2e.sh GRD-1 before`, then DEVICES, DESKTOP to wgc1, APPLY.
-- See: APP LOG "Fail-closed guard in place for N pinned device(s)."
+- See: APP LOG "Fail-closed guard in place for N assigned device(s)."
 - Do: `sh /jffs/cfg-pia-wg/e2e.sh GRD-1 after "rule $D $I1" "guard $D $I1" "exit $D wgc1"`
 - Pass if: PASS. The changes show three new lines for DESKTOP - `90: from <D> lookup 201` (wgc1's guard table), `91: from <D> blackhole`, and the firmware's own `100: from <D> lookup <I1>` - one of each, never two.
 
@@ -1526,7 +1526,7 @@ tail -3 /tmp/watchdog_wgc1.log
 **GRD-3** DISABLE warns, names DESKTOP, and blocks it [script]
 
 - Do: `sh /jffs/cfg-pia-wg/e2e.sh GRD-3 before`, then MANAGE, wgc1, DISABLE.
-- See: the confirmation names DESKTOP, in amber: no internet until wgc1 is enabled again or DESKTOP is moved.
+- See: the confirmation names DESKTOP, in amber: no internet until wgc1 is enabled or DESKTOP is moved. If wgc1 is the default connection, it also says that devices you haven't pinned will use the internet without a VPN (ID-1302).
 - Do: DISABLE. Watch the ping for 30 seconds, then `sh /jffs/cfg-pia-wg/e2e.sh GRD-3 after "down wgc1" "guard $D $I1" "exit $D BLOCKED"`
 - Pass if: PASS, and the ping showed nothing but unreachable or timed out.
 - Do: MANAGE, wgc1, ENABLE.
@@ -1614,10 +1614,10 @@ nvram get filter_lw_icmp_x
 - Do: SETTINGS, **SECURE STARTUP** (ID-356).
 - See: a popup titled Secure startup, with **ALLOW pings (default)** selected and **BLOCK pings** not, the text explaining both (with "anything" in bold red), and SAVE greyed out. Pick BLOCK pings: SAVE lights up. CANCEL closes it, and nothing changes.
 - Do: SECURE STARTUP again, BLOCK pings, SAVE.
-- See: APP LOG "Secure startup on: devices not on a VPN can't ping the internet. Devices on a VPN still ping through their tunnels."
+- See: APP LOG "Secure startup on: devices not on a VPN can't ping the Internet. Devices on a VPN still ping through their tunnels."
 - Pass if: `nvram get filter_lw_icmp_x` now includes `8`; DESKTOP still pings 1.1.1.1 (through wgc1); a device that isn't pinned, while the default connection is Internet, can't. Start its ping fresh: one already running when you turn it on keeps getting replies until it's stopped for 30 seconds, because the router lets an exchange it's tracking carry on.
 - Do: SECURE STARTUP, which now opens on BLOCK pings. Pick ALLOW pings, SAVE.
-- See: APP LOG "Secure startup off: every device can ping the internet again."
+- See: APP LOG "Secure startup off: every device can ping the Internet again."
 - Pass if: `8` is gone from `nvram get filter_lw_icmp_x`, anything else that was there is still there, and the unpinned device pings again.
 - Pass if: DEVICES has no ping switch.
 - Do: `logger "**GRD-8 END** The router's filter holds pinned devices"`
@@ -1658,7 +1658,7 @@ fi
 logger "**GRD-10 END** A damaged guard says so"
 ```
 
-- See: `exit 1`, and ROUTER LOG, in red, "ERROR: guard.sh is damaged (4000 bytes, and its last line is missing), so the fail-closed guard is not running." From build 617 it goes on "N pinned device(s) blocked.", which is 0 here, since the rules from before the cut are still in place (ID-930); `check-claims.sh` GUARD-damaged takes them out first and sees the device blocked.
+- See: `exit 1`, and ROUTER LOG, in red, "ERROR: guard.sh is damaged (4000 bytes, and its last line is missing), so the fail-closed guard is not running." From build 617 it goes on "N assigned device(s) blocked.", which is 0 here, since the rules from before the cut are still in place (ID-930); `check-claims.sh` GUARD-damaged takes them out first and sees the device blocked.
 - See: one alert email from wgc1's settings and one from wgc5's, each with that sentence as its Event.
 - Pass if: the last line printed is `guarded N of N`, with the whole guard back.
 
@@ -1823,7 +1823,7 @@ logger "**GRD-10 END** A damaged guard says so"
 - Pass if: `/bin/sh /jffs/cfg-pia-wg/check-claims.sh quick` on the router shows PASS for `DNS-pinned` and `DNS-DoT`. The tags are the app's word; those two measure what they claim.
 - Run on stock 3.0.0.4.388_24386 on 2026-11-29 (build 599), with wgc1 stopped and TABLET pinned to it: YOUR DEVICES' LOOKUPS named wgc5 and its devices (`→ 9.9.9.9`, `encrypted to PIA`) and wgc1 `→ 9.9.9.9` with "nowhere: blocked" for TABLET; THE ROUTER'S OWN LOOKUPS listed 1.1.1.2 and 1.0.0.2 as "DNS Server setting, ordinary DNS" tagged Internet and `not encrypted`, and 127.0.1.1 stubby "to 1.1.1.2 and 1.0.0.2, only if both of the above fail" tagged `encrypted (DoT)`; THE SLOTS' DNS SERVERS said "used by wgc1:pia-nz and wgc5:pia-aus_melbourne. The router's own lookups don't use these servers: they go to 1.1.1.2, 1.0.0.2" (ID-610's sentence), and EVIDENCE showed rules 1016 and 1017. Passed.
 - Do: unpin TABLET, APPLY, back to SETTINGS, DNS PATHS.
-- See: TABLET gone from YOUR DEVICES' LOOKUPS. With no device pinned anywhere, the top line reads "No lookups go through a tunnel." and the redirects section says no device is pinned; with others still pinned, it keeps "Only pinned devices' lookups go through a tunnel."
+- See: TABLET gone from YOUR DEVICES' LOOKUPS. With no device pinned anywhere, the top line reads "No lookups go through a tunnel." and the redirects section says no device is pinned; with others still pinned, it keeps "Only assigned devices' lookups go through a tunnel."
 
 **SET-11** Remove cached PIA servers [hand]
 
@@ -1860,7 +1860,7 @@ The widget is the one part of the app that keeps a login, so these check what it
 **WGT-2** GENERATE installs the key and the widget fills in at once [hand]
 
 - Do: SETTINGS, HOME SCREEN WIDGET KEY, GENERATE. Give the router login when asked.
-- Pass if: the dialog says it is installed, and **the widget fills in within a few seconds** - a row per configured tunnel, the badge, and a footer reading "Router checked HH:MM" at the current time. An answering tunnel's row names the devices pinned to it, as DEVICES names them, `wgc1 · up · TABLET`; one with none reads `0 pinned` (ID-587). It must not sit empty waiting for the schedule: a key install reads the router straight away for exactly this reason. Stock: the widget on the emulator's home screen read `wgc1 · up · TABLET` and `wgc5 · up` followed by the other pinned devices' names, "Router checked 22:32" after Check the router now, on 3.0.0.4.388_24386 on 2026-11-29 (the key was already installed, so GENERATE itself was not re-run) (ID-588).
+- Pass if: the dialog says it is installed, and **the widget fills in within a few seconds** - a row per configured tunnel, the badge, and a footer reading "Router checked HH:MM" at the current time. An answering tunnel's row names the devices pinned to it, as DEVICES names them, `wgc1 · up · TABLET`; one with none reads `0 assigned` (ID-587). It must not sit empty waiting for the schedule: a key install reads the router straight away for exactly this reason. Stock: the widget on the emulator's home screen read `wgc1 · up · TABLET` and `wgc5 · up` followed by the other pinned devices' names, "Router checked 22:32" after Check the router now, on 3.0.0.4.388_24386 on 2026-11-29 (the key was already installed, so GENERATE itself was not re-run) (ID-588).
 - See: the footer is a clock time, never "just now". It is written once and nothing redraws it until the next refresh, so an age there would be a lie within minutes (ID-376, 2026-10-12).
 - Do: on the router, `nvram get sshd_authkeys`.
 - Pass if: one line ending `cfg-pia-wg-widget` and the device's name ("iPhone" on an iPhone; from ID-991), under 250 characters, carrying `command="/bin/sh /jffs/cfg-pia-wg/widget-read.sh"`, `no-port-forwarding`, `no-agent-forwarding`, `no-X11-forwarding` and `no-pty`, and any key of your own is still there untouched. `cat /jffs/cfg-pia-wg/widget-read.sh` shows the read, under a header naming it (ID-467).
@@ -1974,7 +1974,7 @@ Until build 584 the app log said nothing when a key was installed, and the route
 
 ### <a name='net'></a>NET. Network
 
-**Unattended, from the computer (ID-458):** `live/network_live_test.dart` runs NET-1 to NET-3 with nobody tapping: in PowerShell, `$env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'`, then `$env:CFG_LIVE_ROUTER = '<router>:22'; $env:CFG_LIVE_USER = '<login>'` and `flutter test live/network_live_test.dart --reporter expanded`. The prompt keeps the password out of the shell's history, and any quote in it needs no escaping. It asks PIA through the app's own code, from the computer for "This device" and from the router through each tunnel, and changes nothing NETWORK doesn't change each time it opens. Its log, with the real addresses, goes to `.claude/testing/`.
+**Unattended, from the computer (ID-458):** `live/network_live_test.dart` runs NET-1 to NET-3 with nobody tapping: `flutter test live/network_live_test.dart --reporter expanded`. It logs in with Claude's SSH key and the login in `.claude/testing/router-login`, so nothing is typed. To log in with the password instead, as the app does, set it first: `$env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'`, which keeps it out of the shell's history (ID-1282). It asks PIA through the app's own code, from the computer for "This device" and from the router through each tunnel, and changes nothing NETWORK doesn't change each time it opens. Its log, with the real addresses, goes to `.claude/testing/`.
 
 **NET-1** PIA answers "This device" with an address, a place and a provider (ID-458) [live]
 
@@ -2120,7 +2120,7 @@ logger "**ABT-3 END** Script from another version"
 - Do: COPY BUILD INFO, and paste it into a note.
 - Pass if: the pasted text has the same lines as the screen.
 
-**Unattended, from the PC (ID-492):** `live/scripts_live_test.dart` runs the router side of ABT-6 to ABT-9, GRD-10 and LOG-8 with nobody tapping, through the app's own code, and runs the router's scripts itself rather than waiting for cron. In PowerShell: `$env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'`, then `$env:CFG_LIVE_ROUTER = '<router>:22'; $env:CFG_LIVE_USER = '<login>'; $env:CFG_LIVE_GO = '1'` and `flutter test live/scripts_live_test.dart --reporter expanded`. Without `CFG_LIVE_GO` it checks the start state, prints the plan and changes nothing. It puts every script back and ends by checking they are all whole. With alert emails on, ABT-7, LOG-8 and GRD-10 send real ones. ABT-8's lost connection is a client that drops at the third piece of the write, where the hand test switches the phone's Wi-Fi off. What these tests show on screen, the snackbar, the red ABOUT row, the held back key, the widget's line and the main menu banner, stays the hand steps below, and widget tests in CI cover each. Its log goes to `.claude/testing/`.
+**Unattended, from the PC (ID-492):** `live/scripts_live_test.dart` runs the router side of ABT-6 to ABT-9, GRD-10 and LOG-8 with nobody tapping, through the app's own code, and runs the router's scripts itself rather than waiting for cron. In PowerShell: `$env:CFG_LIVE_GO = '1'` and `flutter test live/scripts_live_test.dart --reporter expanded`. It logs in with Claude's SSH key and the login in `.claude/testing/router-login`, so nothing is typed. To log in with the password instead, as the app does, set it first: `$env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'`, which keeps it out of the shell's history (ID-1282). Without `CFG_LIVE_GO` it checks the start state, prints the plan and changes nothing. It puts every script back and ends by checking they are all whole. With alert emails on, ABT-7, LOG-8 and GRD-10 send real ones. ABT-8's lost connection is a client that drops at the third piece of the write, where the hand test switches the phone's Wi-Fi off. What these tests show on screen, the snackbar, the red ABOUT row, the held back key, the widget's line and the main menu banner, stays the hand steps below, and widget tests in CI cover each. Its log goes to `.claude/testing/`.
 
 **On the emulator, by adb (ID-494):** `live/app_live_test.dart` runs ABT-8's phone steps (airplane mode on the emulator the moment the first piece of the write lands on the router), and the widget's line from ABT-7 with GENERATE's first refresh (ID-493), reading the widget's data from the app's own storage. It needs a debug build running on the emulator (`flutter run -d emulator-5554`), connected to the router once (open MANAGE), and the same `CFG_LIVE_*` settings, then `flutter test live/app_live_test.dart --reporter expanded`. It switches wgc1's alert emails off while wgc1 is damaged, so cron emails nobody, and puts them back.
 
@@ -2324,10 +2324,12 @@ Before starting, read [R8](#r8): the tester must be on BOTH Play Console lists, 
 
 **BUY-1** Buy [hand]
 
-- Do: any paid control, then buy.
+- Do: on the router, `mv /jffs/cfg-pia-wg/jq /jffs/cfg-pia-wg/jq.bak`, so there is a program to offer (ID-1290).
+- Do: any paid control in MANAGE or WATCHDOG, then buy.
 - See: the price is the store's own, in your currency.
 - See: Google's sheet says "test card, always approves".
-- See: "Purchase complete. Router features unlocked." and the action you tapped carries on.
+- See: "Purchase complete. Router features unlocked.", then the offer to install jq. INSTALL, and the action you tapped carries on.
+- Do: `rm /jffs/cfg-pia-wg/jq.bak`.
 - Pass if: every paid control is live straight away, with no restart, and APP LOG has no warning about the store.
 
 **BUY-6** Offline after buying [hand]
@@ -2534,7 +2536,7 @@ logger "**MRL-8 END** Break and rebuild"
 **MRL-11** SECURE STARTUP is stock only [hand]
 
 - Do: after MANAGE has connected, SETTINGS.
-- Pass if: there is no SECURE STARTUP. Before the app knows the firmware it shows, and a tap says "Merlin's own kill switch already covers this, so there is nothing to change." with no popup (ID-356).
+- Pass if: there is no SECURE STARTUP. Before the app knows the firmware it shows, and a tap says "SECURE STARTUP is for stock firmware. On Merlin, each VPN's own kill switch does this while it's on." with no popup (ID-356).
 
 **MRL-5** Boot persistence [hand]
 

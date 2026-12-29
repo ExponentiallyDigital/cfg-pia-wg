@@ -36,6 +36,8 @@ List<String> jobsThatDoBoth(String yml) {
   ];
 }
 
+const String _pins = 'ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved';
+
 void main() {
   final weekly = File('.github/workflows/weekly_updates.yml').readAsStringSync().replaceAll('\r\n', '\n');
   final release = File('.github/workflows/release.yml').readAsStringSync().replaceAll('\r\n', '\n');
@@ -112,7 +114,8 @@ chmod +x "$r/bin/gh"
 git init -q --bare "$r/origin.git"
 git init -q "$r/work" && cd "$r/work" || exit 1
 git config user.email t@example.com; git config user.name t; git config core.autocrlf false
-mkdir -p android/app lib .github/workflows tool
+mkdir -p android/app lib .github/workflows tool ios/Runner.xcworkspace/xcshareddata/swiftpm
+echo > ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
 for f in pubspec.yaml pubspec.lock THIRD-PARTY-NOTICES.md android/app/gradle.lockfile lib/binary_installer.dart lib/main.dart .github/workflows/release.yml tool/android_tools.dart; do echo > \$f; done
 git add -A && git commit -qm dev && git branch -M dev
 '''
@@ -156,6 +159,25 @@ echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format=
       expect(RegExp(r'pr close (\d+)').allMatches(calls()).map((m) => m.group(1)), ['97'], reason: 'its own kind, and not itself');
     });
 
+    // ID-1294: a run that stopped part way left its branch, and every later run was refused by it.
+    test('a branch left by a run that opened no pull request is replaced', () async {
+      final left = 'git commit -q --allow-empty -m left && git push -q "\$r/origin.git" HEAD:refs/heads/bot/flutter-3.51.0 && git reset -q --hard HEAD~1'
+          .replaceAll(r'$r', r);
+      final out = await propose('flutter', '$left; $flutterLine', branch: r'bot/flutter-3.51.0\n');
+      expect(out, contains('exit=0'));
+      expect(calls(), contains('pr create --repo owner/repo --base dev --head bot/flutter-3.51.0'));
+      final log = await runSh(shell!, ['-c', 'git -C "$r/origin.git" log --format=%s bot/flutter-3.51.0']);
+      expect('${log.stdout}', allOf(contains('Flutter, from the weekly check'), isNot(contains('left'))));
+    });
+
+    test('with its pull request open already, only the one it replaces is closed', () async {
+      final out = await propose('flutter', flutterLine,
+          branch: r'bot/flutter-3.51.0\n', openHere: '1', openPrs: '97 bot/flutter-3.50.4\n101 bot/flutter-3.51.0\n');
+      expect(out, contains('exit=0'));
+      expect(calls(), isNot(contains('pr create')));
+      expect(RegExp(r'pr close (\d+)').allMatches(calls()).map((m) => m.group(1)), ['97']);
+    });
+
     test('one whose checks did not all pass is a draft', () async {
       final out = await propose('helpers', add('lib/binary_installer.dart', '      bytes: 2,'), branch: r'bot/helpers-jq1.8.3-mailsendv1.0.16\n', ready: 'false');
       expect(out, contains('exit=0'));
@@ -167,6 +189,13 @@ echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format=
       expect(out, contains('exit=0'));
       expect(calls(), contains('pr edit bot/weekly-packages'));
       expect(calls(), isNot(contains('pr create')));
+    });
+
+    test('the packages pull request carries the iPhone package pins (ID-1298)', () async {
+      final out = await propose('packages', '${add(_pins, '        "revision" : "${'a' * 40}",')}; ${add(_pins, '        "version" : "22.4.0"')}',
+          branch: r'bot/weekly-packages\n');
+      expect(out, contains('exit=0'), reason: out);
+      expect(out, contains('branches=bot/weekly-packages'));
     });
 
     // What the split is for: each of these is what code running in the first job could leave behind.
@@ -186,6 +215,10 @@ echo "exit=\$?"; echo "branches=\$(git -C "$r/origin.git" for-each-ref --format=
       ('code in the app file it may touch', 'helpers', 'echo "void main() {}" >> lib/binary_installer.dart', r'bot/helpers-jq1.8.3-mailsend\n'),
       ('a package from a git address', 'packages', 'echo "    source: git" >> pubspec.lock', r'bot/weekly-packages\n'),
       ('a package from another server', 'packages', 'echo "      url: \\"https://example.com\\"" >> pubspec.lock', r'bot/weekly-packages\n'),
+      ('an iPhone package from elsewhere', 'packages', 'echo "      \\"location\\" : \\"https://example.com/x.git\\"," >> $_pins',
+          r'bot/weekly-packages\n'),
+      ('an iPhone commit that is not one', 'packages', 'echo "        \\"revision\\" : \\"abc123\\"," >> $_pins', r'bot/weekly-packages\n'),
+      ('an iPhone package pin from another kind of update', 'flutter', 'echo "        \\"version\\" : \\"1.0.0\\"" >> $_pins', r'bot/flutter-3.51.0\n'),
       ('a new dependency in pubspec.yaml', 'flutter', 'echo "  evil: ^1.0.0" >> pubspec.yaml', r'bot/flutter-3.51.0\n'),
       // A line that reads like a diff's file header once git puts its own plus or minus in front of it.
       ('a line disguised as a diff header', 'helpers', 'echo "++ i; evil();" >> lib/binary_installer.dart', r'bot/helpers-jq1.8.3-mailsend\n'),

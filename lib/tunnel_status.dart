@@ -171,11 +171,9 @@ class SpeedService {
 /// The service in use. Change this, and only this, to change server.
 const SpeedService kSpeedService = SpeedService();
 
-/// What the confirmation says about the data used, which depends on the speed: a test is a time, not an
-/// amount. Cloudflare's own test in a browser is the same, and takes about 40 seconds.
-String speedTestDataUse({bool connection = false}) =>
-    currentL10n.speedDataUse(connection ? currentL10n.carrierConnection : currentL10n.carrierTunnel, kSpeedSeconds,
-        formatBytes(125000 * kSpeedSeconds), formatBytes(12500000 * kSpeedSeconds));
+/// The data a test uses each way at 100 Mbps, for the confirmation. It depends on the speed: a test is a time, not an amount.
+/// Cloudflare's own test in a browser is the same, and takes about 40 seconds.
+String speedTestDataUse() => formatBytes(12500000 * kSpeedSeconds);
 
 /// The marker that starts the speed test's reply for one tunnel.
 const String kSpeedMarker = '@@SPEED wgc';

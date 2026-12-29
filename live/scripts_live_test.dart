@@ -1,12 +1,11 @@
 // live/scripts_live_test.dart - TESTING.md's ABT-6 to ABT-9, GRD-10 and LOG-8, run unattended against a
 // real router (ID-492). The scripts that check themselves, and the app's check of them (ID-482 to ID-488).
 //
-//   $env:CFG_LIVE_PASS = Read-Host -MaskInput 'Router password'
-//   $env:CFG_LIVE_ROUTER = '<router>:22'; $env:CFG_LIVE_USER = '<login>'; $env:CFG_LIVE_GO = '1'
+//   $env:CFG_LIVE_GO = '1'
 //   flutter test live/scripts_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER and CFG_LIVE_PASS are
-// set; without CFG_LIVE_GO=1 it checks the start state, prints the plan and changes nothing. It makes the
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). Without CFG_LIVE_GO=1 it checks the start state, prints the plan and changes nothing. It makes the
 // router calls the app makes, through the app's own code, and runs the router's scripts as cron does,
 // rather than waiting for cron. Each test puts back what it changed, whatever happens, and the run ends
 // by checking every script on the router is whole. The on-screen half of each test (the snackbar, the
@@ -24,38 +23,35 @@ import 'dart:typed_data';
 
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_script_integrity.dart';
-import 'package:cfg_pia_wg/router_slot_service.dart' show openSshClient;
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:cfg_pia_wg/widget_status_service.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_log.dart';
+import 'live_login.dart';
 
-const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS'];
 const _guard = '$kRouterAppDir/guard.sh';
 
 void main() {
   final env = Platform.environment;
-  final missing = [for (final n in _needed) if ((env[n] ?? '').trim().isEmpty) n];
+  final login = LiveLogin.from(env);
   test('the scripts on a live router', () async {
-    final run = _ScriptsRun(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!,
-        allowed: env['CFG_LIVE_GO']?.trim() == '1', only: (env['CFG_LIVE_ONLY'] ?? '').trim());
+    final run = _ScriptsRun(login, allowed: env['CFG_LIVE_GO']?.trim() == '1', only: (env['CFG_LIVE_ONLY'] ?? '').trim());
     try {
       await run.go();
     } finally {
       await run.close();
     }
     expect(run.failures, isEmpty, reason: run.failures.join('\n'));
-  }, skip: missing.isEmpty ? false : 'set ${missing.join(', ')}');
+  }, skip: login.missing.isEmpty ? false : 'set ${login.missing.join(', ')}');
 }
 
 class _ScriptsRun {
-  _ScriptsRun(this.router, this.user, this.pass, {required this.allowed, this.only = ''});
+  _ScriptsRun(this.login, {required this.allowed, this.only = ''});
 
-  final String router, user, pass;
+  final LiveLogin login;
   final bool allowed;
 
   /// CFG_LIVE_ONLY: a comma-separated list of the steps to run, such as `ID-485`; empty runs them all.
@@ -108,9 +104,8 @@ class _ScriptsRun {
   int _count(String text, String needle) => needle.allMatches(text).length;
 
   Future<void> go() async {
-    _say('Connecting to $router as $user...');
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    _client = await openSshClient(router, user, pass, hostKeys: keys);
+    _say('Connecting to ${login.router} as ${login.user}, with ${login.how}...');
+    _client = await login.open();
     _connected = true;
     final firmware = classifyFirmwareTag(await _sh('nvram get 3rd-party'));
     if (firmware != RouterFirmware.stock) {

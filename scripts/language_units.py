@@ -26,6 +26,8 @@ import os
 import re
 import sys
 
+import patient_save
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUIDES = ('README.md', 'QUICKSTART.md')
 PART_WORDS = 2500
@@ -51,7 +53,7 @@ def read(*path):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+    with patient_save.opened(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
     with open(path, encoding='utf-8', newline='') as f:
         assert f.read() == text, path

@@ -474,7 +474,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.list_alt));
     await tester.pumpAndSettle();
     expect(find.text('Warning'), findsOneWidget);
-    expect(find.textContaining('verified on 2026-10-01'), findsOneWidget);
+    expect(find.textContaining('the last list that passed, from 2026-10-01'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'no spinner under the dialog');
 
     await tester.tap(find.byKey(const Key('error_ok')));

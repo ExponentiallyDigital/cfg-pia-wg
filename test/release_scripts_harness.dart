@@ -13,7 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'posix_shell.dart';
 import 'watchdog_harness.dart' show findShell;
 
-/// Answers from `$STATE`: sequences (one line for each look, the last repeating) for a run's status, single files for the rest.
+/// Answers from `$STATE`: sequences (one line for each look, the last repeating, a `~` in one for a line break) for a run's
+/// status, single files for the rest.
 const String _gh = r'''#!/bin/sh
 echo "$* [GITHUB_TOKEN=${GITHUB_TOKEN-unset} GH_TOKEN=${GH_TOKEN-unset}]" >> "$STATE/calls"
 # Assumed (ID-988): gh adds "hint:" advice when these say a coding agent is running it; both names are in its binary.
@@ -23,7 +24,7 @@ bump() { echo $(($(count "$1") + 1)) > "$STATE/$1"; }
 next() {
   f="$STATE/$1"; [ -f "$f" ] || return 1
   n=$(cat "$f.n" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$f.n"
-  l=$(sed -n "${n}p" "$f"); [ -n "$l" ] || l=$(tail -n 1 "$f"); echo "$l"
+  l=$(sed -n "${n}p" "$f"); [ -n "$l" ] || l=$(tail -n 1 "$f"); echo "$l" | tr '~' '\n'
 }
 args="$*"
 # With "flaky" set, GitHub isn't reached on the first try of each different read (ID-1143). A command that changes something
@@ -51,15 +52,31 @@ case "$args" in
   "run view "*"--json jobs"*".steps"*) v=$(next "stuck_$3" || echo "="); [ "$v" = "=" ] && v=""; echo "$v" ;;
   # What a stage reads about the one before it (ID-1211).
   "run list"*"--workflow promote.yml --status success"*) cat "$STATE/promoted" 2>/dev/null ;;
-  "run list"*"_listing.yml --status success"*) cat "$STATE/listed_at" 2>/dev/null || echo null ;;
+  "run list"*"_listing.yml --status success"*)
+    f=$(echo "$args" | sed -n 's/.*--workflow \([^ ]*\) .*/\1/p')
+    cat "$STATE/listed_$f" 2>/dev/null || cat "$STATE/listed_at" 2>/dev/null || echo null ;;
+  # What a restarted release finds (ID-1294): a listing run still going, and every promotion with its state and title.
+  "run list"*"_listing.yml"*"displayTitle"*) f=$(echo "$args" | sed -n 's/.*--workflow \([^ ]*\) .*/\1/p'); cat "$STATE/going_$f" 2>/dev/null ;;
+  "run list"*"--workflow promote.yml"*"status,conclusion,displayTitle"*)
+    next promote_runs || for t in $(ls "$STATE" | grep '^title_5' | sort -r); do echo "${t#title_}|completed|success|$(cat "$STATE/$t")"; done ;;
   "run view "*"--json createdAt"*) echo 2026-12-20T10:00:00Z ;;
   "run list"*"--workflow promote.yml"*) echo $((500 + $(count n_promote.yml))) ;;
   "run list"*"--workflow app_store_listing.yml"*) echo $((300 + $(count n_app_store_listing.yml))) ;;
   "run list"*"--workflow play_listing.yml"*) echo $((400 + $(count n_play_listing.yml))) ;;
-  "run list"*"--workflow release.yml"*"databaseId,headBranch"*) cat "$STATE/release_line" ;;
-  "run list"*"--workflow release.yml"*) cat "$STATE/release_busy" 2>/dev/null || echo 0 ;;
+  # One line for each release run, newest first: its id, its state and the tag or branch it is for.
+  "run list"*"--workflow release.yml"*"--branch "*) b=$(echo "$args" | sed -n 's/.*--branch \([^ ]*\) .*/\1/p')
+    cat "$STATE/release_runs" "$STATE/release_line" 2>/dev/null | awk -v b="$b" '$NF == b { print $1; exit }' ;;
+  "run list"*"--workflow release.yml"*"headBranch != "*)
+    b=$(echo "$args" | sed -n 's/.*headBranch != "\([^"]*\)".*/\1/p')
+    if [ -f "$STATE/release_runs" ]; then awk -v b="$b" '$2 != "completed" && $3 != b { n++ } END { print n + 0 }' "$STATE/release_runs"
+    else cat "$STATE/release_busy" 2>/dev/null || echo 0; fi ;;
+  "run list"*"--workflow release.yml"*"databaseId,headBranch"*) [ ! -f "$STATE/release_runs" ] || { awk 'NR == 1 { print $1, $3 }' "$STATE/release_runs"; exit 0; }
+    cat "$STATE/release_line" ;;
+  "run list"*"--workflow release.yml"*) [ ! -f "$STATE/release_runs" ] || { awk '$2 != "completed" { n++ } END { print n + 0 }' "$STATE/release_runs"; exit 0; }
+    cat "$STATE/release_busy" 2>/dev/null || echo 0 ;;
   "workflow run"*)
     f=$3; bump "n_$f"
+    case "$f" in *_listing.yml) echo 2026-12-20T10:30:00Z > "$STATE/listed_$f" ;; esac
     if [ "$f" = promote.yml ]; then
       id=$((500 + $(count n_promote.yml)))
       b=$(echo "$args" | sed -n 's/.*build=\([^ ]*\).*/\1/p'); s=$(echo "$args" | sed -n 's/.*source_track=\([^ ]*\).*/\1/p')

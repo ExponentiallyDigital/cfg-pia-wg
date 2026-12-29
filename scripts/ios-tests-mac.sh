@@ -23,22 +23,6 @@ flutter pub get --enforce-lockfile > pub.log 2>&1 || fail "flutter pub get" pub.
 udid=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+' | tail -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
 [ -n "$udid" ] || fail "no iPhone simulator is available"
 
-if [ -n "$sim" ]; then
-  # Signed, never --no-codesign: an unsigned app can't use the password store or share with its widget.
-  flutter build ios --simulator --debug > build.log 2>&1 || fail "the signed Simulator build" build.log
-  app=build/ios/iphonesimulator/Runner.app
-  xcrun simctl boot "$udid" > /dev/null 2>&1
-  xcrun simctl bootstatus "$udid" > /dev/null 2>&1
-  xcrun simctl install "$udid" "$app" || fail "installing on the Simulator"
-  id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist") || fail "reading the app's identifier"
-  pid=$(xcrun simctl launch "$udid" "$id" | awk '{print $2}')
-  [ -n "$pid" ] || fail "launching on the Simulator"
-  sleep 20
-  kill -0 "$pid" 2> /dev/null || fail "the app did not stay up on the Simulator"
-  xcrun simctl terminate "$udid" "$id" > /dev/null 2>&1
-  echo "IOS-SIMULATOR-PASSED $id"
-fi
-
 sh scripts/ios-sim-tests.sh "$udid" > sim-tests.log 2>&1 || fail "the iPhone tests" sim-tests.log
 cat sim-tests.log
 
@@ -56,3 +40,25 @@ done
 
 passed=$(sed -n 's/^Tests passed: //p' sim-tests.log)
 echo "IOS-TESTS-PASSED $passed tests"
+
+# Last, because running the tests puts their own build, which isn't signed, over whatever is on the Simulator. Until ID-1314 this
+# came first, and on 2026-12-29 the app Andrew was asked to try couldn't save a widget key.
+if [ -n "$sim" ]; then
+  # Signed, never --no-codesign: an unsigned app can't use the password store or share with its widget.
+  flutter build ios --simulator --debug > build.log 2>&1 || fail "the signed Simulator build" build.log
+  app=build/ios/iphonesimulator/Runner.app
+  xcrun simctl boot "$udid" > /dev/null 2>&1
+  xcrun simctl bootstatus "$udid" > /dev/null 2>&1
+  xcrun simctl install "$udid" "$app" || fail "installing on the Simulator"
+  id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist") || fail "reading the app's identifier"
+  # What is on the Simulator, not what was built. A Simulator app carries its entitlements in the program itself, and the
+  # Keychain goes by application-identifier: read on 2026-12-29, the signed app had it and the tests' build did not.
+  installed=$(xcrun simctl get_app_container "$udid" "$id" app) || fail "finding the app on the Simulator"
+  grep -aq 'application-identifier' "$installed/Runner" || fail "the app on the Simulator is not signed: it has no application-identifier entitlement"
+  pid=$(xcrun simctl launch "$udid" "$id" | awk '{print $2}')
+  [ -n "$pid" ] || fail "launching on the Simulator"
+  sleep "${LAUNCH_WAIT:-20}"
+  kill -0 "$pid" 2> /dev/null || fail "the app did not stay up on the Simulator"
+  # Left open, for Andrew to try.
+  echo "IOS-SIMULATOR-PASSED $id"
+fi

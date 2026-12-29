@@ -15,6 +15,7 @@ const Map<String, String> kMay = {
   'test/unit/tunnel_status_test.dart': 'two short checks of a command, with nothing of the project in them',
   'test/unit/required_tools_test.dart': 'whether sh itself is on the PATH is what it asks',
   'test/unit/lint_tools_test.dart': 'ShellCheck and actionlint are in WSL only',
+  'test/unit/action_cooldown_test.dart': 'it runs the PowerShell twin of a script too, which the helper has no way to',
   'test/unit/script_shell_test.dart': 'the ones planted below',
 };
 

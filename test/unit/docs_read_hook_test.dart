@@ -147,6 +147,8 @@ void main() {
     });
 
     test('other commands are not its business', () {
+      expect(bash('grep -n "a git commit is a build" CHANGE-PROCESS.md', []), isEmpty);
+      expect(bash('cat x; git push origin dev', []), contains(kDenied));
       expect(bash('git status', []), isEmpty);
       expect(bash('flutter test', []), isEmpty);
     });

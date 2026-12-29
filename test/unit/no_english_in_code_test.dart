@@ -135,7 +135,7 @@ const _allowed = <String, Set<String>>{
   'lib/app_language.dart': {'English', 'Russian (Русский)', 'Português', 'Japanese (日本語)', 'Italiano', 'Arabic (العربية)', 'Deutsch', 'Español', 'Français', 'Nederlands', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'zh_Hant', 'Hant', 'Hans', 'TW', 'HK', 'MO', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
   // Names of a key, a service, a font or a company, and examples that are addresses.
   'lib/session_controller.dart': {'(?<![A-Za-z0-9])(?![A-Za-z0-9])', '<redacted>', 'No SessionScope found in the widget tree.'},
-  'lib/entitlement.dart': {'REVENUECAT_ANDROID_KEY', 'REVENUECAT_IOS_KEY', 'Google Play'},
+  'lib/entitlement.dart': {'REVENUECAT_ANDROID_KEY', 'REVENUECAT_IOS_KEY', 'Google Play', 'Apple', 'Android'},
   'lib/review_service.dart': {'App Store', 'Play Store'},
   'lib/battery_optimisation.dart': {'isBatteryOptimised', 'openAppSettings'},
   'lib/screens/main_menu_screen.dart': {'Roboto'},

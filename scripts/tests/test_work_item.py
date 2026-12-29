@@ -58,6 +58,20 @@ CHANGELOG = """# CHANGELOG.md
 """
 
 
+SAID_GO = [('claude', 'Ready.'), ('andrew', 'Go: build ID-10 and ID-11.')]
+GO = ('--go', 'Go: build ID-10 and ID-11.')
+PLAN = """# Plan
+
+## Root cause
+
+The check is made once.
+
+## Where else
+
+- Andrew's answer: yes (2026-01-02). Nothing else has it.
+"""
+
+
 class WorkItemTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -75,16 +89,20 @@ class WorkItemTest(unittest.TestCase):
             return f.read()
 
     def run_it(self, *argv):
+        return self.run_with(SAID_GO, *argv)
+
+    def run_with(self, messages, *argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            self.assertEqual(work_item.run(list(argv), self.root), 0)
+            self.assertEqual(work_item.run(list(argv), self.root, messages), 0)
         return out.getvalue()
 
     def refused(self, words, *argv):
+        before = (self.text('BACKLOG.md'), self.text('CHANGELOG.md'))
         with self.assertRaises(Refused) as caught:
             self.run_it(*argv)
         self.assertIn(words, str(caught.exception))
-        self.assertEqual((self.text('BACKLOG.md'), self.text('CHANGELOG.md')), (BACKLOG, CHANGELOG), 'nothing was written')
+        self.assertEqual((self.text('BACKLOG.md'), self.text('CHANGELOG.md')), before, 'nothing was written')
 
     def test_a_new_item_takes_the_next_number_across_both_files_even_one_only_mentioned(self):
         out = self.run_it('add', '--to', 'current', '--type', 'BLD', '--title', 'a new one')
@@ -128,23 +146,23 @@ class WorkItemTest(unittest.TestCase):
         self.assertIn('later one\n\n- ID-10 BLD: the first\n  - Known: nothing recorded.\n  - DoD: it works.\n  - Now: waiting on something.\n\n### 3.1', text)
 
     def test_built_work_goes_to_the_bottom_of_the_open_block_only(self):
-        self.run_it('move', 'ID-11', '--to', 'block')
-        self.assertIn('Closed 2026-01-02: seen.\n\n- ID-11 BUG: the second\n\n2026-01-01 v0.0.1', self.text('CHANGELOG.md'))
-        self.assertNotIn('ID-11', self.text('BACKLOG.md'))
+        self.run_it('move', 'ID-10', '--to', 'block', *GO)
+        self.assertIn('Closed 2026-01-02: seen.\n\n- ID-10 BLD: the first\n  - Known: nothing recorded.\n  - DoD: it works.\n  - Now: waiting on something.\n\n2026-01-01 v0.0.1', self.text('CHANGELOG.md'))
+        self.assertNotIn('ID-10', self.text('BACKLOG.md'))
 
     def test_the_block_takes_no_other_place_and_built_work_does_not_go_back(self):
-        self.refused('oldest first', 'move', 'ID-11', '--to', 'block', '--top')
+        self.refused('oldest first', 'move', 'ID-10', '--to', 'block', '--top', *GO)
         self.refused('work that is built stays', 'move', 'ID-9', '--to', 'current')
 
     def test_a_finished_newest_block_is_not_added_to(self):
         done = CHANGELOG.replace('in progress', 'all done')
         self.put(BACKLOG, done)
         with self.assertRaises(Refused):
-            self.run_it('close', 'ID-11', 'seen.')
+            self.run_it('close', 'ID-10', 'seen.', *GO)
         self.assertEqual(self.text('CHANGELOG.md'), done)
 
     def test_closing_moves_the_item_and_drops_its_now_line(self):
-        self.run_it('close', 'ID-10', 'a test shows it.')
+        self.run_it('close', 'ID-10', 'a test shows it.', *GO)
         today = work_item.datetime.date.today().isoformat()
         self.assertIn(f'- ID-10 BLD: the first\n  - Known: nothing recorded.\n  - DoD: it works.\n  - Closed {today}: a test shows it.\n\n2026-01-01',
                       self.text('CHANGELOG.md'))
@@ -155,9 +173,9 @@ class WorkItemTest(unittest.TestCase):
         self.refused('released block', 'close', 'ID-8', 'again.')
 
     def test_a_partly_done_item_names_one_remainder_that_exists(self):
-        self.refused('not an item', 'partly', 'ID-10', 'half is built', '--remainder', 'ID-99')
-        self.refused('own remainder', 'partly', 'ID-10', 'half is built', '--remainder', 'ID-10')
-        self.run_it('partly', 'ID-10', 'half is built.', '--remainder', 'ID-11')
+        self.refused('not an item', 'partly', 'ID-10', 'half is built', '--remainder', 'ID-99', *GO)
+        self.refused('own remainder', 'partly', 'ID-10', 'half is built', '--remainder', 'ID-10', *GO)
+        self.run_it('partly', 'ID-10', 'half is built.', '--remainder', 'ID-11', *GO)
         self.assertRegex(self.text('CHANGELOG.md'), r'  - Partly done \d{4}-\d\d-\d\d: half is built\. Remainder: ID-11\.\n')
 
     def test_the_now_line_is_replaced_not_added_to(self):
@@ -180,6 +198,60 @@ class WorkItemTest(unittest.TestCase):
             self.assertIn('count it from the items it names', work_item.count_warning(text), text)
         for text in ('all is well', 'thirteen languages are In Review', 'every page was read', 'all tests pass', 'overall 12', '', None):
             self.assertIsNone(work_item.count_warning(text), text)
+
+    def test_building_starts_only_on_his_go(self):
+        self.refused("only on Andrew's go", 'move', 'ID-10', '--to', 'block')
+        self.refused('not in a message', 'move', 'ID-10', '--to', 'block', '--go', 'Go: build ID-12')
+        approved = [('claude', 'Shall I start building now?'), ('andrew', 'Translated wording is also pre-approved')]
+        for command in (['move', 'ID-10', '--to', 'block'], ['close', 'ID-10', 'seen.'],
+                        ['partly', 'ID-10', 'half is built', '--remainder', 'ID-11']):
+            with self.assertRaisesRegex(Refused, 'do not say go'):
+                self.run_with(approved, *command, '--go', 'Translated wording is also pre-approved')
+        self.assertEqual(self.text('BACKLOG.md'), BACKLOG)
+        self.assertEqual(self.text('CHANGELOG.md'), CHANGELOG)
+        self.run_it('move', 'ID-10', '--to', 'next')
+
+    def test_an_item_closed_with_nothing_built_says_so(self):
+        self.refused('opposite', 'close', 'ID-10', 'settled by the records.', '--not-built', *GO)
+        self.run_with([], 'close', 'ID-11', 'settled by the records.', '--not-built')
+        self.assertIn('- ID-11 BUG: the second\n  - Closed ', self.text('CHANGELOG.md'))
+
+    def test_an_item_in_the_block_already_needs_no_second_go(self):
+        self.run_it('move', 'ID-10', '--to', 'block', *GO)
+        self.run_with([], 'close', 'ID-10', 'seen.')
+
+    def test_work_found_on_the_way_names_the_item_whose_go_it_falls_under(self):
+        base = ['add', '--to', 'block', '--type', 'BLD', '--title', 'x']
+        self.refused('--under', *base)
+        self.refused('not in the newest block', *base, '--under', 'ID-8')
+        self.refused('not in the newest block', *base, '--under', 'ID-10')
+        self.run_it(*base, '--under', 'ID-9')
+        self.assertIn('- ID-21 BLD: x\n', self.text('CHANGELOG.md'))
+
+    def test_a_fault_is_started_only_with_its_root_cause_and_where_else(self):
+        move = ('move', 'ID-11', '--to', 'block', *GO)
+        self.refused('needs a plan', *move)
+        plans = self.root / '.claude' / 'plans'
+        plans.mkdir(parents=True)
+        self.put(BACKLOG.replace('BUG: the second', 'BUG: the second\n  - Plan: [plan_x.md](.claude/plans/plan_x.md)'), CHANGELOG)
+        for text, why in ((PLAN.replace('Root cause', 'Why'), '"Root cause"'),
+                          (PLAN.replace('The check is made once.', ''), '"Root cause"'),
+                          (PLAN.replace('Where else', 'Notes'), '"Where else"'),
+                          (PLAN.replace("Andrew's answer: yes (2026-01-02)", 'Searched'), "Andrew's answer"),
+                          (PLAN + '\n## ID-11: the second\n\n### Root cause\n\nx\n', '"Where else"')):
+            (plans / 'plan_x.md').write_text(text, encoding='utf-8')
+            with self.assertRaisesRegex(Refused, why):
+                self.run_it(*move)
+            self.assertEqual(self.text('CHANGELOG.md'), CHANGELOG)
+        (plans / 'plan_x.md').write_text(PLAN, encoding='utf-8')
+        self.run_it(*move)
+        self.assertIn('- ID-11 BUG', self.text('CHANGELOG.md'))
+        self.refused('needs a plan', 'add', '--to', 'block', '--type', 'FIX', '--title', 'x', '--under', 'ID-9')
+        self.run_it('add', '--to', 'block', '--type', 'FIX', '--title', 'x', '--under', 'ID-9', '--plan', 'plan_x.md')
+
+    def test_a_cause_that_cannot_apply_elsewhere_says_why(self):
+        (self.root / 'p.md').write_text(PLAN.replace("Andrew's answer: yes (2026-01-02).", "Can't apply elsewhere: one caller."), encoding='utf-8')
+        work_item.check_root_cause(self.root, 'ID-1', ['- ID-1 BUG: x', '  - Plan: [p](p.md)'])
 
     def test_the_real_files_are_read(self):
         records = Records(work_item.ROOT)

@@ -3,8 +3,9 @@
 //
 //   flutter test live/slots_live_test.dart --reporter expanded
 //
-// Outside test/, so CI never runs it. Skipped unless CFG_LIVE_ROUTER, CFG_LIVE_USER, CFG_LIVE_PASS and
-// CFG_LIVE_SLOT (the tunnel to use, which must be up) are set; changes nothing unless CFG_LIVE_GO=1 as
+// Outside test/, so CI never runs it. It logs in with Claude's SSH key, or with a password when CFG_LIVE_PASS is
+// set, and is skipped when it has neither (live_login.dart). It needs CFG_LIVE_SLOT too, the
+// tunnel to use, which must be up; changes nothing unless CFG_LIVE_GO=1 as
 // well, and without it says what it would do. Any device pinned to that tunnel has no internet while it
 // is down, a few seconds, which is the fail-closed guard working. Whatever happens, the tunnel is
 // started again, and a watchdog it had is resumed. The log goes to .claude/testing/logs/, which git ignores.
@@ -19,22 +20,21 @@ import 'dart:io';
 
 import 'package:cfg_pia_wg/firmware.dart';
 import 'package:cfg_pia_wg/router_command.dart';
-import 'package:cfg_pia_wg/router_host_keys.dart';
 import 'package:cfg_pia_wg/router_slot_service.dart';
 import 'package:cfg_pia_wg/router_watchdog.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_log.dart';
+import 'live_login.dart';
 
-const _needed = ['CFG_LIVE_ROUTER', 'CFG_LIVE_USER', 'CFG_LIVE_PASS', 'CFG_LIVE_SLOT'];
 
 void main() {
   final env = Platform.environment;
-  final missing = [for (final n in _needed) if ((env[n] ?? '').trim().isEmpty) n];
+  final login = LiveLogin.from(env);
+  final missing = [...login.missing, if ((env['CFG_LIVE_SLOT'] ?? '').trim().isEmpty) 'CFG_LIVE_SLOT'];
   test('stop and start a tunnel, on a live router', () async {
-    final run = _SlotsRun(env['CFG_LIVE_ROUTER']!.trim(), env['CFG_LIVE_USER']!.trim(), env['CFG_LIVE_PASS']!,
-        int.parse(env['CFG_LIVE_SLOT']!.trim()), allowed: env['CFG_LIVE_GO']?.trim() == '1');
+    final run = _SlotsRun(login, int.parse(env['CFG_LIVE_SLOT']!.trim()), allowed: env['CFG_LIVE_GO']?.trim() == '1');
     try {
       await run.go();
     } finally {
@@ -45,9 +45,9 @@ void main() {
 }
 
 class _SlotsRun {
-  _SlotsRun(this.router, this.user, this.pass, this.slot, {required this.allowed});
+  _SlotsRun(this.login, this.slot, {required this.allowed});
 
-  final String router, user, pass;
+  final LiveLogin login;
   final int slot;
   /// CFG_LIVE_GO=1: without it the run only says what it would do.
   final bool allowed;
@@ -77,9 +77,8 @@ class _SlotsRun {
       _result('SLT', false, 'CFG_LIVE_SLOT must be 1 to 5, not $slot');
       return;
     }
-    _say('Connecting to $router as $user...');
-    final keys = RouterHostKeys(directory: () async => Directory('${Directory.systemTemp.path}/cfg-pia-wg-live')..createSync());
-    _client = await openSshClient(router, user, pass, hostKeys: keys);
+    _say('Connecting to ${login.router} as ${login.user}, with ${login.how}...');
+    _client = await login.open();
     final slots = RouterSlotService(_client!, onLog: _onLog);
     final watchdog = RouterWatchdog(_client!, onLog: _onLog);
     // Set as the app sets it when it connects; RouterOps takes Merlin's path until it is.

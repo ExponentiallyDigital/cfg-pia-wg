@@ -36,6 +36,9 @@ awk -v q="'" '
            line ~ /^  (dart|flutter): "[<>=^0-9A-Za-z. +-]+"$/
     else if (file ~ /[.]lockfile$/)
       ok = line ~ /^#/ || line ~ /^empty=[A-Za-z0-9_,-]*$/ || line ~ /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[A-Za-z0-9_.+-]+=[A-Za-z0-9_,-]+$/
+    else if (file ~ /^ios\/.*\/Package[.]resolved$/)
+      # Only the commit and version of a pin: which packages there are, and where they come from, never changes here (ID-1298).
+      ok = (line ~ /^        "revision" : "[0-9a-f]+",$/ && length(line) == 64) || line ~ ("^        \"version\" : \"" v "\"$")
     else if (file == "android/gradle/wrapper/gradle-wrapper.properties")
       ok = line ~ /^distributionSha256Sum=[0-9a-f]+$/ ||
            line ~ ("^distributionUrl=https\\\\://services[.]gradle[.]org/distributions/gradle-" v "-(all|bin)[.]zip$")

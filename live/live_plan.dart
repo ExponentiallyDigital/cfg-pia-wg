@@ -8,21 +8,15 @@ import 'package:cfg_pia_wg/device_assignment.dart';
 /// Where e2e.sh lives on the router (CONTEXT.md section 1: the app's own directory).
 const String kE2ePath = '/jffs/cfg-pia-wg/e2e.sh';
 
-/// What the run is told through the environment. Nothing is prompted for.
+/// What the run is told through the environment, but how to log in (live_login.dart). Nothing is prompted for.
 class LiveConfig {
   const LiveConfig({
-    required this.router,
-    required this.user,
-    required this.pass,
     required this.tablet,
     required this.desktop,
     required this.go,
   });
 
   static const List<String> requiredNames = [
-    'CFG_LIVE_ROUTER',
-    'CFG_LIVE_USER',
-    'CFG_LIVE_PASS',
     'CFG_LIVE_TABLET',
     'CFG_LIVE_DESKTOP',
   ];
@@ -36,16 +30,13 @@ class LiveConfig {
   static LiveConfig? fromEnv(Map<String, String> env) {
     if (missing(env).isNotEmpty) return null;
     return LiveConfig(
-      router: env['CFG_LIVE_ROUTER']!.trim(),
-      user: env['CFG_LIVE_USER']!.trim(),
-      pass: env['CFG_LIVE_PASS']!,
       tablet: env['CFG_LIVE_TABLET']!.trim(),
       desktop: env['CFG_LIVE_DESKTOP']!.trim(),
       go: env['CFG_LIVE_GO']?.trim() == '1',
     );
   }
 
-  final String router, user, pass, tablet, desktop;
+  final String tablet, desktop;
   final bool go;
 }
 

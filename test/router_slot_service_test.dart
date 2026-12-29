@@ -618,7 +618,7 @@ void main() {
       final c = router(handshake: '${kFakeNow - 60}');
       await expectLater(
         svc(c).restartSlot(1),
-        throwsA(isA<Exception>().having((e) => '$e', 'message', contains('its server has not answered'))),
+        throwsA(isA<Exception>().having((e) => '$e', 'message', contains("its server hasn't answered"))),
       );
       expect(c.ran('nvram set wgc1_enable=0'), isFalse, reason: 'the user chose these settings; they stay');
     });
@@ -1790,7 +1790,7 @@ void main() {
           final logs = <String>[];
           var paused = false;
           final s = svc(c, onLog: (m, {isError = false, isSuccess = false, isWarning = false}) => logs.add(m));
-          const said = 'stopped: the guard holds 1 of 2 pinned devices, so switching wgc1:pia-aus_perth off could let the others out.';
+          const said = 'stopped: the guard holds 1 of 2 assigned devices, so switching wgc1:pia-aus_perth off could let the others out.';
           await expectLater(
               run(s, () async => paused = true),
               throwsA(isA<GuardIncompleteException>().having(
@@ -1807,7 +1807,7 @@ void main() {
           final c = RecordingSSHClient(responder: (cmd) => cmd == kPinnedDevicesShell ? '192.168.1.30\n192.168.1.31' : base.responder!(cmd))
             ..failExactly["'$kGuardScriptPath'"] = 'sh: not found';
           await expectLater(run(svc(c), () async {}),
-              throwsA(predicate((e) => '$e'.contains("the guard couldn't be run or read, with 2 devices pinned"))));
+              throwsA(predicate((e) => '$e'.contains("the guard couldn't be run or read, with 2 devices assigned"))));
           expect(c.ran('service stop_vpnc'), isFalse);
         });
 

@@ -15,15 +15,15 @@ If you read nothing else in here, read the **above**. It's easy to think of DNS 
 > - On **Asuswrt-Merlin** firmware, section [5.2](#52-on-merlin) is the how-to.
 > - Sections [2](ROUTER-DNS.md#2-why-doesnt-my-dns-follow-my-default-connection) to [4](ROUTER-DNS.md#4-how-can-one-tunnel-take-away-dns-for-everything) explain the difference, and section [7](ROUTER-DNS.md#7-for-the-technically-inquisitive) has the routing underneath each.
 
-This document was written for stock ASUS firmware, where a statement below isn't marked, both firmwares behave the same; where it differs on Merlin, both are described.
+This document was written for stock ASUS firmware, where a statement below isn't marked, both firmwares behave the same; where it differs on Merlin, both are described. In it, an _assigned_ device is one you have assigned to a VPN slot in DEVICES.
 
 > [!TIP]
 > **The short version:**
-> - **Pin a device to a slot** in DEVICES and its DNS follows that slot, on both firmwares.
-> - **A device that isn't pinned** differs:
+> - **Assign a device to a slot** in DEVICES and its DNS follows that slot, on both firmwares.
+> - **A device that isn't assigned** differs:
 >   - On **stock** it uses the router's own DNS settings, whatever your default connection is.
->   - On **Merlin**, when your default connection is a tunnel, its lookups are sent to that slot's DNS servers through that tunnel; when the default is the internet, it uses the router's own settings, as on stock.
-> - **Keep the router's DNS addresses away from your slots' DNS addresses**, unless you choose to share one on purpose (setup B below). If a slot uses the same address as the router, one broken tunnel can stop the router's own lookups, and on stock every device that isn't pinned, from finding websites, and stop the watchdog from fixing it. On Merlin a stopped slot used to send the router's lookups out over your internet connection; from build 588 cfg-pia-wg's guard refuses them instead, so they fail until the slot is back (section 4).
+>   - On **Merlin**, when your default connection is a tunnel, its lookups are sent to that slot's DNS servers through that tunnel; when the default is the Internet, it uses the router's own settings, as on stock.
+> - **Keep the router's DNS addresses away from your slots' DNS addresses**, unless you choose to share one on purpose (setup B below). If a slot uses the same address as the router, one broken tunnel can stop the router's own lookups, and on stock every device that isn't assigned, from finding websites, and stop the watchdog from fixing it. On Merlin a stopped slot used to send the router's lookups out over your internet connection; from build 588 cfg-pia-wg's guard refuses them instead, so they fail until the slot is back (section 4).
 
 ---
 
@@ -44,45 +44,45 @@ This document was written for stock ASUS firmware, where a statement below isn't
     - [7.1.1. The pieces](#711-the-pieces)
     - [7.1.2. The router rules](#712-the-router-rules)
     - [7.1.3. Why a broken tunnel could blackhole DNS](#713-why-a-broken-tunnel-could-blackhole-dns)
-    - [7.1.4. Pinned and not pinned devices](#714-pinned-and-not-pinned-devices)
+    - [7.1.4. Assigned and unassigned devices](#714-assigned-and-unassigned-devices)
   - [7.2. On Merlin](#72-on-merlin)
     - [7.2.1. The pieces](#721-the-pieces)
     - [7.2.2. What the app's guard adds](#722-what-the-apps-guard-adds)
-    - [7.2.3. Pinned and not pinned devices](#723-pinned-and-not-pinned-devices)
+    - [7.2.3. Assigned and unassigned devices](#723-assigned-and-unassigned-devices)
   - [7.3. Common DNS services](#73-common-dns-services)
   - [7.4. See it on your router](#74-see-it-on-your-router)
 
 ### 1. <a name='what-is-dns'></a>What is DNS?
 
-DNS is the internet's phone book. It turns a name like `example.com` into the address your device actually connects to. The server that answers is called a DNS server, or resolver.
+DNS is the Internet's phone book. It turns a name like `example.com` into the address your device actually connects to. The server that answers is called a DNS server, or resolver.
 
 ### 2. <a name='why-doesnt-my-dns-follow-my-default-connection'></a>Why doesn't my DNS follow my default connection?
 
-Your default connection decides where a device's traffic goes. Where its lookups go depends on the firmware, and on whether the device is pinned.
+Your default connection decides where a device's traffic goes. Where its lookups go depends on the firmware, and on whether the device is assigned.
 
-A device pinned to a slot is the same on both firmwares. The router catches its ordinary lookups and sends them to that slot's DNS servers, through that slot's tunnel.
+A device assigned to a slot is the same on both firmwares. The router catches its ordinary lookups and sends them to that slot's DNS servers, through that slot's tunnel.
 
-**On stock firmware**, a device that isn't pinned doesn't send its lookups out to the internet. It sends them **to the router**, and the router makes the lookup for it.
+**On stock firmware**, a device that isn't assigned doesn't send its lookups out to the Internet. It sends them **to the router**, and the router makes the lookup for it.
 
 Think of a hotel. Your default connection is the taxi you've booked: it takes you, your web and app traffic, wherever you're going. But when you ask the concierge for a restaurant's address, you don't get in the taxi. The concierge looks it up on the hotel's own phone, and your taxi booking has no say in how they do it.
 
 A stock router works the same way. Your device's lookup arrives at the router and stops there. The router then makes a new lookup of its own, and the router's own rules decide which way that goes. Your default connection only applies to traffic that passes **through** the router to somewhere else, so it never sees the lookup.
 
-That is how stock behaves with DNS-over-TLS on, which is how the router ships. Measured on stock (3.0.0.4.388_24386) on 2026-11-29, with a device not pinned, `wgc5` as the default connection and the DNS Server, the DoT Server List and the slots' DNS all different: the device's lookup was not rewritten, the router made its own DoT connection to the DoT list's address from the internet connection's address, and the same device's web traffic went through `wgc5`. With DNS-over-TLS **off**, stock gives dnsmasq a different list: when a tunnel is the default connection, the default slot's DNS servers (`9.9.9.9`, `149.112.112.112` here), as ordinary DNS through whichever tunnel the router's rules pick for those addresses, which is the highest-numbered one that lists them (`wgc5`, with `wgc1` as the default); when the internet is the default, the DNS Server setting, over the internet connection.
+That is how stock behaves with DNS-over-TLS on, which is how the router ships. Measured on stock (3.0.0.4.388_24386) on 2026-11-29, with a device not assigned, `wgc5` as the default connection and the DNS Server, the DoT Server List and the slots' DNS all different: the device's lookup was not rewritten, the router made its own DoT connection to the DoT list's address from the internet connection's address, and the same device's web traffic went through `wgc5`. With DNS-over-TLS **off**, stock gives dnsmasq a different list: when a tunnel is the default connection, the default slot's DNS servers (`9.9.9.9`, `149.112.112.112` here), as ordinary DNS through whichever tunnel the router's rules pick for those addresses, which is the highest-numbered one that lists them (`wgc5`, with `wgc1` as the default); when the Internet is the default, the DNS Server setting, over the internet connection.
 
-**On Merlin, it's different when your default connection is a tunnel.** Its firewall doesn't let the router make the lookup. It rewrites the lookup on its way in, to the default slot's DNS servers, and the lookup then leaves through that slot's tunnel, like the rest of the device's traffic: the concierge gets in the taxi. Measured on 388.13_0 on 2026-11-20 with the default connection on `wgc5`: the connection table showed a device's lookup, addressed to the router, answered by `wgc5`'s DNS server through `wgc5`'s tunnel address, and the rewrite rule's packet count rose while DNS Director's catch-all rule stayed at zero. When the default connection is the internet, Merlin forces a device's plain DNS to the router, as stock does (ARCHITECTURE 6.10, 2026-11-14, and measured again on 2026-11-20: the rewrite for the whole LAN went away, leaving only the pinned devices', and new lookups from unpinned devices were answered by the router itself). DNS Director makes no difference to a device that isn't pinned while the default is a tunnel: with it switched off, new lookups were still answered by the default slot's DNS server. With the default on the internet and DNS Director off, a device's plain DNS goes to whatever server it was given, which here was the router.
+**On Merlin, it's different when your default connection is a tunnel.** Its firewall doesn't let the router make the lookup. It rewrites the lookup on its way in, to the default slot's DNS servers, and the lookup then leaves through that slot's tunnel, like the rest of the device's traffic: the concierge gets in the taxi. Measured on 388.13_0 on 2026-11-20 with the default connection on `wgc5`: the connection table showed a device's lookup, addressed to the router, answered by `wgc5`'s DNS server through `wgc5`'s tunnel address, and the rewrite rule's packet count rose while DNS Director's catch-all rule stayed at zero. When the default connection is the Internet, Merlin forces a device's plain DNS to the router, as stock does (ARCHITECTURE 6.10, 2026-11-14, and measured again on 2026-11-20: the rewrite for the whole LAN went away, leaving only the assigned devices', and new lookups from unassigned devices were answered by the router itself). DNS Director makes no difference to a device that isn't assigned while the default is a tunnel: with it switched off, new lookups were still answered by the default slot's DNS server. With the default on the Internet and DNS Director off, a device's plain DNS goes to whatever server it was given, which here was the router.
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
-  U["Device not pinned"] -- "web and app traffic" --> DC["Your default<br/>connection"]
-  U -- "DNS lookups<br/>stock, or Merlin with<br/>the internet as default" --> R["The router looks it up<br/>using its own settings"]
+  U["Device not assigned"] -- "web and app traffic" --> DC["Your default<br/>connection"]
+  U -- "DNS lookups<br/>stock, or Merlin with<br/>the Internet as default" --> R["The router looks it up<br/>using its own settings"]
   U -- "DNS lookups<br/>Merlin, default<br/>is a tunnel" --> MD["Rewritten to the default<br/>slot's DNS servers,<br/>through its tunnel"]
   RP["The router's<br/>own programs"] --> R
   R --> Q{"Does the router's<br/>DNS address<br/>match any slot's DNS?"}
   Q -- "yes" --> HS["Through one matching<br/>slot's tunnel: the<br/>highest-numbered on stock,<br/>the first to start on Merlin"]
   Q -- "no" --> NET["Through your<br/>internet connection"]
-  P["Device pinned<br/>to a slot"] -- "all traffic,<br/>including DNS" --> PS["That slot's tunnel,<br/>to that slot's<br/>DNS servers"]
+  P["Device assigned<br/>to a slot"] -- "all traffic,<br/>including DNS" --> PS["That slot's tunnel,<br/>to that slot's<br/>DNS servers"]
 
   classDef go fill:#0F3D2E,stroke:#00D4AA,color:#E8E8E8
   classDef bad fill:#3D1A1A,stroke:#E05252,color:#E8E8E8
@@ -93,7 +93,7 @@ flowchart TB
   class DC,HS,NET,PS,MD go
 ```
 
-<p align="center"><em>Where a device's lookups go: to the router if it isn't pinned (on Merlin, only when the default connection is the internet), through its slot's tunnel if it is.</em></p>
+<p align="center"><em>Where a device's lookups go: to the router if it isn't assigned (on Merlin, only when the default connection is the Internet), through its slot's tunnel if it is.</em></p>
 
 ### 3. <a name='who-looks-things-up-on-the-router'></a>Who looks things up on the router?
 
@@ -101,8 +101,8 @@ Two groups, and they use different settings.
 
 **Your devices** look up websites, apps, streaming services and everything else you use. DNS-over-TLS (DoT) is DNS sent inside an encrypted connection, so your internet provider can't read it.
 
-- **On stock**, devices that aren't pinned use the router's **DoT Server List**. With DNS-over-TLS off they use ordinary DNS instead, to the default slot's DNS servers when a tunnel is the default connection and to the DNS Server setting when the internet is (section 2).
-- **On Merlin**, that holds only when your default connection is the internet. When it's a tunnel, devices that aren't pinned use the default slot's DNS servers instead, through that tunnel (section 2), and the DoT Server List isn't used for them.
+- **On stock**, devices that aren't assigned use the router's **DoT Server List**. With DNS-over-TLS off they use ordinary DNS instead, to the default slot's DNS servers when a tunnel is the default connection and to the DNS Server setting when the Internet is (section 2).
+- **On Merlin**, that holds only when your default connection is the Internet. When it's a tunnel, devices that aren't assigned use the default slot's DNS servers instead, through that tunnel (section 2), and the DoT Server List isn't used for them.
 
 **The router itself** looks up names for its own work.
 
@@ -155,7 +155,7 @@ For example, suppose `wgc4:pia-aus_perth` breaks because PIA has rotated that se
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
-  U["Devices not pinned"] -- "DNS lookups" --> R["Router"]
+  U["Devices not assigned"] -- "DNS lookups" --> R["Router"]
   W["Watchdog and<br/>the router's<br/>other programs"] --> R
   R -- "9.9.9.9 is used by<br>wgc1, wgc3 and wgc4.<br/>wgc4 is the<br/>highest number,<br>so it wins." --> T4["wgc4:<br/>pia-aus_perth<br/>looks connected,<br>answers nothing"]
   T4 -. "no reply" .-> X["Websites don't load<br/>Watchdog can't<br/>reach PIA<br/>No alert email"]
@@ -169,27 +169,27 @@ flowchart TB
   class T4,X bad
 ```
 
-<p align="center"><em>On stock, one broken slot that shares the router's DNS address takes every unpinned device's lookups with it.</em></p>
+<p align="center"><em>On stock, one broken slot that shares the router's DNS address takes every unassigned device's lookups with it.</em></p>
 
 On stock:
 
-- **Devices that aren't pinned can't find any website.**
+- **Devices that aren't assigned can't find any website.**
 - **The watchdog can't rebuild a tunnel.** It can't reach `serverlist.piaservers.net` (PIA's server list) or `www.privateinternetaccess.com` (your login token).
 - **No alert email is sent,** because the watchdog can't find your email server.
-- **Pinned devices keep working,** because their DNS goes through their own slot.
+- **Assigned devices keep working,** because their DNS goes through their own slot.
 
 The broken slot doesn't need to be your default connection, or have a watchdog, for this to happen. It only needs to use the same DNS address as the router. cfg-pia-wg can't change this router behaviour, but it tells you when a slot's DNS uses the same address as your router's DoT Server List: the note appears under the DNS field as you type it, in CREATE and in EDIT, and names the addresses that overlap.
 
 What if the slot is stopped rather than broken? On stock the router drops that slot's rules and moves its lookups to the next-highest slot using the same address, here `wgc3` in Italy. Lookups keep working, but they're answered by a server near Italy.
 
-Both were measured on stock on 2026-11-29 with `wgc1` and `wgc5` listing Quad9. Stopped: with `wgc5` stopped, the router's lookups to `9.9.9.9` left from `wgc1`'s address, and from `wgc5`'s again once it started. Broken (the tunnel up, its PIA server cut): with the DoT Server List on Quad9, an unpinned device's new lookups all failed with "DNS server failure" after 2.5 to 3.6 seconds, while the router's own ordinary lookup to `1.1.1.2` still worked over the internet connection, and everything came back when the cut was lifted.
+Both were measured on stock on 2026-11-29 with `wgc1` and `wgc5` listing Quad9. Stopped: with `wgc5` stopped, the router's lookups to `9.9.9.9` left from `wgc1`'s address, and from `wgc5`'s again once it started. Broken (the tunnel up, its PIA server cut): with the DoT Server List on Quad9, an unassigned device's new lookups all failed with "DNS server failure" after 2.5 to 3.6 seconds, while the router's own ordinary lookup to `1.1.1.2` still worked over the internet connection, and everything came back when the cut was lifted.
 
 #### 4.2. <a name='on-merlin-dns-sharing'></a>On Merlin
 
 A break on Merlin needs the broken slot to be the one that carries the address, `wgc4` in this example (from build 588; before it, whichever started first), and then:
 
 - **The router's own lookups stop**, and so does the watchdog, as below.
-- **Devices that aren't pinned lose DNS when the default connection is that slot**, because on Merlin their lookups go to the default slot's DNS servers (section 2). That is true of the default slot whether or not it shares an address with the router.
+- **Devices that aren't assigned lose DNS when the default connection is that slot**, because on Merlin their lookups go to the default slot's DNS servers (section 2). That is true of the default slot whether or not it shares an address with the router.
 
 The broken slot doesn't need to be your default connection, or have a watchdog, for the first of those to happen. It only needs to use the same DNS address as the router. cfg-pia-wg can't change this router behaviour, but since build 581 it tells you when a slot's DNS uses the same address as your router's DoT Server List: the note appears under the DNS field as you type it, in CREATE and in EDIT, and names the addresses that overlap.
 
@@ -211,12 +211,12 @@ On both firmwares only a slot that looks connected but answers nothing makes loo
 
 Start with the devices you care most about.
 
-**Pin them.** A pinned device's DNS goes to its slot's DNS servers, through its slot's tunnel. Its lookups leave from the same place as its traffic, and nothing else on the router can move them. `cfg-pia-wg` makes pinning painless and easily visible in DEVICES, and you can set your default connection to the Internet or to any slot you choose.
+**Assign them to a slot.** An assigned device's DNS goes to its slot's DNS servers, through its slot's tunnel. Its lookups leave from the same place as its traffic, and nothing else on the router can move them. `cfg-pia-wg` makes assigning painless and easily visible in DEVICES, and you can set your default connection to the Internet or to any slot you choose.
 
 Then set the router. Both settings are under **Advanced Settings > WAN > Internet Connection > WAN DNS Setting** (see the [screenshot in `README`](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/README.md#42-router-dns-settings)):
 
 - **DNS Server** (click **Assign**). This is for the router's own lookups, and the watchdog's too if you turn its encrypted DNS off.
-- **DNS-over-TLS (DoT) Server List.** On stock this is for every device that isn't pinned; on Merlin only when the default connection is the internet (section 2). It appears when **DNS Privacy Protocol** is set to **DNS-over-TLS (DoT)**.
+- **DNS-over-TLS (DoT) Server List.** On stock this is for every device that isn't assigned; on Merlin only when the default connection is the Internet (section 2). It appears when **DNS Privacy Protocol** is set to **DNS-over-TLS (DoT)**.
 
 For the **DNS Server**, whichever setup you choose below, use addresses that no slot uses, from a service that blocks malware. The router makes few lookups of its own, but if anything on it ever misbehaves, a filtering service is one more thing in its way. Example: Cloudflare's malware filter, `1.1.1.2` and `1.0.0.2`. On Merlin with DNS-over-TLS on, the router's own programs use the DoT Server List and nothing reads the DNS Server setting (section 3), so it matters when DoT is off.
 
@@ -227,9 +227,9 @@ For the **DoT Server List**, there are two sensible setups. Both work. Each cost
 | | Setup A: reliable | Setup B: private |
 | --- | --- | --- |
 | DoT Server List | Addresses **no slot** uses | The same addresses as **one** slot in your own country, with the watchdog on. No higher-numbered slot may use them. |
-| Lookups from devices that aren't pinned | Go straight out over your internet connection, encrypted, to the nearest server | Go through that slot's tunnel, encrypted |
+| Lookups from devices that aren't assigned | Go straight out over your internet connection, encrypted, to the nearest server | Go through that slot's tunnel, encrypted |
 | Who sees your home address | The DNS provider | Nobody: the provider sees PIA's address |
-| If one tunnel breaks | Lookups carry on | If that slot looks connected but answers nothing, every device that isn't pinned loses DNS until the slot is rebuilt |
+| If one tunnel breaks | Lookups carry on | If that slot looks connected but answers nothing, every device that isn't assigned loses DNS until the slot is rebuilt |
 | What cfg-pia-wg says | Nothing: there is nothing to say | A note under the DNS field, naming the shared addresses. It's information, not a warning - you matched them on purpose |
 
 ##### 5.1.1. <a name='setup-a-reliable'></a>Setup A: reliable
@@ -245,8 +245,8 @@ For the **DoT Server List**, there are two sensible setups. Both work. Each cost
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
-  T["Tablet, pinned to wgc2"] -- "DNS, redirected to<br>1.1.1.3" --> W2["wgc2 tunnel,<br/>New Zealand"] --> CFF["Cloudflare<br/>family filter"]
-  TV["TV, not pinned"] -- "web and app traffic" --> W1["wgc1 tunnel, Melbourne<br/>(default connection)"]
+  T["Tablet, assigned to wgc2"] -- "DNS, redirected to<br>1.1.1.3" --> W2["wgc2 tunnel,<br/>New Zealand"] --> CFF["Cloudflare<br/>family filter"]
+  TV["TV, not assigned"] -- "web and app traffic" --> W1["wgc1 tunnel, Melbourne<br/>(default connection)"]
   TV -- "DNS lookups" --> SB["Router: encrypted<br/>lookup to<br>1.1.1.2"]
   RP["The router's<br/>own programs"] -- "ordinary lookup to<br>1.1.1.2" --> NET["Your internet<br/>connection"]
   SB --> NET
@@ -261,7 +261,7 @@ flowchart TB
   class CFF,CFS go
 ```
 
-<p align="center"><em>Setup A on stock: unpinned devices' lookups leave over your internet connection, encrypted, and no tunnel can take them down.</em></p>
+<p align="center"><em>Setup A on stock: unassigned devices' lookups leave over your internet connection, encrypted, and no tunnel can take them down.</em></p>
 
 Notice the TV. On stock its traffic leaves through `wgc1`, but its lookups leave through your internet connection, even though your default connection is a tunnel. They're encrypted, so your internet provider can't read them, but Cloudflare sees your home address.
 
@@ -281,8 +281,8 @@ The DoT Server List uses the same addresses as `wgc1`, and every other slot uses
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
-  L["Laptop, pinned to wgc3"] -- "DNS, redirected to<br>9.9.9.11" --> W3["wgc3 tunnel, Italy"] --> QE["Quad9, server<br/>near Italy"]
-  TV["TV, not pinned"] -- "web and app traffic" --> W1T["wgc1 tunnel, Melbourne<br/>(default connection)"]
+  L["Laptop, assigned to wgc3"] -- "DNS, redirected to<br>9.9.9.11" --> W3["wgc3 tunnel, Italy"] --> QE["Quad9, server<br/>near Italy"]
+  TV["TV, not assigned"] -- "web and app traffic" --> W1T["wgc1 tunnel, Melbourne<br/>(default connection)"]
   TV -- "DNS lookups" --> SB["Router: encrypted<br/>lookup to<br>9.9.9.9"]
   SB -- "9.9.9.9<br>is used only by wgc1" --> W1D["wgc1 tunnel, Melbourne"] --> QM["Quad9, server<br/>near Melbourne"]
   RP["The router's<br/>own programs"] -- "ordinary lookup to<br>1.1.1.2" --> NET["Your internet<br/>connection"] --> CFS["Cloudflare,<br/>nearest server"]
@@ -296,36 +296,36 @@ flowchart TB
   class QE,QM,CFS go
 ```
 
-<p align="center"><em>Setup B on stock: unpinned devices' lookups go through wgc1's tunnel, so the DNS provider sees PIA's address, not yours.</em></p>
+<p align="center"><em>Setup B on stock: unassigned devices' lookups go through wgc1's tunnel, so the DNS provider sees PIA's address, not yours.</em></p>
 
 There's a bonus in using `9.9.9.11` on overseas slots. It passes part of the sender's address on to the website's own DNS servers, and for a device on `wgc3`, the sender is PIA's server in Italy. Websites then send that device to their servers near Italy, not near you. Your home address isn't passed on.
 
 #### 5.2. <a name='what-to-set-on-merlin'></a>On Merlin
 
-On Merlin your default connection decides what an unpinned device's lookups do (section 2), so start there.
+On Merlin your default connection decides what an unassigned device's lookups do (section 2), so start there.
 
-- **The default connection is a tunnel.** Devices that aren't pinned use the **default slot's DNS servers** through that tunnel, so those servers are what decide who sees their lookups, and the default slot's tunnel is the one that must keep answering. The DoT Server List then serves the router's own lookups only.
-- **The default connection is the internet.** Devices that aren't pinned use the router's resolver, and the two setups apply to Merlin as they do to stock, with the differences in the table.
+- **The default connection is a tunnel.** Devices that aren't assigned use the **default slot's DNS servers** through that tunnel, so those servers are what decide who sees their lookups, and the default slot's tunnel is the one that must keep answering. The DoT Server List then serves the router's own lookups only.
+- **The default connection is the Internet.** Devices that aren't assigned use the router's resolver, and the two setups apply to Merlin as they do to stock, with the differences in the table.
 
 The settings for each setup are the tables in 5.1.1 and 5.1.2. What differs is what they cost:
 
 | | Setup A: reliable | Setup B: private |
 | --- | --- | --- |
 | DoT Server List | Addresses **no slot** uses | The same addresses as **one** slot in your own country, with the watchdog on. The highest-numbered running slot that lists them carries the router's own lookups (from build 588; before it, the first to start, so no other slot could use them at all) |
-| Lookups from devices that aren't pinned | Default connection the internet: straight out over your internet connection, encrypted. Default connection a tunnel: the default slot's DNS servers, through that tunnel | Default connection the internet: through that slot's tunnel, encrypted. Default connection a tunnel: the default slot's DNS servers, through that tunnel |
+| Lookups from devices that aren't assigned | Default connection the Internet: straight out over your internet connection, encrypted. Default connection a tunnel: the default slot's DNS servers, through that tunnel | Default connection the Internet: through that slot's tunnel, encrypted. Default connection a tunnel: the default slot's DNS servers, through that tunnel |
 | Who sees your home address | The DNS provider | Nobody while a slot carries them: the provider sees PIA's address. While every slot that lists the addresses is stopped, disabled or being rebuilt, the router's own lookups for them are refused (from build 588), not sent over your internet connection; before that they left from your home address, and the first minute or so of every boot still does |
-| If one tunnel breaks | Lookups carry on, unless it is the default connection | If the slot that carries them looks connected but answers nothing, the router's own lookups stop, and the watchdog's with them; devices that aren't pinned lose DNS only if that slot is also the default connection. If every slot that lists them is stopped, the router's own lookups fail until one is back |
+| If one tunnel breaks | Lookups carry on, unless it is the default connection | If the slot that carries them looks connected but answers nothing, the router's own lookups stop, and the watchdog's with them; devices that aren't assigned lose DNS only if that slot is also the default connection. If every slot that lists them is stopped, the router's own lookups fail until one is back |
 | What cfg-pia-wg says | Nothing: there is nothing to say | A note under the DNS field, naming the shared addresses, and a warning on DISABLE and DELETE. It's information, not a block - you matched them on purpose |
 
 On Merlin, with `wgc1` as the default connection in setup A, the TV's lookups are sent to `wgc1`'s DNS servers (Quad9 here) through `wgc1`'s tunnel, not out over your internet connection. Cloudflare doesn't see your home address, and a broken `wgc1` stops the TV's lookups.
 
-On Merlin, setup B carries the router's own lookups through the highest-numbered running slot that lists the addresses (from build 588; before it, the first to start). While that slot is stopped, disabled or being rebuilt, the router's own lookups fail rather than leave from your home address, and so do those of any device that relies on the router's resolver. They are not covered for the first minute or so of a boot, before the router's clock is set. Whether that is a trade you want is yours to decide: it is why setup A, with different addresses for the router and the slots, is the reliable one. If the slot that carries the addresses is also the default connection, its DNS servers are the ones devices that aren't pinned use too. ID-594 is the work item for choosing what carries the router's own DNS.
+On Merlin, setup B carries the router's own lookups through the highest-numbered running slot that lists the addresses (from build 588; before it, the first to start). While that slot is stopped, disabled or being rebuilt, the router's own lookups fail rather than leave from your home address, and so do those of any device that relies on the router's resolver. They are not covered for the first minute or so of a boot, before the router's clock is set. Whether that is a trade you want is yours to decide: it is why setup A, with different addresses for the router and the slots, is the reliable one. If the slot that carries the addresses is also the default connection, its DNS servers are the ones devices that aren't assigned use too. ID-594 is the work item for choosing what carries the router's own DNS.
 
 ### 6. <a name='using-a-slot-for-parental-controls'></a>Using a slot for parental controls
 
 This is a suggested approach, not advice. Your network and your family's setup are yours to decide.
 
-This works the same on stock and on Merlin: a device pinned to a slot has its ordinary lookups sent to that slot's DNS servers on both (Merlin's `DNSVPN` chains, measured 2026-11-14), and the device-side steps below don't depend on the firmware. A filtering DNS service on a child's slot only works when the child's device asks the router for DNS in the ordinary way. A device that encrypts its own DNS goes straight past the filter. One that sends plain DNS to another server does too on stock, but not on Merlin, where plain DNS on port 53 to any server is rewritten to the slot's (section 7.2.3); DoT is refused while DNS Director is on, and with it off nothing refuses DoT (measured on 2026-11-29 with an ad-blocking app that used its own encrypted DNS), and DoH isn't touched. On the child's device:
+This works the same on stock and on Merlin: a device assigned to a slot has its ordinary lookups sent to that slot's DNS servers on both (Merlin's `DNSVPN` chains, measured 2026-11-14), and the device-side steps below don't depend on the firmware. A filtering DNS service on a child's slot only works when the child's device asks the router for DNS in the ordinary way. A device that encrypts its own DNS goes straight past the filter. One that sends plain DNS to another server does too on stock, but not on Merlin, where plain DNS on port 53 to any server is rewritten to the slot's (section 7.2.3); DoT is refused while DNS Director is on, and with it off nothing refuses DoT (measured on 2026-11-29 with an ad-blocking app that used its own encrypted DNS), and DoH isn't touched. On the child's device:
 
 - **Android:** set **Settings > Network and internet > Private DNS** to **Off** or **Automatic**. Automatic is fine while DNS Director is on: the router refuses the encrypted attempt, so the device falls back to the ordinary way. With DNS Director off nothing refuses it, and whether Automatic then sends the device's lookups past the filter by DoT wasn't measured, so choose **Off**.
 - **iPhone and iPad:** turn off **iCloud Private Relay** (**Settings > [your name] > iCloud > Private Relay**). Remove any DNS profile under **Settings > General > VPN & Device Management**. Under **Settings > Wi-Fi**, tap the (i) next to your network and check that **Configure DNS** is **Automatic**.
@@ -359,11 +359,11 @@ flowchart TB
     N1["DNS Server"]
     N2["DoT Server List<br/>dnspriv_rulelist"]
     N3["Each slot's DNS<br/>wgcN_dns"]
-    N4["Device pinning"]
+    N4["Device assignment"]
   end
   N1 --> F1["/tmp/resolv.conf<br/>/etc/resolv.conf<br/>links here"]
   F1 --> RP["Router programs<br/>curl, time sync, email"]
-  D["Devices that<br/>aren't pinned"] --> DM["dnsmasq<br/>/etc/dnsmasq.conf"]
+  D["Devices that<br/>aren't assigned"] --> DM["dnsmasq<br/>/etc/dnsmasq.conf"]
   F2["/tmp/resolv.dnsmasq<br/>server=127.0.1.1"] --> DM
   DM --> SB["stubby at 127.0.1.1"]
   N2 --> F3["/etc/stubby/stubby.yml"]
@@ -372,10 +372,10 @@ flowchart TB
   RP --> RU
   SB --> RU
   RU --> OUT["A wgcN tunnel, or<br/>your internet<br/>connection"]
-  N3 --> VF["VPN_FUSION redirect<br/>pinned devices, UDP 53"]
+  N3 --> VF["VPN_FUSION redirect<br/>assigned devices, UDP 53"]
   N4 --> VF
   N4 --> DR["Device rules<br/>from device"]
-  PD["Pinned devices"] --> VF
+  PD["Assigned devices"] --> VF
   VF --> DR
   DR --> OUT
 
@@ -434,18 +434,20 @@ A tunnel that's **stopped** is different. When a slot is stopped, from the web i
 
 If the router's DNS Server setting uses the same address as a slot, you'll also see a second route for that address in each slot's table, through your internet connection with `metric 1`. The firmware adds it for the DNS Server setting. While the tunnel is up, the tunnel's route wins.
 
-##### 7.1.4. <a name='pinned-and-not-pinned-devices'></a>Pinned and not pinned devices
+<a id="714-pinned-and-not-pinned-devices"></a>
 
-| | Pinned to a slot | Not pinned |
+##### 7.1.4. <a name='pinned-and-not-pinned-devices'></a>Assigned and unassigned devices
+
+| | Assigned to a slot | Not assigned |
 | --- | --- | --- |
-| Web and app traffic | Its slot's table, through a rule of its own (`100: from <device> lookup <table>`) | The default connection's rule (`10000: iif br0 lookup <table>`), or the main table if the default is the internet |
+| Web and app traffic | Its slot's table, through a rule of its own (`100: from <device> lookup <table>`) | The default connection's rule (`10000: iif br0 lookup <table>`), or the main table if the default is the Internet |
 | Ordinary DNS to the router (UDP 53) | Redirected by `VPN_FUSION` to its slot's DNS servers, then routed like the rest of its traffic | Answered by dnsmasq, then stubby, then the router rules above |
 | DNS over TCP port 53, DoT (853) or DoH (443) | Not redirected: follows its own traffic route | Not redirected: follows the default connection |
 | DNS sent straight to another server, such as `8.8.8.8` | Not redirected: follows its own traffic route | Not redirected: follows the default connection |
 
 The redirect only matches UDP port 53 sent to the router's own address. DoH looks like ordinary web traffic, so no router can redirect it by port.
 
-One more thing about a pinned device's own route. The firmware copies a few routes through your internet connection into each slot's table: the router's own DNS servers, the tunnel's PIA server, and your internet provider's local network. Before build 480, a pinned device reached those addresses outside its tunnel, even with the tunnel up: a phone using Android's Private DNS at `1.1.1.2`, say, sent it from your real address. The app's fail-closed guard now holds each of those addresses to the tunnel, or blocks it while the tunnel is down.
+One more thing about an assigned device's own route. The firmware copies a few routes through your internet connection into each slot's table: the router's own DNS servers, the tunnel's PIA server, and your internet provider's local network. Before build 480, an assigned device reached those addresses outside its tunnel, even with the tunnel up: a phone using Android's Private DNS at `1.1.1.2`, say, sent it from your real address. The app's fail-closed guard now holds each of those addresses to the tunnel, or blocks it while the tunnel is down.
 
 #### 7.2. <a name='underneath-on-merlin'></a>On Merlin
 
@@ -453,7 +455,7 @@ One more thing about a pinned device's own route. The firmware copies a few rout
 
 - **dnsmasq** is the router's local DNS server, and **stubby** turns its lookups into DoT while DNS-over-TLS is on, as on stock.
 - **The router's own programs ask dnsmasq.** Their `/etc/resolv.conf` names `127.0.0.1`, so with DoT on their lookups go to stubby and so to the DoT Server List. With DoT off, dnsmasq's list of servers becomes the DNS Server setting, and they go to those addresses as ordinary DNS (measured 2026-11-20, once each way; the DoT-off run needed the router's WAN DNS settings applied again, `restart_wan_dns`, for it to rewrite that list: on 2026-11-29, with only stubby and dnsmasq restarted, dnsmasq kept forwarding to the stopped stubby and the router's lookups failed, and with `restart_wan_dns` as well they went to the DNS Server setting as ordinary lookups, through the tunnel chosen to carry them).
-- **`DNSVPN` chains rewrite a routed device's lookups.** Each slot has a `DNSVPN<unit>` chain in the nat table, units 6 to 10 for `wgc1` to `wgc5`, rewriting a pinned device's lookups to the slot's DNS servers. When the default connection is a tunnel, a whole-network rule in the default slot's chain does the same for every device not matched earlier.
+- **`DNSVPN` chains rewrite a routed device's lookups.** Each slot has a `DNSVPN<unit>` chain in the nat table, units 6 to 10 for `wgc1` to `wgc5`, rewriting an assigned device's lookups to the slot's DNS servers. When the default connection is a tunnel, a whole-network rule in the default slot's chain does the same for every device not matched earlier.
 - **A slot's DNS addresses get a route, not a rule.** At the slot's start Merlin runs `ip route add <address> dev wgcN` for each address, in the main table. It fails when a route to the address exists, so the first slot to start keeps it, and stopping the slot deletes its interface and with it the route (`rc/wireguard.c`, tag 3004.388.13). The firmware also adds a route for each of the router's DNS addresses through your internet connection, with `metric 1`, whenever the internet connection comes up (`rc/wan.c`). That is where the router's lookups go when no slot holds the address.
 
 Put together, a lookup on Merlin takes one of these roads:
@@ -464,8 +466,8 @@ flowchart TB
   D["A device on your LAN"] -- "DNS on port 53,<br/>UDP or TCP,<br/>to any server" --> NAT["nat table, PREROUTING:<br/>the DNSVPN chains<br/>are checked first"]
   D -- "DoT, port 853" --> REJ["Refused by DNS Director,<br/>while it is on"]
   D -- "DoH, port 443" --> TR["Not rewritten: follows<br/>the device's traffic route"]
-  NAT -- "pinned device, or the<br/>default connection<br/>is a tunnel" --> SD["Rewritten to that slot's<br/>DNS servers, sent<br/>through its tunnel"]
-  NAT -- "default connection<br/>is the internet" --> DM["DNS Director sends it<br/>to the router's dnsmasq"]
+  NAT -- "assigned device, or the<br/>default connection<br/>is a tunnel" --> SD["Rewritten to that slot's<br/>DNS servers, sent<br/>through its tunnel"]
+  NAT -- "default connection<br/>is the Internet" --> DM["DNS Director sends it<br/>to the router's dnsmasq"]
   RP["The router's<br/>own programs"] -- "127.0.0.1" --> DM
   DM -- "DoT on" --> ST["stubby, to the<br/>DoT Server List"]
   DM -- "DoT off" --> DS["The DNS Server<br/>setting"]
@@ -500,11 +502,13 @@ The rules for a tunnel chosen in DNS > DNS SETTINGS to carry the router's own lo
 
 The guard runs at boot, when a tunnel starts and when the router restarts DNS, the internet connection or stubby. While a watchdog rebuilds a slot that has no DoH server it lifts the refusal for that slot's addresses (marker `/tmp/cfg-pia-wg-hold-lift`, which expires after 10 minutes) and puts it back when the watchdog ends.
 
-##### 7.2.3. <a name='merlin-pinned-and-not'></a>Pinned and not pinned devices
+<a id="723-pinned-and-not-pinned-devices"></a>
+
+##### 7.2.3. <a name='merlin-pinned-and-not'></a>Assigned and unassigned devices
 
 What a lookup does on Merlin depends on how it is sent. The left column was probed, the right column was read from the router's rules:
 
-| Sent as | Pinned device, or not pinned with a tunnel as the default | Not pinned, the internet as the default |
+| Sent as | Assigned device, or not assigned with a tunnel as the default | Not assigned, the Internet as the default |
 | --- | --- | --- |
 | Ordinary DNS, UDP port 53, to the router | Rewritten to the slot's DNS server and answered from the tunnel's address | Forced to the router, which answers with dnsmasq, then stubby |
 | Ordinary DNS, TCP port 53, to the router | Rewritten, as UDP is | Forced to the router, as UDP is |
@@ -512,7 +516,7 @@ What a lookup does on Merlin depends on how it is sent. The left column was prob
 | DoT, TCP port 853 | Refused (with DNS Director on): the connection never starts | Refused (with DNS Director on) |
 | DoH, TCP port 443 | Not rewritten: an ordinary connection that leaves from the tunnel's address | Not rewritten: an ordinary connection that leaves through your internet connection |
 
-Measured on 388.13_0 on 2026-11-22 on one router, with DNS-over-TLS and DNS Director on, from a PC that the default slot's whole-network rule covered: its counter rose from 554 to 579 packets across the probes and no per-device rule moved, and each probe's entry in the router's connection table showed the rewrite, or the lack of one, and the interface it left by. A device pinned to a slot that isn't the default was measured on 2026-11-29 with DNS Director off: a phone pinned to `wgc3` had a plain lookup to the router rewritten to `wgc3`'s DNS server (the rewrite rule counted 9 packets), and a desktop pinned to `wgc5` had both a lookup to the router and one to `8.8.4.4` rewritten to `wgc5`'s `1.1.1.1` and sent from `wgc5`'s tunnel address. The right column is read from the rules and from DNS Director's (`DNSFILTER`, which sends port 53 to the router, and `DNSFILTER_DOT`, which refuses port 853 from the LAN), and was probed on 2026-11-29 with the internet as the default and DNS Director off, from the desktop moved to "default": a plain lookup to the router was not rewritten and the router answered it; a plain lookup to `8.8.4.4` was not rewritten either and left from `wgc3`'s tunnel address, because `wgc3` listed `8.8.4.4` as its DNS and Merlin keeps a route to each slot's DNS address in the main table (section 7.2.1), so an unpinned device's traffic to a slot's DNS address goes through that slot even when the default is the internet. DoH to `1.1.1.2` from a phone was not rewritten and left from the router's own internet address. DNS Director makes no difference to a device that isn't pinned while the default is a tunnel (2026-11-20). With DNS Director off, a phone's DoT connection to `9.9.9.9` on port 853 was not refused (2026-11-29): it left from `wgc1`'s tunnel address, the slot that held the route to `9.9.9.9`, and stayed up for the whole recording. A rewrite is decided when a connection starts: a device moved from a slot to the default kept its old rewrite on a UDP connection it kept using, until the connection had been idle for 30 seconds (2026-11-29). This is wider than stock's redirect, which matches UDP port 53 sent to the router's own address only (section 7.1.4). ARCHITECTURE 6.10 lists every run.
+Measured on 388.13_0 on 2026-11-22 on one router, with DNS-over-TLS and DNS Director on, from a PC that the default slot's whole-network rule covered: its counter rose from 554 to 579 packets across the probes and no per-device rule moved, and each probe's entry in the router's connection table showed the rewrite, or the lack of one, and the interface it left by. A device assigned to a slot that isn't the default was measured on 2026-11-29 with DNS Director off: a phone assigned to `wgc3` had a plain lookup to the router rewritten to `wgc3`'s DNS server (the rewrite rule counted 9 packets), and a desktop assigned to `wgc5` had both a lookup to the router and one to `8.8.4.4` rewritten to `wgc5`'s `1.1.1.1` and sent from `wgc5`'s tunnel address. The right column is read from the rules and from DNS Director's (`DNSFILTER`, which sends port 53 to the router, and `DNSFILTER_DOT`, which refuses port 853 from the LAN), and was probed on 2026-11-29 with the Internet as the default and DNS Director off, from the desktop moved to "default": a plain lookup to the router was not rewritten and the router answered it; a plain lookup to `8.8.4.4` was not rewritten either and left from `wgc3`'s tunnel address, because `wgc3` listed `8.8.4.4` as its DNS and Merlin keeps a route to each slot's DNS address in the main table (section 7.2.1), so an unassigned device's traffic to a slot's DNS address goes through that slot even when the default is the Internet. DoH to `1.1.1.2` from a phone was not rewritten and left from the router's own internet address. DNS Director makes no difference to a device that isn't assigned while the default is a tunnel (2026-11-20). With DNS Director off, a phone's DoT connection to `9.9.9.9` on port 853 was not refused (2026-11-29): it left from `wgc1`'s tunnel address, the slot that held the route to `9.9.9.9`, and stayed up for the whole recording. A rewrite is decided when a connection starts: a device moved from a slot to the default kept its old rewrite on a UDP connection it kept using, until the connection had been idle for 30 seconds (2026-11-29). This is wider than stock's redirect, which matches UDP port 53 sent to the router's own address only (section 7.1.4). ARCHITECTURE 6.10 lists every run.
 
 #### 7.3. <a name='common-dns-services'></a>Common DNS services
 
@@ -558,7 +562,7 @@ nvram get dnspriv_rulelist                       # the DoT Server List
 nvram show 2>/dev/null | grep -E '^wgc[0-9]_dns' # each slot's DNS servers
 ip rule show                                     # all routing rules
 ip route get 9.9.9.9                             # the route for one address
-iptables -t nat -S VPN_FUSION                    # pinned devices' redirects
+iptables -t nat -S VPN_FUSION                    # assigned devices' redirects
 for t in 5 6 7 8 9; do echo "table $t:"; ip route show table $t; done
                                                  # each slot's routing table
 ```
@@ -576,7 +580,7 @@ nvram show 2>/dev/null | grep -E '^wgc[0-9]_dns'  # each slot's DNS servers
 ip route show table main                          # a route to each held slot DNS address
 ip rule show | grep 'iif lo'                      # the guard's rule for each running slot
 iptables -t raw -S OUTPUT                         # the guard's refusals
-iptables -t nat -S | grep DNSVPN                  # pinned devices' rewrites
+iptables -t nat -S | grep DNSVPN                  # assigned devices' rewrites
 ```
 
 If `ip route get` names a `wgc` interface for an address in your router's DNS Server or DoT Server List, that address is shared with a slot. An empty `iptables -t raw -S OUTPUT` with a shared address means the guard isn't in place or the clock isn't set yet.

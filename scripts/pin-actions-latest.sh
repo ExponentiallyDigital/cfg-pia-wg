@@ -4,8 +4,12 @@
 #
 # Pins GitHub Actions 'uses:' references to the commit SHA of their latest release, then checks every pin.
 #
+# A release waits 7 days before it is taken, so that a bad one has time to be noticed and withdrawn (ID-1330).
+# Its age is GitHub's own date for the release, never the commit's, which its author can set. One whose age
+# can't be read isn't taken. What is pinned already stays, however young.
+#
 # For each action found in .github/workflows/*.yml (and *.yaml):
-#   1. Looks up the latest release tag via the GitHub API (cached with a 24h TTL)
+#   1. Looks up the newest tag released at least 7 days ago via the GitHub API (cached with a 24h TTL)
 #   2. Resolves that tag to a full commit SHA (cached against the tag it was resolved from)
 #   3. Rewrites in-place as:  owner/repo@<sha> # v<latest>
 # When the API cannot answer (offline, rate limit, bad token) the tag and SHA come from `git ls-remote`,
@@ -37,6 +41,9 @@
 # Requires: bash 4.4+, curl, jq, git. Set NO_COLOR to turn off colours.
 
 set -euo pipefail
+
+# shellcheck source=scripts/patient-save.sh
+. "$(dirname "$0")/patient-save.sh"
 
 WORKFLOW_DIR=".github/workflows"
 TOKEN="${GITHUB_TOKEN:-}"
@@ -80,6 +87,9 @@ fi
 STARTED=$(date +%s)
 CACHE_FILE=".github/pin-cache.json"
 CACHE_TTL_SECONDS=$((24 * 60 * 60))
+MIN_AGE_DAYS=7
+# How many newer versions to ask the age of, before staying with what is pinned.
+MAX_AGE_LOOKUPS=10
 SEMVER_RE='^v?[0-9]+(\.[0-9]+){0,2}$'
 SHA_RE='^[0-9a-f]{40}$'
 # Matches:  [leading ws][- ]uses: owner/repo[/path]@ref [# comment]
@@ -174,11 +184,16 @@ is_older() {
 
 highest_semver() {
     # Reads tag names on stdin and prints the highest plain semver tag.
+    sorted_semver | tail -n 1
+}
+
+sorted_semver() {
+    # Reads tag names on stdin and prints the plain semver ones, lowest first.
     # On a tie (v4 and v4.0.0) the longer, more specific name wins.
     { grep -E "$SEMVER_RE" || true; } |
         awk '{ v = $0; sub(/^[vV]/, "", v); n = split(v, p, "."); while (n < 3) p[++n] = 0
                printf "%s.%s.%s\t%d\t%s\n", p[1], p[2], p[3], length($0), $0 }' |
-        sort -t $'\t' -k1,1V -k2,2n | tail -n 1 | cut -f 3
+        sort -t $'\t' -k1,1V -k2,2n | cut -f 3
 }
 
 format_http_status() {
@@ -265,11 +280,67 @@ tag_for_commit() {
 ###############################################################################
 # Lookups. Results come back in R_* variables, never on stdout, so status lines can't leak into them.
 ###############################################################################
+pinned_tag() {
+    # The highest version the workflows pin of this action, or nothing.
+    local repo="$1" k
+    for ((k = 0; k < N; k++)); do
+        if [[ "${E_REPO[$k]}" == "$repo" && "${E_REF[$k]}" =~ $SHA_RE && -n "${E_TAG[$k]}" ]]; then
+            echo "${E_TAG[$k]}"
+        fi
+    done | highest_semver
+}
+
+old_enough() {
+    # old_enough <tag> <published_at>; notes a tag that has to wait in R_WAIT
+    local tag="$1" published="$2" secs age="age not known"
+    # Checked first: seconds_since takes a date it can't read for a very old one.
+    if [[ "$published" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]]; then
+        secs=$(seconds_since "$published")
+        if (( secs >= MIN_AGE_DAYS * 86400 )); then
+            return 0
+        fi
+        age="$(format_age "$secs") old"
+    fi
+    R_WAIT="${R_WAIT:+$R_WAIT, }$tag ($age)"
+    return 1
+}
+
+choose_tag() {
+    # choose_tag <repo> <file of tag names>; sets CHOSEN to the newest version that has had its week. A version that is
+    # pinned already is chosen without asking its age.
+    local repo="$1" names="$2" pinned candidate published asked=0
+    CHOSEN=""
+    pinned=$(pinned_tag "$repo")
+    while read -r candidate; do
+        if [[ -n "$pinned" ]] && ! is_older "$pinned" "$candidate"; then
+            CHOSEN="$candidate"
+            return 0
+        fi
+        if (( asked >= MAX_AGE_LOOKUPS )); then
+            if [[ -z "$pinned" ]]; then
+                return 0
+            fi
+            continue
+        fi
+        asked=$((asked + 1))
+        published=""
+        api_get "https://api.github.com/repos/$repo/releases/tags/$candidate" "$WORK/release.json"
+        if [[ "$HTTP_STATUS" == "200" ]]; then
+            published=$(jq -r '.published_at // empty' "$WORK/release.json")
+        fi
+        if old_enough "$candidate" "$published"; then
+            CHOSEN="$candidate"
+            return 0
+        fi
+    done < <(sorted_semver < "$names" | awk '{ t[NR] = $0 } END { for (i = NR; i > 0; i--) print t[i] }')
+}
+
 resolve_latest_tag() {
     local repo="$1" cached_tag cached_checked age failure="" page=1 count tag="" src="API"
-    R_TAG="" R_SRC="" R_FAIL=""
+    R_TAG="" R_SRC="" R_FAIL="" R_WAIT=""
 
-    cached_tag=$(cache_get "$repo" "latestTag")
+    # Not the older field latestTag, which was chosen without the wait.
+    cached_tag=$(cache_get "$repo" "agedTag")
     cached_checked=$(cache_get "$repo" "lastChecked")
     if [[ "$FORCE_REFRESH" == false && -n "$cached_tag" && -n "$cached_checked" ]]; then
         age=$(seconds_since "$cached_checked")
@@ -307,31 +378,37 @@ resolve_latest_tag() {
         page=$((page + 1))
     done
 
-    tag=$(highest_semver < "$WORK/alltags")
+    choose_tag "$repo" "$WORK/alltags"
+    tag="$CHOSEN"
     if [[ -z "$failure" ]]; then
-        vlog "$repo tags API: $(wc -l < "$WORK/alltags" | tr -d ' ') tags over $page page(s), highest semver ${tag:-none}"
+        vlog "$repo tags API: $(wc -l < "$WORK/alltags" | tr -d ' ') tags over $page page(s), chosen ${tag:-none}, waiting ${R_WAIT:-none}"
     fi
 
     # Fallback: repo has no semver-looking tags at all (rare - e.g. an
     # action that only ever cuts GitHub Releases without matching git
     # tags). Only in that case do we trust /releases/latest.
-    if [[ -z "$tag" && -z "$failure" ]]; then
+    if [[ -z "$tag" && -z "$failure" && -z "$R_WAIT" ]]; then
         api_get "https://api.github.com/repos/$repo/releases/latest" "$WORK/resp.json"
         if [[ "$HTTP_STATUS" == "200" ]]; then
             tag=$(jq -r '.tag_name // empty' "$WORK/resp.json")
             src="releases API"
+            if [[ -n "$tag" ]] && ! old_enough "$tag" "$(jq -r '.published_at // empty' "$WORK/resp.json")"; then
+                tag=""
+            fi
         else
             failure="no semver tags, releases API $(format_http_status "$HTTP_STATUS")"
         fi
     fi
 
     if [[ -z "$tag" && -n "$failure" ]] && remote_ok "$repo"; then
-        tag=$(cut -d ' ' -f 1 "$(tags_file "$repo")" | highest_semver)
+        cut -d ' ' -f 1 "$(tags_file "$repo")" > "$WORK/alltags"
+        choose_tag "$repo" "$WORK/alltags"
+        tag="$CHOSEN"
         src="git"
     fi
 
     if [[ -n "$tag" ]]; then
-        cache_set "$repo" "latestTag" "$tag"
+        cache_set "$repo" "agedTag" "$tag"
         cache_set "$repo" "lastChecked" "$(now_iso)"
         R_TAG="$tag" R_SRC="$src"
         return 0
@@ -342,6 +419,10 @@ resolve_latest_tag() {
         return 0
     fi
 
+    if [[ -n "$R_WAIT" ]]; then
+        R_FAIL="no version is known to be $MIN_AGE_DAYS days old: $R_WAIT"
+        return 0
+    fi
     R_FAIL="${failure:-no usable tag in tags or releases}, git could not list tags"
 }
 
@@ -530,6 +611,9 @@ for repo in "${REPOS[@]}"; do
                 st="UPDATED" det="${etag:-untagged} -> $R_TAG, $(short "$ref") -> $(short "$R_SHA")"
             fi
         fi
+        if [[ -n "$R_TAG" && -n "$R_WAIT" ]]; then
+            det="$det; waits for its $MIN_AGE_DAYS days: $R_WAIT"
+        fi
         E_STATUS[k]="$st" E_DETAIL[k]="$det"
         COUNTS[$st]=$(( ${COUNTS[$st]} + 1 ))
 
@@ -606,7 +690,7 @@ for file in "${FILES[@]}"; do
                 fi
             done
         } > "$WORK/write.tmp"
-        cat "$WORK/write.tmp" > "$file"
+        patiently cp "$WORK/write.tmp" "$file"
     fi
 
     plural="s"

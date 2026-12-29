@@ -7,12 +7,15 @@
 # Andrew wants to look at on the way (ID-1211). Each stage checks that the one before it happened, and stops when it didn't:
 # on 2026-12-26 the script could not wait for him, so the promotions were run by hand, and internal went straight to production.
 #
+# It can be started again with the same command, at any point (ID-1294): what GitHub already has is said and not done twice. Its
+# own tag's run, a listing or a promotion still going is watched to its result, and only a release run of another tag or branch stops it.
+#
 # Run after the dev-to-main pull request is merged. BUILD is the build number in pubspec.yaml on origin/main. The second argument says
 # whether the store listings are published: `auto` (the default) does it when a store screenshot or listing text differs from the previous tag.
 # WATCH_INTERVAL is the seconds between looks (20), STALL_MINUTES how long any one run may take before the script stops (75).
 #
 # What it does, in order, each step printed:
-#   1. checks BUILD is the version on origin/main, and that no release run is queued or running; tags origin/main and pushes the tag;
+#   1. checks BUILD is the version on origin/main, and that no other release run is queued or running; tags origin/main and pushes the tag;
 #   2. watches the release run job by job, and re-runs its failed jobs once if the log shows a download error, an HTTP 429, a job no
 #      runner took or a host that would not resolve; any other failure, or a second one, stops the script with the log's last lines.
 #      A release run is never cancelled (BUILDING.md 2.1.10 step 5);
@@ -113,8 +116,24 @@ settle() {
   done
 }
 
-# Starts workflow $1 on main, finds the run it made, and settles it.
+# Whether workflow $1 has published since the release run was started. Both times are UTC in one form, which sorts as text.
+listing_done() {
+  since=$(read_gh run view "$rid" --repo "$REPO" --json createdAt --jq .createdAt) || stop "cannot read when the release run started"
+  at=$(read_gh run list --repo "$REPO" --workflow "$1" --status success --limit 20 --json createdAt,displayTitle --jq '[.[] | select(.displayTitle | endswith("publish"))][0].createdAt') || stop "cannot read the runs of $1"
+  [ -n "$at" ] && [ "$at" != "null" ] && awk -v a="$at" -v s="$since" 'BEGIN { exit !(a > s) }'
+}
+
+# Publishes with workflow $1 on main ($2 its label) and settles the run, unless it has been done since the release run started. A
+# run still going is settled instead: one that only checks says so in its title, and one just started has no title of its own yet.
 run_listing() {
+  if listing_done "$1"; then say "$2 was already published at $at, after the release run started: it is not published again"; return 0; fi
+  going=$(read_gh run list --repo "$REPO" --workflow "$1" --limit 10 --json databaseId,status,displayTitle \
+    --jq '[.[] | select(.status != "completed" and (.displayTitle | test("check only|list what is waiting") | not))][0].databaseId // empty') || stop "cannot read the runs of $1"
+  if [ -n "$going" ]; then
+    say "$2 is already being published by run $going: watching it"
+    settle "$going" "$2" "$RERUN_CAUSES"
+    return 0
+  fi
   before=$(latest_id "$1")
   login_gh workflow run "$1" --repo "$REPO" --ref main || stop "could not start $1"
   id=$(wait_new_run "$1" "$before") || stop "no run of $1 appeared after it was started"
@@ -128,6 +147,7 @@ approve() {
   while [ "$n" -lt 15 ]; do
     waiting=$(read_gh api "repos/$REPO/actions/runs/$a_id/pending_deployments" --jq 'length' 2>/dev/null)
     [ "${waiting:-0}" -gt 0 ] && break
+    [ "$(read_gh run view "$a_id" --repo "$REPO" --json status --jq .status 2>/dev/null)" != "completed" ] || break
     sleep "$INTERVAL"
     n=$((n + 1))
   done
@@ -145,8 +165,52 @@ approve() {
   rm -f "${TMPDIR:-/tmp}/drive-release-approve.$$"
 }
 
-# Promotes BUILD from track $1 to track $2 on both stores and settles the run. The run's id is left in PROMOTE_ID.
+# The ids of the runs in $runs with the exact title $1 that match the state $2 (going or passed), newest first.
+runs_titled() {
+  printf '%s\n' "$runs" | awk -F'|' -v t="$1" -v s="$2" '
+    { title = $0; sub(/^[^|]*[|][^|]*[|][^|]*[|]/, "", title) }
+    title == t && ((s == "going" && $2 != "completed") || (s == "passed" && $2 == "completed" && $3 == "success")) { print $1 }'
+}
+
+# Looks for the promotion of BUILD from $1 to $2 that GitHub already has. Returns 0 when it has passed on both stores, with the
+# ids of its runs in PROMOTE_ID, and 1 when it is still to be started. One still going is settled first; one that passed on only
+# one store stops the script, since whether to finish it is for Andrew.
+already_promoted() {
+  p_title="Promote build $BUILD - $1 to $2"
+  while :; do
+    n=0
+    while :; do
+      runs=$(read_gh run list --repo "$REPO" --workflow promote.yml --limit 50 --json databaseId,status,conclusion,displayTitle \
+        --jq '.[] | "\(.databaseId)|\(.status)|\(.conclusion)|\(.displayTitle)"') || stop "cannot read the promotions made so far"
+      # A run just started has the workflow's name until GitHub gives it its own (ID-1001), so it can't be told yet.
+      untitled=$(runs_titled "Promote release" going | head -n 1)
+      [ -n "$untitled" ] || break
+      [ "$n" -lt 15 ] || stop "run $untitled is titled 'Promote release', so whether it is this promotion can't be told: it is left alone and nothing is started"
+      sleep "$INTERVAL"
+      n=$((n + 1))
+    done
+    p_going=$({ runs_titled "$p_title" going; runs_titled "$p_title (Google Play only)" going; runs_titled "$p_title (App Store only)" going; } | head -n 1)
+    [ -n "$p_going" ] || break
+    say "build $BUILD is already being promoted from $1 to $2 by run $p_going: watching it"
+    case "$2" in *PRODUCTION*) approve "$p_going" ;; esac
+    settle "$p_going" "the promotion $1 to $2" "$PROMOTE_CAUSES"
+  done
+  PROMOTE_ID=$(runs_titled "$p_title" passed | head -n 1)
+  if [ -z "$PROMOTE_ID" ]; then
+    p_play=$(runs_titled "$p_title (Google Play only)" passed | head -n 1)
+    p_apple=$(runs_titled "$p_title (App Store only)" passed | head -n 1)
+    [ -n "$p_play$p_apple" ] || return 1
+    [ -n "$p_play" ] || stop "build $BUILD was promoted from $1 to $2 on the App Store only (run $p_apple), and Google Play is left. Nothing more was started: ask Andrew whether to finish it"
+    [ -n "$p_apple" ] || stop "build $BUILD was promoted from $1 to $2 on Google Play only (run $p_play), and the App Store is left. Nothing more was started: ask Andrew whether to finish it"
+    PROMOTE_ID="$p_play $p_apple"
+  fi
+  say "build $BUILD was already promoted from $1 to $2 (run $PROMOTE_ID): it is not promoted again"
+}
+
+# Promotes BUILD from track $1 to track $2 on both stores and settles the run, unless that has been done. The run's id is left in
+# PROMOTE_ID, or two ids when each store had its own run.
 promote() {
+  if already_promoted "$1" "$2"; then return 0; fi
   before=$(latest_id promote.yml)
   login_gh workflow run promote.yml --repo "$REPO" -f build="$BUILD" -f source_track="$1" -f target_track="$2" -f stores=both -f dry_run=false \
     || stop "could not start the promotion $1 to $2"
@@ -180,12 +244,8 @@ need_promoted() {
 
 # Stops unless workflow $1 has published ($2 its label) since the release run was started.
 need_listing() {
-  since=$(read_gh run view "$rid" --repo "$REPO" --json createdAt --jq .createdAt) || stop "cannot read when the release run started"
-  at=$(read_gh run list --repo "$REPO" --workflow "$1" --status success --limit 20 --json createdAt,displayTitle --jq '[.[] | select(.displayTitle | endswith("publish"))][0].createdAt') || stop "cannot read the runs of $1"
-  # Both are UTC in one form, which sorts as text.
-  if [ -z "$at" ] || [ "$at" = "null" ] || ! awk -v a="$at" -v s="$since" 'BEGIN { exit !(a > s) }'; then
+  listing_done "$1" ||
     stop "the store listings changed and $2 has not been published since the release run, so the promotions wait for it: sh scripts/drive-release.sh $BUILD $LISTINGS listings"
-  fi
 }
 
 # ---- 1. the build, the tag ----
@@ -194,8 +254,9 @@ spec=$(git show origin/main:pubspec.yaml | pubspec_version)
 [ "${spec#*+}" = "$BUILD" ] || stop "build $BUILD was given, and pubspec.yaml on origin/main says '${spec}': the merge has not happened, or the build number is wrong"
 TAG="v${spec%+*}"
 prev=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1)
-busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
-[ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running; one at a time (BUILDING.md 2.1.10 step 2)"
+busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status,headBranch \
+  --jq "[.[] | select(.status != \"completed\" and .headBranch != \"$TAG\")] | length")
+[ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running that are not $TAG's; one at a time (BUILDING.md 2.1.10 step 2)"
 if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
   say "tag $TAG is already on origin; it is not made again"
 elif ! doing tag; then
@@ -209,8 +270,8 @@ fi
 rid=""
 n=0
 while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
-  line=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 1 --json databaseId,headBranch --jq '.[0] | "\(.databaseId) \(.headBranch)"')
-  case "$line" in *" $TAG") rid=${line%% *} ;; esac
+  # By its tag, so a trial build started later can't hide it (ID-1294).
+  rid=$(read_gh run list --repo "$REPO" --workflow release.yml --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
   if [ -z "$rid" ]; then sleep "$INTERVAL"; n=$((n + 1)); fi
 done
 [ -n "$rid" ] || stop "no release.yml run for $TAG appeared"
@@ -248,7 +309,7 @@ promote beta '** PRODUCTION **'
 PROD_ID=$PROMOTE_ID
 
 # ---- 5. the read-back ----
-prod_log=$(read_gh run view "$PROD_ID" --repo "$REPO" --log 2>&1)
+prod_log=$(for p_id in $PROD_ID; do read_gh run view "$p_id" --repo "$REPO" --log 2>&1; done)
 play_line=$(printf '%s\n' "$prod_log" | grep -E "Promoted $BUILD \(v" | head -n 1 | sed -E 's/^.*(Promoted )/\1/')
 apple_line=$(printf '%s\n' "$prod_log" | grep -E "Sent .*\($BUILD\) to App Review" | head -n 1 | sed -E 's/^.*(Sent )/\1/')
 [ -n "$play_line" ] || stop "the production run passed, but its log has no 'Promoted $BUILD' line from Google Play, so production is not confirmed"

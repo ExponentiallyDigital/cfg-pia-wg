@@ -34,6 +34,7 @@ import '../plain_error.dart';
 import '../router_facts.dart';
 import '../router_slot_service.dart';
 import '../session_controller.dart';
+import '../widgets/app_alert.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
 import '../tunnel_status.dart';
 import '../widgets/app_button.dart';
@@ -82,13 +83,11 @@ String get kSpeedFailed => currentL10n.netSpeedFailed;
 String get kSpeedFailedWan => currentL10n.netSpeedFailedWan;
 
 /// The confirmation TEST SPEED asks first (ID-604): who is asked, what they see and how much it uses.
-String speedConfirmation(String tunnel, SpeedService s) =>
-    currentL10n.netSpeedConfirm(s.name, tunnel, speedTestDataUse());
+String speedConfirmation(SpeedService s) => currentL10n.netSpeedConfirm(s.name, speedTestDataUse());
 
 /// The confirmation for the same test over the internet connection (ID-736). Cloudflare sees the connection's own
 /// address here, and a metered connection, a phone's tether for one, pays for the data.
-String speedConfirmationWan(SpeedService s) =>
-    currentL10n.netSpeedConfirmWan(s.name, speedTestDataUse(connection: true));
+String speedConfirmationWan(SpeedService s) => currentL10n.netSpeedConfirmWan(s.name, speedTestDataUse());
 
 class NetworkScreen extends StatefulWidget {
   const NetworkScreen({
@@ -290,22 +289,25 @@ class _NetworkScreenState extends State<NetworkScreen> {
     final controller = SessionScope.of(context);
     final label = slot == 0 ? currentL10n.netTheConnection : 'wgc$slot';
     if (!await _confirmSpeed(label, wan: slot == 0) || !mounted) return;
+    // The log names the region too, since a log is read later, when the slot may hold another one (ID-1305).
+    final region = [for (final t in _tunnels ?? const <_TunnelRow>[]) if (t.slot == slot) t.region].firstOrNull ?? '';
+    final logged = slot == 0 ? label : slotLabel(slot, region);
     setState(() {
       _speedBusy = slot;
       _speedProgress.remove(slot);
     });
-    controller.logEntry(currentL10n.netTesting(label, kSpeedService.name));
+    controller.logEntry(currentL10n.netTesting(logged, kSpeedService.name));
     try {
       final result = await _runSpeed(controller, slot);
       controller.logEntry(switch (result.outcome) {
-        SpeedOutcome.done => currentL10n.netResult(label, _speedAndTimingText(result)),
-        SpeedOutcome.noRoute => currentL10n.netNotTested(label),
-        SpeedOutcome.failed => currentL10n.netNoFigure(label),
-        SpeedOutcome.refused => currentL10n.netRefused(label, kSpeedService.name, speedRefusedText(result)),
+        SpeedOutcome.done => currentL10n.netResult(logged, _speedAndTimingText(result)),
+        SpeedOutcome.noRoute => currentL10n.netNotTested(logged),
+        SpeedOutcome.failed => currentL10n.netNoFigure(logged),
+        SpeedOutcome.refused => currentL10n.netRefused(logged, kSpeedService.name, speedRefusedText(result)),
       }, isWarning: result.outcome != SpeedOutcome.done);
       _keepSpeed(slot, result);
     } catch (e) {
-      controller.logEntry(currentL10n.netRunFailed(label, plainError(e)), isWarning: true);
+      controller.logEntry(currentL10n.netRunFailed(logged, plainError(e)), isWarning: true);
       _keepSpeed(slot, const SpeedResult(SpeedOutcome.failed));
     } finally {
       if (mounted) setState(() => _speedBusy = null);
@@ -316,11 +318,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
   Future<bool> _confirmSpeed(String label, {bool wan = false}) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
+      builder: (ctx) => AppAlert(
         title: Text(wan ? currentL10n.netConfirmTitleWan : currentL10n.netConfirmTitle(label),
             style: const TextStyle(color: kHighlight, fontSize: 14)),
-        content: Text(wan ? speedConfirmationWan(kSpeedService) : speedConfirmation(label, kSpeedService),
+        content: Text(wan ? speedConfirmationWan(kSpeedService) : speedConfirmation(kSpeedService),
             style: const TextStyle(color: kText, fontSize: 12)),
         actions: dialogActions(kHelpNetwork, [
           AppButton(

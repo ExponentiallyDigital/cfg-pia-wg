@@ -8,12 +8,16 @@ check_pictures.py uses reads nothing there. So the two box shapes are slid over 
 place that matches one is a hit. On build 631's pictures the real boxes scored 0.93 to 1.00, and the box-shaped parts of
 two properly drawn Chinese characters scored 0.83, so CUT sits between. Read the drawings, not the shrunken store copies.
 Needs numpy, Pillow and Flutter's fonts.
+
+The sums are made by PyTorch when it is there, on the graphics card if it can use one, and by numpy when it isn't (ID-1335).
+On 2026-12-29 one picture took 0.2 to 0.5 seconds on an RTX 5070 Ti, 1.5 on 16 threads and 16 on one core, with the same score.
+BUILDING.md section 1 says how to install it.
 """
 import glob
 import os
 import shutil
 import sys
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -58,9 +62,13 @@ def fast(n):
         n += 1
 
 
+def load(path):
+    return np.array(Image.open(path).convert('L'), dtype=np.float32)
+
+
 def hits(path):
     """(path, hits), each hit (score, kind, x, y, width, height), best first."""
-    g = np.asarray(Image.open(path).convert('L'), dtype=np.float32)
+    g = load(path)
     big = max(SIZES) * 2
     shape = (fast(g.shape[0] + big), fast(g.shape[1] + big))
     image = np.fft.rfft2(g, shape)
@@ -85,11 +93,76 @@ def hits(path):
         score = np.where(var > h * w * 100, corr / (np.sqrt(np.maximum(var, 1)) * norm), 0)
         for y, x in zip(*np.nonzero(score >= CUT)):
             found.append((float(score[y, x]), name, int(x), int(y), w - 2 * PAD, h - 2 * PAD))
+    return path.replace('\\', '/'), apart(found)
+
+
+def torch_hits(g, torch, device):
+    """hits() of the picture [g], made by PyTorch on [device]: the same sum, step for step."""
+    g = torch.from_numpy(g).to(device)
+    big = max(SIZES) * 2
+    shape = (fast(g.shape[0] + big), fast(g.shape[1] + big))
+    image = torch.fft.rfft2(g, shape)
+    whole = g.double()
+    sums = torch.zeros(g.shape[0] + 1, g.shape[1] + 1, dtype=torch.float64, device=device)
+    squares = sums.clone()
+    sums[1:, 1:] = whole.cumsum(0).cumsum(1)
+    squares[1:, 1:] = (whole * whole).cumsum(0).cumsum(1)
+    found = []
+    for name, t in templates():
+        h, w = t.shape
+        if h > g.shape[0] or w > g.shape[1]:
+            continue
+        t0 = t - t.mean()
+        norm = float(np.sqrt((t0 * t0).sum()))
+        shifted = image * torch.fft.rfft2(torch.from_numpy(t0).to(device), shape).conj()
+        corr = torch.fft.irfft2(shifted, shape)[:g.shape[0] - h + 1, :g.shape[1] - w + 1]
+
+        def window(s):
+            return s[h:, w:] - s[:-h, w:] - s[h:, :-w] + s[:-h, :-w]
+
+        var = window(squares) - window(sums) ** 2 / (h * w)
+        score = torch.where(var > h * w * 100, corr / (var.clamp(min=1).sqrt() * norm), 0)
+        for y, x in (score >= CUT).nonzero().tolist():
+            found.append((float(score[y, x]), name, x, y, w - 2 * PAD, h - 2 * PAD))
+    return apart(found)
+
+
+def apart(found):
+    """The best of each group of hits on one box, best first."""
     kept = []
     for f in sorted(found, reverse=True):
         if all(abs(f[2] - k[2]) > 8 or abs(f[3] - k[3]) > 12 for k in kept):
             kept.append(f)
-    return path.replace('\\', '/'), kept
+    return kept
+
+
+def with_torch():
+    """PyTorch and what it is to use, or (None, None) when it isn't installed or doesn't load."""
+    try:
+        import torch
+    except (ImportError, OSError):
+        return None, None
+    if torch.cuda.is_available():
+        return torch, 'cuda'
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2))
+    return torch, 'cpu'
+
+
+def search(paths):
+    """(path, hits) for each picture, and how the sums were made."""
+    torch, device = with_torch()
+    if torch is None:
+        print('find_boxes: PyTorch is not there, so this is slow; BUILDING.md section 1 says how to install it', flush=True)
+        with ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) // 2)) as pool:
+            yield from pool.map(hits, paths)
+        return
+    print('find_boxes: on ' + (torch.cuda.get_device_name(0) if device == 'cuda' else 'the processor'), flush=True)
+    # The next pictures are opened while one is being searched. A few at a time: each is 18 MB once open.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for i in range(0, len(paths), 24):
+            some = paths[i:i + 24]
+            for path, g in zip(some, pool.map(load, some)):
+                yield path.replace('\\', '/'), torch_hits(g, torch, device)
 
 
 def main(patterns):
@@ -98,11 +171,10 @@ def main(patterns):
         print('find_boxes: no pictures match', *patterns)
         return 1
     bad = 0
-    with ProcessPoolExecutor(max_workers=8) as pool:
-        for path, found in pool.map(hits, paths):
-            if found:
-                bad += 1
-                print('%s: %d boxes, best %.2f, rows at %s' % (path, len(found), found[0][0], sorted({f[3] for f in found})[:8]))
+    for path, found in search(paths):
+        if found:
+            bad += 1
+            print('%s: %d boxes, best %.2f, rows at %s' % (path, len(found), found[0][0], sorted({f[3] for f in found})[:8]))
     print('%d pictures searched: %s' % (len(paths), '%d hold boxes' % bad if bad else 'no boxes'))
     return 1 if bad else 0
 

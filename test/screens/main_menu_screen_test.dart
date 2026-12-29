@@ -70,7 +70,7 @@ void main() {
       return true;
     });
     expect(bold, "Watchdogs won't run after a restart and the fail closed guard will be inoperative.");
-    expect(find.textContaining('or install Download Master, see '), findsOneWidget);
+    expect(find.textContaining('or reinstall Download Master: see '), findsOneWidget);
     expect(find.textContaining('watchdog_wgc1.sh, guard.sh are not the current app version'), findsOneWidget);
     expect(find.textContaining('restore your purchase via'), findsOneWidget);
     // HELP opens the README's Download Master steps; SETTINGS in the other notice opens that screen.

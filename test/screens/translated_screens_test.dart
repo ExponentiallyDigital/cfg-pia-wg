@@ -79,8 +79,8 @@ void main() {
 
   // The purchase screen is reached from a gated action, so it is opened here by itself, with each of its longest pitches.
   for (final ((name, pitch), (code, width)) in [
-    for (final p in [('watchdog', () => Pitch.watchdog), ('assign', () => Pitch.assign)])
-      for (final c in _cases) (p, c),
+    for (final p in [('watchdog', () => Pitch.watchdog), ('assign', () => Pitch.assign), ('widget key', () => Pitch.widgetKey)])
+      for (final c in [for (final w in _widths) ('en', w), ..._cases]) (p, c),
   ]) {
     testWidgets('the purchase screen ($name) fits a $width wide screen in $code', (tester) async {
       tester.view.physicalSize = Size(width, 780);
@@ -104,7 +104,8 @@ void main() {
       ));
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.textContaining(currentL10n.paywallLineOnce), findsOneWidget);
+      expect(find.textContaining(currentL10n.paywallLineOnce.replaceAll('*', '')), findsOneWidget);
+      expect(find.textContaining('*'), findsNothing, reason: 'the marks for teal are never shown');
       expect(tester.takeException(), isNull);
       controller.dispose();
     });

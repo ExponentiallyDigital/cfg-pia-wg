@@ -118,6 +118,85 @@ abstract class Pitch {
         secureStartup: currentL10n.pitchNameSecureStartup,
       }[pitch] ??
       currentL10n.pitchNameOther;
+
+  /// The title of the card a pitch is in, in the colour of the screen it was opened from (ID-1324).
+  static ({String title, Color colour}) cardOf(String pitch) {
+    final watchdogCard = (title: currentL10n.screenWatchdog, colour: kWatchdogColour);
+    return {
+          create: (title: currentL10n.paywallTitleCreate, colour: kManageColour),
+          enable: (title: currentL10n.paywallTitleEnable, colour: kManageColour),
+          edit: (title: currentL10n.paywallTitleEdit, colour: kManageColour),
+          watchdog: watchdogCard,
+          watchdogEnable: watchdogCard,
+          redeploy: watchdogCard,
+          assign: (title: currentL10n.screenDevices, colour: kAssignColour),
+          maxVpns: (title: currentL10n.setMaxVpns, colour: kSettingsColour),
+          dnsOptions: (title: currentL10n.dnsSettingsName, colour: kDnsColour),
+          widgetKey: (title: currentL10n.setWidgetKey, colour: kSettingsColour),
+          secureStartup: (title: currentL10n.setSecureStartup, colour: kSettingsColour),
+        }[pitch] ??
+        (title: currentL10n.pitchNameOther, colour: kHighlight);
+  }
+}
+
+/// [text] with the words between asterisks in the house teal, so that someone skimming reads the offer from those alone. The
+/// asterisks are in the translations, as each language marks its own words.
+class _Highlighted extends StatelessWidget {
+  const _Highlighted(this.text, {this.height});
+  final String text;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(children: [
+          for (final (i, part) in text.split('*').indexed)
+            TextSpan(text: part, style: i.isOdd ? const TextStyle(color: kHighlight) : null),
+        ]),
+        style: TextStyle(color: kText, fontSize: 13, height: height),
+      );
+}
+
+/// The page itself: [AppScaffold]'s background, scrolling and width, with 12 round the edge where it has 20, so that the buy button
+/// is on the first screen of more phones (ID-1324). NOT NOW is the way out, so it has no HOME.
+class _Page extends StatelessWidget {
+  const _Page({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: kBg,
+        child: SizedBox.expand(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kFormMaxWidth), child: child)),
+          ),
+        ),
+      );
+}
+
+/// What the button just tapped would have done, set apart from the offer under it.
+class _PitchCard extends StatelessWidget {
+  const _PitchCard(this.pitch);
+  final String pitch;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:title, :colour) = Pitch.cardOf(pitch);
+    return Container(
+      key: const Key('paywall_pitch_card'),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: colour)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.circle, size: 9, color: colour),
+          const SizedBox(width: 8),
+          Expanded(child: ScreenHeading(title, colour: colour)),
+        ]),
+        const SizedBox(height: 4),
+        Text(pitch, style: const TextStyle(color: kText, fontSize: 15, height: 1.45)),
+      ]),
+    );
+  }
 }
 
 class _PaywallScreen extends StatefulWidget {
@@ -193,31 +272,35 @@ class _PaywallScreenState extends State<_PaywallScreen> {
   @override
   Widget build(BuildContext context) {
     final offer = Paywall.offer;
-    return AppScaffold(
-      showClose: false, // CLOSE is below, and has to be the obvious way out
-      maxContentWidth: kFormMaxWidth,
+    return _Page(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _PitchCard(widget.pitch),
         const SizedBox(height: 8),
-        Text(widget.pitch, style: const TextStyle(color: kText, fontSize: 15, height: 1.45)),
-        const SizedBox(height: 24),
 
-        // The three claims a technical buyer scans for, and no more. The rest is below the fold on
+        // What buying gets, above the button, where it is read (ID-1324). It was the last thing on the page, in grey.
+        _Highlighted(context.l10n.paywallGet, height: 1.45),
+        const SizedBox(height: 8),
+        Text(context.l10n.paywallTaps, style: const TextStyle(color: kText, fontSize: 13, height: 1.45)),
+        const SizedBox(height: 10),
+
+        // The claims a technical buyer scans for, and no more. The rest is below the fold on
         // purpose: whoever is still reading at that point wants detail, and whoever is not has
         // already decided.
         for (final line in [
           context.l10n.paywallLineOnce,
+          context.l10n.paywallLineDevices(Entitlement.deviceBrand),
           context.l10n.paywallLineOffline,
           context.l10n.paywallLineNoTracking,
         ])
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.check, size: 15, color: kHighlight),
               const SizedBox(width: 8),
-              Expanded(child: Text(line, style: const TextStyle(color: kText, fontSize: 13))),
+              Expanded(child: _Highlighted(line)),
             ]),
           ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
 
         if (_busy)
           const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: kHighlight)))
@@ -253,9 +336,15 @@ class _PaywallScreenState extends State<_PaywallScreen> {
         const SizedBox(height: 28),
         const Divider(color: kBorder),
         const SizedBox(height: 12),
-        Text(context.l10n.paywallFreeTitle, style: TextStyle(color: kHighlight, fontSize: 12, letterSpacing: spacedLetters(1.5))),
-        const SizedBox(height: 8),
-        Text(context.l10n.paywallFreeBody, style: const TextStyle(color: kMuted, fontSize: 12, height: 1.5)),
+        for (final (heading, body) in [
+          (context.l10n.paywallFreeTitle, context.l10n.paywallFreeBody),
+          (context.l10n.paywallBuildTitle, context.l10n.paywallBuildBody),
+        ]) ...[
+          Text(heading, style: TextStyle(color: kHighlight, fontSize: 12, letterSpacing: spacedLetters(1.5))),
+          const SizedBox(height: 8),
+          Text(body, style: const TextStyle(color: kMuted, fontSize: 12, height: 1.5)),
+          const SizedBox(height: 16),
+        ],
       ]),
     );
   }
