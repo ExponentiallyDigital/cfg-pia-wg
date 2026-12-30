@@ -127,6 +127,8 @@ void main() {
       'widgets/firmware_notice.dart': {'kHelpPrerequisites'},
       'widgets/install_binaries_dialog.dart': {'kHelpBinaries'},
       'widgets/log_copy.dart': {'helpAnchor'},
+      'widgets/log_frame.dart': {'widget.helpAnchor'},
+      'widgets/log_size_dialog.dart': {'kHelpSettings'},
       'widgets/paywall.dart': {'kHelpUnlock'},
       'widgets/language_dialog.dart': {'kHelpSettings'},
       'widgets/quickstart_offer.dart': {'kHelpContents'},

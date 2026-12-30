@@ -1737,6 +1737,33 @@ logger "**GRD-10 END** A damaged guard says so"
 
 ---
 
+**LOG-10** Search and the start of the log (ID-1342) [hand]
+
+- Do: ROUTER LOG, tap the search icon, type a word you can see.
+- See: "1 of" a number, the newest found outlined; while the rest of the log is read, "Reading the whole log" with **STOP**, and at the end "- start of the router log -".
+- Do: tick **Error**, then clear the word.
+- See: only error lines are marked, each with its red mark.
+- Do: close the search, then tap the double up arrow, then tap it again.
+- See: the first line of the log, then the newest.
+
+**LOG-11** Download (ID-1342) [hand]
+
+- Do: APP LOG, the download icon, then **CANCEL**.
+- See: a warning before anything else, and nothing saved or logged.
+- Do: the download icon again, **OK**, and save to Downloads.
+- See: "Log saved." at the foot, and "App log downloaded to: Downloads" in a new APP LOG line.
+- Pass if: the file opens in the phone's file manager with every line in it and nothing replaced.
+- Do: the same in ROUTER LOG and the watchdog log.
+
+**LOG-12** Letter size (ID-1342) [hand]
+
+- Do: in any log, pinch outwards with two fingers.
+- See: the letters are larger when your fingers lift, the lines you were reading still in view, and the other two logs the same size.
+- Do: SETTINGS > LOG DISPLAY SIZE, type 40.
+- See: "Enter a size from 8 to 33." and OK dimmed.
+- Do: slide to 11, **OK**, close the app and open it again.
+- See: the logs are still at 11.
+
 ### <a name='set'></a>SET. Settings
 
 **SET-1** Rows [hand]

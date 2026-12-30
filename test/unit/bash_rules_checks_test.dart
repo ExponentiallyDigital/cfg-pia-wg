@@ -49,6 +49,53 @@ void main() {
     }, skip: skip);
   });
 
+  // ID-1344: the warning about the App Store promotion was printed before build 636's commit, and overlooked.
+  group('a GitHub job that has begun to fail', () {
+    const commit = 'git commit -m "$kSubject"';
+
+    /// 30 attempts that passed, and then 5 failures in 10, the first of them on day 36.
+    void outcomes({bool failing = true}) => File('${repo.path}/scripts/ci-data/ci-job-outcomes.csv')
+      ..createSync(recursive: true)
+      ..writeAsStringSync([
+        'run_id,attempt,started_utc,workflow,job,machine,outcome\n',
+        for (var i = 0; i < 40; i++)
+          '$i,1,${DateTime.utc(2026, 11, 1 + i, 1).toIso8601String().substring(0, 19)}Z,Promote release,Promote on the App Store,ubuntu-latest,${failing && i >= 35 ? 'failed' : 'passed'}\n'
+      ].join());
+
+    void logged(String when, String what) => File('${repo.path}/.claude/testing/failures.log')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('$when | by hand | $what\n', mode: FileMode.append);
+
+    test('stops the commit until its cause is written down after it began', () {
+      outcomes();
+      recordTestsPassed(repo);
+      final denied = allOf(contains(kDeny), contains('ID-1344'), contains('Promote on the App Store (Promote release): 5 of its last 10'));
+      expect(pre(repo, commit), denied);
+      logged('2026-11-20T00:00:00Z', 'FAILING MORE: Promote on the App Store (Promote release) -> an older cause');
+      expect(pre(repo, commit), denied, reason: 'written before these failures');
+      logged('2026-12-30T00:00:00Z', 'FAILING MORE: Promote on the App Store (Promote release) -> ');
+      logged('2026-12-30T00:00:00Z', 'FAILING MORE: Another job (Promote release) -> something else');
+      expect(pre(repo, commit), denied, reason: 'no cause, and another job');
+      logged('2026-12-30T00:00:00Z', 'FAILING MORE: Promote on the App Store (Promote release) -> one picture was stuck at Apple');
+      expect(pre(repo, commit), isEmpty);
+    }, skip: skip);
+
+    test('one that passes, and a throwaway commit, are let through', () {
+      outcomes(failing: false);
+      recordTestsPassed(repo);
+      expect(pre(repo, commit), isEmpty);
+      outcomes();
+      expect(pre(repo, 'git commit -m "throwaway: x"'), isEmpty);
+    }, skip: skip);
+
+    test('is not taken for none when the check itself fails', () {
+      outcomes();
+      recordTestsPassed(repo);
+      const broken = {'python3': 'exit 1', 'python': 'exit 1'};
+      expect(pre(repo, commit, standIns: broken), allOf(contains(kDeny), contains("can't be worked out")));
+    }, skip: skip);
+  });
+
   // Build 602's pull request failed on one info in a test that `dart analyze` on the changed files did not show (ID-797).
   group("the whole project's analyze before a commit, a push and a trial build", () {
     test('with the tests recorded and no analyze, all three are denied, and the denial names the command', () {

@@ -6,6 +6,8 @@
 @Timeout(Duration(minutes: 5))
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../posix_shell.dart' show runSh;
@@ -140,6 +142,18 @@ void main() {
       expect(out, contains('the Play listing is already being published by run 410'), reason: out);
       expect(out, contains('STAGE DONE: listings'));
       expect(calls(), isNot(contains('workflow run')));
+    });
+
+    test('a listing run that publishes nothing is never taken for one that does (ID-1350)', () {
+      final script = File('scripts/drive-release.sh').readAsStringSync();
+      final leftOut = RegExp(r'displayTitle \| test\("([^"]+)"\) \| not').firstMatch(script)!.group(1)!.split('|');
+      expect(script, contains('endswith("publish")'));
+      final titles = {
+        for (final f in ['play_listing', 'app_store_listing'])
+          for (final line in File('.github/workflows/$f.yml').readAsLinesSync().where((l) => l.startsWith('run-name:')))
+            for (final m in RegExp("'([^']+)'").allMatches(line)) m.group(1)!
+      };
+      expect(titles, {'publish', ...leftOut});
     });
 
     test('after everything has passed it only reads both stores back, from one production run or from one for each', () async {

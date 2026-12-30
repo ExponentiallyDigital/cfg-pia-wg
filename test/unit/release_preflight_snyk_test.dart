@@ -89,7 +89,7 @@ void main() {
       expect(out, contains('PREFLIGHT PASSED'), reason: out);
     });
 
-    test('the known list in the repository names files that exist, and holds 35 findings', () {
+    test('the known list in the repository names files that exist, and holds 41 findings', () {
       final entries = File('scripts/snyk-known.txt')
           .readAsLinesSync()
           .where((l) => l.isNotEmpty && !l.startsWith('#'))
@@ -99,7 +99,7 @@ void main() {
         expect(File(e[2]).existsSync(), isTrue, reason: e[2]);
         expect(e, contains('#'), reason: 'each entry says why it is a false alarm: ${e[2]}');
       }
-      expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 35);
+      expect(entries.fold<int>(0, (n, e) => n + int.parse(e[0])), 41);
     });
   });
 }

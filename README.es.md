@@ -1029,7 +1029,7 @@ Tu router busca nombres para todos los dispositivos de la red, y a dónde van es
 
 ### 5.7. REGISTRO DEL ROUTER
 
-El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En serio: me he dejado los ojos buscando en el minúsculo panel de registro de la web. Este va con códigos de color, como el REGISTRO DE LA APP de abajo, para que sea muy fácil ver lo que necesitas saber. Las entradas del vigilante en lavanda, los errores en rojo, las operaciones de cfg-pia-wg sobre dispositivos en el turquesa de la app. Todo lo demás en un blanco muy de moda. Se puede seleccionar, o copiar al portapapeles todo lo que se ha bajado a tu teléfono o tableta. Al desplazarte, se carga más registro del router tan atrás como llegue. Y sigue, y sigue, y sigue. **ACTUALIZAR** vuelve a leer el router en busca de algo más nuevo. Aquí no hay BORRAR: el registro es del router, no de la app. Las líneas del registro están en inglés.
+El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En serio: me he dejado los ojos buscando en el minúsculo panel de registro de la web. Este va con códigos de color, como el REGISTRO DE LA APP de abajo, para que sea muy fácil ver lo que necesitas saber. Las entradas del vigilante en lavanda, los errores en rojo con una marca roja al lado, las operaciones de cfg-pia-wg sobre dispositivos en el turquesa de la app. Todo lo demás en un blanco muy de moda. Se puede seleccionar, o copiar al portapapeles todo lo que se ha bajado a tu teléfono o tableta. Al desplazarte, se carga más registro del router tan atrás como llegue. Y sigue, y sigue, y sigue. **ACTUALIZAR** vuelve a leer el router en busca de algo más nuevo. Aquí no hay BORRAR: el registro es del router, no de la app. Las líneas del registro están en inglés.
 
 ¿Vas a compartir tu registro para que te ayuden? **COPIAR** quita lo que no querrías publicar: contraseñas, claves y cabeceras de autorización, direcciones MAC, direcciones IP (públicas y de tu red), direcciones de correo, el nombre DNS dinámico de tu router, el nombre de tu servidor de correo y los nombres de tus dispositivos. Necesita el acceso a tu router para conocer los nombres: antes de que hayas entrado, los nombres de los dispositivos se quedan, y la app te lo dice. Cada uno se sustituye por una etiqueta, como `<mac-1>` o `<device-2>`, y la misma cosa recibe siempre la misma etiqueta, así que quien te ayuda puede seguirlo. Los nombres de los servidores de PIA se quedan, porque son lo que hace útil un registro y no señalan a nadie. La app te dice cuántos sustituyó. Una pega: esto es solo para COPIAR. Una captura de pantalla no se filtra, ni el texto que seleccionas y copias tú. Léelo antes de publicarlo.
 <br>
@@ -1046,6 +1046,14 @@ El registro de tu router ASUS, porque a todos nos encanta una buena lectura. En 
 ### 5.8. REGISTRO DE LA APP
 
 `cfg-pia-wg` anota todo lo que hace. Al autor le encanta la "observabilidad": poder ver qué ha estado pasando. Las entradas van con códigos de color para que se vea de un vistazo. En cualquiera de las vistas de registro (APP, ROUTER, VIGILANTE) puedes seleccionar texto y copiarlo al portapapeles, o usar **COPIAR** para llevártelo todo. El REGISTRO DE LA APP y el del vigilante se pueden vaciar con **BORRAR**. El REGISTRO DEL ROUTER y el del vigilante tienen **ACTUALIZAR**, para volver a leer el router.
+
+Los tres registros tienen los mismos tres iconos junto a su título:
+
+- **Buscar.** Escribe lo que buscas, marca los tipos de línea que quieras, o ambas cosas. La línea encontrada más reciente es la número 1, y las flechas van a las más antiguas y más nuevas. En REGISTRO DEL ROUTER se busca en todo el registro del router: el resto se lee mientras miras, y **DETENER** lo interrumpe.
+- **Comienzo del registro.** Va a la primera línea, y el mismo icono te devuelve después a la más reciente.
+- **Descargar.** Guarda todo el registro como archivo de texto donde tú elijas. No se quita nada, así que puede contener credenciales e información confidencial: léelo antes de compartirlo. COPIAR sigue quitándolas.
+
+Pellizca un registro para agrandar o reducir su letra, o fija el tamaño en AJUSTES > **TAMAÑO DE LETRA DEL REGISTRO**. Vale para los tres registros.
 <br>
 <p align="center">
   <img src="./images/es/06.0-app-log.png" alt="Registro de la app" width="300">
@@ -1083,6 +1091,7 @@ Todas esas cosas que no necesitas hasta que las necesitas, y en un solo sitio.
   - **RESTAURAR COMPRA**: si instalas en otro dispositivo, recupera en Google Play tu derecho de la compra única de por vida de `cfg-pia-wg`; la hiciste, ¿no? Ayuda a apoyar el desarrollo de software libre independiente. Si no hay nada que coincida con la cuenta de Play Store con la sesión iniciada, también te lo dirá. Este botón solo aparece si instalaste la versión oficial de Play Store.
   - **DESINSTALAR LO INSTALADO EN EL ROUTER**: quita por completo los vigilantes, sus programas auxiliares y toda la configuración que la app puso en tu router; las VPN WireGuard configuradas se conservan. Consulta [¿Qué hace la app en mi router?](#7-what-does-the-app-do-to-my-router). Pregunta dos veces. De verdad se quita todo, no queda nada atrás ni restos sueltos que llenen el almacenamiento. Es buena práctica de software, ojalá la siguiera más gente.
   - **IDIOMA (LANGUAGE)**: el idioma de la app: el del teléfono, inglés, alemán, árabe, español, francés, italiano, japonés, neerlandés, portugués, ruso o chino simplificado o tradicional. El registro del router sigue en inglés; los correos de aviso de cada vigilante van en el idioma elegido en su formulario.
+  - **TAMAÑO DE LETRA DEL REGISTRO** - el tamaño de la letra en REGISTRO DE LA APP, REGISTRO DEL ROUTER y el registro del vigilante, de 8 a 33. Pellizcar un registro también lo fija.
 
 <a id="help-about"></a>
 
@@ -1491,9 +1500,11 @@ Lo que la app guarda en tu dispositivo, todo:
 
 - **Siempre:** el idioma que la app mostró por última vez y, si eliges uno en AJUSTES > IDIOMA (LANGUAGE), tu elección, para que el widget use el correcto al actualizarse en segundo plano. Ninguno dice nada sobre ti.
 - **Siempre:** la dirección LAN de tu router, la huella de su clave SSH y la última lista de servidores de PIA que superó la comprobación de firma. Ninguna es una credencial: la dirección no identifica nada fuera de tu red, la huella es pública por diseño y la lista de servidores es la lista pública de PIA. **OLVIDAR IP DEL ROUTER** borra las dos primeras y **BORRAR SERVIDORES PIA GUARDADOS** la tercera.
+- **Solo si lo fijas:** el tamaño de la letra de los registros, un número.
+- **Solo si descargas un registro:** la app puede guardar en el almacenamiento local los registros del router, de la app y del vigilante sin ocultar nada. Pueden contener credenciales e información confidencial. Esto ocurre solo cuando decides descargar esos registros.
 - **Solo si marcas "No volver a preguntar":** un archivo vacío que impide que la app ofrezca la [guía rápida](QUICKSTART.es.md) al abrirse. OLVIDAR IP DEL ROUTER lo conserva.
 - **Solo si añades el widget de inicio:** la clave SSH restringida del widget y el nombre de usuario de tu router, ambos en almacenamiento seguro: basado en Keystore en Android, y el Llavero en iPhone y iPad. **QUITAR** borra los dos, junto con la clave del router. En un iPhone o iPad, al eliminar la app se quedan en el Llavero, así que usa QUITAR antes. También se guarda un breve registro de lo que hizo la actualización en segundo plano del widget, que muestra el REGISTRO DE LA APP. También se guarda, en el almacenamiento normal de la app, el último estado que mostró el widget: nombres de regiones y de dispositivos asignados. Si no añades el widget, nada de esto existe; consulta [5.13](#513-home-screen-widget-optional).
-- **Nunca, en ninguna configuración:** tu usuario o contraseña de PIA, la contraseña SSH de tu router, tu contraseña SMTP ni una configuración WireGuard generada.
+- **Nunca, en ninguna configuración:** tu usuario o contraseña de PIA, la contraseña SSH de tu router, tu contraseña SMTP ni una configuración WireGuard generada. La única excepción es un registro que tú decidas descargar.
 
 ---
 

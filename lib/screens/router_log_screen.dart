@@ -21,23 +21,29 @@
 // Opens on the newest lines and pages BACKWARDS on demand - see router_log_paging.dart for why,
 // and for which bytes each page covers.
 
+import 'dart:async';
+
 import '../l10n.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
 import '../router_command.dart';
+import '../log_search.dart';
 import '../router_log_paging.dart';
 import '../widgets/log_copy.dart';
 import '../router_session.dart' show routerConnectMessage;
 import '../router_slot_service.dart' show openSshClient;
 import '../session_controller.dart';
+import '../widgets/anchored_scroll.dart';
 import '../widgets/app_drawer.dart' show navigateToDestination;
 import '../help_anchors.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/error_presenter.dart';
 import '../widgets/log_buttons.dart';
-import '../widgets/slot_text.dart';
+import '../widgets/log_chunk.dart';
+import '../widgets/log_frame.dart';
+import '../widgets/common_fields.dart' show LineJoiningSelectionDelegate;
 import '../widgets/ssh_creds_dialog.dart';
 import '../plain_error.dart';
 
@@ -46,14 +52,21 @@ import '../plain_error.dart';
 /// Red wins: an error from the app or the watchdog is the line anyone opened this screen for. The app's own lines
 /// are teal and the watchdog's lavender (ID-034). The watchdog's used to be amber, which everywhere else in this app
 /// means a warning - a staged change, a paused watchdog - so a healthy "Handshake 25s ago" looked like a problem.
-Color? routerLogLineColour(String line) {
-  if (isRouterLogError(line)) return kError;
-  return switch (classifyLogLine(line)) {
-    RouterLogSource.app => kHighlight,
-    RouterLogSource.watchdog => kWatchdogText,
-    RouterLogSource.other => null,
-  };
+Color? routerLogLineColour(String line) => _colourOf(_kindOf(line));
+
+LogKind _kindOf(String line) {
+  final source = classifyLogLine(line);
+  if (source == RouterLogSource.other) return LogKind.router;
+  if (readsAsError(line)) return LogKind.error;
+  return source == RouterLogSource.app ? LogKind.app : LogKind.watchdog;
 }
+
+Color? _colourOf(LogKind kind) => switch (kind) {
+      LogKind.error => kError,
+      LogKind.app => kHighlight,
+      LogKind.watchdog => kWatchdogText,
+      _ => null,
+    };
 
 class RouterLogScreen extends StatefulWidget {
   /// Injected by tests so the screen can be driven without a router.
@@ -66,20 +79,33 @@ class RouterLogScreen extends StatefulWidget {
 
 class _RouterLogScreenState extends State<RouterLogScreen> {
   late SessionController _c;
-  final _scroll = ScrollController();
+  final _scroll = AnchoredScrollController();
 
   /// Loaded pages, OLDEST first, so the column renders in reading order top to bottom.
   final List<String> _pages = [];
 
-  /// The start of the oldest loaded page, up to its first line break: the end of a line whose
-  /// beginning is in the page above it, not loaded yet. Joined onto that page when it arrives.
-  String _heldFragment = '';
+  /// Their lines in the blocks that are drawn and searched, oldest first.
+  final List<LogChunk> _chunks = [];
 
-  /// Bytes already read from each file in [kRouterLogFiles], and how big each of those is.
-  List<int> _consumed = [0, 0];
-  List<int> _sizes = [0, 0];
+  final _selection = LineJoiningSelectionDelegate();
 
-  bool _loading = false, _started = false, _exhausted = false;
+  /// How far back the log has been read. A new one with every REFRESH, so that a page asked for before is not put in after.
+  LogReading _log = LogReading([0, 0]);
+
+  /// The page being fetched for a scroll, so that no page is fetched twice.
+  Future<bool>? _inFlight;
+  Future<void>? _refreshing;
+
+  /// Kilobytes read and in all, while the whole log is being read.
+  final ValueNotifier<(int, int)?> _progress = ValueNotifier(null);
+
+  /// Completed by STOP, and by leaving the screen. Null when the whole log isn't being read.
+  Completer<void>? _stop;
+
+  bool _loading = false, _started = false;
+
+  /// Whether the first line of the log is on the screen.
+  bool _exhausted = false;
   bool get _hasContent => _pages.isNotEmpty;
 
   @override
@@ -113,6 +139,9 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
 
   @override
   void dispose() {
+    _askStop();
+    _selection.dispose();
+    _progress.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -122,8 +151,8 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
   /// 200 pixels of warning rather than waiting for offset zero, so the page usually arrives before
   /// the reader reaches the end of the text.
   void _onScroll() {
-    if (_loading || _exhausted || !_scroll.hasClients) return;
-    if (_scroll.offset <= 200) _loadOlder();
+    if (_loading || _exhausted || _stop != null || !_scroll.hasClients) return;
+    if (_scroll.offset <= 200) unawaited(_loadOlder());
   }
 
   /// The credentials to use, asking for them when the session has none.
@@ -134,7 +163,9 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
       _c.routerSession(() => widget.testClientFactory?.call(ip, user, pass) ?? openSshClient(ip, user, pass));
 
   /// Starts again from the newest page. Also what REFRESH does.
-  Future<void> _refresh({bool prompt = false}) async {
+  Future<void> _refresh({bool prompt = false}) => _refreshing ??= _readAgain(prompt).whenComplete(() => _refreshing = null);
+
+  Future<void> _readAgain(bool prompt) async {
     final creds = await _credentials(prompt: prompt);
     if (creds == null || !mounted) return;
     final (ip, user, pass) = creds;
@@ -156,7 +187,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
     setState(() {
       _loading = false;
       if (error != null || newest == null) return;
-      _startFrom(newest.sizes, newest.page, newest.first);
+      _startFrom(LogReading(newest.sizes), newest.page, newest.first);
     });
     _jumpToNewest();
     if (error != null && mounted) {
@@ -171,92 +202,116 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
         if (mounted && _scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
       });
 
-  /// After a page goes in above, puts the reader back the same distance from the bottom.
-  void _keepDistanceFromBottom(double anchorFromBottom) => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_scroll.hasClients) return;
-        final max = _scroll.position.maxScrollExtent;
-        final target = (max - anchorFromBottom).clamp(0.0, max);
-        if ((target - _scroll.offset).abs() > 0.5) _scroll.jumpTo(target);
-      });
-
   /// One page's text, or why it could not be read.
   Future<(String?, String?)> _readPage(SSHClient client, LogPage page) async {
     try {
-      return (unwrapPage((await runRouterCommand(client, page.command, allowFailure: true)).stdout), null);
+      return (await _pageText(client, page), null);
     } catch (e) {
       return (null, plainError(e));
     }
+  }
+
+  /// [page]'s text. Throws when the router has started a new log, or didn't send all of it.
+  static Future<String> _pageText(SSHClient client, LogPage page) async {
+    final answer = (await runRouterCommand(client, page.command)).stdout;
+    if (answer == kLogRotated) throw MsgException(Msg((l) => l.rlogRotated));
+    return page.textOf(answer) ?? (throw MsgException(Msg((l) => l.dnsNoAnswer)));
   }
 
   /// The log files' sizes and the newest page.
   Future<({List<int> sizes, LogPage? page, String? first})> _readNewest(SSHClient client) async {
     final sizes = parseLogSizes((await runRouterCommand(client, buildLogSizesCommand(), allowFailure: true)).stdout);
     final page = nextLogPage(sizes: sizes, consumed: [0, 0]);
-    final first = page == null ? null : unwrapPage((await runRouterCommand(client, page.command, allowFailure: true)).stdout);
+    final first = page == null ? null : await _pageText(client, page);
     return (sizes: sizes, page: page, first: first);
   }
 
   /// Drops everything loaded and starts again from [first], the newest page. Called inside setState.
-  void _startFrom(List<int> sizes, LogPage? loaded, String? first) {
-    _sizes = sizes;
-    _consumed = [0, 0];
+  void _startFrom(LogReading log, LogPage? page, String? first) {
+    _log = log;
     _pages.clear();
-    _heldFragment = '';
-    _exhausted = loaded == null;
-    if (loaded == null || first == null) return;
-    final split = splitPage(first, reachesStart: loaded.reachesStart);
-    _pages.add(split.lines);
-    _heldFragment = split.fragment;
-    _consumed[kRouterLogFiles.indexOf(loaded.file)] = loaded.length;
-    _exhausted = nextLogPage(sizes: _sizes, consumed: _consumed) == null;
+    _chunks.clear();
+    _exhausted = page == null;
+    if (page != null && first != null) _putAbove([log.add(page, first)]);
   }
 
-  /// Puts [text], the page older than everything loaded, above it. Called inside setState.
-  ///
-  /// The older page ends exactly where the held fragment begins, byte for byte, so the two together
-  /// are the line the cut went through. A page that starts a new file holds nothing.
-  void _insertOlder(LogPage page, String text) {
-    final split = splitPage(text + _heldFragment, reachesStart: page.reachesStart);
-    _pages.insert(0, split.lines);
-    _heldFragment = split.fragment;
-    _consumed[kRouterLogFiles.indexOf(page.file)] += page.length;
-    _exhausted = nextLogPage(sizes: _sizes, consumed: _consumed) == null;
+  /// Puts [pages], newest first, above everything loaded. Called inside setState.
+  void _putAbove(List<String> pages) {
+    if (pages.isEmpty) return;
+    _pages.insertAll(0, pages.reversed);
+    _chunks.insertAll(0, [for (final page in pages.reversed) ..._blocks(page)]);
+    _exhausted = _log.complete;
   }
 
-  /// Fetches one page older than everything loaded, and inserts it ABOVE without moving the view.
-  Future<void> _loadOlder() async {
-    // Synchronous, before any await. `_onScroll` checks `_loading` and does not await this, and
-    // `_loading` used to be set only after the credentials future resolved - so a flick that fired
-    // two scroll callbacks in the same gap started two loads, each asking for the SAME page and
-    // each correcting the scroll offset for its own insertion. That is the several-screen jump
-    // reported in ID-099.
-    if (_loading) return;
-    final page = nextLogPage(sizes: _sizes, consumed: _consumed);
-    if (page == null) {
-      setState(() => _exhausted = true);
-      return;
-    }
-    setState(() => _loading = true);
-    // Anchored to the BOTTOM of the content rather than to how much was added at the top: whatever
-    // appears or disappears above the reader - the page itself, the spinner that was showing while
-    // it loaded - the distance from the last line is what the reader is actually looking at.
-    final anchorFromBottom = _scroll.hasClients ? _scroll.position.maxScrollExtent - _scroll.offset : 0.0;
-
-    final creds = await _credentials(prompt: false);
-    if (creds == null || !mounted) {
-      if (mounted) setState(() => _loading = false);
-      return;
-    }
-    final (ip, user, pass) = creds;
-
-    final (text, error) = await _readPage(_client(ip, user, pass), page);
+  /// Rebuilds after [change], which is to lines above the reader, whose place is held.
+  void _changeAbove(VoidCallback change) {
     if (!mounted) return;
-    setState(() {
+    _scroll.keepPlace();
+    setState(change);
+  }
+
+  /// Fetches one page older than everything loaded, and puts it above without moving the view. A call while one is being
+  /// fetched gets that fetch: `_onScroll` does not await, and two loads of the SAME page each corrected the scroll offset
+  /// for their own insertion, the several-screen jump of ID-099. False when nothing was added.
+  Future<bool> _loadOlder() => _inFlight ??= _fetchOlder().whenComplete(() => _inFlight = null);
+
+  Future<bool> _fetchOlder() async {
+    final log = _log;
+    final page = log.next();
+    if (page == null || _refreshing != null) return false;
+    _changeAbove(() => _loading = true);
+    final (text, error) = await _fetch(page);
+    if (!mounted || !identical(log, _log)) return false;
+    _changeAbove(() {
       _loading = false;
-      if (error == null && text != null) _insertOlder(page, text);
+      if (text != null) _putAbove([log.add(page, text)]);
     });
-    _keepDistanceFromBottom(anchorFromBottom);
-    if (error != null && mounted) await AppErrors.system(context, _c, currentL10n.rlogMoreFailed(error));
+    if (error != null) await _sayUnread(error);
+    return text != null;
+  }
+
+  /// [page]'s text, or why it could not be read. Neither without a login, which reading on never asks for.
+  Future<(String?, String?)> _fetch(LogPage page) async {
+    final creds = await _credentials(prompt: false);
+    if (creds == null) return (null, null);
+    final (ip, user, pass) = creds;
+    return _readPage(_client(ip, user, pass), page);
+  }
+
+  Future<void> _sayUnread(String error) => AppErrors.system(context, _c, currentL10n.rlogMoreFailed(error));
+
+  void _askStop() {
+    if (_stop case final stop? when !stop.isCompleted) stop.complete();
+  }
+
+  /// Reads everything still on the router, for a search, the start of the log or a download, and puts it on the screen
+  /// once: a page at a time, each was a round trip and a drawing of its own. It ends at the newest line there was when the
+  /// screen read it. False when STOP was pressed or a piece could not be read; what was read by then is kept.
+  Future<bool> _readAll() async {
+    final stop = _stop = Completer<void>();
+    await _refreshing;
+    await _inFlight;
+    if (!mounted) return false;
+    final log = _log;
+    final read = <String>[];
+    String? error;
+    // REFRESH waits: it would start another log under this one.
+    setState(() {});
+    for (var page = log.next(bytes: kLogPieceBytes); page != null && !stop.isCompleted; page = log.next(bytes: kLogPieceBytes)) {
+      _progress.value = (log.readKb, log.totalKb);
+      // STOP doesn't wait for the piece that is on its way; that one is dropped.
+      final got = await Future.any([_fetch(page), stop.future.then((_) => null)]);
+      if (!mounted) return false;
+      final text = got?.$1;
+      error = got?.$2;
+      if (text == null) break;
+      read.add(log.add(page, text));
+    }
+    _stop = null;
+    _progress.value = null;
+    _changeAbove(() => _putAbove(read));
+    if (error != null) await _sayUnread(error);
+    return _exhausted;
   }
 
   /// Copies everything loaded so far, with the credentials and the network's own identifiers taken out
@@ -269,29 +324,53 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
   Future<void> _copy() =>
       copyScrubbedLog(context, _c, _pages.join(), helpAnchor: kHelpRouterLog, testClientFactory: widget.testClientFactory);
 
-  /// One page, with the app's own lines picked out by colour.
+  /// Lines a block: few enough that marking one thing found lays out little, many enough that a selection spans few.
+  static const int _blockLines = 200;
+
+  /// [page] as blocks of lines, with the app's own picked out by colour.
   ///
   /// A syslog page is a wall of identical grey, and the lines anyone opens this screen for are a
-  /// handful among hundreds. Built as ONE `Text.rich` per page rather than a widget per line, so
-  /// the whole page stays a single selectable run and COPY still yields the text as it reads.
-  static Widget _colourise(String page) {
-    const base = TextStyle(color: kText, fontSize: 11, fontFamily: 'monospace');
+  /// handful among hundreds. One text a block rather than a widget a line, so a block stays a
+  /// single selectable run and COPY still yields the text as it reads.
+  static List<LogChunk> _blocks(String page) {
     final lines = page.split('\n');
-    return Text.rich(
-      TextSpan(children: [
-        for (var i = 0; i < lines.length; i++) _line(lines[i], last: i == lines.length - 1),
-      ]),
-      style: base,
-      textDirection: TextDirection.ltr,
-    );
+    if (lines.length > 1 && lines.last.isEmpty) lines.removeLast();
+    return logBlocks(lines, _blockLines, _line);
   }
 
-  // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
-  static TextSpan _line(String line, {required bool last}) {
-    final colour = routerLogLineColour(line);
-    return TextSpan(
-      style: colour == null ? null : TextStyle(color: colour),
-      children: slotSpans(last ? line : '$line\n', const TextStyle()),
+  static LogLine _line(String line) {
+    final kind = _kindOf(line);
+    return LogLine(line, kind, colour: _colourOf(kind), icon: kind == LogKind.error ? Icons.error_outline : null);
+  }
+
+  /// What scrolls: the spinner or the start of the log, then the pages.
+  Widget _content(LogMarks marks) {
+    // Each line is marked only for a screen reader. Any app that uses Android's accessibility service turns the marks'
+    // tree on, and with a mark a line it cost ten times the rest of the work.
+    final look = LogLook(size: marks.size, direction: TextDirection.ltr, semantics: MediaQuery.accessibleNavigationOf(context));
+    // One selection region over every loaded page, so "select all" spans the lot. A lazily-built list would page
+    // more cheaply and would not do that.
+    return SelectionArea(
+      child: SelectionContainer(
+        delegate: _selection,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight)),
+              ),
+            )
+          else if (_exhausted)
+            SelectionContainer.disabled(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(currentL10n.rlogStart, textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 11)),
+              ),
+            ),
+          for (final (i, chunk) in _chunks.indexed) chunk.text(look, hits: marks.of(i), present: marks.presentIn(i)),
+        ]),
+      ),
     );
   }
 
@@ -303,46 +382,26 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: LogFrame(
               // Named like the watchdog log's heading, in the same place and style (ID-033),
               // and coloured from the one destination map (ID-112).
-              destinationHeading(AppDestination.routerLog, key: const Key('router_log_heading')),
-              const SizedBox(height: 8),
-              Expanded(
-                child: !_hasContent
-                    ? Center(
-                        child: _loading
-                            ? const CircularProgressIndicator(color: kHighlight)
-                            : Text(currentL10n.rlogNone, style: const TextStyle(color: kMuted, fontSize: 13)),
-                      )
-                    // One selection region over every loaded page, so "select all" spans the lot. A
-                    // lazily-built list would page more cheaply and would not do that.
-                    : SelectionArea(
-                        child: SingleChildScrollView(
-                          controller: _scroll,
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            if (_loading)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 12),
-                                child: Center(
-                                  child: SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: kHighlight),
-                                  ),
-                                ),
-                              )
-                            else if (_exhausted)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Text(currentL10n.rlogStart,
-                                    textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 11)),
-                              ),
-                            for (final page in _pages) _colourise(page),
-                          ]),
-                        ),
-                      ),
-              ),
-            ]),
+              title: destinationHeading(AppDestination.routerLog, key: const Key('router_log_heading')),
+              kinds: kRouterLogKinds,
+              chunks: _hasContent ? _chunks : const [],
+              reload: identityHashCode(_log),
+              scroll: _scroll,
+              helpAnchor: kHelpRouterLog,
+              saving: LogSaving(prefix: 'router-log', text: _pages.join, logged: currentL10n.logDownloadedRouter),
+              rest: LogRest(complete: _exhausted, readAll: _readAll, stop: _askStop, progress: _progress),
+              empty: _hasContent
+                  ? null
+                  : Center(
+                      child: _loading
+                          ? const CircularProgressIndicator(color: kHighlight)
+                          : Text(currentL10n.rlogNone, style: const TextStyle(color: kMuted, fontSize: 13)),
+                    ),
+              content: _content,
+            ),
           ),
         ),
         Padding(
@@ -354,7 +413,7 @@ class _RouterLogScreenState extends State<RouterLogScreen> {
               keyValue: 'router_log_refresh',
               label: currentL10n.buttonRefresh,
               busy: _loading,
-              onPressed: _loading ? null : () => _refresh(prompt: true),
+              onPressed: _loading || _stop != null ? null : () => _refresh(prompt: true),
             ),
             LogButton(
               keyValue: 'router_log_home',

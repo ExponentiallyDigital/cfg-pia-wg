@@ -71,6 +71,7 @@ const kRouterLogColour = Color(0xFFFD932F); // ROUTER LOG, and VIEW ROUTER WATCH
 const kAppLogColour = Color(0xFFF4CE1F);
 const kSettingsColour = Color(0xFF4EE11C);
 const kAboutColour = Color(0xFF2EFAF3); // electric cyan: the end of the run, much brighter than SETTINGS' green
+const kFound = Color(0xFFF4CE1F); // what a log search found (ID-1342)
 const kLinkIconColour = Color(0xFFBFB27C); // HOME's footer link (ID-109)
 
 /// The HELP button on the main menu (ID-739). Peach (option D, Andrew's choice 2026-11-29), outside the run of colours, which

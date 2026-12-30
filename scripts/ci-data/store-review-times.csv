@@ -11,6 +11,7 @@ App Store,0.8.262,632,2026-12-26T11:24Z,2026-12-27T01:07Z,823,exact,the session 
 App Store,0.8.263,633,2026-12-27T04:05Z,2026-12-27T15:53Z,708,exact,"Andrew, from the store's notice"
 App Store,0.8.264,634,2026-12-27T22:08Z,2026-12-28T03:35Z,327,exact,"Andrew, from the store's notice"
 App Store,0.8.265,635,2026-12-28T11:46Z,2026-12-28T23:24Z,698,exact,"Andrew, from the store's notice"
+App Store,0.8.266,636,2026-12-29T16:00Z,2026-12-29T19:22Z,202,exact,"Andrew, from the store's notice"
 Google Play,0.8.251,621,2026-12-21T06:11Z,2026-12-21T06:51Z,40,exact,"Andrew, from the store's notice"
 Google Play,0.8.252,622,2026-12-21T11:58Z,2026-12-21T12:23Z,25,exact,"Andrew, from the store's notice"
 Google Play,0.8.253,623,2026-12-22T05:32Z,2026-12-22T05:56Z,24,exact,"Andrew, from the store's notice"
@@ -20,6 +21,7 @@ Google Play,0.8.262,632,2026-12-26T11:26Z,2026-12-26T11:47Z,21,exact,"Andrew, fr
 Google Play,0.8.263,633,2026-12-27T04:05Z,2026-12-27T04:36Z,31,exact,"Andrew, from the store's notice"
 Google Play,0.8.264,634,2026-12-27T21:18Z,2026-12-27T21:41Z,23,at most,seen live by then; the notice came at 21:46
 Google Play,0.8.265,635,2026-12-28T11:45Z,2026-12-28T12:11Z,26,exact,"Andrew, from the store's notice"
+Google Play,0.8.266,636,2026-12-29T15:59Z,2026-12-29T16:35Z,36,exact,"Andrew, from the store's notice"
 TestFlight,0.8.252,622,2026-12-21T11:50Z,2026-12-21T11:55Z,5,exact,"Andrew, from the store's notice"
 TestFlight,0.8.253,623,2026-12-22T05:25Z,2026-12-22T05:28Z,3,exact,"Andrew, from the store's notice"
 TestFlight,0.8.257,627,2026-12-23T16:04Z,2026-12-23T16:07Z,3,exact,"Andrew, from the store's notice"
@@ -28,3 +30,4 @@ TestFlight,0.8.261,631,2026-12-25T16:44Z,2026-12-25T16:47Z,3,exact,"CHANGELOG.md
 TestFlight,0.8.263,633,2026-12-27T03:20Z,2026-12-27T03:23Z,3,exact,"Andrew, from the store's notice"
 TestFlight,0.8.264,634,2026-12-27T20:39Z,2026-12-27T20:42Z,3,exact,"Andrew, from the store's notice"
 TestFlight,0.8.265,635,2026-12-28T11:27Z,2026-12-28T11:41Z,14,exact,"Andrew, from the store's notice"
+TestFlight,0.8.266,636,2026-12-29T15:16Z,2026-12-29T15:21Z,5,exact,"Andrew, from the store's notice"

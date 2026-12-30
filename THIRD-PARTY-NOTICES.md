@@ -13,6 +13,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | Package | Version | Licence | Type |
 | --- | ---: | --- | --- |
 | [`adaptive_number`](https://pub.dev/packages/adaptive_number) | 1.0.0 | [BSD-3-Clause](https://pub.dev/packages/adaptive_number/license) | transitive |
+| [`android_file_picker`](https://pub.dev/packages/android_file_picker) | 2.4.1 | [MIT](https://pub.dev/packages/android_file_picker/license) | transitive |
 | [`args`](https://pub.dev/packages/args) | 2.7.0 | [BSD-3-Clause](https://pub.dev/packages/args/license) | transitive |
 | [`asn1lib`](https://pub.dev/packages/asn1lib) | 1.6.9 | [BSD-2-Clause](https://pub.dev/packages/asn1lib/license) | transitive |
 | [`async`](https://pub.dev/packages/async) | 2.13.1 | [BSD-3-Clause](https://pub.dev/packages/async/license) | transitive |
@@ -26,10 +27,16 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`crypto`](https://pub.dev/packages/crypto) | 3.0.8 | [BSD-3-Clause](https://pub.dev/packages/crypto/license) | transitive |
 | [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) | 1.1.8 | [BSD-3-Clause](https://pub.dev/packages/cupertino_ui/license) | transitive |
 | [`dartssh2`](https://pub.dev/packages/dartssh2) | 4.5.1 | [MIT](https://pub.dev/packages/dartssh2/license) | direct |
+| [`dbus`](https://pub.dev/packages/dbus) | 0.8.1 | [MPL-2.0](https://pub.dev/packages/dbus/license) | transitive |
 | [`equatable`](https://pub.dev/packages/equatable) | 3.0.0 | [MIT](https://pub.dev/packages/equatable/license) | transitive |
 | [`ffi`](https://pub.dev/packages/ffi) | 2.2.0 | [BSD-3-Clause](https://pub.dev/packages/ffi/license) | transitive |
 | [`ffi_leak_tracker`](https://pub.dev/packages/ffi_leak_tracker) | 0.1.2 | [BSD-3-Clause](https://pub.dev/packages/ffi_leak_tracker/license) | transitive |
 | [`file`](https://pub.dev/packages/file) | 7.0.1 | [BSD-3-Clause](https://pub.dev/packages/file/license) | transitive |
+| [`file_picker`](https://pub.dev/packages/file_picker) | 13.6.3 | [MIT](https://pub.dev/packages/file_picker/license) | direct |
+| [`file_picker_darwin`](https://pub.dev/packages/file_picker_darwin) | 2.7.1 | [MIT](https://pub.dev/packages/file_picker_darwin/license) | transitive |
+| [`file_picker_linux`](https://pub.dev/packages/file_picker_linux) | 2.1.0 | [MIT](https://pub.dev/packages/file_picker_linux/license) | transitive |
+| [`file_picker_platform_interface`](https://pub.dev/packages/file_picker_platform_interface) | 4.5.0 | [MIT](https://pub.dev/packages/file_picker_platform_interface/license) | transitive |
+| [`file_picker_web`](https://pub.dev/packages/file_picker_web) | 4.4.0 | [MIT](https://pub.dev/packages/file_picker_web/license) | transitive |
 | [`fixnum`](https://pub.dev/packages/fixnum) | 1.1.1 | [BSD-3-Clause](https://pub.dev/packages/fixnum/license) | transitive |
 | [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) | 11.2.0 | [BSD-3-Clause](https://pub.dev/packages/flutter_secure_storage/license) | direct |
 | [`flutter_secure_storage_darwin`](https://pub.dev/packages/flutter_secure_storage_darwin) | 0.4.3 | [BSD-3-Clause](https://pub.dev/packages/flutter_secure_storage_darwin/license) | transitive |
@@ -62,6 +69,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`path_provider_linux`](https://pub.dev/packages/path_provider_linux) | 2.2.3 | [BSD-3-Clause](https://pub.dev/packages/path_provider_linux/license) | transitive |
 | [`path_provider_platform_interface`](https://pub.dev/packages/path_provider_platform_interface) | 2.1.3 | [BSD-3-Clause](https://pub.dev/packages/path_provider_platform_interface/license) | transitive |
 | [`path_provider_windows`](https://pub.dev/packages/path_provider_windows) | 2.3.1 | [BSD-3-Clause](https://pub.dev/packages/path_provider_windows/license) | transitive |
+| [`petitparser`](https://pub.dev/packages/petitparser) | 7.4.0 | [MIT](https://pub.dev/packages/petitparser/license) | transitive |
 | [`pinenacl`](https://pub.dev/packages/pinenacl) | 0.7.0 | [MIT](https://pub.dev/packages/pinenacl/license) | direct |
 | [`platform`](https://pub.dev/packages/platform) | 3.2.0 | [BSD-3-Clause](https://pub.dev/packages/platform/license) | transitive |
 | [`plugin_platform_interface`](https://pub.dev/packages/plugin_platform_interface) | 2.1.8 | [BSD-3-Clause](https://pub.dev/packages/plugin_platform_interface/license) | transitive |
@@ -87,6 +95,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`vector_math`](https://pub.dev/packages/vector_math) | 2.4.4 | [BSD-3-Clause](https://pub.dev/packages/vector_math/license) | transitive |
 | [`web`](https://pub.dev/packages/web) | 1.1.2 | [BSD-3-Clause](https://pub.dev/packages/web/license) | transitive |
 | [`win32`](https://pub.dev/packages/win32) | 6.4.0 | [BSD-3-Clause](https://pub.dev/packages/win32/license) | transitive |
+| [`windows_file_picker`](https://pub.dev/packages/windows_file_picker) | 2.2.0 | [MIT](https://pub.dev/packages/windows_file_picker/license) | transitive |
 | [`workmanager`](https://pub.dev/packages/workmanager) | 0.10.11 | [MIT](https://pub.dev/packages/workmanager/license) | direct |
 | [`workmanager_android`](https://pub.dev/packages/workmanager_android) | 0.10.10 | [MIT](https://pub.dev/packages/workmanager_android/license) | transitive |
 | [`workmanager_apple`](https://pub.dev/packages/workmanager_apple) | 0.9.12 | [MIT](https://pub.dev/packages/workmanager_apple/license) | transitive |
@@ -95,6 +104,7 @@ Everything reachable from the direct dependencies in `pubspec.yaml`. Each licenc
 | [`workmanager_web`](https://pub.dev/packages/workmanager_web) | 0.2.0 | [MIT](https://pub.dev/packages/workmanager_web/license) | transitive |
 | [`x25519`](https://pub.dev/packages/x25519) | 0.1.2 | [Apache-2.0](https://pub.dev/packages/x25519/license) | direct |
 | [`xdg_directories`](https://pub.dev/packages/xdg_directories) | 1.1.0 | [BSD-3-Clause](https://pub.dev/packages/xdg_directories/license) | transitive |
+| [`xml`](https://pub.dev/packages/xml) | 7.4.0 | [MIT](https://pub.dev/packages/xml/license) | transitive |
 | [`yaml`](https://pub.dev/packages/yaml) | 3.1.4 | [MIT](https://pub.dev/packages/yaml/license) | transitive |
 
 ## Android libraries in the app

@@ -58,7 +58,7 @@ jobs:
 
       # The same key as release.yml's iOS job (ID-463). Name, subtitle, privacy policy URL, categories,
       # age rating, copyright, description, keywords, promotional text, URLs, review notes and contact,
-      # and every screenshot. Left by hand: App Privacy, and the demo video (ID-456).
+      # and every screenshot Apple doesn't have already (ID-1350). Left by hand: App Privacy, and the demo video (ID-456).
       - name: Publish the listing
         if: ${{ !inputs.check_only && !inputs.waiting_only }}
         env:

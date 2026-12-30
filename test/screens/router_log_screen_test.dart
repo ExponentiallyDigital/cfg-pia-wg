@@ -25,8 +25,8 @@ const _log = 'Sep 10 09:00:01 kernel: first line\n'
 RecordingSSHClient _router({String body = _log, int? liveSize, int rotatedSize = 0}) {
   final size = liveSize ?? body.length;
   return RecordingSSHClient(responder: (cmd) {
+    if (cmd.contains('tail -c')) return '[$body]'; // as the read command brackets it
     if (cmd.contains('wc -c')) return '$size\n$rotatedSize';
-    if (cmd.contains('tail -c')) return body;
     return '';
   });
 }
@@ -58,15 +58,17 @@ void main() {
       expect(page.length, kLogPageBytes);
       expect(page.reachesStart, isFalse);
       // The router does the seeking, so only one page crosses SSH however far back you scroll.
+      expect(page.command, contains("head -c 100000 '/tmp/syslog.log'"));
       expect(page.command, contains('tail -c $kLogPageBytes'));
-      expect(page.command, contains('head -c $kLogPageBytes'));
     });
 
     test('the second page ends where the first began', () {
       final page = nextLogPage(sizes: [100000, 0], consumed: [kLogPageBytes, 0])!;
       expect(page.fromEnd, kLogPageBytes);
-      expect(page.command, contains('tail -c ${kLogPageBytes * 2}'));
-      expect(page.command, contains('head -c $kLogPageBytes'));
+      // Counted from the file's start, so lines the router adds meanwhile move nothing (ID-1342).
+      expect(page.command, contains('head -c ${100000 - kLogPageBytes} '));
+      expect(page.command, contains('tail -c $kLogPageBytes'));
+      expect(page.command, contains(kLogRotated), reason: 'a rotated log is said, not answered with other bytes');
     });
 
     test('the last page of a file is short, and says it reaches the start', () {
@@ -178,10 +180,9 @@ void main() {
       ];
       final body = '${lines.join('\n')}\n';
       final ssh = RecordingSSHClient(responder: (cmd) {
-        if (cmd.contains('wc -c')) return '${body.length}\n0';
-        final m = RegExp(r"tail -c (\d+) '[^']+' 2>/dev/null \| head -c (\d+)").firstMatch(cmd);
-        if (m == null) return '';
-        final end = body.length - (int.parse(m.group(1)!) - int.parse(m.group(2)!));
+        final m = RegExp(r"head -c (\d+) '[^']+' 2>/dev/null \| tail -c (\d+)").firstMatch(cmd);
+        if (m == null) return cmd.contains('wc -c') ? '${body.length}\n0' : '';
+        final end = int.parse(m.group(1)!);
         return '[${body.substring(end - int.parse(m.group(2)!), end)}]';
       });
       final copied = <String>[];
@@ -236,8 +237,8 @@ void main() {
     Future<(String, SessionController)> copyOf(WidgetTester tester, String log, {bool namesFail = false}) async {
       final copied = <String>[];
       final ssh = RecordingSSHClient(responder: (cmd) {
-        if (cmd.contains('wc -c')) return '${log.length}\n0';
         if (cmd.contains('tail -c')) return '[$log]'; // as the read command brackets it
+        if (cmd.contains('wc -c')) return '${log.length}\n0';
         if (cmd.contains('ddns_hostname_x')) {
           if (namesFail) throw const SocketException('gone');
           return 'my-router.asuscomm.com\n@@CFGPIAWG@@\n@@CFGPIAWG@@\n<Laptop>AA:BB:CC:DD:EE:FF>0>1>>>>>\n@@CFGPIAWG@@';

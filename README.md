@@ -165,7 +165,7 @@ Switching to WireGuard reduces overhead, allowing your hardware to operate close
   - [MobSF](https://github.com/MobSF/mobile-security-framework-mobsf) - static analysis of the app's Android and iOS source code, checking for platform-specific vulnerabilities;
   - [CodeQL](https://github.com/github/codeql-action) - static analysis of the code's structure to catch semantic gaps and injection risks;
   - [zizmor](https://github.com/zizmorcore/zizmor) - static analysis of the GitHub Actions workflows, which hold the signing keys and store credentials;
-  - Testing: across 53144 lines of code and 72160 lines of tests, and as at build 636 (30 December 2026), 5398 automated tests run on every build against a line-coverage target of 80%, actual 97.59, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 90.9% (5334 of 5865 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 209 manual end-to-end tests, 205 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
+  - Testing: across 55952 lines of code and 75489 lines of tests, and as at build 637 (30 December 2026), 5458 automated tests run on every build against a line-coverage target of 80%, actual 97.61, the generated translation code left out (the Coverage badge above is dynamically updated and records today's figure), branch coverage, which has no target yet, of 91.0% (5578 of 6132 branches, from `scripts/coverage-html.sh`, see BUILDING.md), and 212 manual end-to-end tests, 208 of them on a real router and 4 in the iOS simulator - 24 of them with a script on the router doing the checking, and 13 needing a build distributed by Play. Another 27 that used to be manual are now automated, and TESTING.md says which test covers each. The manual run sheet is public, so you can see exactly what's tested by hand: [TESTING.md](https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/TESTING.md); and
   - Pinned GitHub Action hashes across [every workflow](https://github.com/ExponentiallyDigital/cfg-pia-wg/tree/main/.github/workflows) ensure automated builds execute with specific, verified tool versions.
 
 ---
@@ -970,7 +970,7 @@ Your router looks names up for every device on your network, and where those loo
 
 ### 5.7. ROUTER LOG
 
-Your ASUS router's log, because we all love a great read. Seriously though, I've found my eye balls burning having hunted through the minuscule WebUI log panel. This one's colour coded, just like the APP LOG below. To make it really easy to see the stuff that you need to know about. Watchdog entries in lavender, errors in red, cfg-pia-wg in-app device operations in the app's signature teal. Everything else in fashionable white. Selectable or copy everything that's been pulled down to your phone/tablet over to your device's system clipboard. On scrolling, more of the router log is loaded as far back as it goes. And it does go on, and on, and on. **REFRESH** reads the router again for anything newer. There is no CLEAR here: the log is the router's, not the app's.
+Your ASUS router's log, because we all love a great read. Seriously though, I've found my eye balls burning having hunted through the minuscule WebUI log panel. This one's colour coded, just like the APP LOG below. To make it really easy to see the stuff that you need to know about. Watchdog entries in lavender, errors in red with a red mark beside them, cfg-pia-wg in-app device operations in the app's signature teal. Everything else in fashionable white. Selectable or copy everything that's been pulled down to your phone/tablet over to your device's system clipboard. On scrolling, more of the router log is loaded as far back as it goes. And it does go on, and on, and on. **REFRESH** reads the router again for anything newer. There is no CLEAR here: the log is the router's, not the app's.
 
 Sharing your log to get help with something? **COPY** takes out what you wouldn't want to post: passwords, keys and authorisation headers, MAC addresses, IP addresses (public and on your own network), email addresses, your router's dynamic DNS name, your mail server's name and your devices' names. It needs your router login to know the names: before you've logged in, device names stay, and the app tells you so. Each one is swapped for a label, such as `<mac-1>` or `<device-2>`, and the same thing always gets the same label, so whoever is helping you can still follow along. PIA's server names stay, as they're what makes a log useful and they point at nobody. The app tells you how many it swapped. One catch: this is COPY only. A screenshot isn't filtered, and nor is text you select and copy yourself. Have a read before you post it.
 <br>
@@ -985,6 +985,14 @@ Sharing your log to get help with something? **COPY** takes out what you wouldn'
 ### 5.8. APP LOG
 
 `cfg-pia-wg` extensively logs everything it does. The author is a big fan of "observability" - being able to see what's been happening. Entries are colour coded to make it easy to see at a glance what's been going on. Within any of the "log" type views (APP / ROUTER / WATCHDOG) you can select text and copy it to the system clipboard, or **COPY** to grab everything. The APP LOG and the watchdog log can be zapped with **CLEAR**. ROUTER LOG and the watchdog log have **REFRESH**, to read the router again.
+
+All three logs have the same three icons beside their title:
+
+- **Search.** Type what you're after, tick the types of line you want, or both. The newest line found is number 1, and the arrows walk to older and newer ones. In ROUTER LOG the whole of the router's log is searched: it reads the rest while you look, and **STOP** ends that.
+- **Start of the log.** Goes to the first line, and the same icon then takes you back to the newest.
+- **Download.** Saves the whole log as a text file wherever you choose. Nothing is taken out of it, so it may contain credentials and sensitive information: read it before you share it. COPY still takes those out.
+
+Pinch a log to make its letters larger or smaller, or set the size in SETTINGS > **LOG DISPLAY SIZE**. It's kept for all three logs.
 <br>
 <p align="center">
   <img src="./images/06.0-app-log.png" alt="App log" width="300">
@@ -1020,6 +1028,7 @@ All those things that you won't need until you do need them, and all in one plac
   - **RESTORE PURCHASE** - if you install to a different device, this resurrects your Google Play Store entitlement for your one-off, lifetime purchase of `cfg-pia-wg`, you did do that didn't you? Help support independent open-source software development. If nothing matches, based on your device's current Play Store logged in account, you'll be told too. This button is only shown when you've installed the official Play Store release.
   - **UNINSTALL FEATURES DEPLOYED TO ROUTER** - completely removes any watchdogs, their helper apps, and all app configuration deployed to your router; configured WireGuard VPNs are retained. See [What does the app do to my router?](#7-what-does-the-app-do-to-my-router). It asks twice. The "Irish" approach, alive and well. Everything really is removed, nothing's left behind, no stray filaments to clog up your device's storage. That's good software practice, I wish more folks did that.
   - **LANGUAGE** - the app's language: your phone's, Arabic, Dutch, English, French, German, Italian, Japanese, Portuguese, Russian, Spanish or Simplified or Traditional Chinese. The router's own log stays in English; each watchdog's alert emails are in the language picked on its form.
+  - **LOG DISPLAY SIZE** - the size of the letters in APP LOG, ROUTER LOG and the watchdog log, from 8 to 33. Pinching a log sets it too.
 
 <a id="help-about"></a>
 
@@ -1374,9 +1383,11 @@ What the app keeps on your device, in full:
 
 - **Always:** the language the app last showed and, if you pick one in SETTINGS > LANGUAGE, your pick, so the background widget refresh uses the right one. Neither says anything about you.
 - **Always:** your router's LAN address, the fingerprint of its SSH key, and the last PIA server list that passed PIA's signature check. None is a credential - the address identifies nothing outside your own network, the fingerprint is public by design, and the server list is PIA's own public list. **FORGET ROUTER IP** deletes the first two, **REMOVE CACHED PIA SERVERS** the third.
+- **Only if you set it:** the size of the letters in the logs, a number.
+- **Only if you download a log:** The app can save unredacted router, app and watchdog logs to local storage. They may contain credentials and sensitive information. This occurs only when you choose to download these logs.
 - **Only if you tick "Don't ask again":** an empty file that stops the app offering the [quick start](QUICKSTART.md) when it starts. FORGET ROUTER IP leaves it.
 - **Only if you add the home screen widget:** the widget's own restricted SSH key, and your router's login name, both in secure storage: Keystore-backed on Android, the Keychain on iPhone and iPad. **REMOVE** deletes both, along with the key on the router. On an iPhone or iPad, deleting the app leaves them in the Keychain, so use REMOVE first. A short log of what the widget's background refresh did is kept too, and APP LOG shows it. The last status the widget showed is kept too, in ordinary app storage: region names and the names of assigned devices. Don't add the widget and none of these exists - see [5.13](#513-home-screen-widget-optional).
-- **Never, in any configuration:** your PIA username or password, your router's SSH password, your SMTP password, or a generated WireGuard configuration.
+- **Never, in any configuration:** your PIA username or password, your router's SSH password, your SMTP password, or a generated WireGuard configuration. The one exception is a log you choose to download.
 
 ---
 

@@ -133,6 +133,10 @@ const _allowed = <String, Set<String>>{
     '\n\nROUTER LOG ( lines)\n',
   },
   'lib/app_language.dart': {'English', 'Russian (Русский)', 'Português', 'Japanese (日本語)', 'Italiano', 'Arabic (العربية)', 'Deutsch', 'Español', 'Français', 'Nederlands', 'Chinese, Simplified (简体中文)', 'Chinese, Traditional (繁體中文)', 'zh_Hant', 'Hant', 'Hans', 'TW', 'HK', 'MO', 'FLUTTER_TEST', 'LanguagePrefs: no directory under flutter test'},
+  // The phone's own name for its folder, as its save window shows it.
+  'lib/log_download.dart': {'Downloads/', 'Download', 'Downloads'},
+  // Log lines as a router writes them, in English on every router, and what a test is told.
+  'lib/log_size.dart': {'Dec 28 03:40:00 Checking wgc5 pia-aus_melbourne', 'Dec 28 03:40:12 No handshake', 'Dec 28 03:40:29 Reconfig SUCCESS', 'FLUTTER_TEST', 'LogSizePrefs: no directory under flutter test'},
   // Names of a key, a service, a font or a company, and examples that are addresses.
   'lib/session_controller.dart': {'(?<![A-Za-z0-9])(?![A-Za-z0-9])', '<redacted>', 'No SessionScope found in the widget tree.'},
   'lib/entitlement.dart': {'REVENUECAT_ANDROID_KEY', 'REVENUECAT_IOS_KEY', 'Google Play', 'Apple', 'Android'},
@@ -251,6 +255,7 @@ const _neverShown = <String, Set<String>>{
   'lib/widgets/common_fields.dart': {'monospace'},
   'lib/widgets/device_assignment_screen.dart': {'default', 'disabled', 'monospace'},
   'lib/widgets/install_binaries_dialog.dart': {'monospace', 'yes'},
+  'lib/widgets/log_chunk.dart': {'monospace'},
   'lib/widgets/region_picker_sheet.dart': {'monospace'},
   'lib/widgets/slot_modal.dart': {'monospace'},
 };

@@ -34,6 +34,7 @@ import 'app_button.dart';
 import '../app_colors.dart';
 import '../default_connection.dart' show isDefaultConnection;
 import '../l10n.dart';
+import '../log_search.dart';
 import '../device_assignment.dart' show joinNames;
 import '../firmware.dart';
 import '../input_checks.dart';
@@ -50,7 +51,9 @@ import 'common_fields.dart';
 import 'error_presenter.dart';
 import 'helper_offer.dart';
 import 'log_buttons.dart';
+import 'log_chunk.dart';
 import 'log_copy.dart';
+import 'log_frame.dart';
 import 'paywall.dart';
 import 'region_picker_sheet.dart';
 import '../plain_error.dart';
@@ -1110,7 +1113,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
     }
     if (error != null && mounted) await AppErrors.system(context, _c, plainError(error));
     if (log == null || !mounted) return;
-    final logText = log.isEmpty ? currentL10n.watchdogLogEmpty : log;
+    final logText = log;
     // A PAGE, not a dialog. Reported 2026-09-10: selecting the whole log put Android's own
     // "Copy / Share" toolbar directly over the action row at the bottom of the card, and a tap
     // meant for Copy landed on CLEAR. A full screen gives the text room to be selected without
@@ -1128,8 +1131,7 @@ class _WatchdogSlotsState extends _SlotModalState<_WatchdogSlots> {
           onClear: () => _clearWatchdogLog(slot),
           // The log is read once on entry; REFRESH reads it again without leaving the screen (ID-211).
           onRefresh: () async {
-            final fresh = await _wdSvc(await _spec.connect()).getWatchdogLog(slot);
-            return fresh.isEmpty ? currentL10n.watchdogLogEmpty : fresh;
+            return _wdSvc(await _spec.connect()).getWatchdogLog(slot);
           },
           controller: _c,
         ),
@@ -1487,7 +1489,27 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
   final _scroll = ScrollController();
 
   late String text = widget.text;
+  late List<LogChunk> _chunks = _chunked(widget.text);
+  final _selection = LineJoiningSelectionDelegate();
+
+  /// Lines a block, as APP LOG's are cut.
+  static const int _blockLines = 200;
+
+  static List<LogChunk> _chunked(String log) {
+    if (log.isEmpty) return const [];
+    return logBlocks(log.split('\n'), _blockLines, _logLine);
+  }
+
+  static LogLine _logLine(String line) {
+    final (kind, icon) = switch (watchdogLogTone(line)) {
+      WatchdogLogTone.error => (LogKind.error, Icons.error_outline),
+      WatchdogLogTone.success => (LogKind.success, null),
+      WatchdogLogTone.normal => (LogKind.routine, null),
+    };
+    return LogLine(line, kind, colour: watchdogLogLineColour(line), icon: icon);
+  }
   bool _refreshing = false;
+  int _reload = 0;
 
   int get slot => widget.slot;
   String get label => slotLabel(widget.slot, widget.desc);
@@ -1512,7 +1534,11 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
     try {
       final fresh = await widget.onRefresh();
       if (!mounted) return;
-      setState(() => text = fresh);
+      setState(() {
+        text = fresh;
+        _chunks = _chunked(fresh);
+        _reload++;
+      });
       _toNewest();
     } catch (e) {
       if (mounted) {
@@ -1530,6 +1556,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _selection.dispose();
     super.dispose();
   }
 
@@ -1569,39 +1596,43 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ScreenHeading(context.l10n.watchdogLogHeading(label), colour: kWatchdogColour),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      // Room below the last line for Android's selection toolbar to land on. It is placed
-                      // relative to the selection rather than the layout, so this helps rather than fixes -
-                      // the in-app COPY below is what makes the system toolbar unnecessary.
-                      padding: const EdgeInsets.only(bottom: 72),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SelectableText.rich(
-                          TextSpan(
-                            children: [
-                              // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
-                              for (final (i, line) in text.split('\n').indexed)
-                                TextSpan(
-                                  style: TextStyle(color: watchdogLogLineColour(line)),
-                                  children: slotSpans(i == 0 ? line : '\n$line', const TextStyle()),
-                                ),
-                            ],
-                          ),
-                          key: const Key('watchdog_log_text'),
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-                        ),
-                      ),
+              child: LogFrame(
+                title: ScreenHeading(context.l10n.watchdogLogTitle, colour: kWatchdogColour),
+                subtitle: label,
+                kinds: kWatchdogLogKinds,
+                chunks: _chunks,
+                reload: _reload,
+                scroll: _scroll,
+                helpAnchor: kHelpWatchdog,
+                // Room below the last line for Android's selection toolbar to land on. It is placed relative to the
+                // selection rather than the layout, so this helps rather than fixes - the in-app COPY below is what
+                // makes the system toolbar unnecessary.
+                bottomPadding: 72,
+                saving: LogSaving(
+                  prefix: 'watchdog-log_$label',
+                  text: () => text,
+                  logged: (where) => currentL10n.logDownloadedWatchdog(label, where),
+                ),
+                empty: _chunks.isEmpty
+                    ? Align(
+                        alignment: AlignmentDirectional.topStart,
+                        child: Text(context.l10n.watchdogLogEmpty, style: const TextStyle(color: kWatchdogText, fontSize: 11)),
+                      )
+                    : null,
+                // Across the width: it was a narrow centred strip on a tablet.
+                content: (marks) => SizedBox(
+                  key: const Key('watchdog_log_text'),
+                  width: double.infinity,
+                  child: SelectionArea(
+                    child: SelectionContainer(
+                      delegate: _selection,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        for (final (i, chunk) in _chunks.indexed)
+                          chunk.text(LogLook(size: marks.size, direction: TextDirection.ltr), hits: marks.of(i), present: marks.presentIn(i)),
+                      ]),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1609,7 +1640,7 @@ class _WatchdogLogScreenState extends State<_WatchdogLogScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: LogButtonRow(
               children: [
-                LogButton(keyValue: 'watchdog_log_copy', label: context.l10n.buttonCopy, onPressed: () => widget.onCopy(text)),
+                LogButton(keyValue: 'watchdog_log_copy', label: context.l10n.buttonCopy, onPressed: _chunks.isEmpty ? null : () => widget.onCopy(text)),
                 LogButton(
                   keyValue: 'watchdog_log_refresh',
                   label: context.l10n.buttonRefresh,

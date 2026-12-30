@@ -42,6 +42,8 @@ import 'widget_key.dart' show WidgetKeyStore, widgetKeyPairFromSeed;
 import 'widget_key_service.dart';
 import 'l10n.dart';
 import 'app_language.dart';
+import 'log_search.dart';
+import 'log_size.dart';
 import 'plain_error.dart';
 
 // Default DNS servers (Quad9), matching the value the standalone form pre-fills.
@@ -139,6 +141,7 @@ class SessionController extends ChangeNotifier {
     Future<void> Function(String text)? clipboardWriter,
     RouterPrefs? routerPrefs,
     LanguagePrefs? languagePrefs,
+    LogSizePrefs? logSizePrefs,
     RouterHostKeys? hostKeys,
     this._logCapChars = kLogCapChars,
     this._checkRouterScripts = false,
@@ -154,6 +157,7 @@ class SessionController extends ChangeNotifier {
               }),
         _routerPrefs = routerPrefs ?? RouterPrefs(),
         _languagePrefs = languagePrefs ?? LanguagePrefs(),
+        _logSizePrefs = logSizePrefs ?? LogSizePrefs(),
         _hostKeys = hostKeys ?? routerHostKeys {
     routerHostKeyWarning = (m) => onLog(m, isWarning: true);
     routerHostKeyNote = (m) => onLog(m);
@@ -206,6 +210,28 @@ class SessionController extends ChangeNotifier {
     if (!await _languagePrefs.save(code)) return false;
     language.value = code;
     return true;
+  }
+
+  // ── The logs (ID-1342) ────────────────────────────────────────────────────────
+  final LogSizePrefs _logSizePrefs;
+
+  /// The size of the letters in the three logs.
+  final ValueNotifier<int> logSize = ValueNotifier<int>(kLogSizeDefault);
+
+  /// What the search box holds, for all three logs, until the app closes.
+  final LogQuery logQuery = LogQuery();
+
+  /// Reads the saved size, at startup. A size set while it was being read stands.
+  Future<void> loadLogSize() async {
+    final before = logSize.value;
+    final saved = await _logSizePrefs.load();
+    if (logSize.value == before) logSize.value = saved;
+  }
+
+  /// Applies and keeps [size].
+  Future<void> setLogSize(int size) async {
+    logSize.value = clampLogSize(size);
+    await _logSizePrefs.save(logSize.value);
   }
 
   // ── Remembered router address (the only persisted value) ─────────────────────

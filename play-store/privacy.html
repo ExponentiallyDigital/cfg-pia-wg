@@ -98,7 +98,7 @@
   </head>
   <body>
     <h1>Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> 28 December, 2026</p>
+    <p><strong>Effective Date:</strong> 30 December, 2026</p>
     <p>
       Exponentially Digital ("we", "our", or "us") operates the
       <strong>cfg-pia-wg</strong> mobile application (the "App"). This Privacy Policy (the "Policy") outlines our strict data
@@ -144,7 +144,7 @@
       can be refused without stopping the app. All three stay on your phone. FORGET ROUTER IP on the SETTINGS screen deletes the
       first two, and REMOVE CACHED PIA SERVERS the third. If you tick "Don't ask again" when the app offers its quick
       start guide, it also keeps that choice, as an empty file. It also keeps the language it last showed and, if you pick one in
-      SETTINGS → LANGUAGE, your pick.
+      SETTINGS → LANGUAGE, your pick. If you set a display size for log text, then that is retained.
     </p>
     <p>
       <strong>Screen security:</strong>&nbsp; when the app is placed in the background or the task switcher is opened, the app's
@@ -182,6 +182,13 @@
       leaves them; uninstalling the app removes them, and so does clearing its data on Android.
     </p>
     <p>
+      If you set a display size for log text, by pinching a log or in SETTINGS → LOG DISPLAY SIZE, the app retains that
+      value too.
+    </p>
+    <p>
+      The app can save unredacted router, app and watchdog logs to local storage. They may contain credentials and sensitive information. This occurs only when you choose to download these logs.
+    </p>
+    <p>
       Why keep PIA's server list? PIA signs it, and the app refuses a list that fails the signature check, because a list that
       fails might have been tampered with. Keeping the last list that passed means a list that fails doesn't stop the app: the app
       uses the one it kept instead, and tells you so. The list is PIA's public list of its servers and holds nothing about you.
@@ -211,7 +218,8 @@
     <p>
       Never stored on your device, in any configuration: your Private Internet Access username or password, your router's SSH
       password, your SMTP password, or a generated WireGuard configuration. None of them is written to device storage at any
-      point.
+      point. The one exception is a log you choose to download eg. the watchdog log contains your PIA username, and
+      the router log may contain sensitive data and credentials.
     </p>
     <p>
       On Android, nothing on this list is backed up to Google Drive or copied by Android's transfer to a new phone. On iPhone and
