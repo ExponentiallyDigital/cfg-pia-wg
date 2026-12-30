@@ -44,6 +44,29 @@ Read from GitHub on 2026-12-30. Times are to the second, from the commit to the 
 
 The iPhone build waited about 15 minutes for a Mac on each of its first two attempts. The third attempt began 41 min 34 s after the run did, got a Mac after 5 min 8 s, and built in 26 min 8 s.
 
+## A second sample: build 637
+
+Read from GitHub on 2026-12-31. It is the better first email: it had both kinds of retry, a stop, and a release script that was started four times.
+
+| Step | Took | Retried |
+| --- | --- | --- |
+| Commit, push and open the pull request | 1 min 13 s | |
+| Pull request's checks | 17 min 53 s | No |
+| Read SonarCloud, merge and tag | 2 min 9 s | |
+| Release run: checks, both apps built, uploaded | 70 min 57 s | Twice: no Mac, then the Mac lost its connection |
+| App Store listing | 3 min 53 s | No |
+| Google Play listing | 4 min 22 s | No |
+| Three promotions | 2 min 59 s | No |
+| Between steps | 55 s | |
+| Total | 1 h 44 min 21 s | |
+
+What it adds to the design. Andrew agreed on 2026-12-31 to the two changes to the approved email, the pictures' line and the time spent waiting for a person (decision C of build 638's release plan):
+
+- **The script was started four times.** Its watch ends after 30 minutes, which kills it without a word, and once it stopped by itself. So a STOPPED email goes out only when the script says STOP, and the report joins the starts of one release into one.
+- **Time spent waiting for a person is a line of its own.** Between the second attempt and the third, 7 min 14 s passed before the job was started again by hand.
+- **The listings say how many pictures were kept and sent** since ID-1350: "28 sent, 196 kept" in place of the mock-up's "225 pictures".
+- **Job and step names come from the workflows,** and ID-1339 and ID-1338 change some. So this is built after them, and a name the report doesn't know is shown as it is, never left out.
+
 ## What Andrew asked next, 2026-12-30
 
 - "Split out more detail in the email because "Release run" took 72 minutes which is a long time, I want to know at a summary level what was done during those 72 minutes."
@@ -70,6 +93,13 @@ The report's rules:
 - Steps that run one after the other add up to their total. Steps that run side by side are under a heading that says they overlap.
 - A failure or a retry gives the message GitHub or the store gave, what it means where the cause is a known one, and what was done. An unknown cause is given as its error lines, never guessed.
 - A stop says what reached each store and what to do next.
+
+## What was built, 2026-12-31
+
+- `scripts/release_report.py` gathers a release's runs from GitHub, writes the email, records the totals in `scripts/ci-data/release-times.csv`, and sends it. `.github/workflows/release_report.yml` runs it on GitHub, where the mail login is.
+- `scripts/drive-release.sh` starts that workflow once, when the release is done or when it says STOP. The scripts on this PC note their times in `.claude/script-times.tsv`, which git ignores (`scripts/times-lib.sh`).
+- **Build 637's report agrees with the table above to the second.** A copy of what GitHub kept of builds 636 and 637 is in `scripts/tests/data/`, and `scripts/tests/test_release_report.py` holds the report to both.
+- **Not yet seen:** a real email. GitHub starts a workflow by hand only once it is on `main`, so build 637's is sent after build 638's merge.
 
 ## Upload and approval times from the stores
 
@@ -212,7 +242,7 @@ Approved by Andrew on 2026-12-30: "Email mock ups approved, store them in the pl
 
 ## The checks
 
-- Tests run the report against recorded answers from GitHub for build 636, two failed attempts included, and compare it with the table above.
+- Tests run the report against recorded answers from GitHub for builds 636 and 637, their failed attempts included, and compare it with the two tables above.
 - A test that the steps and the time between them add up to the total.
 - A test that a release still ends as done when the report or the email fails.
-- One email is seen to arrive, for build 636, before the item closes.
+- One email is seen to arrive, for build 637, before the item closes. It is made from what GitHub kept, so it needs no new release.

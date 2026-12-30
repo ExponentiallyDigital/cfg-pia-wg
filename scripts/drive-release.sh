@@ -19,24 +19,51 @@
 #   2. watches the release run job by job, and re-runs its failed jobs once if the log shows a download error, an HTTP 429, a job no
 #      runner took or a host that would not resolve; any other failure, or a second one, stops the script with the log's last lines.
 #      A release run is never cancelled (BUILDING.md 2.1.10 step 5);
-#   3. when the pictures or the listing text changed, publishes the App Store listing and then the Play listing, each watched to its result;
+#   3. when the pictures or the listing text changed, publishes the App Store listing and then the Google Play listing, each watched to its result;
 #   4. promotes internal to alpha, alpha to beta and beta to production on both stores, each run's title checked against the build
 #      and track asked for, production approved once with the gh login, every run watched to its result;
 #   5. reads back, from the production run's own log, that Play promoted the build and that the App Store sent it to App Review.
+#   6. has the release's times emailed to Andrew by release_report.yml, once for each release, or the reason when it stops (ID-1340).
+#      A report that can't be made or sent is said, and changes nothing about the release.
 # It never cancels, never approves a run whose title is not the one it started, and does nothing it was not asked to after a stop.
 set -u
 . "$(dirname "$0")/release-lib.sh"
+. "$(dirname "$0")/times-lib.sh"
 
 BUILD="${1:-}"
 LISTINGS="${2:-auto}"
 STAGE="${3:-all}"
 INTERVAL="${WATCH_INTERVAL:-20}"
 STALL_MIN="${STALL_MINUTES:-75}"
-# What a re-run of failed jobs is worth: the causes that are the network's or the runner's, not the code's.
-RERUN_CAUSES='HTTP 429|Too Many Requests|Could not resolve host'
+# RERUN_CAUSES is in release-lib.sh, for watch-pr.sh too.
 PROMOTE_CAUSES="$RERUN_CAUSES|HTTP 401|401 Client Error|status code 401"
 
-stop() { say "STOP: $*"; exit 1; }
+# The report is worth making once there is a tag; before that nothing has been released.
+REPORT=no
+SCRIPTS=$(cd "$(dirname "$0")" && pwd)
+TIMES_FILE=$(git rev-parse --show-toplevel 2>/dev/null)/.claude/script-times.tsv
+
+# Starts the email of this release's times: $1 is why it stopped, or nothing when it is done.
+report() {
+  [ "$REPORT" = "yes" ] || return 0
+  REPORT=no # so that a fault in here can't come back to it
+  py=python3
+  "$py" -c "" >/dev/null 2>&1 || py=python
+  since=$(git log -1 --format=%cI "${prev:-$TAG}" 2>/dev/null)
+  if ! r_local=$("$py" "$SCRIPTS/release_report.py" local --times "$TIMES_FILE" --build "$BUILD" ${since:+--since "$since"} ${1:+--stopped "$1"} 2>/dev/null) ||
+    ! login_gh workflow run release_report.yml --repo "$REPO" --ref main -f build="$BUILD" -f tag="$TAG" -f local="$r_local" >/dev/null 2>&1; then
+    say "note: the email of this release's times could not be started; the release itself is not affected"
+    return 0
+  fi
+  say "the email of this release's times is on its way (release_report.yml)"
+  [ -n "${1:-}" ] || note_time "Release report" "$(date +%s)" "sent $BUILD"
+}
+
+stop() {
+  say "STOP: $*"
+  report "$*"
+  exit 1
+}
 
 [ -n "$BUILD" ] || { echo "usage: sh scripts/drive-release.sh BUILD [auto|yes|no] [all|tag|listings|alpha|beta|production]" >&2; exit 2; }
 case "$LISTINGS" in auto | yes | no) ;; *) echo "the second argument is auto, yes or no" >&2; exit 2 ;; esac
@@ -100,17 +127,17 @@ settle() {
     watch_run "$s_id" "$s_label"
     if [ "$WATCH_CONCLUSION" = "success" ]; then say "$s_label: passed"; return 0; fi
     if rerun_started "$s_id"; then sleep "$INTERVAL"; continue; fi
-    s_log=$(read_gh run view "$s_id" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+    s_log=$(failed_log "$s_id")
     # A run with no log at all and a job no runner took is re-run up to four times (ID-1083).
     if [ -z "$s_log" ] && { { no_runner "$s_id" && rerun_for_runner "$s_id"; } || rerun_started "$s_id"; }; then sleep "$INTERVAL"; continue; fi
-    if [ "$s_rerun" -eq 0 ] && printf '%s\n' "$s_log" | grep -Eqi "$s_causes"; then
+    if [ "$s_rerun" -eq 0 ] && worth_rerun "$s_log" "$s_causes"; then
       say "$s_label failed on a cause worth one re-run (a download error, a 429, an unresolved host, or Apple's 401): re-running its failed jobs once"
       login_gh run rerun "$s_id" --repo "$REPO" --failed || stop "the re-run of $s_label could not be started"
       s_rerun=1
       sleep "$INTERVAL"
       continue
     fi
-    say "the last 40 lines of the failed jobs' log:"
+    say "the last lines of the step that failed first, in each failed job:"
     printf '%s\n' "$s_log"
     stop "$s_label ended '$WATCH_CONCLUSION'$([ "$s_rerun" -eq 1 ] && echo ' after its one re-run'), or on a cause the policy does not re-run. Nothing further was done; the log is above."
   done
@@ -135,7 +162,7 @@ run_listing() {
     return 0
   fi
   before=$(latest_id "$1")
-  login_gh workflow run "$1" --repo "$REPO" --ref main || stop "could not start $1"
+  login_gh workflow run "$1" --repo "$REPO" --ref main -f build="$BUILD" || stop "could not start $1"
   id=$(wait_new_run "$1" "$before") || stop "no run of $1 appeared after it was started"
   settle "$id" "$2" "$RERUN_CAUSES"
 }
@@ -254,8 +281,8 @@ spec=$(git show origin/main:pubspec.yaml | pubspec_version)
 [ "${spec#*+}" = "$BUILD" ] || stop "build $BUILD was given, and pubspec.yaml on origin/main says '${spec}': the merge has not happened, or the build number is wrong"
 TAG="v${spec%+*}"
 prev=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1)
-busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status,headBranch \
-  --jq "[.[] | select(.status != \"completed\" and .headBranch != \"$TAG\")] | length")
+busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status,headBranch,displayTitle \
+  --jq "[.[] | select(.status != \"completed\" and .headBranch != \"$TAG\" and (.displayTitle | startswith(\"Early iPhone build\") | not))] | length")
 [ "$busy" = "0" ] || stop "release.yml has '$busy' run(s) queued or running that are not $TAG's; one at a time (BUILDING.md 2.1.10 step 2)"
 if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
   say "tag $TAG is already on origin; it is not made again"
@@ -265,6 +292,9 @@ else
   git tag "$TAG" origin/main && git push origin "$TAG" || stop "the tag $TAG could not be made and pushed"
   say "tagged origin/main as $TAG and pushed it"
 fi
+
+REPORT=yes
+note_time "Release script" "$(date +%s)" "started $BUILD"
 
 # ---- 2. the release run ----
 rid=""
@@ -287,12 +317,12 @@ esac
 if ! doing listings; then
   if [ "$do_listings" = "yes" ]; then
     need_listing app_store_listing.yml "the App Store listing"
-    need_listing play_listing.yml "the Play listing"
+    need_listing play_listing.yml "the Google Play listing"
   fi
 elif [ "$do_listings" = "yes" ]; then
   say "the store listings changed since ${prev:-the first release}: publishing both listings, the App Store first (BUILDING.md 2.1.10 step 6)"
   run_listing app_store_listing.yml "the App Store listing"
-  run_listing play_listing.yml "the Play listing"
+  run_listing play_listing.yml "the Google Play listing"
 else
   say "no store listing changed since ${prev:-the first release}: the listings are left as they are"
 fi
@@ -310,10 +340,23 @@ PROD_ID=$PROMOTE_ID
 
 # ---- 5. the read-back ----
 prod_log=$(for p_id in $PROD_ID; do read_gh run view "$p_id" --repo "$REPO" --log 2>&1; done)
-play_line=$(printf '%s\n' "$prod_log" | grep -E "Promoted $BUILD \(v" | head -n 1 | sed -E 's/^.*(Promoted )/\1/')
-apple_line=$(printf '%s\n' "$prod_log" | grep -E "Sent .*\($BUILD\) to App Review" | head -n 1 | sed -E 's/^.*(Sent )/\1/')
-[ -n "$play_line" ] || stop "the production run passed, but its log has no 'Promoted $BUILD' line from Google Play, so production is not confirmed"
-[ -n "$apple_line" ] || stop "the production run passed, but its log has no 'Sent ... ($BUILD) to App Review' line from the App Store, so the review is not confirmed"
-say "Google Play: $play_line"
-say "App Store: $apple_line"
+play_line=$(printf '%s\n' "$prod_log" | grep -E "Google Play: build $BUILD .*promoted from beta to production" | head -n 1 | sed -E 's/^.*(Google Play: )/\1/')
+apple_line=$(printf '%s\n' "$prod_log" | grep -E "App Store: build $BUILD .*sent to App Review" | head -n 1 | sed -E 's/^.*(App Store: )/\1/')
+[ -n "$play_line" ] || stop "the production run passed, but its log has no 'build $BUILD promoted from beta to production' line from Google Play, so production is not confirmed"
+[ -n "$apple_line" ] || stop "the production run passed, but its log has no 'build $BUILD sent to App Review' line from the App Store, so the review is not confirmed"
+say "$play_line"
+say "$apple_line"
 say "RELEASE DONE: $TAG (build $BUILD) is in production on Google Play and sent to App Review; the App Store releases it when Apple approves"
+
+# ---- 6. the email, once for each release: this script can be started again after everything has passed ----
+if ! grep -q "	Release report	sent $BUILD\$" "$TIMES_FILE" 2>/dev/null; then
+  report
+  # Its line in scripts/ci-data/release-times.csv, so that two releases can be compared. It goes with the next commit.
+  facts=$(mktemp)
+  if ! "$py" "$SCRIPTS/release_report.py" gather --build "$BUILD" --tag "$TAG" --out "$facts" >/dev/null 2>&1 ||
+    ! "$py" "$SCRIPTS/release_report.py" record "$facts" --local "$r_local" --out "$(git rev-parse --show-toplevel)/scripts/ci-data/release-times.csv" >/dev/null 2>&1; then
+    say "note: this release's line could not be added to scripts/ci-data/release-times.csv"
+  fi
+  rm -f "$facts"
+fi
+exit 0

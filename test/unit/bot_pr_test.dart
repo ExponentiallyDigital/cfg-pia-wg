@@ -60,7 +60,7 @@ void main() {
   group('Flutter', () {
     test('the title names both versions and the kind, and the body says what to do, in order', () {
       final pr = flutterPr(pinned: '3.50.1', latest: '3.50.2', checks: _passed, replaces: [95]);
-      expect(pr.title, 'Flutter 3.50.1 → 3.50.2 (patch)');
+      expect(pr.title, 'Weekly Flutter: 3.50.1 → 3.50.2 (patch)');
       final body = pr.body;
       expect(body.indexOf('**What this does:**'), 0, reason: 'it opens with what it does');
       expect(body, contains('| Flutter | 3.50.1 | 3.50.2 |'));
@@ -85,7 +85,7 @@ void main() {
 
     test('the title names each tool that moves, with its new version (PR #100)', () {
       final pr = androidPr(tools: tools, flutter: '3.50.1', checks: _passed, replaces: [97]);
-      expect(pr.title, 'Android build tools: Gradle 9.9.3, Android Gradle plugin 9.5.3, Kotlin 2.5.0');
+      expect(pr.title, 'Weekly Android build tools: Gradle 9.9.3, Android Gradle plugin 9.5.3, Kotlin 2.5.0');
       expect(pr.body, contains('| Kotlin | 2.4.21 | **2.5.0** | 2.4.20 |'));
       expect(pr.body, contains('Gradle, Android Gradle plugin and Kotlin are newer than Flutter 3.50.1 has been tested with'));
       expect(pr.body, isNot(contains('ID-')), reason: "the workflow's work items aren't Andrew's business here");
@@ -96,7 +96,7 @@ void main() {
     test("a tool that doesn't move is in the table and not the title, and no limit passed means no warning", () {
       const within = [ToolMove('Gradle', '9.3.0', '9.3.1', '9.5.0'), ToolMove('Kotlin', '2.4.0', '2.4.0', '2.4.20')];
       final pr = androidPr(tools: within, flutter: '3.50.1', checks: _passed);
-      expect(pr.title, 'Android build tools: Gradle 9.3.1');
+      expect(pr.title, 'Weekly Android build tools: Gradle 9.3.1');
       expect(pr.body, contains('| Kotlin | 2.4.0 | 2.4.0 (latest) | 2.4.20 |'));
       expect(pr.body, isNot(contains('Worth knowing')));
       expect(pr.body, isNot(contains('Replaces')));
@@ -109,7 +109,7 @@ void main() {
         ToolMove('Kotlin', '2.4.21', '2.4.21', '2.4.20', newest: '2.5.0', ceiling: '2.4.29'),
       ];
       final pr = androidPr(tools: held, flutter: '3.50.1', checks: _passed);
-      expect(pr.title, 'Android build tools: Gradle 9.9.3');
+      expect(pr.title, 'Weekly Android build tools: Gradle 9.9.3');
       expect(pr.body, contains('| Kotlin | 2.4.21 | 2.4.21 (held) | 2.4.20 |'));
       expect(pr.body, contains('**Held back:** Kotlin 2.5.0 is out, but the CodeQL security check builds with Kotlin up to 2.4.29 only'));
       expect(pr.body, contains('This PR takes 2.4.21'));
@@ -135,7 +135,7 @@ void main() {
 
     test('the title names each helper that moves, and the table every helper, with its release notes', () {
       final pr = helpersPr(helpers: helpers, checks: checks, replaces: [102]);
-      expect(pr.title, 'Router helpers: mailsend-go v1.0.16');
+      expect(pr.title, 'Weekly router helpers: mailsend-go v1.0.16');
       expect(pr.body, contains('| mailsend-go | v1.0.15 | **v1.0.16** | https://github.com/muquit/mailsend-go/releases/tag/v1.0.16 |'));
       expect(pr.body, contains('| jq | 1.8.2 | 1.8.2 (latest) |'));
       expect(pr.body, contains('**Checked in this run:** checksums ✅ · options the app uses ✅ · tests ✅'));

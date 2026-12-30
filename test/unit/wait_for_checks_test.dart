@@ -118,6 +118,16 @@ void main() {
     expect('${r.stdout}', contains('had not all ended after'));
   }, skip: skip);
 
+  // ID-1338: GitHub lists a job only once those it needs have ended, so between the tests and the job that judges them every job
+  // there is has passed.
+  test('every listed check having passed is not enough while the last one is not listed yet', () async {
+    set('jobs1', 'success Quality & security checks / Flutter tests (1 of 3)\nsuccess Quality & security checks / CodeQL (java-kotlin)\n');
+    set('jobs', ok);
+    final r = await wait();
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+    expect(looks(), 2);
+  }, skip: skip);
+
   test('no check listed is not a pass: it looks again, and fails when none ever shows', () async {
     final r = await wait(args: ['3', '0']);
     expect(r.exitCode, 1, reason: '${r.stdout}${r.stderr}');

@@ -98,6 +98,8 @@ github_release_notes.txt
 .claude/ios-tests-passed
 .claude/ios-simulator-passed
 .claude/analyze-passed
+# How long this PC's scripts took, for the release email (scripts/times-lib.sh, ID-1340).
+.claude/script-times.tsv
 # What the check of every screen last passed for (scripts/full-test.sh, ID-1311).
 .claude/fits-passed
 

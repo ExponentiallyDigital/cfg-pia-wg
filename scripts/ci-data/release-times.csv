@@ -1,0 +1,3 @@
+build,version,commit_utc,finished_utc,total_s,checks_s,release_run_s,app_store_listing_s,google_play_listing_s,promotions_s,retries,result
+636,0.8.266,2026-12-29T13:44:29Z,2026-12-29T16:00:24Z,8155,1205,4371,931,1061,181,2,released
+637,0.8.267,2026-12-30T09:53:16Z,2026-12-30T11:37:37Z,6261,1073,4257,233,262,179,2,released

@@ -14,6 +14,8 @@
 #   find-recorded-build.sh signed-ios DIR           download a recorded signed iOS build into DIR, and print
 #                                                   found=true|false and tree=TREE to $GITHUB_OUTPUT (tag runs only)
 #   find-recorded-build.sh tree                     print the tree hash
+#   find-recorded-build.sh wait-early [TRIES] [SECONDS]
+#                                                   waits while an early iPhone build of this tree is going (tag runs only)
 # Needs git, and gh with GITHUB_REPOSITORY and GH_TOKEN (the token's actions: read) for the finding modes. IS_TAG
 # is "true" for a tag run: any other run finds nothing, so a trial build or manual run always checks and builds.
 # Exit 0 always for a finding mode (not found is an answer, not an error); 2 for a bad call.
@@ -42,7 +44,48 @@ trusted_run() {
     done
 }
 
+# "ID STATUS CONCLUSION ATTEMPT" of the newest early iPhone build of tree $1 (ID-1345), or nothing.
+early_run() {
+  gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=dev&event=workflow_dispatch&per_page=20" \
+    --jq '.workflow_runs[] | select(.display_title | startswith("Early iPhone build")) | "\(.head_commit.tree_id) \(.id) \(.status) \(.conclusion) \(.run_attempt)"' 2> /dev/null |
+    sed -n "s/^$1 //p" | head -n 1
+}
+
 case "$MODE" in
+  wait-early)
+    # A build started beside the pull request's checks may still be waiting for a Mac. Waiting for it here costs a Linux machine;
+    # starting another on a Mac would only queue behind it. One that failed is given three minutes to be started again, as
+    # rerun_unacquired.yml does when no Mac came, up to its fifth attempt.
+    TRIES="${2:-140}"
+    PAUSE="${3:-30}"
+    [ "$IS_TAG" = "true" ] || exit 0
+    T="$(tree)"
+    I=1
+    FAILED=0
+    while [ "$I" -le "$TRIES" ]; do
+      FOUND="$(early_run "$T")"
+      # shellcheck disable=SC2086 # four words
+      set -- $FOUND
+      if [ -z "$FOUND" ]; then
+        echo "No early iPhone build of tree $T was started."
+        exit 0
+      fi
+      if [ "$2" = "completed" ]; then
+        [ "$3" != "success" ] || { echo "The early iPhone build, run $1, passed."; exit 0; }
+        FAILED=$((FAILED + 1))
+        if [ "$FAILED" -gt 6 ] || [ "$4" -ge 5 ]; then
+          echo "The early iPhone build, run $1, ended '$3' on attempt $4 and was not started again."
+          exit 0
+        fi
+      else
+        FAILED=0
+      fi
+      [ $((I * PAUSE % 60)) -lt "$PAUSE" ] && echo "$((I * PAUSE / 60)) min: the early iPhone build, run $1, is '$2' on attempt $4"
+      sleep "$PAUSE"
+      I=$((I + 1))
+    done
+    echo "The early iPhone build was still going after $((TRIES * PAUSE / 60)) minutes, so it is not waited for."
+    ;;
   tree)
     tree
     ;;
@@ -89,7 +132,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "usage: find-recorded-build.sh tree | verified | record-verified DIR | signed-ios DIR" >&2
+    echo "usage: find-recorded-build.sh tree | verified | record-verified DIR | signed-ios DIR | wait-early [TRIES] [SECONDS]" >&2
     exit 2
     ;;
 esac

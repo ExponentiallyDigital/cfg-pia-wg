@@ -44,7 +44,8 @@ String _command(String command) => jsonEncode({
       }
     });
 
-const String kBacklog = '# BACKLOG.md\n\n## 1. Current Release - x\n\n- ID-10 BLD: one\n  - Now: waiting for a parcel.\n\n'
+const String kBacklog = '# BACKLOG.md\n\n## 1. Current Release - x\n\nRelease plan for build 5. x\n\n1. Andrew: decide.\n   - A. Is it so? Answer: open\n   - B. And this? Answer: yes\n   - Need, PC: on. Answer: open\n   - Done\n'
+    '2. Claude: test.\n   - WIP\n\n- ID-10 BLD: one\n  - Now: waiting for a parcel.\n\n'
     '- ID-11 BLD: two\n\n## 2. Blocked - x\n\n- ID-12 BLD: three\n  - Now: waits for Apple.\n\n'
     '## 3. Next Release - x\n\n- ID-13 BLD: four\n  - Now: later.\n';
 
@@ -134,6 +135,7 @@ void main() {
         final out = run([_user('Go.', unchanged()), _command(c), _reply('Done.')]);
         expect(out, allOf(contains(kBlocked), contains('ID-10: waiting for a parcel.'), contains('ID-12: waits for Apple.')), reason: c);
         expect(out, isNot(contains('ID-13')), reason: 'the next release is not open work');
+        expect(out, allOf(contains('Plan, step 1. Andrew: decide. [Done]'), contains('Plan, still open: A. Is it so?'), contains('Plan, still open: Need, PC: on.'), isNot(contains('And this?')), contains('Plan, step 2. Claude: test. [WIP]')), reason: 'ID-1356');
       }
     });
 

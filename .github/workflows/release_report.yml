@@ -1,0 +1,67 @@
+name: "Release report"
+run-name: "Release report - build ${{ inputs.build }}"
+
+# ID-1340. Emails Andrew how long each step of a release took and what was retried, or why it stopped. scripts/drive-release.sh
+# starts it when a release ends or stops, and it can be started by hand for any release that GitHub still has the runs of.
+# scripts/release_report.py reads the times from GitHub itself, so what is given here is only what GitHub doesn't know: when the
+# script ended, why it stopped, and how long the scripts on Andrew's PC took. Inputs are public, as every run is.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "The build number (e.g. 637)"
+        type: string
+        required: true
+      tag:
+        description: "Its tag (e.g. v0.8.267)"
+        type: string
+        required: true
+      local:
+        description: "What GitHub doesn't know, as JSON: finished, stopped, next, starts, scripts"
+        type: string
+        default: "{}"
+
+permissions: {}
+
+env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  report:
+    name: Email the release report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # the runs, their attempts and logs
+      checks: read # GitHub's messages on a job that failed
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout the report script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release_report.py
+            scripts/patient_save.py
+          sparse-checkout-cone-mode: false
+
+      - name: Read the release's runs, and write the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+          TAG: ${{ inputs.tag }}
+          LOCAL: ${{ inputs.local }}
+        run: |
+          python3 scripts/release_report.py gather --build "$BUILD" --tag "$TAG" --out "$RUNNER_TEMP/facts.json"
+          python3 scripts/release_report.py write "$RUNNER_TEMP/facts.json" --local "$LOCAL" --out "$RUNNER_TEMP/report"
+
+      # The same mail login as the PIA key check, and Python's own smtplib, so the app password is never handed to others' code.
+      - name: Email Andrew
+        env:
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python3 scripts/release_report.py send "$RUNNER_TEMP/report"

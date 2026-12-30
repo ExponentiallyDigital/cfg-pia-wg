@@ -85,7 +85,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 ### 1.0.5 Release blocks and documents
 
 - **Security reports live in `security/`**, which git ignores, and nowhere else (Andrew, 2026-12-26, so they don't get lost).
-- **CHANGE-PROCESS.md carries the instructions for CHANGELOG and BACKLOG and wins.** CHANGELOG's structure must not change. A release block has no prose under its header: the ```` ```play ```` fence is the note (500 characters; one per store language).
+- **CHANGE-PROCESS.md carries the instructions for CHANGELOG and BACKLOG and wins.** CHANGELOG's structure must not change. A release block has no prose under its header but its finished release plan (CHANGE-PROCESS section 1): the ```` ```play ```` fence is the note (500 characters; one per store language).
 - **README follows the ordinary rules; prose is in Andrew's voice** (`.claude/testing/voice-guide.md`, never committed).
 - **A translated document takes every button and screen name from the app's strings.**
 - **Pictures are redrawn only when he says, and only those of the screens that changed**, by name: `python scripts/redraw-pictures.py 05.01 06.01`. The others keep the build they were drawn at in their header (Andrew, 2026-12-30, ID-1350). `--all` is for a new language or a change to every screen. Say whether they were looked at.
@@ -132,13 +132,15 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | A BUG or FIX is started only with its root cause, and where else it could apply, in its plan | `work_item.py` |
 | No formatter on a tracked file; no BusyBox-missing command; no `sed -i` under `lib/` or `test/`; no push with tracked changes | `check-bash-rules.sh` |
 | The router only through `router.sh`; no `gh run watch` or `gh pr checks --watch`; no Git Bash path given to Python | `check-bash-rules.sh` |
-| A correction names where it was captured; open items are re-read after a commit, a release step or Andrew's answer | `check-records-current.sh` |
+| BACKLOG.md's Current Release opens with a release plan in its form | `release_plan_test.dart` |
+| A correction names where it was captured; the release plan and the open items are re-read after a commit, a release step or Andrew's answer | `check-records-current.sh` |
 | What to read is listed after a memory summary | `list-docs-to-read.sh` |
 | Production is promoted only from beta | `promote.yml`, `play_promote.py`, `ci_config_test.dart` |
 | A write is read back before it is claimed | `check-read-back.sh` |
 | ARCHITECTURE §13 read before a screen edit | `check-house-style-read.sh` |
 | A release tag is promoted | `check-release-driven.sh` |
 | A store workflow starts only from `main`, `dev` or a tag | `check-bash-rules.sh` |
+| Every workflow shows what Python prints as it comes, each run has a title that says what it is for, and the names GitHub and our scripts look for stay | `workflow_names_test.dart` |
 | No workflow stores Flutter itself; no pull request check needs a Mac | `ci_config_test.dart` |
 | The iPhone tests are recorded for `ios/` and the packages, before a commit and a release | `check-bash-rules.sh`, `release-preflight.sh` |
 | A release watcher runs with the Monitor tool, not into a log | `check-bash-rules.sh` |

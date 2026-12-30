@@ -1,6 +1,13 @@
-# Plan: the pictures are redrawn using all 16 cores
+# Plan: redrawing the pictures takes less time (ID-1346)
 
 Where it stands is in its item's own lines in BACKLOG.md or CHANGELOG.md, not here. Asked for by Andrew on 2026-12-30.
+
+## Brought up to date, 2026-12-31
+
+- **There is much less to save since ID-1350.** Only the pictures of changed screens are redrawn, and `--all` is for a new language or a change to every screen.
+- **Most of the time isn't drawing.** On 2026-12-30 the five changed screens were drawn in twelve languages. Each language took about 16 seconds by the times on its files, and the test's own clock said 2. The rest is Flutter building the same test again, since the language is given to it as it is built (`--dart-define=STORE_LANGUAGE`).
+- **So there is a simpler way to try first:** build the test once and give it the language as it runs, from the environment, or have one run go through all the languages. By those figures it saves about 14 seconds for each language after the first, 2 and a half minutes in all, without running anything side by side and without the risks below.
+- **The check for missing characters is slow again.** The script says "PyTorch is not there", though it is installed: on this PC it stops with "DLL load failed while importing _C" (2026-12-31). The reason isn't known. With it the whole set was checked in about a minute (ID-1335).
 
 ## What it takes today
 

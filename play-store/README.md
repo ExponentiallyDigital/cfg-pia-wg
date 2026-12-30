@@ -4,7 +4,7 @@ Everything the Google Play listing needs that is not the app itself.
 
 | File | What it is | Who edits it |
 | --- | --- | --- |
-| `description.md` | The full store description for `en-AU`. Google Play allows 4,000 characters; the workflow stops at 4,000 or more. | By hand, then published by the **Update Play listing** workflow |
+| `description.md` | The full store description for `en-AU`. Google Play allows 4,000 characters; the workflow stops at 4,000 or more. | By hand, then published by the **Update Google Play listing** workflow |
 | `description_short.md` | The short store description for `en-AU`, at most 80 characters. | By hand, published with the full one |
 | `copy_reqs.md` | The character limits for both descriptions. | By hand |
 | `privacy.html` | The privacy policy, published at the URL the listing points to. | By hand |

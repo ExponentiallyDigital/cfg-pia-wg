@@ -102,7 +102,7 @@ class PlayPictures(unittest.TestCase):
 
     def test_every_listing_and_device_is_gone_through_and_counted(self):
         with tempfile.TemporaryDirectory() as folder:
-            for device in play_pictures.TYPES.values():
+            for device in [folder for folder, _ in play_pictures.TYPES.values()]:
                 os.makedirs(f'{folder}/fr/screenshots/{device}')
                 with open(f'{folder}/fr/screenshots/{device}/1.png', 'wb') as f:
                     f.write(b'a')
@@ -110,12 +110,15 @@ class PlayPictures(unittest.TestCase):
             with open(listed, 'w', encoding='utf-8') as f:
                 f.write(f'fr-FR {folder}/fr\nfr-CA {folder}/fr\n')
             play, said = Play({self.PLACE: [b'a']}), io.StringIO()
-            env = {'PACKAGE_NAME': 'app', 'ACCESS_TOKEN': 't'}
+            env = {'PACKAGE_NAME': 'app', 'ACCESS_TOKEN': 't', 'GITHUB_STEP_SUMMARY': f'{folder}/page.md'}
             with mock.patch.dict(os.environ, env), mock.patch.object(requests, 'Session', lambda: play), contextlib.redirect_stdout(said):
                 play_pictures.main('e', listed)
+            with open(f'{folder}/page.md', encoding='utf-8') as f:
+                page = f.read()
+        self.assertIn('| fr-FR | phone 1 kept, 0 sent; 7-inch tablet 0 kept, 1 sent; 10-inch tablet 0 kept, 1 sent | 0 s |', page)
         self.assertEqual(len(play.sets), 6)
-        self.assertIn('fr-FR phoneScreenshots: 1 kept, 0 sent', said.getvalue())
-        self.assertIn('Google Play pictures: 1 kept, 5 sent', said.getvalue())
+        self.assertIn('fr-FR, phone: 1 kept, 0 sent (1 of 6)', said.getvalue())
+        self.assertIn('Google Play pictures: 1 kept, 5 sent, in 0 s', said.getvalue())
 
 
 if __name__ == '__main__':

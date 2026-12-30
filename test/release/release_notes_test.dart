@@ -103,6 +103,23 @@ void main() {
       expect(notes.github, isNot(contains('```')));
     });
 
+    // ID-1359: GitHub emails these notes to everyone who watches the repository.
+    test('leaves a release plan out, whole, and keeps every work item and the store note', () {
+      const plan = 'Release plan for build 447. It mends a picture.\n\n1. Andrew: decide.\n   - A. Is it so? Answer: yes\n   - Need, router: no. Answer: agreed\n'
+          '   - Done\n2. Claude: build ID-7.\n   - Done\n';
+      const note = '```play\n• Play text from 447.\n```\n\n';
+      const header = '2026-09-14 v0.8.77 build 447 - the tagged one\n\n';
+      ReleaseNotes notes(String before) => buildReleaseNotes(
+          changelog: _changelog.replaceFirst(header, '$header$before'), targetTag: 'v0.8.77', tags: const ['v0.8.74', 'v0.8.77']);
+      final without = notes(note);
+      expect(without.github, contains('- FIX: from 447.'));
+      for (final (what, end) in [('finished', '\nFinished 2026-09-15: as planned.\n\n'), ('with no last line', '\n')]) {
+        final got = notes('$note$plan$end');
+        expect(got.github, without.github, reason: what);
+        expect(got.play, without.play, reason: what);
+      }
+    });
+
     test('with no earlier tag it carries the tagged block only, and says so', () {
       final notes = buildReleaseNotes(changelog: _changelog, targetTag: 'v0.8.77', tags: ['v0.8.77']);
       expect(notes.blocks.map((b) => b.version), ['v0.8.77']);

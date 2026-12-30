@@ -1,5 +1,5 @@
 name: "PIA server list key check"
-run-name: "PIA server list key check - ${{ github.event_name }}${{ inputs.swap_key && ' - TEST with a wrong key' || '' }}"
+run-name: "PIA server list key check - ${{ github.event_name == 'schedule' && 'scheduled' || github.event_name == 'workflow_dispatch' && 'by hand' || github.event_name }}${{ inputs.swap_key && ' - TEST with a wrong key' || '' }}"
 
 # ID-409. Emails Andrew if, and only if, PIA's server list key has changed (his requirement, 2026-10-16),
 # so a build carrying the new key can follow. tool/check_pia_server_list.dart decides; see its header for
@@ -25,6 +25,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
 
 concurrency:
   group: pia-key-check

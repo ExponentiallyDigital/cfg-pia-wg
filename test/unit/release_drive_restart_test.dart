@@ -52,7 +52,7 @@ void main() {
         setState('release_runs', '910 queued $other\n900 completed v0.8.2\n');
         expect(await drive(), contains("STOP: release.yml has '1' run(s) queued or running that are not v0.8.2's"), reason: other);
       }
-      expect(calls(), isNot(contains('workflow run')));
+      expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
     });
 
     test('a promotion that has passed is not made again, and the next one is', () async {
@@ -130,7 +130,7 @@ void main() {
         ]);
         expect(await drive(), allOf(contains('STOP: '), contains('and $left is left')), reason: done);
       }
-      expect(calls(), isNot(contains('workflow run')));
+      expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
     });
 
     test('listings published since the release run are not published again, and one still going is watched', () async {
@@ -139,9 +139,9 @@ void main() {
       setState('going_play_listing.yml', '410\n');
       final out = await drive('2 auto listings');
       expect(out, contains('the App Store listing was already published'), reason: out);
-      expect(out, contains('the Play listing is already being published by run 410'), reason: out);
+      expect(out, contains('the Google Play listing is already being published by run 410'), reason: out);
       expect(out, contains('STAGE DONE: listings'));
-      expect(calls(), isNot(contains('workflow run')));
+      expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
     });
 
     test('a listing run that publishes nothing is never taken for one that does (ID-1350)', () {
@@ -151,7 +151,7 @@ void main() {
       final titles = {
         for (final f in ['play_listing', 'app_store_listing'])
           for (final line in File('.github/workflows/$f.yml').readAsLinesSync().where((l) => l.startsWith('run-name:')))
-            for (final m in RegExp("'([^']+)'").allMatches(line)) m.group(1)!
+            for (final m in RegExp("(?:&&|\\|\\|) '([^']+)'").allMatches(line)) m.group(1)!
       };
       expect(titles, {'publish', ...leftOut});
     });
@@ -167,11 +167,11 @@ void main() {
       _promotions([
         [_passed(484, '$_production (App Store only)'), _passed(483, '$_production (Google Play only)'), ...before],
       ]);
-      setState('log_483', 'Promoted 2 (v0.8.2), version code 2 from beta to production.\n');
-      setState('log_484', '  Sent 0.8.2 (2) to App Review.\n');
+      setState('log_483', 'Google Play: build 2 (0.8.2) promoted from beta to production.\n');
+      setState('log_484', '  App Store: build 2 (0.8.2) sent to App Review.\n');
       final out = await drive();
       expect(out, contains('RELEASE DONE'), reason: out);
-      expect(calls(), isNot(contains('workflow run')));
+      expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
       expect(count('approvals'), 0);
     });
 

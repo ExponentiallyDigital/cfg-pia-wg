@@ -33,6 +33,10 @@ case "$1 $2" in
 esac
 if [ "$1" = "api" ]; then
   case "$2" in
+    # Each look at the early builds takes the next line of `early`, and the last one repeats (ID-1345). It is as the script's jq gives it.
+    */workflows/release.yml/runs*) [ -f "$STATE/early" ] || exit 0
+      N=$(($(cat "$STATE/looks" 2>/dev/null || echo 0) + 1)); echo $N > "$STATE/looks"
+      L=$(sed -n "${N}p" "$STATE/early"); echo "${L:-$(tail -n 1 "$STATE/early")}"; exit 0 ;;
     *artifacts?name=*) N="${2#*name=}"; N="${N%%&*}"; [ -f "$STATE/artifacts-$N" ] && cat "$STATE/artifacts-$N"; exit 0 ;;
     */actions/runs/*) ID="${2##*/}"; [ -f "$STATE/run-$ID" ] && cat "$STATE/run-$ID"; exit 0 ;;
   esac
@@ -69,7 +73,7 @@ void main() {
 
   /// Runs the script in [mode] (with [dir] if given) as a tag run unless [tag] is false; returns its result, with
   /// $GITHUB_OUTPUT and $GITHUB_ENV in the files `out` and `env` of the temp folder.
-  Future<ProcessResult> run(String mode, {String? dir, bool tag = true}) {
+  Future<ProcessResult> run(String mode, {String? dir, bool tag = true, List<String> more = const []}) {
     final sep = Platform.isWindows ? ';' : ':';
     File('${root.path}/out').writeAsStringSync('');
     File('${root.path}/env').writeAsStringSync('');
@@ -82,6 +86,7 @@ void main() {
         shPath(File(_script).absolute.path),
         mode,
         if (dir != null) shPath(dir),
+        ...more,
       ],
       environment: {
         'PATH': '${root.path}/bin$sep${Platform.environment['PATH']}',
@@ -102,6 +107,46 @@ void main() {
     test('is git\'s hash of HEAD\'s tree', () async {
       final r = await run('tree');
       expect('${r.stdout}'.trim(), _tree);
+    }, skip: skip);
+  });
+
+  // ID-1345: the early build may still be waiting for a Mac when the tag is made.
+  group('wait-early: an iPhone build started beside the pull request', () {
+    Future<(String, int)> wait(List<String> looks, {bool tag = true, int tries = 20}) async {
+      if (looks.isNotEmpty) set('early', '${looks.join('\n')}\n');
+      final r = await run('wait-early', tag: tag, more: ['$tries', '0']);
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      return ('${r.stdout}', calls().where((c) => c.contains('workflows/release.yml/runs')).length);
+    }
+
+    test('is waited for until it passes, through a Mac that never came', () async {
+      final (out, looks) = await wait([
+        '$_tree 900 queued null 1', '$_tree 900 completed cancelled 1', '$_tree 900 in_progress null 2', '$_tree 900 completed success 2',
+      ]);
+      expect(out, contains('The early iPhone build, run 900, passed.'));
+      expect(looks, 4);
+    }, skip: skip);
+
+    test('that failed and is not started again is given up', () async {
+      final (out, looks) = await wait(['$_tree 900 completed failure 1']);
+      expect(out, contains("ended 'failure' on attempt 1 and was not started again"));
+      expect(looks, 7);
+      File('${state.path}/calls').deleteSync();
+      expect((await wait(['$_tree 900 completed cancelled 5'])).$2, 1, reason: 'the fifth attempt is the last');
+    }, skip: skip);
+
+    test('of another tree, or none, or on a run that is no tag, is not waited for', () async {
+      expect((await wait(['0000 900 in_progress null 1'])).$1, contains('No early iPhone build of tree $_tree was started.'));
+      File('${state.path}/early').deleteSync();
+      expect((await wait([])).$1, contains('No early iPhone build'));
+      File('${state.path}/calls').deleteSync();
+      expect((await wait(['$_tree 900 in_progress null 1'], tag: false)).$2, 0);
+    }, skip: skip);
+
+    test('that never ends is not waited for without end', () async {
+      final (out, looks) = await wait(['$_tree 900 queued null 1'], tries: 5);
+      expect(out, contains('still going'));
+      expect(looks, 5);
     }, skip: skip);
   });
 

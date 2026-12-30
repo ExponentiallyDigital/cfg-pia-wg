@@ -1,5 +1,5 @@
 name: "Quality & security"
-run-name: "Quality & security - ${{ github.event_name }} - ${{ github.ref_name }}"
+run-name: "Quality & security - ${{ github.event_name == 'pull_request' && format('pull request {0}', github.event.pull_request.number) || format('{0} - {1}', github.event_name == 'schedule' && 'scheduled' || github.event_name == 'workflow_dispatch' && 'by hand' || github.event_name, github.ref_name) }}"
 
 on:
   push:
@@ -35,6 +35,10 @@ on:
 # ID-1242: Flutter itself is never stored, only the Dart packages (pub-cache). Its copy was 1.6 GB on Linux, where it saved
 # about 10 seconds a job, and 2 GB on a Mac, where a pull request saved one that no other could read, and stalled doing it.
 
+env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
+
 # One run per ref at a time. Pushing three times in a minute used to start three fifteen-minute
 # runs that all scanned code already superseded, which is how the CPU-minute limit was reached in
 # the first place. The newest push is the only one whose answer anyone wants.
@@ -50,13 +54,20 @@ permissions:
 
 jobs:
   # ============================================================
-  # Job 1: Static analysis, tests, and code quality
+  # Job 1a: The Flutter tests, shared out between three jobs at once (ID-1338)
   # ============================================================
-  quality:
-    name: Quality & static analysis
+  # One job took 14 to 19 minutes for them at the end of December 2026, against a limit of 30 for the whole of it, and grew with
+  # every build. scripts/test_shares.py puts each test file in one share.
+  tests:
+    name: Flutter tests (${{ matrix.share }} of 3)
     needs: osv-scan
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      # Every share runs to its end, so that one look shows all that failed.
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,11 +93,81 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Flutter analyze
+        if: ${{ matrix.share == 1 }}
         run: flutter analyze --fatal-infos
 
       # ID-718: one run, with branch data as well as line data.
       - name: Flutter tests with coverage
-        run: flutter test --coverage --branch-coverage
+        env:
+          SHARE: ${{ matrix.share }}
+        run: |
+          set -euo pipefail
+          python3 scripts/test_shares.py files "$SHARE" 3 > "$RUNNER_TEMP/files.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/files.txt") test files in this share"
+          xargs flutter test --coverage --branch-coverage < "$RUNNER_TEMP/files.txt"
+
+      - name: Keep this share's coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-share-${{ matrix.share }}
+          path: coverage/lcov.info
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # ============================================================
+  # Job 1b: What the tests covered, the scripts' tests, and code quality
+  # ============================================================
+  quality:
+    # GitHub requires a check of this name before a merge to main.
+    name: Quality & static analysis
+    needs: [osv-scan, tests]
+    # GitHub skips a job whose `needs` failed, and lets a pull request merge on a required check that was skipped. So this job
+    # runs when a share has failed, and fails at its first step.
+    if: ${{ !cancelled() && needs.osv-scan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Every share of the tests passed
+        env:
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "The Flutter tests: $TESTS"
+          [ "$TESTS" = "success" ] || { echo "::error::a share of the Flutter tests did not pass, so this check does not either"; exit 1; }
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: "zulu"
+          java-version: "25"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          # ID-410: the version pinned in pubspec.yaml, the one tested locally, not whatever is stable today.
+          flutter-version-file: pubspec.yaml
+          cache: false
+          pub-cache: true
+
+      - name: Fetch dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Fetch the shares' coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-share-*
+          path: ${{ runner.temp }}/shares
+
+      - name: Join the shares' coverage
+        run: |
+          mkdir -p coverage
+          python3 scripts/test_shares.py join coverage/lcov.info "$RUNNER_TEMP"/shares/coverage-share-[123]/lcov.info
 
       # SonarCloud is given the branch records too: tried on pull request 121 on 2026-12-26, it took them and gave the same
       # branch figure as lcov (ID-1166). Its "coverage" figure counts lines and branches together.
@@ -244,7 +325,7 @@ jobs:
   # ============================================================
   # Job 3: OSV dependency vulnerability scan - every other job waits on it
   # ============================================================
-  # quality, build-debug and codeql `need` this job (and security needs build-debug), so a failed scan - a
+  # tests, quality, build-debug and codeql `need` this job (and security needs build-debug), so a failed scan - a
   # vulnerability found, or the scanner itself failing - stops the run rather than spending fifteen minutes
   # on jobs whose result no longer matters (ID-056).
   #

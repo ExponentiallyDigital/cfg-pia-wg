@@ -23,6 +23,9 @@ lib=$(cd "$(dirname "$0")" && pwd)/ios-record-lib.sh
 cd "$root" || exit 2
 # shellcheck source=scripts/ios-record-lib.sh
 . "$lib"
+# shellcheck source=scripts/times-lib.sh
+. "${lib%/*}/times-lib.sh"
+ios_began=$(date +%s)
 mkdir -p .claude/testing/logs
 log=.claude/testing/logs/ios-tests.log
 
@@ -59,4 +62,5 @@ if [ -n "$sim" ]; then
   fi
   printf '%s\n' "$simulator" > "$IOS_SIMULATOR_RECORD"
 fi
+note_time "iPhone tests" "$ios_began" passed
 echo "ios-tests.sh: passed and recorded."

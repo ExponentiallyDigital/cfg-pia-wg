@@ -11,7 +11,9 @@
 # It re-runs only on attempts 1 to 4, so a runner that never comes cannot loop, and only for that
 # message: a real failure is left alone. It runs no code from the run it looks at and uses no secret, only
 # the run's own token to read the jobs and re-run them.
-name: "Re-run a job that never got a runner"
+# Named for what it does every time: 94 of its first 123 runs had nothing to re-run (ID-1339).
+name: "Check for a job that got no machine"
+run-name: "Check for a job that got no machine - ${{ github.event.workflow_run.name }}, attempt ${{ github.event.workflow_run.run_attempt }}"
 
 on:
   # It runs no code from the run that triggered it and uses no secret (above).

@@ -33,6 +33,9 @@ while [ "$I" -le "$TRIES" ]; do
     *) ;; # running, success or unknown: keep looking
   esac
 
+  # What it waits for, about once a minute (ID-1339).
+  [ $((I * PAUSE % 60)) -lt "$PAUSE" ] && echo "$((I * PAUSE / 60)) min: waiting for the release $TAG; the Android job is ${JOB:-not listed yet}"
+
   [ "$I" = "$TRIES" ] && break
   sleep "$PAUSE"
   I=$((I + 1))

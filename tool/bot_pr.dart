@@ -95,7 +95,7 @@ BotPr flutterPr({required String pinned, required String latest, required List<C
   final notes = kind == 'patch'
       ? "Flutter's list of fixes in each patch release: https://github.com/flutter/flutter/blob/stable/CHANGELOG.md"
       : "Flutter's release notes, for anything that breaks: https://docs.flutter.dev/release/release-notes";
-  return BotPr('Flutter $pinned → $latest ($kind)', _join([
+  return BotPr('Weekly Flutter: $pinned → $latest ($kind)', _join([
     '**What this does:** moves the Flutter version every build uses from $pinned to $latest, a $kind release. '
         'No app code changes.',
     '| | Now | This PR |\n| --- | --- | --- |\n| Flutter | $pinned | $latest |',
@@ -120,7 +120,7 @@ BotPr androidPr({required List<ToolMove> tools, required String flutter, require
     final to = t.moves ? '**${t.latest}**' : '${t.current} (${t.held ? 'held' : 'latest'})';
     return '| ${t.name} | ${t.current} | $to | ${t.limit ?? "couldn't be read"} |';
   }
-  return BotPr('Android build tools: ${moved.map((t) => '${t.name} ${t.latest}').join(', ')}', _join([
+  return BotPr('Weekly Android build tools: ${moved.map((t) => '${t.name} ${t.latest}').join(', ')}', _join([
     '**What this does:** updates the tools that build the Android app to their latest releases, with the Gradle '
         'lockfiles and the licence notices regenerated to match. No app code changes.',
     '| Tool | Now | This PR | Flutter $flutter tested up to |\n| --- | --- | --- | --- |\n${tools.map(row).join('\n')}',
@@ -265,7 +265,7 @@ BotPr helpersPr({required List<Map<String, dynamic>> helpers, required List<Chec
   final moved = [for (final h in helpers) if (h['current'] != h['latest']) h];
   String row(Map<String, dynamic> h) =>
       '| ${h['name']} | ${h['current']} | ${h['current'] == h['latest'] ? '${h['current']} (latest)' : '**${h['latest']}**'} | ${h['notes']} |';
-  return BotPr('Router helpers: ${moved.map((h) => '${h['name']} ${h['latest']}').join(', ')}', _join([
+  return BotPr('Weekly router helpers: ${moved.map((h) => '${h['name']} ${h['latest']}').join(', ')}', _join([
     '**What this does:** moves the programs the app installs on routers with stock firmware to their latest releases: jq, '
         "which the watchdog uses to read PIA's server list, and mailsend-go, which sends its emails. Once this is released, "
         'a router with an older one is offered this one, in the same dialog, checked against the hash pinned here. '

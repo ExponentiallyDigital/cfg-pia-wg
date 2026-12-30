@@ -3,12 +3,16 @@
 # Trigger manually via the Actions tab after editing play-store/description.md
 # or play-store/description_short.md, or redrawing any of play-store/screenshots/
 # ==========================================================================
-name: "Update Play listing"
-run-name: "Play listing - ${{ inputs.check_only && 'check only' || inputs.rehearse && 'rehearse' || 'publish' }}"
+name: "Update Google Play listing"
+run-name: "Google Play listing - ${{ inputs.build && format('build {0} - ', inputs.build) || '' }}${{ inputs.check_only && 'check only' || inputs.rehearse && 'rehearse' || 'publish' }}"
 
 on:
   workflow_dispatch:
     inputs:
+      build:
+        description: "The build number it is for, for the run's title (e.g. 636)"
+        type: string
+        default: ""
       check_only:
         description: "Only check the text against the limits; send nothing to Google Play"
         type: boolean
@@ -21,13 +25,17 @@ on:
 permissions:
   contents: read
 
+env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
+
 concurrency:
   group: play-listing
   cancel-in-progress: false # an edit in flight must finish; queue the second run
 
 jobs:
   listing:
-    name: Update the store listings
+    name: Update the Google Play listings
     runs-on: ubuntu-latest
     environment: store-upload
     # A whole listing is 24 pictures, in about 75 seconds: eleven of them ran past 10 minutes on 2026-12-27 (ID-1243).
@@ -59,12 +67,10 @@ jobs:
       # tool/play_listing.dart: the full description stops at 4,000 characters or more, the short one
       # above 80. It writes the exact request body, so what was counted is what gets sent, and a failure
       # exits 1 naming the file, its length and how far over it is.
-      - name: Check the listing text
-        run: dart tool/play_listing.dart --out "$RUNNER_TEMP/listings"
-
       # Play takes 2 to 8 screenshots of each type; a set outside that would fail mid-edit.
-      - name: Check the screenshots
+      - name: Check the listing text and screenshots
         run: |
+          dart tool/play_listing.dart --out "$RUNNER_TEMP/listings"
           for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u | sed 's#$#/screenshots#' | xargs -I{} echo {}/phone {}/tablet-7 {}/tablet-10); do
             n=$(ls $dir/*.png 2>/dev/null | wc -l)
             if [ "$n" -lt 2 ] || [ "$n" -gt 8 ]; then
@@ -87,7 +93,7 @@ jobs:
       # was used until build 490, and it asks the IAM Credentials API for the token instead, which needs
       # that API switched on and the account allowed to mint tokens for itself: two grants this
       # workflow has no other use for (ID-354). No credentials file is written to the workspace.
-      - name: Install google-auth
+      - name: Install the store's API packages
         if: ${{ !inputs.check_only }}
         run: |
           # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
@@ -99,7 +105,7 @@ jobs:
       # ------------------------------------------------------------
       # Play changes a store listing only through an edit. If anything fails after the edit is opened,
       # the edit is deleted rather than left open, and the listing is unchanged.
-      - name: Publish the store listing
+      - name: Publish the listing
         if: ${{ !inputs.check_only }}
         env:
           PLAY_JSON: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}

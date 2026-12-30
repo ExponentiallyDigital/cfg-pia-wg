@@ -74,6 +74,40 @@ void main() {
         expect(out, contains('exit=1'));
       });
 
+      // ID-1345: the iPhone app is built beside the checks, for a release's own pull request.
+      test("a release's pull request has its iPhone app built early, once, and no other pull request does", () async {
+        setState('status_700', 'completed|success\n');
+        int asked() => 'workflow run release.yml'.allMatches(calls()).length;
+        for (final other in ['dev>main Temporary: a look (not to be merged)', 'weekly/flutter>dev v0.8.2 build 2 - a title', '']) {
+          setState('pr_about', '$other\n');
+          expect(await watch(), contains('every check passed'));
+          expect(asked(), 0, reason: other);
+        }
+        setState('pr_about', 'dev>main v0.8.2 build 2 - a title\n');
+        expect(await watch(), allOf(contains('the iPhone app of v0.8.2 is being built early'), contains('every check passed')));
+        expect(calls(), contains('workflow run release.yml --repo owner/repo --ref dev -f iphone_only=true -f dry_run=true -f tag_name=v0.8.2'));
+        expect(asked(), 1);
+        setState('early', '901\n');
+        expect(await watch(), contains('the early iPhone build of v0.8.2 is run 901'));
+        expect(asked(), 1, reason: 'the watch was started again, and the build was not');
+      });
+
+      test('a run whose machine lost its connection is re-run once, and a fault of ours before it is not (ID-1354)', () async {
+        setState('status_700', 'completed|failure\ncompleted|success\n');
+        setState('failedlog_700', kLostConnection);
+        var out = await watch();
+        expect(count('reruns'), 1, reason: out);
+        expect(out, contains('every check passed'));
+        for (final f in ['reruns', 'status_700.n']) {
+          File(state(f)).deleteSync();
+        }
+        setState('status_700', 'completed|failure\n');
+        setState('failedlog_700', kOurFault);
+        out = await watch();
+        expect(count('reruns'), 0, reason: out);
+        expect(out, contains('The signature is not ours'));
+      });
+
       test('a run that ends in failure on a 429 is re-run once, and one that ends on anything else stops with the log', () async {
         setState('status_700', 'completed|failure\ncompleted|success\n');
         setState('failedlog_700', 'Build debug APK\tHTTP 429 from Maven Central\n');

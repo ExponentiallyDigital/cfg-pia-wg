@@ -24,8 +24,16 @@ import requests
 
 HOST = 'https://androidpublisher.googleapis.com'
 APPLICATIONS = 'androidpublisher/v3/applications'
-TYPES = {'phoneScreenshots': 'phone', 'sevenInchScreenshots': 'tablet-7', 'tenInchScreenshots': 'tablet-10'}
+# Google's name for each set, our folder, and what a person calls it.
+TYPES = {'phoneScreenshots': ('phone', 'phone'), 'sevenInchScreenshots': ('tablet-7', '7-inch tablet'),
+         'tenInchScreenshots': ('tablet-10', '10-inch tablet')}
 TRIES = 5
+
+
+def lasted(seconds):
+    """[seconds] in words: '41 s', '3 min 5 s'."""
+    minutes, rest = divmod(round(seconds), 60)
+    return f'{minutes} min {rest} s' if minutes else f'{rest} s'
 
 
 def alike(theirs, ours):
@@ -88,16 +96,25 @@ def main(edit_id, folders):
     edit = Edit(os.environ['PACKAGE_NAME'], edit_id, os.environ['ACCESS_TOKEN'])
     with open(folders, encoding='utf-8') as f:
         listings = [line.split() for line in f if line.strip()]
-    totals = [0, 0]
+    began, totals, rows, n = time.monotonic(), [0, 0], [], 0
     for language, folder in listings:
-        for kind, device in TYPES.items():
+        since, own = time.monotonic(), []
+        for kind, (device, called) in TYPES.items():
             files = sorted(glob.glob(f'{folder}/screenshots/{device}/*.png'))
             if not files:
                 sys.exit(f'::error::no pictures in {folder}/screenshots/{device}')
             kept, sent = edit.send(language, kind, files)
             totals = [totals[0] + kept, totals[1] + sent]
-            print(f'{language} {kind}: {kept} kept, {sent} sent', flush=True)
-    print(f'::notice::Google Play pictures: {totals[0]} kept, {totals[1]} sent')
+            n += 1
+            own.append(f'{called} {kept} kept, {sent} sent')
+            print(f'{language}, {called}: {kept} kept, {sent} sent ({n} of {len(listings) * len(TYPES)})', flush=True)
+        rows.append(f'| {language} | {"; ".join(own)} | {lasted(time.monotonic() - since)} |')
+    took = lasted(time.monotonic() - began)
+    print(f'::notice::Google Play pictures: {totals[0]} kept, {totals[1]} sent, in {took}')
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+            f.write('### Google Play listing\n\n| Language | Pictures | Took |\n| --- | --- | --- |\n' + '\n'.join(rows)
+                    + f'\n\nThe pictures took {took}.\n')
 
 
 if __name__ == '__main__':

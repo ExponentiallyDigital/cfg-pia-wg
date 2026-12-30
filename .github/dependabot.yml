@@ -24,4 +24,6 @@ updates:
       - "dependencies"
       - "github-actions"
     commit-message:
-      prefix: "chore(actions)"
+      # Dependabot adds the colon after a prefix that ends in a letter (its options reference, read 2026-12-31): "Weekly GitHub
+      # actions: bump ...", as the weekly updates' own titles are (ID-1339).
+      prefix: "Weekly GitHub actions"

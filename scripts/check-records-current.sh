@@ -10,8 +10,8 @@
 #      acted on or only logged, and Andrew found them by asking;
 #   2. the message that began the turn is worded as a correction, and no CORRECTION line has been logged since it;
 #   3. the turn committed, pushed, merged or ran a store workflow, or began with Andrew's answer to a question, and
-#      BACKLOG.md has not changed since the turn began. It lists the open items' Now: lines, to be read against what just
-#      happened. Twice on 2026-12-26 they had fallen behind. It can't tell whether a line is wrong, only show it.
+#      BACKLOG.md has not changed since the turn began. It lists the release plan's steps with their statuses (ID-1356) and
+#      the open items' Now: lines, to be read against what just happened. Twice on 2026-12-26 they had fallen behind. It can't tell whether a line is wrong, only show it.
 #
 # It lets the stop through when it has already blocked this turn (stop_hook_active). It always exits 0, and says nothing
 # when jq, the transcript or the repository is missing, so a fault here never stops work.
@@ -80,8 +80,11 @@ fi
 
 open=$(awk '{ sub(/\r$/, "") }
   /^## / { p = /^## [0-9]+\. (Current Release|Blocked)/ }
+  p && /^[0-9]+\. / { step = length($0) > 90 ? substr($0, 1, 90) "..." : $0 }
+  p && step != "" && /^   - (To do|WIP|Waiting|Done|Dropped)$/ { print "Plan, step " step " [" substr($0, 6) "]"; step = "" }
+  p && /^   - ([A-Z]\.|Need,) .* Answer: open$/ { print "Plan, still open: " substr($0, 6, 90) "..." }
   p && /^- ID-/ { id = $2 }
   p && /^  - Now: / { print id ": " substr($0, 10) }' BACKLOG.md)
 [ -n "$open" ] || exit 0
-block "ID-1223: $why, and BACKLOG.md has not changed since it began. Read each open line against what just happened; update what is out of date (python scripts/work_item.py now ID-N \"...\"), and add an item for anything newly left to do. If all are right, say so in one line.
+block "ID-1223: $why, and BACKLOG.md has not changed since it began. Read each step of the release plan and each open line against what just happened; update what is out of date (a step's status in BACKLOG.md, an item with python scripts/work_item.py now ID-N \"...\"), and add an item for anything newly left to do. If all are right, say so in one line.
 $open"

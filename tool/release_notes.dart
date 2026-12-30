@@ -60,6 +60,11 @@ List<StoreLanguage> storeLanguages(String json) => [
 /// Where the Play note for [locale] is written, beside the English one.
 String playNotePath(String locale) => 'play-store/whatsnew-$locale';
 
+/// The first line of a finished release plan, which CHANGE-PROCESS.md section 1 has moved into a block. It is for the people who
+/// make the release, and not for those GitHub emails the notes to, so none of it is published (ID-1359).
+final RegExp _planOpens = RegExp(r'^Release plan for build \d+\. ');
+final RegExp _planEnds = RegExp(r'^Finished \d{4}-\d{2}-\d{2}: ');
+
 /// The line that opens a note's fence: ```play, or ```play-es for another language.
 final RegExp _fence = RegExp(r'^```play(?:-([a-z]{2,3}(?:_[A-Z][a-z]{3})?))?$');
 
@@ -137,6 +142,7 @@ List<ChangelogBlock> parseHistory(String changelog) {
   var inHistory = false;
   // The note being read: the lines of the fence open now, or null outside one.
   List<String>? fence;
+  var inPlan = false;
   for (final raw in changelog.split(RegExp(r'\r?\n'))) {
     final line = raw.trimRight();
     if (!inHistory) {
@@ -149,10 +155,20 @@ List<ChangelogBlock> parseHistory(String changelog) {
       final header = line.trim();
       blocks.add(ChangelogBlock(header, _version.firstMatch(header)!.group(0)!, [], []));
       fence = null;
+      inPlan = false;
       continue;
     }
     if (blocks.isEmpty) continue;
     final block = blocks.last;
+    if (fence == null && _planOpens.hasMatch(line)) inPlan = true;
+    if (inPlan) {
+      // A work item ends it too, so that a plan with no last line can't take the items with it.
+      if (!line.startsWith('- ')) {
+        inPlan = !_planEnds.hasMatch(line);
+        continue;
+      }
+      inPlan = false;
+    }
     final opening = fence == null ? _fence.firstMatch(line.trim()) : null;
     if (opening != null) {
       final code = opening.group(1);

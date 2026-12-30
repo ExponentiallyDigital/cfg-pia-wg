@@ -12,6 +12,7 @@
 #   2. no release.yml run is queued or running (BUILDING.md 2.1.10 step 2);
 #   3. pubspec.yaml's version and build are the newest CHANGELOG block's, and that block is no longer `in progress` (ID-983);
 #   4. the block's ```play fence exists and is 500 characters or fewer (CONTEXT.md section 1);
+#      The pull request's title is that block's header, since GitHub names the merge and the release run by it (ID-1339);
 #   5. SonarCloud shows no new issue and no new duplicated line on the pull request (CHANGE-PROCESS.md 8 step 5);
 #   6. the store screenshots against the previous tag: a change makes both listing workflows part of the release (ID-979);
 #   7. Snyk's code scan shows nothing beyond scripts/snyk-known.txt, when code has changed since the previous tag (ID-1010);
@@ -20,6 +21,8 @@
 set -u
 . "$(dirname "$0")/release-lib.sh"
 . "$(dirname "$0")/ios-record-lib.sh"
+. "$(dirname "$0")/times-lib.sh"
+preflight_began=$(date +%s)
 
 PR="${1:-}"
 REF="${2:-origin/dev}"
@@ -41,7 +44,7 @@ else
 fi
 
 # 2. nothing else is releasing
-busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' 2>"$tmp")
+busy=$(read_gh run list --repo "$REPO" --workflow release.yml --limit 10 --json status,displayTitle --jq '[.[] | select(.status != "completed" and (.displayTitle | startswith("Early iPhone build") | not))] | length' 2>"$tmp")
 if [ "$busy" = "0" ]; then
   ok "no release.yml run is queued or running"
 elif [ -z "$busy" ]; then
@@ -86,6 +89,16 @@ for code in $(git show "$REF:lib/l10n/languages.json" 2>/dev/null | store_langua
     ok "the $code play note is $chars characters"
   fi
 done
+
+if [ -n "$PR" ]; then
+  title=$(read_gh pr view "$PR" --repo "$REPO" --json title --jq .title 2>/dev/null)
+  want=$(printf '%s\n' "$block" | head -n 1 | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2} //')
+  if [ "$title" = "$want" ]; then
+    ok "pull request $PR has the build's title"
+  else
+    fail "pull request $PR is titled '$title', and the build's title is '$want': the merge and the release run would carry the wrong one"
+  fi
+fi
 
 # 5. SonarCloud on the pull request
 if [ -z "$PR" ]; then
@@ -182,6 +195,6 @@ else
   fail "the iPhone tests are not recorded for ios/ and the packages at $REF: run sh scripts/ios-tests.sh with that commit checked out"
 fi
 
-if [ "$fails" -eq 0 ]; then say "PREFLIGHT PASSED"; exit 0; fi
+if [ "$fails" -eq 0 ]; then note_time "Preflight" "$preflight_began" passed; say "PREFLIGHT PASSED"; exit 0; fi
 say "PREFLIGHT FAILED: $fails problem(s) above"
 exit 1

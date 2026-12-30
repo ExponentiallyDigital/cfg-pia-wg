@@ -2,6 +2,19 @@
 
 Where it stands is in its own lines in BACKLOG.md or CHANGELOG.md, not here. Andrew approved the names in parts B and D, and the GitHub setting for merges, on 2026-12-30. The pull request titles were added after that, at his request, and he approved them the same day ("Weekly naming approved.").
 
+## Brought up to date, 2026-12-31
+
+Written before build 637, which went out without this work. Where this section differs from the text below, this section wins. The names Andrew approved are unchanged.
+
+- **The build.** It goes in the first release after ID-1353, ID-1354 and ID-1338. "Build 637" below, in the two tables' headings and under "Order", means that release.
+- **The listing runs are quicker, and one is still silent.** Since ID-1350 only changed pictures are sent, and build 637's took 4 minutes each. Google's printed as it went. Every line of Apple's carries the same second, 11:29:19, so part A is still needed.
+- **Google's pictures are sent by a script of ours now,** `scripts/play_pictures.py`. It prints each line at once, and needs only the names of part A.
+- **One line for each language and device is there already:** "ar-SA APP_IPHONE_67: 7 kept, 1 sent". What is left is the plain device name and the count: "ar-SA, iPhone: 7 kept, 1 sent (1 of 28)", and "(1 of 45)" for Google Play. This replaces "8 pictures sent (1 of 28)" below, since most are kept.
+- **A listing run has one more kind, a rehearsal** (`-f rehearse=true`, Google Play only). Its title ends in "rehearse", which joins the three endings that must stay. `release_drive_restart_test.dart` already fails if the workflows and `drive-release.sh` don't agree on them.
+- **Six workflows run Python** and get the setting: `app_store_listing.yml`, `pia_key_check.yml`, `play_listing.yml`, `promote.yml`, `quality_and_security.yml` and `release.yml`.
+- **The seven required checks and the merge setting** were read again on 2026-12-31 and are as written below.
+- **If ID-1338 shares the tests out between jobs,** the new jobs take their names from the rule in "The names, in all the workflows".
+
 ## What Andrew asked, 2026-12-30
 
 - During build 636's release, **Publish the listing** showed nothing for its whole 15 minutes, then every line at once. The Google Play one shows each line as it happens.

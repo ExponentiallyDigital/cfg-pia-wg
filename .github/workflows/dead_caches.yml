@@ -8,6 +8,7 @@
 # It runs main's copy of the script, never the pull request's. A pull request from a fork gets a token that can't
 # delete, so its caches wait for the next run, which looks at every cache.
 name: "Delete dead caches"
+run-name: "Delete dead caches - ${{ github.event_name == 'pull_request' && format('pull request {0} closed', github.event.pull_request.number) || github.event_name == 'delete' && format('{0} {1} deleted', github.event.ref_type, github.event.ref) || 'by hand' }}"
 
 on:
   pull_request:
