@@ -22,7 +22,9 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../log_search.dart';
 import '../widgets/log_copy.dart';
+import '../widgets/log_frame.dart';
 import '../session_controller.dart';
 import '../widgets/app_drawer.dart';
 import '../help_anchors.dart';
@@ -42,6 +44,7 @@ class LogScreen extends StatefulWidget {
 
 class _LogScreenState extends State<LogScreen> {
   final _scroll = ScrollController();
+  final _blocks = AppLogBlocks();
   Listenable? _logChanges;
 
   @override
@@ -94,22 +97,30 @@ class _LogScreenState extends State<LogScreen> {
         // The log's own changes, not every controller notification: the whole log is laid out again on
         // each rebuild, and a clipboard countdown alone would do that once a second (ID-004).
         listenable: c.logChanges,
-        builder: (context, _) => Column(children: [
+        builder: (context, _) {
+          final blocks = _blocks.of(c.log);
+          return Column(children: [
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: LogFrame(
                 // Named like the watchdog log's heading, in the same place and style (ID-033),
                 // and coloured from the one destination map (ID-112).
-                destinationHeading(AppDestination.log, key: const Key('app_log_heading')),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    child: SizedBox(width: double.infinity, child: LogPanel(entries: c.log)),
-                  ),
+                title: destinationHeading(AppDestination.log, key: const Key('app_log_heading')),
+                kinds: kAppLogKinds,
+                chunks: blocks,
+                scroll: _scroll,
+                helpAnchor: kHelpAppLog,
+                saving: LogSaving(
+                  prefix: 'app-log',
+                  text: () => c.log.map((e) => e.message).join('\n'),
+                  logged: currentL10n.logDownloadedApp,
                 ),
-              ]),
+                content: (marks) => SizedBox(
+                  width: double.infinity,
+                  child: LogPanel(entries: c.log, blocks: blocks, marks: marks),
+                ),
+              ),
             ),
           ),
           Padding(
@@ -130,7 +141,8 @@ class _LogScreenState extends State<LogScreen> {
               ),
             ]),
           ),
-        ]),
+        ]);
+        },
       ),
     );
   }

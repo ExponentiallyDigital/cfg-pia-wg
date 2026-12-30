@@ -21,6 +21,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - Update this file in the same change as any architecture or behaviour change.
 - **Name every NVRAM variable the app writes in §4.9 here and explain it in ARCHITECTURE**, never the explanation twice.
 - If this file disagrees with the code or another document, say so and ask; don't silently fix either.
+- **Choose a well-used package before writing our own code** (Andrew, 2026-12-30, ID-1343).
 - Don't read `.claude/plan_*.md` as current state.
 
 ### 1.0.2 What the app may do to the router
@@ -64,6 +65,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **A screen change is shown whole, in every state, before it is built**, controls placed, layout options with widths at 320, 360 and 412. A before and after also shows each changed part close up and marked, and a pair that differs only somewhere else is left out (2026-12-27, ID-1232: every pair on the page looked like the header change). ARCHITECTURE §13 is read before a screen file is edited. **Whether something fits, or shows without scrolling, is said only from the app's own drawing of the screen**, never from a mock-up (2026-12-29, ID-1334: a mock-up's narrower letters showed a buy button that the real screen didn't). **A prototype is checked with `sh scripts/check-prototype.sh FILE...` before it is shown** (ID-1254: one he had approved was over the complexity limit).
 - **Wording Andrew gives is never edited to fit a limit.** Show it as he wrote it, its length and the limit, and ask (2026-12-26, ID-1214).
 - A wording that is agreed goes into the plan in the same turn.
+- **Explain a label the first time it's used, use one set of labels for one piece of work, and when a job is stuck, say what it's waiting for** (2026-12-30, ID-1343: "xcode-27", and "pass 4" beside "D", weren't clear, and he had to ask why a job wasn't being retried).
 - **Answer every question he asks**, including one sent while work is running, before carrying on (2026-12-26, ID-1225: "Can ID-1164 be included?" went unanswered until he asked again).
 - **While a run is going, check it in short steps and tell him what each shows.** A long command is not watching: nothing reaches him until it returns (2026-12-26, ID-1225).
 - **A long review or audit comes with a short page:** what needs him, what isn't fixed and why, what is. A revised list shows only what is new since he saw it (2026-12-26, ID-1225).
@@ -86,7 +88,7 @@ Each rule is stated without the story behind it. The stories, word for word as t
 - **CHANGE-PROCESS.md carries the instructions for CHANGELOG and BACKLOG and wins.** CHANGELOG's structure must not change. A release block has no prose under its header: the ```` ```play ```` fence is the note (500 characters; one per store language).
 - **README follows the ordinary rules; prose is in Andrew's voice** (`.claude/testing/voice-guide.md`, never committed).
 - **A translated document takes every button and screen name from the app's strings.**
-- Pictures are redrawn only when he says, the whole set, with `python scripts/redraw-pictures.py`; say they were not looked at.
+- **Pictures are redrawn only when he says, and only those of the screens that changed**, by name: `python scripts/redraw-pictures.py 05.01 06.01`. The others keep the build they were drawn at in their header (Andrew, 2026-12-30, ID-1350). `--all` is for a new language or a change to every screen. Say whether they were looked at.
 - A file the app newly saves on the phone is named in SECURITY.md.
 - **What goes in `.claude/testing` goes in one of its folders**, named `YYYY-MM-DD_what-it-is`; its README.md says which folder, and where a file moved on 2026-12-28 is now (ID-1276).
 - **A plan with no open work item, and that no code or current document names, is in `.claude/plans/done/`.** Move it there when its last item closes, with the links to it (ID-1277).
@@ -140,7 +142,7 @@ A test or hook fails on each of these, so the rule is one line. Do what the fail
 | No workflow stores Flutter itself; no pull request check needs a Mac | `ci_config_test.dart` |
 | The iPhone tests are recorded for `ios/` and the packages, before a commit and a release | `check-bash-rules.sh`, `release-preflight.sh` |
 | A release watcher runs with the Monitor tool, not into a log | `check-bash-rules.sh` |
-| A GitHub job that begins to fail is named | `ci-job-times.py`, `watch-pr.sh` |
+| A GitHub job that begins to fail is named, and no commit is made until its cause is written down | `ci-job-times.py`, `watch-pr.sh`, `check-bash-rules.sh` |
 | A store approval time Andrew gives is added to `scripts/ci-data/store-review-times.csv` with `store_review_times.py add` | `check-store-times.sh` |
 | The go is asked for in a question of its own, apart from any approval | `check-go-asked-alone.sh` |
 | A script saves over a tracked file only through `patient_save` (one for Python, Dart, PowerShell and sh), since Windows refuses it while git reads the file | `patient_save_test.dart` |
@@ -233,7 +235,7 @@ One line a file, from its header. The fuller descriptions are in [reference.md](
 - `lib/router_dns.dart`: what DNS's DNS STATUS and DNS PATHS show (ID-194).
 - `lib/router_facts.dart`: the router's own identity, for the box at the top of NETWORK (ID-706).
 - `lib/router_host_keys.dart`: the router's SSH host key, recorded at first connect and checked after.
-- `lib/router_log_paging.dart`: reading a very large router log backwards, in pages.
+- `lib/router_log_paging.dart`: reading a very large router log backwards, in pages. A page's bytes are counted from the file's start, at the size it had when the reading began, and a log rotated since is answered `ROTATED`. `LogReading` keeps how far back it has been read (ID-1342).
 - `lib/router_log_scrub.dart`: takes credentials and the network's own identifiers out of a copied router log (ID-937).
 - `lib/router_ops.dart`: what starting, stopping and restarting a slot is on each firmware (ID-449).
 - `lib/router_prefs.dart`: the one value this app keeps on device storage: the router's LAN address.
@@ -286,6 +288,9 @@ One line a file, from its header. The fuller descriptions are in [reference.md](
 - `lib/widgets/install_binaries_dialog.dart`: offers to install the stock helper binaries.
 - `lib/widgets/helper_offer.dart`: looks for those binaries and makes the offer, on connecting and, for someone who was locked then, at the first paid button after an unlock (ID-1290).
 - `lib/widgets/language_dialog.dart`: SETTINGS > LANGUAGE's box (ID-1047).
+- `lib/widgets/log_chunk.dart` and `lib/widgets/log_frame.dart`: what APP LOG, ROUTER LOG and the watchdog log share above their buttons: the lines a block at a time, the title's search, start and download icons, the search box and the pinch (ID-1342). `lib/log_search.dart` is the search, `lib/log_size.dart` the letter size kept in `log_size.txt`, `lib/log_download.dart` the save through `file_picker`'s window, which takes nothing out of the text.
+- `lib/widgets/anchored_scroll.dart`: a scroll view that stays where it is while lines go in above it (ID-1342).
+- `lib/widgets/log_size_dialog.dart`: SETTINGS' LOG DISPLAY SIZE.
 - `lib/widgets/log_buttons.dart`: the three-button row both log screens carry.
 - `lib/widgets/log_copy.dart`: COPY on ROUTER LOG and APP LOG, with what identifies this network taken out.
 - `lib/widgets/paywall.dart`: the one place the app asks to be paid.

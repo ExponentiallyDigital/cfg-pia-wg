@@ -1,6 +1,6 @@
 name: cfg_pia_wg
 description: cfg-pia-wg
-version: 0.8.266+636
+version: 0.8.267+637
 environment:
   sdk: ">=3.14.0 <4.0.0"
   flutter: 3.50.4
@@ -26,6 +26,7 @@ dependencies:
   workmanager: ^0.10.10
   x25519: ^0.1.2
   material_ui: ^1.11.1
+  file_picker: ^13.6.3
 dev_dependencies:
   # Reads lib/ for test/unit/cognitive_complexity_test.dart, which scores functions as SonarCloud does (ID-819).
   analyzer: ^14.7.0

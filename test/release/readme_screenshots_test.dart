@@ -6,9 +6,10 @@
 // Skipped unless asked for, since it writes into images/ and needs real fonts (a Mac's, or Windows').
 // Then the crops, then both stores' sets, which are built from these:
 //
-//   python scripts/redraw-pictures.py
+//   python scripts/redraw-pictures.py 05.01 06.01
 //
-// Always the whole set, never one picture: each carries the build in its header, and a set drawn at two builds shows it (ID-949).
+// Only the pictures of screens that changed: the others keep the build they were drawn at in their header (ID-1350). That
+// script finds a picture's test by its name, so a test is named for the file it draws, or `tablet 07` for the tablet's.
 //
 // Phone shots are drawn at the Pixel 7 Pro's 1440 x 3120 the README's first screenshots were taken at,
 // tablet ones at play-store/screenshots/tablet-source/'s 1600 x 2560. Flutter draws only the app, so the
@@ -386,7 +387,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the main menu, with NETWORK', (tester) async {
+  testWidgets('00.0-main-menu.png, with NETWORK', (tester) async {
     final real = await setUp(tester);
     final c = SessionController(tickInterval: const Duration(hours: 1));
     addTearDown(c.dispose);
@@ -396,7 +397,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, skip: !_wanted || !fontsThere);
 
-  testWidgets('NETWORK, with invented addresses', (tester) async {
+  testWidgets('04.5-network.png, with invented addresses', (tester) async {
     useStock();
     final real = await setUp(tester);
     final ssh = _router();
@@ -726,8 +727,8 @@ void main() {
       '$pictureDay 08:05:00 cfg-pia-wg: wgc5: Watchdog started for wgc5 [script $pictureLabel]\n'
       '$pictureDay 08:05:00 cfg-pia-wg: wgc5: Handshake 19s ago';
   RecordingSSHClient logRouter(String body) => RecordingSSHClient(responder: (cmd) {
+        if (cmd.contains('tail -c')) return '[$body]';
         if (cmd.contains('wc -c')) return '${body.length}\n0';
-        if (cmd.contains('tail -c')) return body;
         return '';
       });
   for (final (name, body) in [('05.01-router-log.png', plainLog), ('05.02-router-log-guard.png', guardLog)]) {

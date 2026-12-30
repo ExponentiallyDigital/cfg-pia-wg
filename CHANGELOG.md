@@ -11,6 +11,112 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-30 v0.8.267 build 637 - search, download and resize the app, router and watchdog logs searchable with filters
+
+```play
+• ADD: pinch/spread on a log screen to change text size, or via SETTINGS
+• ADD: all logs can now be text searched with filters, downloaded, and moved to their beginning
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ar
+• جديد: قرّب إصبعين أو باعد بينهما على شاشة السجل لتغيير حجم النص، أو من «الإعدادات»
+• جديد: يمكن الآن البحث عن نص في كل السجلات مع عوامل تصفية، وتنزيلها، والانتقال إلى بدايتها
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-de
+• NEU: Textgröße im Protokoll mit zwei Fingern ändern oder über EINSTELLUNGEN
+• NEU: in allen Protokollen Textsuche mit Filtern, Herunterladen und Sprung zum Anfang
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-es
+• NUEVO: pellizca o separa los dedos en un registro para cambiar el tamaño del texto, o hazlo en AJUSTES
+• NUEVO: en todos los registros ya puedes buscar texto con filtros, descargarlos e ir a su comienzo
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-fr
+• NOUVEAU : pincez ou écartez les doigts sur un journal pour changer la taille du texte, ou passez par RÉGLAGES
+• NOUVEAU : dans tous les journaux, recherche de texte avec filtres, téléchargement et retour au début
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-it
+• NOVITÀ: avvicina o allontana le dita su un registro per cambiare la dimensione del testo, o usa IMPOSTAZIONI
+• NOVITÀ: in tutti i registri ora puoi cercare testo con filtri, scaricarli e andare al loro inizio
+• Elenco delle modifiche https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ja
+• 追加: ログ画面で 2 本の指を閉じる・広げると文字の大きさを変更。設定でも変更できます
+• 追加: すべてのログで、フィルター付きの文字検索、ダウンロード、先頭への移動ができます
+• すべての変更履歴 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-nl
+• NIEUW: knijp of spreid op een logboek om de tekstgrootte te wijzigen, of doe het via INSTELLINGEN
+• NIEUW: in alle logboeken tekst zoeken met filters, downloaden en naar het begin springen
+• Volledig wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-pt
+• NOVO: aproxime ou afaste os dedos num registro para mudar o tamanho do texto, ou use CONFIGURAÇÕES
+• NOVO: em todos os registros agora dá para buscar texto com filtros, baixar e ir ao início
+• Histórico completo https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-ru
+• НОВОЕ: сведите или разведите пальцы на экране журнала, чтобы изменить размер текста, или в НАСТРОЙКАХ
+• НОВОЕ: во всех журналах теперь есть поиск текста с фильтрами, скачивание и переход к началу
+• Все изменения https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh
+• 新增：在日志界面双指捏合或张开即可调整文字大小，也可在设置中调整
+• 新增：所有日志现在都可带筛选条件搜索文字、下载，并可转到开头
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+```play-zh_Hant
+• 新增：在記錄畫面以兩指捏合或張開即可調整文字大小，也可在設定中調整
+• 新增：所有記錄現在都可搭配篩選條件搜尋文字、下載，並可前往開頭
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1337 SEC: four Snyk findings in two of our own PC scripts are read and recorded as harmless.
+  - Known: release-preflight.sh stopped build 636's release on them on 2026-12-30: a path from the command line, in look_at_diagrams.py and work_item.py.
+  - DoD: each is in scripts/snyk-known.txt with its reason, and release-preflight.sh passes.
+  - Closed 2026-12-30: both files are in scripts/snyk-known.txt with their reasons, and release-preflight.sh went from 1 problem to PREFLIGHT PASSED on the same scan.
+
+- ID-1300 BLD: close pull request 127 once build 636 is on dev, without merging it.
+  - Known: its package changes are in build 636, and merging it would clash with them, as pull request 120 would have (ID-1199).
+  - DoD: the pull request is closed, and no package change it held is missing from dev.
+  - Closed 2026-12-30: pull request 127 is closed, not merged. The four Dart packages and the five Android libraries it changed are in build 636, compared line by line with dev.
+
+- ID-1293 TST: the App Store listing run's wait for Apple's pictures is seen on a real run, which continues ID-1267
+  - Known: its tests use answers in the states Apple gave on 2026-12-27 (ID-1267). Build 635 changes no listing, so its release sends no pictures.
+  - DoD: a listing run that sends pictures ends by saying Apple has finished with them, with their number, and the production promotion after it is not refused over a picture.
+  - Closed 2026-12-30: build 636's App Store listing run (52551592006) ended with "Apple has finished with all 225 pictures", 14 listings of 16 and the purchase's one. The production promotion after it (52558328678) passed and sent 0.8.266 (636) to App Review, not refused over a picture.
+
+- ID-1342 ADD: APP LOG, ROUTER LOG and the watchdog log can be searched, zoomed with a pinch, taken to their start in one tap, and downloaded whole.
+  - Known: pinch to zoom (ID-229) and a jump to the start (ID-295) were closed as not to be done, and Andrew asked for both on 2026-12-30. ROUTER LOG holds only the newest part of the log until the reader scrolls up.
+  - DoD: in each of the three logs, icons beside the title search it, go to its first line and save it as a file with nothing taken out, and a pinch or LOG DISPLAY SIZE in SETTINGS changes the size of the letters. In ROUTER LOG, all three icons cover the whole log on the router, or say how much was covered.
+  - Plan: [plan_log-search-zoom.md](.claude/plans/plan_log-search-zoom.md)
+  - Closed 2026-12-30: Andrew tried it on his tablet and the iPhone simulator on 2026-12-30 ("Speed is excellent on my tablet", "Downloads work perfectly"). Its tests are log_frame_test.dart, log_search_test.dart and log_popups_fit_test.dart.
+
+- ID-1343 DOC: four habits are written into the working rules: a label is explained when first used, one piece of work has one set of labels, an update says what a stuck job waits for, and a well-used package is chosen before code of our own.
+  - Known: Andrew agreed on 2026-12-30, after the session review of build 636. That day "xcode-27", and "pass 4" beside "D", were not clear, and he had to ask why a job wasn't being retried; he added the fourth habit the same day.
+  - DoD: the first three are one line in CONTEXT.md 1.0.4 and the fourth one line in 1.0.1, each with its date.
+  - Closed 2026-12-30: CONTEXT.md 1.0.4 has the first three in one line and 1.0.1 has the fourth, each dated 2026-12-30.
+
+- ID-1344 BLD: a commit is refused while a job that has begun to fail more often has no cause written down.
+  - Known: CHANGE-PROCESS.md section 8 asks for the cause before the commit goes on, as a sentence only. On 2026-12-30 the warning for the App Store promotion was printed before build 636's commit and overlooked.
+  - DoD: a hook refuses the commit after a FAILING MORE line until its cause is logged, and lets it through once it is. A test shows both.
+  - Closed 2026-12-30: check-bash-rules.sh refuses the commit while ci-job-times.py --uncaused names a job, and lets it through once its cause is logged after the failing began. bash_rules_checks_test.dart shows both, and a refusal when the check itself fails.
+
+- ID-1350 BLD: only the pictures of screens that changed are redrawn and sent to the stores, so a small change no longer redoes them all.
+  - Known: Andrew decided it on 2026-12-30, and accepts pictures that show different builds in the header. Today the script draws the whole set, and both stores' uploads replace whole sets.
+  - DoD: after a change to one screen, only its pictures are redrawn, and only those are sent, or their language's set where a store can't replace one. CONTEXT.md and CHANGE-PROCESS.md say the new rule.
+  - Plan: [plan_changed-pictures-only.md](.claude/plans/plan_changed-pictures-only.md)
+  - Partly done 2026-12-30: 132 pictures of the five changed screens were redrawn in twelve languages and no other changed, and both uploads keep what the store has, tested against stand-ins for the stores. Remainder: ID-1351.
+
+- ID-1352 FIX: a store picture's caption can no longer run off its edges.
+  - Known: seven of the 96 captions did, in German, Dutch, Japanese and Russian, seen on 2026-12-30 while looking at the new pictures. Both stores show them.
+  - DoD: the script makes every caption fit or stops, a test shows it for every language but Arabic, and the Japanese router log picture is built again with it.
+  - Plan: [plan_cut-off-captions.md](.claude/plans/plan_cut-off-captions.md)
+  - Closed 2026-12-30: play-screenshots.py breaks and shrinks a caption until it fits, or stops; test_captions.py builds the 88 captions of eleven languages, and failed on build 636's script. Of the pictures numbered 7, only the five Japanese ones came out different, and their captions are whole.
+
 2026-12-28 v0.8.266 build 636 - a warning before your default VPN goes off, and clearer pop-ups and screens
 
 ```play

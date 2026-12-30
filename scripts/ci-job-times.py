@@ -18,12 +18,15 @@ How every attempt of each job ended is in ci-job-outcomes.csv (ID-1248), since a
 record had the iPhone simulator check failing 4 times in 44, and it was 25 in 48. A job that has begun to fail is named after each
 update, and by watch-pr.sh.
   --trend              name each job whose last 10 attempts failed far more than those before, and change nothing
+  --uncaused LOG       the same, for the jobs with no cause written in LOG since they began to fail: a line that
+                       scripts/log-failure.sh adds, "FAILING MORE: <job> (<workflow>) -> <cause>" (ID-1344)
   --machines           each job's attempts on each kind of machine, and how they ended, and change nothing
   --outcomes FILE      that record
 """
 import argparse
 import csv
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -205,8 +208,8 @@ def tally(kept):
     return ", ".join(f"{n} {name}" for name, n in sorted(counts.items(), key=lambda pair: -pair[1]))
 
 
-def trend(recorded):
-    """A line for each job whose last RECENT attempts failed MANY times or more, and over twice as often as those before."""
+def failing(recorded):
+    """(the job's name, when its failing began, the line that names it) for each job whose last RECENT attempts failed MANY times or more, and over twice as often as those before."""
     jobs = {}
     for row in recorded:
         jobs.setdefault((row["workflow"], row["job"]), []).append(row)
@@ -218,7 +221,21 @@ def trend(recorded):
             continue
         now_on, was_on = {row["machine"] for row in recent}, {row["machine"] for row in before}
         moved = f"; its machine changed from {', '.join(sorted(was_on))} to {', '.join(sorted(now_on))}" if now_on - was_on else ""
-        yield f"{job} ({workflow}): {bad} of its last {len(recent)} attempts did not pass ({tally(recent)}), against {was} of the {len(before)} before{moved}"
+        name = f"{job} ({workflow})"
+        began = min(row["started_utc"] for row in recent if row["outcome"] != "passed")
+        yield name, began, f"{name}: {bad} of its last {len(recent)} attempts did not pass ({tally(recent)}), against {was} of the {len(before)} before{moved}"
+
+
+def trend(recorded):
+    return (line for _, _, line in failing(recorded))
+
+
+def uncaused(recorded, log):
+    """The lines of trend() whose job has no cause in the text [log] since it began to fail, so an old cause excuses no new failing."""
+    for name, began, line in failing(recorded):
+        said = re.compile(r"(\S+) \| by hand \| FAILING MORE: " + re.escape(name) + r" -> \S")
+        if not any(found and found[1] >= began for found in map(said.match, log.splitlines())):
+            yield line
 
 
 def machines(recorded):
@@ -252,6 +269,7 @@ def main():
     parser.add_argument("--rebuild-steps", type=int, metavar="N")
     parser.add_argument("--slow", metavar="FILE")
     parser.add_argument("--trend", action="store_true")
+    parser.add_argument("--uncaused", type=Path, metavar="LOG")
     parser.add_argument("--machines", action="store_true")
     parser.add_argument("--outcomes", type=Path, default=OUTCOMES)
     parser.add_argument("--now", type=moment, default=datetime.now(timezone.utc))
@@ -260,6 +278,11 @@ def main():
     if args.slow:
         text = sys.stdin.read() if args.slow == "-" else Path(args.slow).read_text(encoding="utf-8")
         for line in slow(json.loads(text), read_steps(args.steps), args.now):
+            print(line)
+        return
+    if args.uncaused:
+        log = args.uncaused.read_text(encoding="utf-8", errors="replace") if args.uncaused.exists() else ""
+        for line in uncaused(read(args.outcomes), log):
             print(line)
         return
     if args.trend or args.machines:

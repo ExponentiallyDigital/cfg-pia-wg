@@ -1,16 +1,20 @@
 # ==========================================================================
 # GitHub Actions Workflow: Update the Google Play store listing text and screenshots (ID-045, ID-519)
 # Trigger manually via the Actions tab after editing play-store/description.md
-# or play-store/description_short.md, or redrawing play-store/screenshots/
+# or play-store/description_short.md, or redrawing any of play-store/screenshots/
 # ==========================================================================
 name: "Update Play listing"
-run-name: "Play listing - ${{ inputs.check_only && 'check only' || 'publish' }}"
+run-name: "Play listing - ${{ inputs.check_only && 'check only' || inputs.rehearse && 'rehearse' || 'publish' }}"
 
 on:
   workflow_dispatch:
     inputs:
       check_only:
         description: "Only check the text against the limits; send nothing to Google Play"
+        type: boolean
+        default: false
+      rehearse:
+        description: "Do everything but publish: Google Play checks the edit, and it is thrown away"
         type: boolean
         default: false
 
@@ -26,7 +30,7 @@ jobs:
     name: Update the store listings
     runs-on: ubuntu-latest
     environment: store-upload
-    # Every listing sends 24 pictures, in about 75 seconds: eleven of them ran past 10 minutes on 2026-12-27 (ID-1243).
+    # A whole listing is 24 pictures, in about 75 seconds: eleven of them ran past 10 minutes on 2026-12-27 (ID-1243).
     # test/unit/workflow_timeouts_test.dart keeps this at two minutes a listing or more.
     timeout-minutes: 45
     env:
@@ -99,6 +103,7 @@ jobs:
         if: ${{ !inputs.check_only }}
         env:
           PLAY_JSON: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
+          REHEARSE: ${{ inputs.rehearse }}
         run: |
           set -euo pipefail
           ACCESS_TOKEN="$("$RUNNER_TEMP/auth/bin/python" -c '
@@ -134,26 +139,18 @@ jobs:
               | jq -r '"Wrote \(.language): full description \(.fullDescription | length) characters, short description \(.shortDescription | length)"'
           done
 
-          # ID-519: the screenshots, in the same edit, so text and images go live together. Each type's set
-          # is replaced whole: every old image deleted, then <folder>/screenshots/<dir>/*.png uploaded in
-          # name order, which is the order Play shows them in. Each language has its own (ID-1080), listed by
-          # tool/play_listing.dart from lib/l10n/languages.json. Read before the loop: curl would take the list as its input.
-          upload="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE_NAME"
-          for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do
-            language="${listing%%:*}"
-            for pair in phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10; do
-              type="${pair%%:*}"; dir="${listing#*:}/screenshots/${pair#*:}"
-              call -X DELETE "$api/edits/$edit_id/listings/$language/$type" > /dev/null
-              n=0
-              for f in "$dir"/*.png; do
-                # One 503 among 264 pictures ended a run on 2026-12-27, so a passing failure is tried again (ID-1243).
-                curl -sS --fail-with-body --retry 4 -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png" \
-                  --data-binary @"$f" "$upload/edits/$edit_id/listings/$language/$type?uploadType=media" > /dev/null
-                n=$((n + 1))
-              done
-              echo "Uploaded $n $type for $language from $dir"
-            done
-          done
+          # ID-519: the screenshots, in the same edit, so text and images go live together, in name order, which is the
+          # order Play shows them in. Each language has its own (ID-1080), listed by tool/play_listing.dart from
+          # lib/l10n/languages.json. Only those that changed are sent, and those after them in their set (ID-1350).
+          ACCESS_TOKEN="$ACCESS_TOKEN" "$RUNNER_TEMP/auth/bin/python" scripts/play_pictures.py "$edit_id" "$RUNNER_TEMP/listings/folders.txt"
+
+          if [ "$REHEARSE" = "true" ]; then
+            call -X POST -d '' "$api/edits/$edit_id:validate" | jq -r '"Google Play accepts edit \(.id)"'
+            call -X DELETE "$api/edits/$edit_id" > /dev/null
+            edit_id=""
+            echo "::notice::Rehearsal: Google Play accepted the edit, which was then deleted. Nothing was published."
+            exit 0
+          fi
 
           call -X POST "$api/edits/$edit_id:commit" | jq -r '"Committed edit \(.id)"'
           edit_id=""

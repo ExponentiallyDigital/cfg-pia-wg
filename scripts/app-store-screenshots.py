@@ -2,7 +2,7 @@
 """Builds the App Store screenshots (ID-454), the same way as the Play ones: a caption in large type
 over each app screenshot, with play-screenshots.py's layout and captions.
 
-Usage:  python scripts/app-store-screenshots.py
+Usage:  python scripts/app-store-screenshots.py [NUMBER...]     every picture, or only those with these places in a set, from 1
 
 Writes:
 
@@ -41,7 +41,7 @@ SETS = [
 ]
 
 
-def main():
+def main(only=()):
     font = play.font_path()
     with tempfile.TemporaryDirectory() as tmp:
         # The same languages as Play's, from the same screens and captions, under app-store/ (ID-1080).
@@ -51,9 +51,11 @@ def main():
                 dst_dir = os.path.join(out_root, folder)
                 os.makedirs(dst_dir, exist_ok=True)
                 for old in os.listdir(dst_dir):
-                    if old.endswith('.png'):
+                    if old.endswith('.png') and not only:
                         os.remove(os.path.join(dst_dir, old))
                 for n, i in enumerate(picks, 1):
+                    if only and n not in only:
+                        continue
                     phone_name, tablet_name, _ = play.SHOTS[i]
                     phone = folder.startswith('iphone')
                     cropped = os.path.join(tmp, 'cropped.png')
@@ -68,4 +70,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main([int(n) for n in sys.argv[1:]])

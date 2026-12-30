@@ -16,16 +16,21 @@
 // These widgets are lifted from main.dart / router_push.dart so the new screens reuse a single
 // set of consistently-styled controls (spec §3: "be consistent across all UI elements").
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show SelectedContent;
 
 import '../app_colors.dart';
 import '../l10n.dart';
+import '../log_search.dart';
+import '../log_size.dart';
 import '../dns_wording.dart' show DnsWording;
 import '../firmware.dart' show routerFirmware;
 import '../router_slot_service.dart' show dnsMatchesWatchdogNote, dnsSharedWithRouter, dnsSharedWithWatchdogs;
 import '../session_controller.dart';
-import 'slot_text.dart';
+import 'log_chunk.dart';
+import 'log_frame.dart';
 
 const _kMono = TextStyle(color: kText, fontFamily: 'monospace');
 
@@ -441,6 +446,37 @@ class SlotBadge extends StatelessWidget {
   }
 }
 
+/// APP LOG's lines as blocks of [LogPanel.blockSize], each block built again only when its lines change. Lines are only
+/// ever added at the end or dropped from the front, so a block whose first and last entry are unchanged is unchanged.
+class AppLogBlocks {
+  final Map<int, (LogEntry, LogEntry, LogChunk)> _blocks = {};
+
+  List<LogChunk> of(List<LogEntry> entries) {
+    final blocks = <LogChunk>[];
+    for (var k = 0; k * LogPanel.blockSize < entries.length; k++) {
+      final start = k * LogPanel.blockSize;
+      final end = math.min(start + LogPanel.blockSize, entries.length);
+      var cached = _blocks[k];
+      if (cached == null || !identical(cached.$1, entries[start]) || !identical(cached.$2, entries[end - 1])) {
+        cached = _blocks[k] = (entries[start], entries[end - 1], LogChunk([for (final e in entries.getRange(start, end)) _line(e)]));
+      }
+      blocks.add(cached.$3);
+    }
+    _blocks.removeWhere((k, _) => k >= blocks.length);
+    return blocks;
+  }
+
+  static LogLine _line(LogEntry e) {
+    final (kind, colour, icon) = switch (e) {
+      LogEntry(isSuccess: true) => (LogKind.success, Colors.white, Icons.check_circle_outline),
+      LogEntry(isError: true) => (LogKind.error, kError, Icons.error_outline),
+      LogEntry(isWarning: true) => (LogKind.warning, kWarn, Icons.warning_amber_outlined),
+      _ => (LogKind.info, kHighlight, Icons.info_outline),
+    };
+    return LogLine(leftToRight(e.message), kind, colour: colour, icon: icon);
+  }
+}
+
 /// Renders the in-memory application log (from main.dart `_LogPanel`).
 ///
 /// The log is laid out in blocks of [LogPanel.blockSize] lines, each ONE `Text.rich`, and a block whose lines
@@ -455,23 +491,28 @@ class SlotBadge extends StatelessWidget {
 /// character of its own, so the copy stays clean.
 class LogPanel extends StatefulWidget {
   final List<LogEntry> entries;
-  const LogPanel({super.key, required this.entries});
+
+  /// The screen's own blocks, which it searches. Null builds them here.
+  final List<LogChunk>? blocks;
+
+  /// The letter size, and what a search marks.
+  final LogMarks marks;
+
+  const LogPanel({super.key, required this.entries, this.blocks, this.marks = const LogMarks(kLogSizeDefault, {}, null)});
 
   /// Lines per block: small enough that a new line is cheap, large enough that the blocks stay few.
   static const int blockSize = 100;
+
+  /// The line height APP LOG has always had.
+  static const double lineHeight = 1.7;
 
   @override
   State<LogPanel> createState() => _LogPanelState();
 }
 
 class _LogPanelState extends State<LogPanel> {
-  static const TextStyle _style = TextStyle(fontSize: 11, fontFamily: 'monospace', height: 1.7);
-
   final _selection = LineJoiningSelectionDelegate();
-
-  /// Block index to the first and last entry it was built from, and the widget. Entries are only ever appended
-  /// or dropped from the front, so a block whose first and last entry are unchanged is unchanged.
-  final Map<int, (LogEntry, LogEntry, Widget)> _blocks = {};
+  final _own = AppLogBlocks();
 
   @override
   void dispose() {
@@ -479,72 +520,25 @@ class _LogPanelState extends State<LogPanel> {
     super.dispose();
   }
 
-  static Color _colour(LogEntry e) {
-    if (e.isSuccess) return Colors.white;
-    if (e.isError) return kError;
-    if (e.isWarning) return kWarn;
-    return kHighlight;
-  }
-
-  static IconData _icon(LogEntry e) {
-    if (e.isSuccess) return Icons.check_circle_outline;
-    if (e.isError) return Icons.error_outline;
-    if (e.isWarning) return Icons.warning_amber_outlined;
-    return Icons.info_outline;
-  }
-
-  static Widget _block(List<LogEntry> entries) {
-    final spans = <InlineSpan>[];
-    for (var i = 0; i < entries.length; i++) {
-      final e = entries[i];
-      final colour = _colour(e);
-      spans.add(
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: 6),
-            child: Icon(_icon(e), size: 12, color: colour),
-          ),
-        ),
-      );
-      // A slot named in the line takes its own colour; the rest keeps the line's (ID-515).
-      // The colour only: a part that named the font again would lose the theme's fallback (ID-1158).
-      spans.addAll(slotSpans(leftToRight(e.message), TextStyle(color: colour)));
-      if (i < entries.length - 1) spans.add(const TextSpan(text: '\n'));
-    }
-    return Text.rich(TextSpan(children: spans), style: _style);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final entries = widget.entries;
-    if (entries.isEmpty) {
-      _blocks.clear();
+    final size = widget.marks.size;
+    if (widget.entries.isEmpty) {
       return SelectionArea(
         child: Text(
           context.l10n.logReady,
-          style: const TextStyle(color: kHighlight, fontSize: 11, fontFamily: 'monospace'),
+          style: TextStyle(color: kHighlight, fontSize: size.toDouble(), fontFamily: 'monospace'),
         ),
       );
     }
-    final blocks = <Widget>[];
-    for (var k = 0; k * LogPanel.blockSize < entries.length; k++) {
-      final start = k * LogPanel.blockSize;
-      final end = start + LogPanel.blockSize < entries.length ? start + LogPanel.blockSize : entries.length;
-      final cached = _blocks[k];
-      if (cached != null && identical(cached.$1, entries[start]) && identical(cached.$2, entries[end - 1])) {
-        blocks.add(cached.$3);
-        continue;
-      }
-      final block = _block(entries.sublist(start, end));
-      _blocks[k] = (entries[start], entries[end - 1], block);
-      blocks.add(block);
-    }
-    _blocks.removeWhere((k, _) => k >= blocks.length);
+    final blocks = widget.blocks ?? _own.of(widget.entries);
+    final look = LogLook(size: size, height: LogPanel.lineHeight);
     return SelectionArea(
       child: SelectionContainer(
         delegate: _selection,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: blocks),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, block) in blocks.indexed) block.text(look, hits: widget.marks.of(i), present: widget.marks.presentIn(i)),
+        ]),
       ),
     );
   }

@@ -27,6 +27,10 @@ import 'dart:math';
 /// scrollback, and small enough that fetching one is not felt.
 const int kLogPageBytes = 32768;
 
+/// One piece of a reading of the whole log, which is not drawn until all of it is here. Each piece is a round trip to the
+/// router, so they are large, and there are still a few of them for the progress bar and STOP.
+const int kLogPieceBytes = 8 * kLogPageBytes;
+
 /// The live log, then the rotated one. Both are read the same way; the second simply continues
 /// where the first runs out, which is what makes "scroll back far enough" reach yesterday.
 const List<String> kRouterLogFiles = ['/tmp/syslog.log', '/tmp/syslog.log-1'];
@@ -123,7 +127,17 @@ final RegExp _errorPattern = RegExp(
 final RegExp _tagPattern = RegExp(r'cfg-pia-wg:\s*(wgc\d+:)?');
 
 class LogPage {
-  const LogPage({required this.file, required this.fromEnd, required this.length, required this.reachesStart});
+  const LogPage({
+    required this.file,
+    required this.fromEnd,
+    required this.length,
+    required this.reachesStart,
+    required this.size,
+    required this.liveSize,
+  });
+
+  /// How big [file] and the live log were when the reading began.
+  final int size, liveSize;
 
   /// The file to read.
   final String file;
@@ -139,36 +153,51 @@ class LogPage {
 
   /// The command that fetches it, doing the work on the router so only [length] bytes cross SSH.
   ///
-  /// `tail -c N | head -c M` rather than `dd` or `tail -c +N`: BusyBox has both of these and they
-  /// need no arithmetic on the router. Asking for more bytes than a file holds is not an error -
-  /// tail simply returns the whole file - which is what makes the last page of a file safe.
+  /// `head -c N | tail -c M` rather than `dd` or `tail -c +N`: BusyBox has both of these and they
+  /// need no arithmetic on the router. The bytes are counted from the file's START, at the size it had when the reading
+  /// began: counted from its end, every line the router added meanwhile moved the later pages along, repeating some
+  /// lines and losing others, which a reading of the whole log would do for certain (ID-1342). A live log now shorter
+  /// than it was has been rotated, and the page says so instead of answering with another log's bytes.
   ///
-  /// Wrapped in `[` and `]`, which [unwrapPage] takes off again. Every command's output is trimmed of
+  /// Wrapped in `[` and `]`, which [textOf] takes off again. Every command's output is trimmed of
   /// whitespace at both ends before the app sees it, and a page cut at a byte offset can start or
   /// end on a space or a line break - which was then lost, joining two words or two lines at every
   /// page boundary. Nothing trims through a bracket.
-  String get command => "printf '['; tail -c ${fromEnd + length} '$file' 2>/dev/null | head -c $length; printf ']'";
+  String get command => "if [ \$(wc -c < '${kRouterLogFiles.first}') -lt $liveSize ]; then printf '$kLogRotated'; "
+      "else printf '['; head -c ${size - fromEnd} '$file' 2>/dev/null | tail -c $length; printf ']'; fi";
+
+  /// The page's text out of [answer], [command]'s output, or null when it isn't all there: [command] hides what `head` and
+  /// `tail` say, and a connection lost on the way ends the output early. Either is an error, never an empty page, or a
+  /// download would have a hole in it and say nothing.
+  String? textOf(String answer) =>
+      answer.length > 2 && answer.startsWith('[') && answer.endsWith(']') ? answer.substring(1, answer.length - 1) : null;
 }
 
-/// A page's text with [LogPage.command]'s brackets taken off. Text without them is returned as it is.
-String unwrapPage(String out) =>
-    out.length >= 2 && out.startsWith('[') && out.endsWith(']') ? out.substring(1, out.length - 1) : out;
+/// What [LogPage.command] answers when the router has rotated its log since the reading began.
+const String kLogRotated = 'ROTATED';
 
 /// The next page to fetch, or null when there is nothing older to read.
 ///
 /// [consumed] is how many bytes have already been read from each file, in the order of [sizes].
 /// Pages walk backwards through the first file, then backwards through the second.
-LogPage? nextLogPage({required List<int> sizes, required List<int> consumed, List<String> files = kRouterLogFiles}) {
+LogPage? nextLogPage({
+  required List<int> sizes,
+  required List<int> consumed,
+  List<String> files = kRouterLogFiles,
+  int bytes = kLogPageBytes,
+}) {
   for (var i = 0; i < files.length && i < sizes.length; i++) {
     final size = sizes[i];
     final done = i < consumed.length ? consumed[i] : 0;
     if (done >= size) continue; // this file is exhausted, fall through to the older one
-    final length = min(kLogPageBytes, size - done);
+    final length = min(bytes, size - done);
     return LogPage(
       file: files[i],
       fromEnd: done,
       length: length,
       reachesStart: done + length >= size,
+      size: size,
+      liveSize: sizes.first,
     );
   }
   return null;
@@ -195,3 +224,34 @@ LogPage? nextLogPage({required List<int> sizes, required List<int> consumed, Lis
 /// [splitPage]'s complete lines alone, for a page shown without the one below it.
 String trimPartialFirstLine(String page, {required bool reachesStart}) =>
     splitPage(page, reachesStart: reachesStart).lines;
+
+/// How far back the router's log has been read, from the newest line there was when it began.
+class LogReading {
+  LogReading(this.sizes);
+
+  /// How big each of [kRouterLogFiles] was then.
+  final List<int> sizes;
+  final List<int> _consumed = [0, 0];
+
+  /// The start of the oldest page read, up to its first line break: the end of a line whose beginning is in the page
+  /// before it, not read yet. Joined onto that page when it comes.
+  String _held = '';
+
+  /// The next page to read, at most [bytes] long, or null at the start of the log.
+  LogPage? next({int bytes = kLogPageBytes}) => nextLogPage(sizes: sizes, consumed: _consumed, bytes: bytes);
+
+  bool get complete => next() == null;
+  int get readKb => (_consumed[0] + _consumed[1]) ~/ 1024;
+  int get totalKb => (sizes[0] + sizes[1]) ~/ 1024;
+
+  /// Takes in [page]'s [text], and gives the whole lines that go above everything read before.
+  ///
+  /// The page ends exactly where the held fragment begins, byte for byte, so the two together are the line the cut went
+  /// through. A page that starts a new file holds nothing.
+  String add(LogPage page, String text) {
+    final split = splitPage(text + _held, reachesStart: page.reachesStart);
+    _held = split.fragment;
+    _consumed[kRouterLogFiles.indexOf(page.file)] += page.length;
+    return split.lines;
+  }
+}

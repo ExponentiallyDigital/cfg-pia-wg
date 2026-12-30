@@ -22,6 +22,7 @@
 #               one in ios/ and no recorded Simulator run (scripts/ios-tests.sh, ID-1106, ID-1251);
 #             - runs watch-pr.sh or drive-release.sh in the background or into a file, where nobody reads it (ID-1252);
 #             - runs a job in the background with something after it that hides its result (ID-1333);
+#             - is `git commit` while a GitHub job that has begun to fail has no cause written down (ID-1344);
 #           A commit whose subject starts "throwaway:" is exempt from the section 8 checks, and a push of a
 #           tag, or a deletion, from the test check, since neither carries new code.
 #   post    PostToolUse on Bash. Records `.claude/analyze-passed` when `flutter analyze --fatal-infos` (no path)
@@ -229,6 +230,15 @@ case "$mode" in
             if [ -n "$subject" ] && [ "$subject" != "$expected" ]; then
               deny "CHANGE-PROCESS.md section 8 step 1: the commit subject must be the block header word for word: '$expected'. The subject given was: '$subject'."
             fi
+          fi
+          # ID-1344: on 2026-12-30 a job that had begun to fail was named before build 636's commit, and overlooked.
+          if [ -f scripts/ci-data/ci-job-outcomes.csv ]; then
+            py=python3
+            "$py" -c "" > /dev/null 2>&1 || py=python
+            failing=$("$py" "$(dirname "$lib")/ci-job-times.py" --uncaused .claude/testing/failures.log --outcomes scripts/ci-data/ci-job-outcomes.csv 2> /dev/null) ||
+              deny "ID-1344: scripts/ci-job-times.py failed, so whether a job has begun to fail can't be worked out. Put that right first."
+            failing=$(printf '%s' "$failing" | tr -d '\r')
+            [ -z "$failing" ] || deny "ID-1344: a GitHub job has begun to fail and no cause is written down since. FAILING MORE: $failing. Read its failed runs, then write the cause with: sh scripts/log-failure.sh add \"FAILING MORE: <job> (<workflow>) -> <the cause, and what shows it>\", the job and workflow as they are named here."
           fi
           # A record that no longer fits is refused whatever this commit changes: a bot's update merged on GitHub arrives
           # with a pull, and is in no commit made here (ID-1251).

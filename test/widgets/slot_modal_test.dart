@@ -3,6 +3,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cfg_pia_wg/log_download.dart';
 import 'package:cfg_pia_wg/widgets/help_button.dart';
 import 'package:cfg_pia_wg/widgets/applying_panel.dart';
 import 'package:cfg_pia_wg/app_colors.dart';
@@ -1050,13 +1051,56 @@ void main() {
       expect(find.byKey(const Key('watchdog_log_text')), findsOneWidget);
       expect(find.textContaining('LOG-DATA-XYZ'), findsOneWidget);
       // The heading names the region as well as the slot.
-      expect(find.text('WATCHDOG LOG · wgc1:aus_melbourne'), findsOneWidget);
+      expect(find.text('WATCHDOG LOG'), findsOneWidget);
+      expect(find.text('wgc1:aus_melbourne'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
 
     // Reported from a tablet: the log sat in a narrow centred strip with a wide seam either side.
+    Future<SessionController> openLog(WidgetTester tester, String log) async {
+      final c = _controller();
+      addTearDown(c.dispose);
+      final ssh = RecordingSSHClient(responder: (cmd) => cmd.contains('watchdog_wgc1.log') ? log : '');
+      await tester.pumpWidget(_host(ssh, SlotModalMode.watchdog, _slots({1: _slot(1, desc: 'aus', watchdog: true)}), c));
+      await _open(tester);
+      await tester.tap(find.byKey(const Key('slot_row_1')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('slot_view_log')));
+      await tester.tap(find.byKey(const Key('slot_view_log')));
+      await tester.pumpAndSettle();
+      return c;
+    }
+
+    testWidgets('an empty watchdog log has its icons and COPY dead, so nothing is cleared or saved', (tester) async {
+      await openLog(tester, '');
+      for (final key in ['log_search', 'log_top', 'log_download']) {
+        expect(tester.widget<IconButton>(find.byKey(Key(key))).onPressed, isNull, reason: key);
+      }
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('watchdog_log_copy'))).onPressed, isNull);
+    });
+
+    testWidgets('a watchdog log download is the log as it reads, named for its VPN, and errors carry a mark', (tester) async {
+      final was = logSaver;
+      addTearDown(() => logSaver = was);
+      final saved = <String, String>{};
+      logSaver = (name, bytes) async {
+        saved[name] = String.fromCharCodes(bytes);
+        return Uri.parse('file:///document/primary:Download/$name');
+      };
+      const log = 'Dec 28 03:40:00 Checking wgc1\nDec 28 03:40:12 rebuild failed';
+      final c = await openLog(tester, log);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      await tester.tap(find.byKey(const Key('log_download')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('log_download_ok')));
+      await tester.pumpAndSettle();
+      expect(saved.keys.single, startsWith('watchdog-log_wgc1-aus_'));
+      expect(saved.values.single, log);
+      expect(c.log.last.message, contains('wgc1:aus Watchdog log downloaded to: Downloads'));
+    });
+
     testWidgets('the watchdog log spans the width, padded like the app and router logs', (tester) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1;
@@ -1192,7 +1236,7 @@ void main() {
       await tester.tap(find.byKey(const Key('slot_view_log')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(SelectionArea), findsOneWidget);
       await tester.tap(find.byKey(const Key('watchdog_log_copy')));
       await tester.pumpAndSettle();
 

@@ -62,11 +62,33 @@ class Problems(unittest.TestCase):
             return read
 
         read = [right, (email, 'wgc1:pia-nz')]
-        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.248 build 618'), 248, 618), [])
-        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.247 build 617'), 248, 618)[-1], f'{email}: names no build')
+        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.248 build 618'), lambda p: (248, 618)), [])
+        self.assertEqual(check_pictures.what_is_wrong(read, again('v0.8.247 build 617'), lambda p: (248, 618))[-1], f'{email}: names no build')
         self.assertEqual(asked, [[email], [email]])
-        self.assertEqual(check_pictures.what_is_wrong([right], again(''), 248, 618), [])
+        self.assertEqual(check_pictures.what_is_wrong([right], again(''), lambda p: (248, 618)), [])
         self.assertEqual(len(asked), 2, 'nothing doubted, nothing read again')
+
+    def test_each_picture_is_held_to_the_build_it_was_drawn_at(self):
+        # ID-1350: the log was redrawn at build 619, and the menu was left at 618.
+        read = [(HOME, 'vo.8.248'), (LOG, 'vo.8.248 build 618')]
+        wrong = check_pictures.what_is_wrong(read, lambda paths: [r for r in read if r[0] in paths], {HOME: (248, 618), LOG: (249, 619)}.get)
+        self.assertEqual(wrong[0], f'{LOG}: shows version 0.8.248, not 0.8.249')
+        self.assertTrue(all(w.startswith(LOG) for w in wrong), wrong)
+
+    def test_a_store_picture_is_judged_by_the_screen_it_was_made_from(self):
+        shots = [('04.0-device-assignment.png', '01.png', ''), ('05.02-router-log-guard.png', '02.png', '')]
+        for path, made_from in {
+            'play-store/screenshots/phone/phone-02.png': 'images/05.02-router-log-guard.png',
+            'play-store/zh_Hant/screenshots/phone/phone-01.png': 'images/zh_Hant/04.0-device-assignment.png',
+            'app-store/fr/screenshots/iphone/02.png': 'images/fr/05.02-router-log-guard.png',
+            'play-store/screenshots/tablet-7/T7-02.png': 'play-store/screenshots/tablet-source/02.png',
+            'play-store/fr/screenshots/tablet-10/T10-02.png': 'play-store/fr/screenshots/tablet-source/02.png',
+            'app-store/screenshots/ipad/01.png': 'play-store/screenshots/tablet-source/01.png',
+            'images/99.01-hamburger-off-main.png': 'images/00.0-main-menu.png',
+            'images/fr/06.0-app-log.png': 'images/fr/06.0-app-log.png',
+            'play-store/fr/screenshots/tablet-source/02.png': 'play-store/fr/screenshots/tablet-source/02.png',
+        }.items():
+            self.assertEqual(check_pictures.source(path, shots), made_from)
 
 
 if __name__ == '__main__':

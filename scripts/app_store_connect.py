@@ -288,6 +288,14 @@ class Pictures:
     def send(self, file, clock=time.monotonic):
         self.sent.append([upload(self.api, file, self.kind, *self.parent), file, clock(), 0])
 
+    def keep(self, id_, file, clock=time.monotonic):
+        """One that Apple has already: it keeps its place in the order, and is waited for as the others are."""
+        self.sent.append([id_, file, clock(), 0])
+
+    def put_in_order(self):
+        self.api.call('PATCH', f'/v1/appScreenshotSets/{self.parent[2]}/relationships/appScreenshots',
+                      {'data': [{'type': self.kind, 'id': s[0]} for s in self.sent]})
+
     def unfinished(self):
         """[(its place in [sent], Apple's state for it)] for each picture that isn't COMPLETE; one Apple doesn't list is MISSING."""
         found = self.api.get(self.path).get('data') or []
@@ -302,8 +310,15 @@ class Pictures:
             self.api.call('DELETE', f'/v1/{self.kind}/{old}')
         self.sent[i] = [upload(self.api, file, self.kind, *self.parent), file, clock(), times + 1]
         if self.kind == 'appScreenshots' and len(self.sent) > 1:
-            self.api.call('PATCH', f'/v1/appScreenshotSets/{self.parent[2]}/relationships/appScreenshots',
-                          {'data': [{'type': self.kind, 'id': s[0]} for s in self.sent]})
+            self.put_in_order()
+
+
+def is_ours(picture, file):
+    """Whether Apple's [picture] is [file] and is finished with, by the checksum that was given when it was sent (ID-1350)."""
+    attributes = picture['attributes']
+    state = (attributes.get('assetDeliveryState') or {}).get('state')
+    with open(file, 'rb') as f:
+        return state == 'COMPLETE' and attributes.get('sourceFileChecksum') == hashlib.md5(f.read()).hexdigest()
 
 
 # How long Apple gets to finish with a picture before it is sent again, how often that is done, and how long the whole wait may take:
@@ -339,21 +354,37 @@ def wait_for_pictures(groups, clock=time.monotonic, sleep=time.sleep):
 
 
 def upload_screenshots(api, version_loc, slot, files, locale=LOCALE):
-    """[files] as the version's pictures for [slot], in place of those there: the Pictures to wait for."""
+    """[files] as the version's pictures for [slot]: the Pictures to wait for. Those Apple has already are kept, and only the
+    others are sent (ID-1350). One whose checksum isn't given back counts as changed."""
     sets = api.get(f'/v1/appStoreVersionLocalizations/{version_loc}/appScreenshotSets')['data']
     found = [s for s in sets if s['attributes'].get('screenshotDisplayType') == slot]
     if found:
         set_id = found[0]['id']
-        for old in api.get(f'/v1/appScreenshotSets/{set_id}/appScreenshots')['data']:
-            api.call('DELETE', f'/v1/appScreenshots/{old["id"]}')
+        there = api.get(f'/v1/appScreenshotSets/{set_id}/appScreenshots')['data']
     else:
+        there = []
         set_id = api.post('appScreenshotSets', {'screenshotDisplayType': slot},
                           {'appStoreVersionLocalization': rel('appStoreVersionLocalizations', version_loc)})['id']
     pictures = Pictures(api, f'{locale} {slot}', f'/v1/appScreenshotSets/{set_id}/appScreenshots', 'appScreenshots',
                         ('appScreenshotSet', 'appScreenshotSets', set_id))
+    kept = {}
     for path in files:
-        pictures.send(path)
-        print(f'  {slot}: {os.path.basename(path)} uploaded')
+        same = next((p['id'] for p in there if p['id'] not in kept.values() and is_ours(p, path)), None)
+        if same:
+            kept[path] = same
+    for old in there:
+        if old['id'] not in kept.values():
+            api.call('DELETE', f'/v1/appScreenshots/{old["id"]}')
+    for path in files:
+        if path in kept:
+            pictures.keep(kept[path], path)
+        else:
+            pictures.send(path)
+    # A new picture goes last, so the set is in our order only when those kept come first, in the order they were in.
+    wanted, left = [s[0] for s in pictures.sent], [p['id'] for p in there if p['id'] in kept.values()]
+    if wanted[:len(left)] != left:
+        pictures.put_in_order()
+    print(f'  {locale} {slot}: {len(kept)} kept, {len(files) - len(kept)} sent')
     return pictures
 
 
@@ -482,18 +513,22 @@ def upload(api, path, kind, relationship, rel_kind, parent_id):
 
 def upload_iap_screenshot(api, app):
     """The paywall, drawn by test/release/paywall_screenshot_test.dart, as the in-app purchase's
-    review screenshot (ID-454), replacing any already there: the Pictures to wait for."""
+    review screenshot (ID-454), replacing one already there unless it is the same: the Pictures to wait for."""
     found = api.get(f'/v1/apps/{app}/inAppPurchasesV2', **{'filter[productId]': IAP_PRODUCT})['data']
     if not found:
         die(f'no in-app purchase {IAP_PRODUCT} (ID-464)')
     iap = found[0]['id']
     old = api.get(f'/v2/inAppPurchases/{iap}/appStoreReviewScreenshot').get('data')
-    if old:
+    same = bool(old) and is_ours(old, IAP_SCREENSHOT)
+    if old and not same:
         api.call('DELETE', f'/v1/inAppPurchaseAppStoreReviewScreenshots/{old["id"]}')
     picture = Pictures(api, IAP_PRODUCT, f'/v2/inAppPurchases/{iap}/appStoreReviewScreenshot', 'inAppPurchaseAppStoreReviewScreenshots',
                        ('inAppPurchaseV2', 'inAppPurchases', iap))
-    picture.send(IAP_SCREENSHOT)
-    print(f'  {IAP_PRODUCT}: review screenshot uploaded')
+    if same:
+        picture.keep(old['id'], IAP_SCREENSHOT)
+    else:
+        picture.send(IAP_SCREENSHOT)
+    print(f'  {IAP_PRODUCT}: review screenshot {"kept" if same else "sent"}')
     return picture
 
 

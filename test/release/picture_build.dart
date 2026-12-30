@@ -29,7 +29,7 @@ final String pictureDayBefore = _syslogDay(DateTime.parse('${pictureIsoDay}T12:0
 String _syslogDay(DateTime d) =>
     '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${'${d.day}'.padLeft(2)}';
 
-/// Records that [path] was drawn at this build: test/unit/picture_builds_test.dart fails when two pictures differ.
+/// Records that [path] was drawn at this build, which scripts/check_pictures.py then reads in the picture (ID-1350).
 void recordPicture(String path) {
   final file = File('test/release/picture_builds.json');
   final builds = file.existsSync() ? Map<String, dynamic>.from(jsonDecode(file.readAsStringSync()) as Map) : <String, dynamic>{};

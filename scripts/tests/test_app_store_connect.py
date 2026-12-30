@@ -576,24 +576,27 @@ class PictureApi:
         name = attributes['fileName']
         self.times[name] = self.times.get(name, 0) + 1
         id_ = f'{name}#{self.times[name]}'
-        self.pictures[id_] = [parent['data']['id'], list(self.script.get(id_, ['COMPLETE']))]
+        self.pictures[id_] = [parent['data']['id'], list(self.script.get(id_, ['COMPLETE'])), None]
         return {'id': id_, 'attributes': {'uploadOperations': [{'method': 'PUT', 'url': 'u', 'offset': 0, 'length': 1}]}}
 
     def patch(self, kind, id_, attributes=None, relationships=None):
+        self.pictures[id_][2] = attributes['sourceFileChecksum']
         return {}
 
     def call(self, method, path, body=None, params=None):
         self.calls.append((method, path, [d['id'] for d in body['data']] if body else None))
         if method == 'DELETE':
             del self.pictures[path.split('/')[-1]]
+        if method == 'PATCH':
+            self.pictures = {d['id']: self.pictures[d['id']] for d in body['data']}
         return {}
 
     def get(self, path, **params):
         if path.endswith('/appScreenshotSets'):
             return {'data': [{'id': 'set-' + path.split('/')[3], 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'}}]}
         parent = path.split('/')[3]
-        found = [{'id': i, 'attributes': {'assetDeliveryState': {'state': s.pop(0) if len(s) > 1 else s[0]}}}
-                 for i, (p, s) in self.pictures.items() if p == parent]
+        found = [{'id': i, 'attributes': {'assetDeliveryState': {'state': s.pop(0) if len(s) > 1 else s[0]}, 'sourceFileChecksum': c}}
+                 for i, (p, s, c) in self.pictures.items() if p == parent]
         return {'data': (found[0] if found else None) if path.startswith('/v2/') else found}
 
 
@@ -656,6 +659,73 @@ class ThePicturesAppleHasFinishedWith(Quiet):
         api.get = lambda path, **p: {'data': [{'id': 'iap'}]} if path.endswith('/inAppPurchasesV2') else real(path, **p)
         asc.wait_for_pictures([asc.upload_iap_screenshot(api, 'app')], sleep=lambda s: None)
         self.assertEqual(api.calls, [('DELETE', '/v1/inAppPurchaseAppStoreReviewScreenshots/iap-review.png#1', None)])
+
+
+class OnlyThePicturesThatChanged(Quiet):
+    """ID-1350: the pictures Apple has already are kept, and the set ends in our order."""
+
+    def send(self, there, files, state='COMPLETE', checksums=True):
+        """Sends [files], pairs of a name and its content, to a set that holds [there]: what was asked of Apple, and the set."""
+        api = PictureApi({})
+        for name, content in there:
+            api.pictures['old-' + name] = ['set-it', [state], hashlib.md5(content).hexdigest() if checksums else None]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name, content in files:
+                paths.append(os.path.join(folder, name))
+                with open(paths[-1], 'wb') as f:
+                    f.write(content)
+            group = asc.upload_screenshots(api, 'it', 'APP_IPHONE_67', paths, 'it')
+        self.assertEqual([s[0] for s in group.sent], list(api.pictures), 'what is waited for is the set, in its order')
+        return [c[:2] for c in api.calls], list(api.pictures)
+
+    THREE = (('1.png', b'a'), ('2.png', b'b'), ('3.png', b'c'))
+
+    def test_a_set_that_is_the_same_is_left_alone(self):
+        self.assertEqual(self.send(self.THREE, self.THREE), ([], ['old-1.png', 'old-2.png', 'old-3.png']))
+        self.assertIn('it APP_IPHONE_67: 3 kept, 0 sent', self.printed.getvalue())
+
+    def test_one_that_changed_takes_the_place_of_the_old_one(self):
+        calls, now = self.send(self.THREE, (('1.png', b'a'), ('2.png', b'B'), ('3.png', b'c')))
+        self.assertEqual(now, ['old-1.png', '2.png#1', 'old-3.png'])
+        self.assertEqual(calls, [('DELETE', '/v1/appScreenshots/old-2.png'), ('PATCH', '/v1/appScreenshotSets/set-it/relationships/appScreenshots')])
+        self.assertIn('it APP_IPHONE_67: 2 kept, 1 sent', self.printed.getvalue())
+
+    def test_the_last_one_needs_no_new_order(self):
+        calls, now = self.send(self.THREE, (('1.png', b'a'), ('2.png', b'b'), ('3.png', b'C')))
+        self.assertEqual((calls, now), ([('DELETE', '/v1/appScreenshots/old-3.png')], ['old-1.png', 'old-2.png', '3.png#1']))
+
+    def test_two_that_changed_places_are_only_put_in_order(self):
+        calls, now = self.send(self.THREE, (('1.png', b'b'), ('2.png', b'a'), ('3.png', b'c')))
+        self.assertEqual((calls, now), ([('PATCH', '/v1/appScreenshotSets/set-it/relationships/appScreenshots')], ['old-2.png', 'old-1.png', 'old-3.png']))
+
+    def test_with_no_checksum_or_one_apple_never_finished_the_whole_set_is_sent(self):
+        for how in ({'checksums': False}, {'state': 'UPLOAD_COMPLETE'}):
+            calls, now = self.send(self.THREE, self.THREE, **how)
+            self.assertEqual((len(calls), now), (3, ['1.png#1', '2.png#1', '3.png#1']), how)
+
+    def test_one_kept_and_then_lost_is_sent_again_in_its_place(self):
+        api = PictureApi({})
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [os.path.join(folder, n) for n in ('1.png', '2.png')]
+            for path in paths:
+                with open(path, 'wb') as f:
+                    f.write(path[-5:].encode())
+            asc.upload_screenshots(api, 'it', 'APP_IPHONE_67', paths, 'it')
+            group = asc.upload_screenshots(api, 'it', 'APP_IPHONE_67', paths, 'it')
+            self.assertEqual(api.calls, [])
+            del api.pictures['1.png#1']
+            asc.wait_for_pictures([group], clock=lambda: 0, sleep=lambda s: None)
+        self.assertEqual(list(api.pictures), ['1.png#2', '2.png#1'])
+
+    def test_the_purchase_s_picture_is_kept_when_it_is_the_same(self):
+        api = PictureApi({})
+        real = api.get
+        api.get = lambda path, **p: {'data': [{'id': 'iap'}]} if path.endswith('/inAppPurchasesV2') else real(path, **p)
+        for said in ('sent', 'kept'):
+            asc.wait_for_pictures([asc.upload_iap_screenshot(api, 'app')], sleep=lambda s: None)
+            self.assertIn(f'review screenshot {said}', self.printed.getvalue())
+        self.assertEqual((list(api.pictures), api.calls), (['iap-review.png#1'], []))
 
 
 class WhatsNewOnAVersionMadeElsewhere(Quiet):

@@ -128,7 +128,7 @@ listing_done() {
 run_listing() {
   if listing_done "$1"; then say "$2 was already published at $at, after the release run started: it is not published again"; return 0; fi
   going=$(read_gh run list --repo "$REPO" --workflow "$1" --limit 10 --json databaseId,status,displayTitle \
-    --jq '[.[] | select(.status != "completed" and (.displayTitle | test("check only|list what is waiting") | not))][0].databaseId // empty') || stop "cannot read the runs of $1"
+    --jq '[.[] | select(.status != "completed" and (.displayTitle | test("check only|rehearse|list what is waiting") | not))][0].databaseId // empty') || stop "cannot read the runs of $1"
   if [ -n "$going" ]; then
     say "$2 is already being published by run $going: watching it"
     settle "$going" "$2" "$RERUN_CAUSES"

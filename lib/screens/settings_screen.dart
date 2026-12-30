@@ -34,6 +34,7 @@ import '../widgets/app_button.dart';
 
 import '../app_colors.dart';
 import '../widgets/language_dialog.dart';
+import '../widgets/log_size_dialog.dart';
 import '../battery_optimisation.dart';
 import '../build_info_service.dart' show loadDeviceName;
 import '../device_assignment_service.dart';
@@ -253,6 +254,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// LANGUAGE (ID-1047): a tap applies the pick at once. No unlock and no router, so only the app log hears of it.
+  Future<void> _logSize() async {
+    final size = await showLogSizeDialog(context, _c.logSize.value);
+    if (size != null) await _c.setLogSize(size);
+  }
+
   Future<void> _chooseLanguage() async {
     final code = await showLanguageDialog(context, _c.language.value);
     if (code == null || code == _c.language.value || !mounted) return;
@@ -961,6 +967,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           note: currentL10n.languageNote(languageChoiceName(_c.language.value)),
           icon: Icons.language,
           onTap: _unlessBusy(_chooseLanguage),
+        ),
+        ValueListenableBuilder<int>(
+          valueListenable: _c.logSize,
+          builder: (context, size, _) => _Action(
+            keyValue: 'settings_log_size',
+            label: currentL10n.setLogSize,
+            note: currentL10n.setLogSizeNote(size),
+            icon: Icons.format_size,
+            onTap: _unlessBusy(_logSize),
+          ),
         ),
         if (_busy) ...[
           const SizedBox(height: 24),

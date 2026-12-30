@@ -2,6 +2,7 @@
 """Reads every picture in a language's folder with Tesseract, and fails on one that is in another language (ID-1239).
 
 Usage:  python scripts/picture_languages.py [CODE...]     every language in lib/l10n/languages.json, or the ones named
+        python scripts/picture_languages.py PICTURE...    those pictures; the English ones among them are left out
 
 Run last by scripts/redraw-pictures.py. On Windows it runs itself in WSL, where Tesseract is. It says which language a
 picture is in, from the app's own words; it can't judge how a picture looks, or find one wrong word.
@@ -97,7 +98,8 @@ def main(codes):
         return subprocess.run(['wsl.exe', '-e', 'python3', here, *codes]).returncode
     with open(os.path.join(ROOT, 'lib', 'l10n', 'languages.json'), encoding='utf-8') as f:
         folders = {code: entry['storeFolder'] for code, entry in json.load(f).items() if entry['storeFolder']}
-    codes = codes or list(folders)
+    named = {c for c in codes if '/' in c}
+    codes = [c for c in codes if c not in named] or list(folders)
     if unknown := [c for c in codes if c not in folders]:
         print(f'STOP: not a language with pictures: {", ".join(unknown)}')
         return 2
@@ -106,7 +108,8 @@ def main(codes):
         print('STOP: in WSL, run: sudo apt install ' + ' '.join('tesseract-ocr-' + m.replace('_', '-') for m in missing))
         return 2
     own = own_words(app_texts())
-    jobs = [(path, code) for code in codes for path in pictures(folders[code])]
+    jobs = [(path, code) for code in codes for path in pictures(folders[code]) if not named or path in named]
+    codes = [c for c in codes if not named or any(j[1] == c for j in jobs)]
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
         said = list(pool.map(lambda j: verdict(j[0], read(*j), j[1], own), jobs))
     wrong = [f'{path}: {v}' for (path, _), v in zip(jobs, said) if v]

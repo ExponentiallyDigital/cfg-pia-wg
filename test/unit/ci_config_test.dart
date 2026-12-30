@@ -331,19 +331,19 @@ void main() {
     expect(steps, contains('run `dart run tool/third_party_notices.dart` and commit THIRD-PARTY-NOTICES.md with it'));
   });
 
-  // ID-519: the Play listing's screenshots go up with its text, in the same edit, each set replaced whole.
-  test('the Play listing workflow replaces all three screenshot sets inside the one edit', () {
+  // ID-519: the Play listing's screenshots go up with its text, in the same edit. scripts/tests/test_play_pictures.py has which
+  // of them are sent (ID-1350).
+  test('the Play listing workflow sends the pictures inside the one edit, and a rehearsal throws it away', () {
     final yaml = File('.github/workflows/play_listing.yml').readAsStringSync().replaceAll('\r\n', '\n');
-    expect(yaml, contains('phoneScreenshots:phone sevenInchScreenshots:tablet-7 tenInchScreenshots:tablet-10'));
-    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"'''), delete = yaml.indexOf(r'call -X DELETE "$api/edits/$edit_id/listings/$language/$type"');
+    final open = yaml.indexOf(r'''call -X POST -d '{}' "$api/edits"''');
     // ID-1080: every listing language sends the screenshots in its own folder, from the list the text goes by (ID-1092).
-    expect(yaml, contains(r'''for listing in $(tr ' ' ':' < "$RUNNER_TEMP/listings/folders.txt"); do'''));
     expect(yaml, contains(r'''for dir in $(cut -d ' ' -f 2 "$RUNNER_TEMP/listings/folders.txt" | sort -u'''));
-    // ID-1243: a picture that gets a passing failure, such as a 503, is sent again.
-    expect(yaml, contains(r'curl -sS --fail-with-body --retry 4 -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: image/png"'));
-    final upload = yaml.indexOf(r'?uploadType=media'), commit = yaml.indexOf(r'"$api/edits/$edit_id:commit"');
-    expect([open, delete, upload, commit].every((i) => i > 0), isTrue);
-    expect(open < delete && delete < upload && upload < commit, isTrue, reason: 'opened, emptied, filled, then committed');
+    final send = yaml.indexOf(r'scripts/play_pictures.py "$edit_id" "$RUNNER_TEMP/listings/folders.txt"');
+    final rehearsed = yaml.indexOf(r'if [ "$REHEARSE" = "true" ]; then'), check = yaml.indexOf(r'"$api/edits/$edit_id:validate"');
+    final thrownAway = yaml.indexOf('exit 0\n', check), commit = yaml.indexOf(r'"$api/edits/$edit_id:commit"');
+    final steps = [open, send, rehearsed, check, thrownAway, commit];
+    expect(steps.every((i) => i > 0), isTrue, reason: '$steps');
+    expect(steps, [...steps]..sort(), reason: 'opened, filled, a rehearsal ended there, then committed');
     // Checked, 2 to 8 a set, before anything is sent, and a check-only run sends nothing.
     expect(yaml.indexOf('- name: Check the screenshots'), lessThan(yaml.indexOf('- name: Publish the store listing')));
     expect(yaml, contains(r'if [ "$n" -lt 2 ] || [ "$n" -gt 8 ]; then'));

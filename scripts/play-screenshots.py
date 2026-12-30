@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the Play Store screenshots: a caption in large type over each app screenshot.
 
-Usage:  python scripts/play-screenshots.py
+Usage:  python scripts/play-screenshots.py [NUMBER...]     every picture, or only those with these places in a set, from 1
 
 Writes three sets of eight, all 9:16, with the same captions in the same order:
 
@@ -19,6 +19,7 @@ PLAY_SHOT_FONT to use another.
 """
 import json
 import os
+import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -220,8 +221,9 @@ def font_path():
 
 
 def wrap(text, width_of, width):
-    """The fewest lines that fit, then the most even split across them: no word left on its own."""
-    words = text.split()
+    """The fewest lines that fit, then the most even split across them: no word left on its own. A line can end at a space or
+    after a Japanese comma, since Japanese has few spaces (ID-1352)."""
+    words = re.split('(?<=[ 、])', text)
     n = len(words)
 
     def fits(line):
@@ -233,7 +235,7 @@ def wrap(text, width_of, width):
         def split(start, left, acc):
             nonlocal best, best_cost
             if left == 1:
-                line = ' '.join(words[start:])
+                line = ''.join(words[start:]).strip()
                 if not fits(line):
                     return
                 lines = acc + [line]
@@ -243,7 +245,7 @@ def wrap(text, width_of, width):
                     best, best_cost = lines, cost
                 return
             for end in range(start + 1, n - left + 2):
-                line = ' '.join(words[start:end])
+                line = ''.join(words[start:end]).strip()
                 if not fits(line):
                     break
                 split(end, left - 1, acc + [line])
@@ -308,9 +310,13 @@ def build(src, caption, font_file, dst, W, H):
                 break
         else:
             lines = wrap(caption, width_of, W - 150 * k)
-            if len(lines) <= 3 or size <= round(52 * k):
+            if (len(lines) <= 3 and all(width_of(l) <= W - 150 * k for l in lines)) or size <= round(52 * k):
                 break
         size -= 2
+    # Smaller than that is hard to read, so a line of its own that still runs off is broken once more.
+    lines = [part for l in lines for part in ([l] if width_of(l) <= W - 40 * k else wrap(l, width_of, W - 150 * k))]
+    if any(width_of(l) > W - 40 * k for l in lines):
+        sys.exit(f'STOP: this caption is too wide for its picture, so it needs a line break: {caption!r}')
     pitch = round(size * 1.22)
     top = round(120 * k)
     for i, line in enumerate(lines):
@@ -351,7 +357,7 @@ def build(src, caption, font_file, dst, W, H):
     return os.path.getsize(dst)
 
 
-def main():
+def main(only=()):
     font_file = font_path()
     for language, phones, tablets, captions in LANGUAGES:
         out_root = store_folder('play-store', language)
@@ -359,6 +365,8 @@ def main():
             out = os.path.join(out_root, folder)
             os.makedirs(out, exist_ok=True)
             for n, ((phone, tablet, _), caption) in enumerate(zip(SHOTS, captions, strict=True), start=1):
+                if only and n not in only:
+                    continue
                 src = os.path.join(phones, phone) if source == 'images' else os.path.join(tablets, tablet)
                 dst = os.path.join(out, f'{prefix}-{n:02d}.png')
                 size = build(src, caption, font_file, dst, w, h)
@@ -367,4 +375,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main([int(n) for n in sys.argv[1:]])

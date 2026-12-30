@@ -184,6 +184,7 @@ class _PiaWgAppState extends State<PiaWgApp> with WidgetsBindingObserver {
     // reads it when it prefills, and the controller notifies if it arrives after that.
     _addressLoaded = _controller.loadRememberedRouterIp();
     final languageLoaded = _controller.loadLanguage();
+    unawaited(_controller.loadLogSize());
     final quickStart = widget.quickStart;
     if (quickStart != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerQuickStart(quickStart)));

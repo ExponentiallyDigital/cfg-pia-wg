@@ -2419,6 +2419,7 @@ All of it is `lib/app_colors.dart`. Nothing in a screen may inline a hex value (
 | `kConfigBg` | `#0E1016` | Generated-config and log viewports - darker than the screen, so a panel reads as inset |
 | `kWatchdogText` | `#B69CFF` | The watchdog's own lines in the router log |
 | `kLinkIconColour` | `#BFB27C` | The two footer icons on HOME |
+| `kFound` | `#F4CE1F` | What a log search found: tinted, and the one the reader is at outlined |
 
 **Per-destination colours** (`kDestinationColours`), used by the main menu, the drawer and each screen's heading:
 
@@ -2502,6 +2503,8 @@ Padding is 14 vertical, 16 horizontal, and 10 and 14 with `compact: true`, which
 **Every screen names itself** with a `ScreenHeading`: 12px, w700, `letterSpacing: 1.5`, in that destination's colour.
 
 **The app log** colours by outcome: success white, error `kError`, warning `kWarn`, everything else `kHighlight`, each with its own icon. **The router log** colours by author: the app's lines teal, the watchdog's `kWatchdogText`, errors red, the firmware's own lines plain. **The watchdog log** colours by outcome: errors red, by the router log's own rule (`readsAsError`: error, failed, connectivity lost, down or absent, never answered, no internet), the three SUCCESS lines teal, and every other line `kWatchdogText` lavender, so a routine check is never amber, which means a warning everywhere else (ID-158). Slot labels in both logs take their slot's colour.
+
+**The three logs share one frame** (`widgets/log_frame.dart`, ID-1342): the title at the start of the row with search, start of the log and download at its end, 44 wide each and dead on an empty log; the search box; and the lines, drawn a block at a time by `widgets/log_chunk.dart` at the size kept in `log_size.txt`, 8 to 33 and 11 at first. A block is one text, so ROUTER LOG marks each line's first part with the whole line, only while a screen reader is on, which has not been tried with one (ID-1348). Everything a search finds has one quiet tint, `kFound` at 0.1875, and the one the reader is at two thin lines as well, painted behind the text by `_FoundPainter` for the blocks in view, so a search never lays the text out again. ROUTER LOG counts a page's bytes from the start of the file, at the size the file had when the reading began, so that lines written meanwhile move nothing. The rest of the log, for a search, the start or a download, is read in pieces of 256 KB and drawn once when all of it is here; `widgets/anchored_scroll.dart` puts the reader's place right in the same frame. Read a page at a time, each drawn, a 599 KB log took 36 to 46 seconds to search on a tablet (2026-12-30). In a widget test of the same size it was 19 round trips, 19 jumps and 13.7 seconds of work with Flutter's screen-reader tree on, 1.3 with it off; Flutter builds that tree when any app uses Android's accessibility service, and that this was the tablet's cause is inferred. It is now 4 round trips and about half a second. Time a long screen with `semanticsEnabled` on.
 
 ### 13.5. Layout constants
 
