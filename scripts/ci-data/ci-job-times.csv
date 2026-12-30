@@ -1,6 +1,6 @@
 run_id,started_utc,workflow,event,job,conclusion,minutes
 41286942360,2026-11-01T07:59:28Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-41286942360,2026-11-01T07:59:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+41286942360,2026-11-01T07:59:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 41286942360,2026-11-01T07:59:33Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
 41355425675,2026-11-01T22:06:43Z,Dependabot Updates,dynamic,Dependabot,success,4.8
 41362024048,2026-11-01T23:25:23Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
@@ -76,7 +76,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 41439429070,2026-11-02T11:56:23Z,Build and release,push,Build and release,success,6.3
 41439429070,2026-11-02T11:56:23Z,Build and release,push,Signed iOS build,success,12.4
 41447327600,2026-11-02T12:45:49Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-41447327600,2026-11-02T12:45:56Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+41447327600,2026-11-02T12:45:56Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 41447327600,2026-11-02T12:45:56Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
 41549022742,2026-11-02T23:55:11Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.4
 41549022742,2026-11-02T23:55:35Z,Quality & security,schedule,Build debug APK,success,7.6
@@ -121,13 +121,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / Build debug APK,success,2.6
 41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
 41847250734,2026-11-04T14:25:14Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.0
-41847369027,2026-11-04T14:25:19Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.8
-41847377363,2026-11-04T14:25:20Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,failure,0.3
+41847369027,2026-11-04T14:25:19Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,1.8
+41847377363,2026-11-04T14:25:20Z,Update App Store listing,workflow_dispatch,Update the App Store listings,failure,0.3
 41847250734,2026-11-04T14:27:56Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.7
 41847250734,2026-11-04T14:35:15Z,Build and release,push,Quality & security checks / iOS simulator build,success,13.5
 41847250734,2026-11-04T14:48:50Z,Build and release,push,Build and release,success,6.4
 41857159533,2026-11-04T15:23:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-41857159533,2026-11-04T15:23:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+41857159533,2026-11-04T15:23:12Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 41847250734,2026-11-04T22:07:52Z,Build and release,push,Signed iOS build,success,11.8
 41943899936,2026-11-05T00:47:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
 42140007350,2026-11-06T00:53:00Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
@@ -160,7 +160,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 42152711736,2026-11-06T03:02:24Z,Build and release,push,Build and release,success,6.6
 42152711736,2026-11-06T03:02:24Z,Build and release,push,Signed iOS build,success,12.7
 42158637253,2026-11-06T03:47:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-42158637253,2026-11-06T03:47:31Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42158637253,2026-11-06T03:47:31Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 42315366858,2026-11-06T23:59:08Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
 42418425239,2026-11-07T21:59:17Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 42418425239,2026-11-07T21:59:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
@@ -202,12 +202,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 42456015273,2026-11-08T06:59:35Z,Build and release,push,Build and release,success,6.7
 42456015273,2026-11-08T06:59:35Z,Build and release,push,Signed iOS build,success,12.1
 42459056924,2026-11-08T07:30:23Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-42459056924,2026-11-08T07:30:28Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42459056924,2026-11-08T07:30:28Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 42459162053,2026-11-08T07:31:46Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 42459162053,2026-11-08T07:31:51Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 42459251325,2026-11-08T07:33:03Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 42459251325,2026-11-08T07:33:07Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-42459251325,2026-11-08T07:33:08Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42459251325,2026-11-08T07:33:08Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 42528275888,2026-11-08T22:03:37Z,Dependabot Updates,dynamic,Dependabot,success,1.7
 42535359995,2026-11-08T23:28:54Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
 42570185617,2026-11-09T05:57:14Z,Weekly updates,schedule,Newer Flutter stable?,success,0.4
@@ -252,25 +252,25 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,4.0
 42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / Quality & static analysis,success,5.2
 42921528491,2026-11-10T23:13:57Z,Build and release,push,Quality & security checks / iOS simulator build,success,16.4
-42921606900,2026-11-10T23:13:57Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,failure,0.2
+42921606900,2026-11-10T23:13:57Z,Update App Store listing,workflow_dispatch,Update the App Store listings,failure,0.2
 42921528491,2026-11-10T23:16:30Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.7
 42921528491,2026-11-10T23:30:26Z,Build and release,push,Build and release,success,6.4
 42921528491,2026-11-10T23:30:26Z,Build and release,push,Signed iOS build,success,11.3
 42931594897,2026-11-11T00:28:17Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
-42931794921,2026-11-11T00:29:52Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.8
+42931794921,2026-11-11T00:29:52Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.8
 42932251780,2026-11-11T00:33:19Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 42932251780,2026-11-11T00:33:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 42932502461,2026-11-11T00:35:12Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 42932502461,2026-11-11T00:35:17Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.3
 42933288232,2026-11-11T00:41:13Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 42933288232,2026-11-11T00:41:17Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.2
-42933461827,2026-11-11T00:42:34Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.3
+42933461827,2026-11-11T00:42:34Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.3
 42933734578,2026-11-11T00:44:42Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 42933734578,2026-11-11T00:44:46Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 42939925030,2026-11-11T01:34:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-42939925030,2026-11-11T01:34:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42939925030,2026-11-11T01:34:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 42940251903,2026-11-11T01:37:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-42940251903,2026-11-11T01:37:13Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+42940251903,2026-11-11T01:37:13Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 42940251903,2026-11-11T01:37:13Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 43137179057,2026-11-12T01:49:55Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 43341033739,2026-11-13T00:56:27Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
@@ -282,11 +282,11 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 43602188755,2026-11-14T13:55:36Z,Weekly updates,workflow_dispatch,"Packages, lockfiles and notices",success,3.4
 43602188755,2026-11-14T13:55:37Z,Weekly updates,workflow_dispatch,"Gradle, Android Gradle plugin and Kotlin",success,0.8
 43603113233,2026-11-14T14:06:29Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
-43603116136,2026-11-14T14:06:31Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,0.6
-43603119352,2026-11-14T14:06:33Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,0.2
+43603116136,2026-11-14T14:06:31Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,0.6
+43603119352,2026-11-14T14:06:33Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.2
 43603113233,2026-11-14T14:06:35Z,Build and release,workflow_dispatch,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
 43603145463,2026-11-14T14:06:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-43603145463,2026-11-14T14:06:57Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+43603145463,2026-11-14T14:06:57Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 43603145463,2026-11-14T14:06:57Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / Build debug APK,success,5.3
 43603113233,2026-11-14T14:07:01Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (actions),success,0.8
@@ -320,11 +320,11 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 43607737249,2026-11-14T15:06:13Z,Build and release,push,Quality & security checks / MobSF security scan,success,0.5
 43607737249,2026-11-14T15:09:15Z,Build and release,push,Build and release,success,6.2
 43607737249,2026-11-14T15:09:15Z,Build and release,push,Signed iOS build,success,12.2
-43609870847,2026-11-14T15:22:56Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.1
+43609870847,2026-11-14T15:22:56Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.1
 43610010877,2026-11-14T15:24:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-43610010877,2026-11-14T15:24:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+43610010877,2026-11-14T15:24:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 43610010877,2026-11-14T15:24:33Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-43610085745,2026-11-14T15:25:19Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.2
+43610085745,2026-11-14T15:25:19Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,1.2
 43643148715,2026-11-14T21:30:17Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 43643148715,2026-11-14T21:30:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 43654698829,2026-11-14T23:44:05Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
@@ -354,7 +354,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 43734369350,2026-11-15T16:29:05Z,Build and release,push,Build and release,success,6.6
 43737721623,2026-11-15T16:50:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 43737721623,2026-11-15T16:50:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
-43737721623,2026-11-15T16:50:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+43737721623,2026-11-15T16:50:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 43767097790,2026-11-15T22:03:32Z,Dependabot Updates,dynamic,Dependabot,success,1.6
 43776947903,2026-11-15T23:50:19Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
 43814463470,2026-11-16T06:05:55Z,Weekly updates,schedule,"Gradle, Android Gradle plugin and Kotlin",success,0.8
@@ -414,10 +414,10 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 44084408655,2026-11-17T12:53:11Z,Build and release,push,Build and release,success,6.2
 44084408655,2026-11-17T12:53:11Z,Build and release,push,Signed iOS build,success,13.7
 44089592582,2026-11-17T13:07:30Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-44089592582,2026-11-17T13:07:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.1
+44089592582,2026-11-17T13:07:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.1
 44089592582,2026-11-17T13:07:35Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 44089819890,2026-11-17T13:08:54Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-44089819890,2026-11-17T13:08:59Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+44089819890,2026-11-17T13:08:59Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 44089819890,2026-11-17T13:08:59Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 44221539396,2026-11-18T02:12:33Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.1
 44315959766,2026-11-18T13:39:44Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
@@ -485,10 +485,10 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 44335215202,2026-11-18T15:53:00Z,Build and release,push,Build and release,success,6.1
 44335215202,2026-11-18T16:55:16Z,Build and release,push,Signed iOS build,success,12.6
 44355400659,2026-11-18T17:09:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-44355400659,2026-11-18T17:09:21Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+44355400659,2026-11-18T17:09:21Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 44355400659,2026-11-18T17:09:21Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 44355562642,2026-11-18T17:10:07Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-44355562642,2026-11-18T17:10:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+44355562642,2026-11-18T17:10:12Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 44355562642,2026-11-18T17:10:12Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 44439400686,2026-11-19T01:46:22Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.0
 44655512944,2026-11-20T01:42:05Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
@@ -513,7 +513,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 44731517855,2026-11-20T12:09:04Z,Build and release,push,Signed iOS build,success,13.2
 44735291182,2026-11-20T12:22:53Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 44735291182,2026-11-20T12:22:58Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
-44735291182,2026-11-20T12:22:59Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+44735291182,2026-11-20T12:22:59Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 44848520207,2026-11-21T01:10:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 44965222502,2026-11-22T00:09:16Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 45003106743,2026-11-22T08:30:18Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
@@ -544,13 +544,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 45005122359,2026-11-22T09:12:48Z,Build and release,push,Signed iOS build,success,10.1
 45005122359,2026-11-22T09:12:49Z,Build and release,push,Build and release,success,5.5
 45007306364,2026-11-22T09:23:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45007306364,2026-11-22T09:23:30Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007306364,2026-11-22T09:23:30Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45007306364,2026-11-22T09:23:30Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 45007367019,2026-11-22T09:24:10Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-45007367019,2026-11-22T09:24:14Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007367019,2026-11-22T09:24:14Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45007367019,2026-11-22T09:24:15Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 45007424693,2026-11-22T09:24:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45007424693,2026-11-22T09:24:55Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45007424693,2026-11-22T09:24:55Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45007424693,2026-11-22T09:24:55Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 45075531848,2026-11-22T22:03:39Z,Dependabot Updates,dynamic,Dependabot,success,1.7
 45089875643,2026-11-23T00:37:42Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
@@ -606,12 +606,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 45170021974,2026-11-23T11:59:31Z,Build and release,push,Signed iOS build,success,8.1
 45171465994,2026-11-23T12:08:30Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 45171465994,2026-11-23T12:08:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-45171465994,2026-11-23T12:08:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45171465994,2026-11-23T12:08:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 45171581081,2026-11-23T12:09:15Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 45171581081,2026-11-23T12:09:22Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-45171581081,2026-11-23T12:09:23Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45171581081,2026-11-23T12:09:23Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45171691153,2026-11-23T12:09:57Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-45171691153,2026-11-23T12:10:01Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45171691153,2026-11-23T12:10:01Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45171691153,2026-11-23T12:10:01Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 45318944522,2026-11-24T03:21:34Z,Quality & security,schedule,Did iOS change,success,0.1
 45318944522,2026-11-24T03:21:34Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.5
@@ -650,13 +650,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 45454604762,2026-11-24T18:04:55Z,Build and release,push,Signed iOS build,success,16.4
 45454604762,2026-11-24T18:08:25Z,Build and release,push,Record the passed checks for this tree,success,0.1
 45458662024,2026-11-24T18:21:38Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-45458662024,2026-11-24T18:21:43Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45458662024,2026-11-24T18:21:43Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45458662024,2026-11-24T18:21:43Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 45458791726,2026-11-24T18:22:20Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45458791726,2026-11-24T18:22:25Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.5
+45458791726,2026-11-24T18:22:25Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.5
 45458791726,2026-11-24T18:22:26Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 45458964725,2026-11-24T18:23:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45458964725,2026-11-24T18:23:24Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45458964725,2026-11-24T18:23:24Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 45458964725,2026-11-24T18:23:24Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
 45539898165,2026-11-25T03:25:41Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 45569090526,2026-11-25T07:33:42Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -679,13 +679,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 45570387508,2026-11-25T07:44:27Z,Build and release,push,Quality & security checks / Quality & static analysis,success,6.7
 45570387508,2026-11-25T07:51:11Z,Build and release,push,Record the passed checks for this tree,success,0.1
 45572652766,2026-11-25T08:01:02Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45572652766,2026-11-25T08:01:09Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45572652766,2026-11-25T08:01:09Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45572652766,2026-11-25T08:01:09Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 45572770768,2026-11-25T08:01:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45572770768,2026-11-25T08:01:56Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45572770768,2026-11-25T08:01:56Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45572770768,2026-11-25T08:01:56Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 45572923042,2026-11-25T08:03:01Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45572923042,2026-11-25T08:03:06Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45572923042,2026-11-25T08:03:06Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 45572923042,2026-11-25T08:03:07Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
 45615038123,2026-11-25T12:34:24Z,Quality & security,pull_request,Did iOS change,success,0.1
 45615038123,2026-11-25T12:34:24Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
@@ -707,13 +707,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 45618264417,2026-11-25T12:55:10Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.5
 45618264417,2026-11-25T13:02:40Z,Build and release,push,Record the passed checks for this tree,success,0.1
 45621210472,2026-11-25T13:12:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45621210472,2026-11-25T13:12:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45621210472,2026-11-25T13:12:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45621210472,2026-11-25T13:12:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 45621347578,2026-11-25T13:13:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-45621347578,2026-11-25T13:13:22Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+45621347578,2026-11-25T13:13:22Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 45621347578,2026-11-25T13:13:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 45621478033,2026-11-25T13:14:06Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-45621478033,2026-11-25T13:14:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+45621478033,2026-11-25T13:14:12Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 45621478033,2026-11-25T13:14:12Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 45744128453,2026-11-26T02:41:51Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 45929844737,2026-11-27T02:41:50Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
@@ -755,16 +755,16 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46201182051,2026-11-28T23:22:03Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.4
 46201182051,2026-11-28T23:22:03Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.3
 46201182051,2026-11-28T23:29:23Z,Build and release,push,Record the passed checks for this tree,success,0.1
-46202024823,2026-11-28T23:31:42Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.9
-46202027944,2026-11-28T23:31:44Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.1
+46202024823,2026-11-28T23:31:42Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,1.9
+46202027944,2026-11-28T23:31:44Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.1
 46202482703,2026-11-28T23:37:21Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46202482703,2026-11-28T23:37:26Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46202482703,2026-11-28T23:37:26Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46202482703,2026-11-28T23:37:26Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 46202536736,2026-11-28T23:38:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46202536736,2026-11-28T23:38:11Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46202536736,2026-11-28T23:38:11Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46202536736,2026-11-28T23:38:11Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 46202591445,2026-11-28T23:38:47Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-46202591445,2026-11-28T23:38:51Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46202591445,2026-11-28T23:38:51Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46202591445,2026-11-28T23:38:51Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 46209476275,2026-11-29T01:04:58Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 46268353770,2026-11-29T13:36:28Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -776,7 +776,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46268353770,2026-11-29T13:36:57Z,Quality & security,pull_request,Quality & static analysis,failure,8.1
 46268353770,2026-11-29T13:36:57Z,Quality & security,pull_request,iOS simulator build,success,12.7
 46268353770,2026-11-29T13:39:28Z,Quality & security,pull_request,MobSF security scan,success,0.5
-46269504535,2026-11-29T13:49:42Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+46269504535,2026-11-29T13:49:42Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 46269748542,2026-11-29T13:52:27Z,Quality & security,pull_request,Did iOS change,success,0.2
 46269748542,2026-11-29T13:52:27Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 46269748542,2026-11-29T13:52:56Z,Quality & security,pull_request,Build debug APK,success,2.6
@@ -794,7 +794,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46271146220,2026-11-29T14:08:37Z,Quality & security,pull_request,iOS simulator build,success,4.7
 46271146220,2026-11-29T14:08:38Z,Quality & security,pull_request,Build debug APK,success,3.0
 46271146220,2026-11-29T14:11:37Z,Quality & security,pull_request,MobSF security scan,success,0.6
-46272012276,2026-11-29T14:17:36Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+46272012276,2026-11-29T14:17:36Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 46271146220,2026-11-29T14:18:25Z,Quality & security,pull_request,Build release bundle,success,5.6
 46272680350,2026-11-29T14:24:46Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 46272680350,2026-11-29T14:24:57Z,Build and release,push,Were the checks already passed for this tree,success,0.1
@@ -806,16 +806,16 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46272680350,2026-11-29T14:25:36Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,3.1
 46272680350,2026-11-29T14:25:37Z,Build and release,push,Quality & security checks / Quality & static analysis,success,9.0
 46272680350,2026-11-29T14:34:40Z,Build and release,push,Record the passed checks for this tree,success,0.2
-46274275731,2026-11-29T14:42:12Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,1.4
-46274279871,2026-11-29T14:42:15Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.2
+46274275731,2026-11-29T14:42:12Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,1.4
+46274279871,2026-11-29T14:42:15Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.2
 46274494501,2026-11-29T14:44:38Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 46274494501,2026-11-29T14:44:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-46274494501,2026-11-29T14:44:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46274494501,2026-11-29T14:44:45Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46274584353,2026-11-29T14:45:33Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46274584353,2026-11-29T14:45:38Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46274584353,2026-11-29T14:45:38Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46274584353,2026-11-29T14:45:38Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 46274634249,2026-11-29T14:46:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-46274634249,2026-11-29T14:46:09Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+46274634249,2026-11-29T14:46:09Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 46274634249,2026-11-29T14:46:09Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 46315586779,2026-11-29T22:03:35Z,Dependabot Updates,dynamic,Dependabot,success,1.5
 46337273709,2026-11-30T01:50:47Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
@@ -831,7 +831,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46390666670,2026-11-30T09:27:51Z,Quality & security,pull_request,Build debug APK,success,2.8
 46390666670,2026-11-30T09:27:51Z,Quality & security,pull_request,Quality & static analysis,failure,1.1
 46390666670,2026-11-30T09:30:42Z,Quality & security,pull_request,MobSF security scan,success,0.6
-46392655203,2026-11-30T09:39:53Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+46392655203,2026-11-30T09:39:53Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 46393114264,2026-11-30T09:42:44Z,Quality & security,pull_request,Did iOS change,success,0.1
 46393114264,2026-11-30T09:42:44Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
 46393114264,2026-11-30T09:43:12Z,Quality & security,pull_request,Quality & static analysis,success,8.7
@@ -860,18 +860,18 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 46399699795,2026-11-30T10:25:18Z,Build and release,push,Quality & security checks / Quality & static analysis,success,7.2
 46399699795,2026-11-30T10:25:19Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.8
 46399699795,2026-11-30T10:32:35Z,Build and release,push,Record the passed checks for this tree,success,0.1
-46402386128,2026-11-30T10:41:44Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,2.0
-46402391900,2026-11-30T10:41:45Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.2
+46402386128,2026-11-30T10:41:44Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,2.0
+46402391900,2026-11-30T10:41:45Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.2
 46402451263,2026-11-30T10:42:09Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46402451263,2026-11-30T10:42:14Z,Promote release,workflow_dispatch,Promote Google Play Track,failure,0.1
+46402451263,2026-11-30T10:42:14Z,Promote release,workflow_dispatch,Promote on Google Play,failure,0.1
 46402451263,2026-11-30T10:42:14Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 46402740733,2026-11-30T10:44:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-46402740733,2026-11-30T10:44:09Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+46402740733,2026-11-30T10:44:09Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 46402879592,2026-11-30T10:45:02Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46402879592,2026-11-30T10:45:07Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46402879592,2026-11-30T10:45:07Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46402879592,2026-11-30T10:45:07Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 46402960710,2026-11-30T10:45:32Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-46402960710,2026-11-30T10:45:36Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+46402960710,2026-11-30T10:45:36Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 46402960710,2026-11-30T10:45:37Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
 46601161811,2026-12-01T07:46:44Z,Quality & security,schedule,Did iOS change,success,0.2
 46601161811,2026-12-01T07:46:44Z,Quality & security,schedule,OSV dependency scan / osv-scan,success,0.4
@@ -899,7 +899,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 47000381983,2026-12-03T00:06:16Z,Quality & security,pull_request,Quality & static analysis,success,9.7
 47000381983,2026-12-03T00:09:14Z,Quality & security,pull_request,MobSF security scan,success,0.5
 47000381983,2026-12-03T00:11:16Z,Quality & security,pull_request,iOS simulator build,success,10.9
-47002695668,2026-12-03T00:22:15Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+47002695668,2026-12-03T00:22:15Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 47000381983,2026-12-03T00:22:46Z,Quality & security,pull_request,Build release bundle,success,5.5
 47003672804,2026-12-03T00:29:23Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 47003672804,2026-12-03T00:29:32Z,Build and release,push,Were the checks already passed for this tree,success,0.2
@@ -912,13 +912,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 47003672804,2026-12-03T00:30:16Z,Build and release,push,Quality & security checks / Quality & static analysis,success,9.2
 47003672804,2026-12-03T00:39:34Z,Build and release,push,Record the passed checks for this tree,success,0.1
 47006028592,2026-12-03T00:46:31Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-47006028592,2026-12-03T00:46:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+47006028592,2026-12-03T00:46:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 47006028592,2026-12-03T00:46:35Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 47006135393,2026-12-03T00:47:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-47006135393,2026-12-03T00:47:23Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+47006135393,2026-12-03T00:47:23Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 47006135393,2026-12-03T00:47:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 47006228673,2026-12-03T00:47:59Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-47006228673,2026-12-03T00:48:03Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+47006228673,2026-12-03T00:48:03Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 47006228673,2026-12-03T00:48:04Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
 47196174999,2026-12-03T20:27:47Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
 47466803435,2026-12-05T02:19:15Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
@@ -956,8 +956,8 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 48724077782,2026-12-11T05:54:20Z,Build and release,workflow_dispatch,Quality & security checks / CodeQL (java-kotlin),failure,4.8
 48724077782,2026-12-11T05:54:20Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,9.5
 48724090329,2026-12-11T06:02:02Z,Quality & security,pull_request,MobSF security scan,success,0.7
-48725576450,2026-12-11T06:05:35Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
-48725981643,2026-12-11T06:08:42Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+48725576450,2026-12-11T06:05:35Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
+48725981643,2026-12-11T06:08:42Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 48726324551,2026-12-11T06:11:15Z,Quality & security,pull_request,Did iOS change,success,0.2
 48726324551,2026-12-11T06:11:16Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
 48726348550,2026-12-11T06:11:27Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
@@ -983,13 +983,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 48728058711,2026-12-11T06:24:54Z,Build and release,push,Signed iOS build,success,8.2
 48728058711,2026-12-11T06:24:55Z,Build and release,push,Build and release,success,8.6
 48729304362,2026-12-11T06:33:59Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-48729304362,2026-12-11T06:34:04Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+48729304362,2026-12-11T06:34:04Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 48729304362,2026-12-11T06:34:04Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
 48731974429,2026-12-11T06:54:27Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-48731974429,2026-12-11T06:54:31Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+48731974429,2026-12-11T06:54:31Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 48731974429,2026-12-11T06:54:31Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 48732096498,2026-12-11T06:55:24Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-48732096498,2026-12-11T06:55:29Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+48732096498,2026-12-11T06:55:29Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 48732096498,2026-12-11T06:55:29Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 48759475376,2026-12-11T10:00:29Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.2
 48957228342,2026-12-12T09:21:38Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -1000,7 +1000,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 48957228342,2026-12-12T09:22:06Z,Quality & security,pull_request,Quality & static analysis,success,7.0
 48957228342,2026-12-12T09:22:07Z,Quality & security,pull_request,iOS simulator build,success,18.9
 48957228342,2026-12-12T09:27:34Z,Quality & security,pull_request,MobSF security scan,success,0.6
-48959020806,2026-12-12T09:41:06Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+48959020806,2026-12-12T09:41:06Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 48957228342,2026-12-12T09:41:30Z,Quality & security,pull_request,Build release bundle,failure,2.4
 48959735347,2026-12-12T09:49:02Z,Quality & security,pull_request,Did iOS change,success,0.2
 48959735347,2026-12-12T09:49:02Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
@@ -1010,7 +1010,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 48959735347,2026-12-12T09:49:36Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.6
 48959735347,2026-12-12T09:49:37Z,Quality & security,pull_request,iOS simulator build,success,13.1
 48959735347,2026-12-12T09:52:30Z,Quality & security,pull_request,MobSF security scan,success,0.7
-48960971309,2026-12-12T10:02:48Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+48960971309,2026-12-12T10:02:48Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 48959735347,2026-12-12T10:03:29Z,Quality & security,pull_request,Build release bundle,success,5.2
 48961603126,2026-12-12T10:09:51Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 48961603126,2026-12-12T10:10:00Z,Build and release,push,Were the checks already passed for this tree,success,0.1
@@ -1024,7 +1024,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 48961603126,2026-12-12T10:19:18Z,Build and release,push,Record the passed checks for this tree,success,0.1
 48963195230,2026-12-12T10:27:05Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 48963457553,2026-12-12T10:30:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-48963457553,2026-12-12T10:30:10Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+48963457553,2026-12-12T10:30:10Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 48963457553,2026-12-12T10:30:10Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 49070828231,2026-12-13T05:16:58Z,Quality & security,pull_request,Did iOS change,success,0.1
 49070828231,2026-12-13T05:16:58Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
@@ -1047,12 +1047,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 49071564466,2026-12-13T05:34:41Z,Build and release,push,Record the passed checks for this tree,success,0.2
 49072836751,2026-12-13T05:41:07Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 49072836751,2026-12-13T05:41:12Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-49072836751,2026-12-13T05:41:13Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+49072836751,2026-12-13T05:41:13Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 49072901131,2026-12-13T05:41:51Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-49072901131,2026-12-13T05:41:56Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+49072901131,2026-12-13T05:41:56Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 49072901131,2026-12-13T05:41:57Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 49072948535,2026-12-13T05:42:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-49072948535,2026-12-13T05:42:29Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+49072948535,2026-12-13T05:42:29Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 49072948535,2026-12-13T05:42:30Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 49086884484,2026-12-13T08:24:32Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
 49234468708,2026-12-14T07:21:15Z,Dependabot Updates,dynamic,Dependabot,success,1.5
@@ -1101,13 +1101,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50241273547,2026-12-18T06:37:26Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.6
 50241273547,2026-12-18T06:45:49Z,Build and release,push,Record the passed checks for this tree,success,0.1
 50244355038,2026-12-18T06:59:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50244355038,2026-12-18T06:59:31Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50244355038,2026-12-18T06:59:31Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50244355038,2026-12-18T06:59:36Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50244483991,2026-12-18T07:00:22Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50244483991,2026-12-18T07:00:40Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50244483991,2026-12-18T07:00:40Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50244483991,2026-12-18T07:00:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 50244641217,2026-12-18T07:01:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50244641217,2026-12-18T07:01:31Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+50244641217,2026-12-18T07:01:31Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 50244641217,2026-12-18T07:01:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.8
 50246705646,2026-12-18T07:16:13Z,Quality & security,pull_request,Did iOS change,success,0.1
 50246705272,2026-12-18T07:16:14Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
@@ -1128,7 +1128,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50246705272,2026-12-18T07:17:25Z,Build and release,workflow_dispatch,Quality & security checks / Quality & static analysis,success,9.6
 50246705646,2026-12-18T07:22:10Z,Quality & security,pull_request,MobSF security scan,success,0.5
 50246705272,2026-12-18T07:27:05Z,Build and release,workflow_dispatch,Record the passed checks for this tree,success,0.1
-50254541364,2026-12-18T08:11:54Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+50254541364,2026-12-18T08:11:54Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 50255676262,2026-12-18T08:19:18Z,Quality & security,pull_request,Did iOS change,success,0.1
 50255676262,2026-12-18T08:19:19Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
 50255676262,2026-12-18T08:19:48Z,Quality & security,pull_request,CodeQL (actions),success,0.6
@@ -1187,7 +1187,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50474546588,2026-12-19T10:09:21Z,Weekly updates,workflow_dispatch,SonarCloud rules still mapped?,success,0.1
 50474546588,2026-12-19T10:22:55Z,Weekly updates,workflow_dispatch,Open the pull request (packages),success,0.2
 50483800558,2026-12-19T11:50:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50483800558,2026-12-19T11:50:39Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50483800558,2026-12-19T11:50:39Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50483800558,2026-12-19T11:50:41Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50483886932,2026-12-19T11:51:43Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
 50483886932,2026-12-19T11:51:56Z,Build and release,workflow_dispatch,Were the checks already passed for this tree,success,0.1
@@ -1201,7 +1201,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50483886932,2026-12-19T12:00:33Z,Build and release,workflow_dispatch,Publish the Android release,success,2.7
 50483886932,2026-12-19T12:03:12Z,Build and release,workflow_dispatch,Record the passed checks for this tree,success,0.1
 50486542893,2026-12-19T12:19:45Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-50486542893,2026-12-19T12:19:55Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50486542893,2026-12-19T12:19:55Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50486542893,2026-12-19T12:19:55Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50498072171,2026-12-19T14:19:34Z,Quality & security,pull_request,Did iOS change,success,0.2
 50498072171,2026-12-19T14:19:34Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
@@ -1233,13 +1233,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50502889619,2026-12-19T15:16:46Z,Build and release,push,Publish the Android release,success,1.3
 50502889619,2026-12-19T15:17:03Z,Build and release,push,Record the passed checks for this tree,success,0.1
 50504699895,2026-12-19T15:25:39Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50504699895,2026-12-19T15:26:04Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50504699895,2026-12-19T15:26:04Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50504699895,2026-12-19T15:27:51Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50504984230,2026-12-19T15:28:34Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 50504984230,2026-12-19T15:28:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-50504984230,2026-12-19T15:28:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50504984230,2026-12-19T15:28:45Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50505055035,2026-12-19T15:29:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50505055035,2026-12-19T15:34:05Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+50505055035,2026-12-19T15:34:05Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 50505055035,2026-12-19T15:34:05Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 50550125806,2026-12-19T22:50:49Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.8
 50641943964,2026-12-20T15:10:16Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
@@ -1250,32 +1250,32 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50641943964,2026-12-20T15:10:50Z,Quality & security,pull_request,Build release bundle,success,7.0
 50641943964,2026-12-20T15:11:04Z,Quality & security,pull_request,CodeQL (actions),success,0.7
 50641943964,2026-12-20T15:17:42Z,Quality & security,pull_request,MobSF security scan,success,0.5
-50644152229,2026-12-20T15:30:42Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,0.8
-50644156404,2026-12-20T15:30:43Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,0.1
-50647055731,2026-12-20T15:57:46Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+50644152229,2026-12-20T15:30:42Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,0.8
+50644156404,2026-12-20T15:30:43Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.1
+50647055731,2026-12-20T15:57:46Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 50641943964,2026-12-20T15:57:59Z,Quality & security,pull_request,iOS simulator build,success,12.3
 50648527431,2026-12-20T16:11:21Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 50648527431,2026-12-20T16:11:32Z,Build and release,push,Were the checks already passed for this tree,success,0.1
 50648527431,2026-12-20T16:11:41Z,Build and release,push,Signed iOS build,success,18.9
 50648527431,2026-12-20T16:11:43Z,Build and release,push,Quality & security checks / Did iOS change,success,0.1
 50648527431,2026-12-20T16:11:44Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.4
-50648574976,2026-12-20T16:11:49Z,Update Play listing,workflow_dispatch,Update the en-AU store listing,success,2.2
+50648574976,2026-12-20T16:11:49Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,2.2
 50648527431,2026-12-20T16:11:55Z,Build and release,push,Build the Android release,success,5.9
 50648527431,2026-12-20T16:12:15Z,Build and release,push,Quality & security checks / Quality & static analysis,success,8.3
 50648527431,2026-12-20T16:12:16Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.7
 50648527431,2026-12-20T16:12:16Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,7.5
 50648527431,2026-12-20T16:17:57Z,Build and release,push,Publish the Android release,success,3.5
 50648527431,2026-12-20T16:20:38Z,Build and release,push,Record the passed checks for this tree,success,0.1
-50650648195,2026-12-20T16:30:56Z,Update App Store listing,workflow_dispatch,Update the en-AU App Store listing,success,1.4
+50650648195,2026-12-20T16:30:56Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,1.4
 50650840749,2026-12-20T16:32:43Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 50650840749,2026-12-20T16:32:51Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-50650840749,2026-12-20T16:32:53Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50650840749,2026-12-20T16:32:53Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50650916299,2026-12-20T16:33:43Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50650916299,2026-12-20T16:33:55Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50650916299,2026-12-20T16:33:55Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50650916299,2026-12-20T16:34:02Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50651043488,2026-12-20T16:34:38Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 50651043488,2026-12-20T16:38:26Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-50651043488,2026-12-20T16:38:39Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50651043488,2026-12-20T16:38:39Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50692956662,2026-12-20T23:10:36Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
 50735935882,2026-12-21T05:32:01Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 50735935882,2026-12-21T05:32:03Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -1299,12 +1299,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50738150823,2026-12-21T06:02:04Z,Build and release,push,Record the passed checks for this tree,success,0.2
 50740614407,2026-12-21T06:09:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 50740614407,2026-12-21T06:09:16Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-50740614407,2026-12-21T06:09:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50740614407,2026-12-21T06:09:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50740784987,2026-12-21T06:10:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 50740784987,2026-12-21T06:10:36Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-50740784987,2026-12-21T06:10:37Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50740784987,2026-12-21T06:10:37Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50740909843,2026-12-21T06:11:19Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-50740909843,2026-12-21T06:11:43Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50740909843,2026-12-21T06:11:43Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50740909843,2026-12-21T06:11:53Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 50750547228,2026-12-21T07:21:56Z,Dependabot Updates,dynamic,Dependabot,success,1.6
 50786986923,2026-12-21T11:07:26Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -1328,13 +1328,13 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50791442343,2026-12-21T11:40:17Z,Build and release,push,Publish the Android release,success,3.6
 50791442343,2026-12-21T11:42:59Z,Build and release,push,Record the passed checks for this tree,success,0.1
 50795133205,2026-12-21T11:56:02Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-50795133205,2026-12-21T11:56:14Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50795133205,2026-12-21T11:56:14Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50795133205,2026-12-21T11:56:24Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 50795297301,2026-12-21T11:57:04Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50795297301,2026-12-21T11:57:16Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50795297301,2026-12-21T11:57:16Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50795297301,2026-12-21T11:57:17Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50795433981,2026-12-21T11:57:56Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50795433981,2026-12-21T11:58:25Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+50795433981,2026-12-21T11:58:25Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 50795433981,2026-12-21T11:58:34Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 50865501109,2026-12-21T18:07:27Z,Weekly updates,schedule,GitHub rules still in place?,success,0.1
 50865501109,2026-12-21T18:07:27Z,Weekly updates,schedule,SonarCloud rules still mapped?,success,0.1
@@ -1373,7 +1373,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50972312343,2026-12-22T04:35:38Z,Build and release,workflow_dispatch,Signed iOS build,success,14.6
 50972312343,2026-12-22T04:37:45Z,Build and release,workflow_dispatch,Publish the Android release,success,1.7
 50972312343,2026-12-22T04:39:16Z,Build and release,workflow_dispatch,Record the passed checks for this tree,success,0.1
-50974678253,2026-12-22T04:44:46Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+50974678253,2026-12-22T04:44:46Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 50972326625,2026-12-22T04:44:53Z,Quality & security,pull_request,iOS simulator build,success,24.0
 50978462617,2026-12-22T05:10:21Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
 50978487815,2026-12-22T05:10:45Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
@@ -1383,12 +1383,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 50978487815,2026-12-22T05:19:35Z,Build and release,push,Publish the Android release,success,1.0
 50981430964,2026-12-22T05:30:01Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 50981430964,2026-12-22T05:30:11Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-50981430964,2026-12-22T05:30:12Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981430964,2026-12-22T05:30:12Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50981633773,2026-12-22T05:31:13Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50981633773,2026-12-22T05:31:23Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981633773,2026-12-22T05:31:23Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50981633773,2026-12-22T05:31:23Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 50981769432,2026-12-22T05:32:05Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-50981769432,2026-12-22T05:32:21Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+50981769432,2026-12-22T05:32:21Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 50981769432,2026-12-22T05:32:21Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
 51102628491,2026-12-22T15:57:40Z,Quality & security,pull_request,Did iOS change,success,0.2
 51102628491,2026-12-22T15:57:40Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.4
@@ -1400,7 +1400,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51102628491,2026-12-22T15:58:12Z,Quality & security,pull_request,Build release bundle,success,5.3
 51102628491,2026-12-22T15:58:12Z,Quality & security,pull_request,MobSF security scan,success,0.7
 51102628491,2026-12-22T15:58:14Z,Quality & security,pull_request,Quality & static analysis,success,8.7
-51106239376,2026-12-22T16:13:33Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51106239376,2026-12-22T16:13:33Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51102628491,2026-12-22T18:05:54Z,Quality & security,pull_request,iOS simulator build,success,24.5
 51136936170,2026-12-22T18:31:40Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.7
 51150487008,2026-12-22T19:34:25Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
@@ -1411,11 +1411,11 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51150487008,2026-12-22T19:34:56Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
 51150487008,2026-12-22T19:35:06Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
 51150487008,2026-12-22T19:35:11Z,Quality & security,workflow_dispatch,CodeQL (java-kotlin),success,3.8
-51153761482,2026-12-22T19:50:19Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.2
+51153761482,2026-12-22T19:50:19Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.2
 51150487008,2026-12-22T19:50:31Z,Quality & security,workflow_dispatch,iOS simulator build,cancelled,15.0
 51150487008,2026-12-22T19:50:39Z,Quality & security,workflow_dispatch,Build release bundle,success,5.6
 51150487008,2026-12-22T19:50:39Z,Quality & security,workflow_dispatch,Quality & static analysis,failure,10.2
-51164246446,2026-12-22T20:39:23Z,Update Play listing,workflow_dispatch,Update the store listings,failure,0.0
+51164246446,2026-12-22T20:39:23Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,failure,0.0
 51164253008,2026-12-22T20:39:25Z,Update App Store listing,workflow_dispatch,Update the App Store listings,failure,0.0
 51164239685,2026-12-22T20:39:28Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.5
 51164239685,2026-12-22T20:39:29Z,Quality & security,workflow_dispatch,Did iOS change,success,0.2
@@ -1427,7 +1427,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51164239685,2026-12-22T20:40:03Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.6
 51164239685,2026-12-22T20:40:03Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.7
 51164239685,2026-12-22T20:40:09Z,Quality & security,workflow_dispatch,Build debug APK,success,2.3
-51174445734,2026-12-22T21:28:23Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51174445734,2026-12-22T21:28:23Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51164239685,2026-12-22T22:09:45Z,Quality & security,workflow_dispatch,iOS simulator build,success,20.7
 51200131493,2026-12-22T23:41:19Z,Quality & security,workflow_dispatch,Did iOS change,success,0.2
 51200131493,2026-12-22T23:41:19Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
@@ -1439,7 +1439,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51200131493,2026-12-22T23:41:49Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
 51200131493,2026-12-22T23:42:00Z,Quality & security,workflow_dispatch,Build release bundle,success,4.9
 51200131493,2026-12-22T23:42:00Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.7
-51202853531,2026-12-22T23:56:50Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51202853531,2026-12-22T23:56:50Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51200131493,2026-12-22T23:56:55Z,Quality & security,workflow_dispatch,iOS simulator build,cancelled,15.0
 51205808953,2026-12-23T00:13:25Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.6
 51220915884,2026-12-23T01:42:24Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -1454,7 +1454,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51220915884,2026-12-23T01:42:57Z,Quality & security,pull_request,Quality & static analysis,success,11.2
 51220915884,2026-12-23T01:43:08Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.7
 51224082674,2026-12-23T02:02:17Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
-51224094568,2026-12-23T02:02:24Z,Update Play listing,workflow_dispatch,Update the store listings,success,0.7
+51224094568,2026-12-23T02:02:24Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,0.7
 51224100159,2026-12-23T02:02:25Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.2
 51273777308,2026-12-23T07:14:13Z,Target API reminder,workflow_dispatch,Open the target API issue,success,5.5
 51307066635,2026-12-23T10:15:39Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.4
@@ -1467,7 +1467,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51307066635,2026-12-23T10:16:11Z,Quality & security,workflow_dispatch,Build debug APK,success,3.0
 51307066635,2026-12-23T10:16:11Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
 51307066635,2026-12-23T10:16:12Z,Quality & security,workflow_dispatch,CodeQL (python),success,0.8
-51310077602,2026-12-23T10:31:15Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51310077602,2026-12-23T10:31:15Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51307066635,2026-12-23T10:52:11Z,Quality & security,workflow_dispatch,iOS simulator build,success,18.9
 51317962589,2026-12-23T11:12:31Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 51317962589,2026-12-23T11:12:32Z,Quality & security,pull_request,Did iOS change,success,0.1
@@ -1479,12 +1479,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,CodeQL (actions),success,0.7
 51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,CodeQL (python),success,0.8
 51317962589,2026-12-23T11:13:07Z,Quality & security,pull_request,Quality & static analysis,success,11.1
-51320922918,2026-12-23T11:28:12Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51320922918,2026-12-23T11:28:12Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51317962589,2026-12-23T11:53:53Z,Quality & security,pull_request,iOS simulator build,success,18.2
 51358043475,2026-12-23T14:37:19Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
 51358043475,2026-12-23T14:37:20Z,Quality & security,pull_request,Did iOS change,success,0.3
 51358043475,2026-12-23T14:37:21Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
-51358133567,2026-12-23T14:37:47Z,Update Play listing,workflow_dispatch,Update the store listings,success,0.6
+51358133567,2026-12-23T14:37:47Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,0.6
 51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,Build debug APK,success,2.8
 51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,CodeQL (python),success,0.8
 51358043475,2026-12-23T14:37:57Z,Quality & security,pull_request,MobSF security scan,success,0.7
@@ -1492,7 +1492,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51358043475,2026-12-23T14:37:58Z,Quality & security,pull_request,CodeQL (java-kotlin),success,3.5
 51358043475,2026-12-23T14:37:58Z,Quality & security,pull_request,Quality & static analysis,success,11.1
 51358043475,2026-12-23T14:37:59Z,Quality & security,pull_request,Build release bundle,success,5.8
-51361347536,2026-12-23T14:53:03Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51361347536,2026-12-23T14:53:03Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51358043475,2026-12-23T15:13:55Z,Quality & security,pull_request,iOS simulator build,success,13.7
 51369149902,2026-12-23T15:29:13Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
 51369206000,2026-12-23T15:29:30Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
@@ -1507,19 +1507,19 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51369206000,2026-12-23T15:30:52Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.9
 51369206000,2026-12-23T15:38:33Z,Build and release,push,Publish the Android release,success,2.9
 51369206000,2026-12-23T15:40:01Z,Build and release,push,Record the passed checks for this tree,success,0.1
-51372653547,2026-12-23T15:45:30Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51372653547,2026-12-23T15:45:30Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51369206000,2026-12-23T15:45:56Z,Build and release,push,Signed iOS build,success,22.1
 51377604826,2026-12-23T16:08:42Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,3.8
-51378512762,2026-12-23T16:12:55Z,Update Play listing,workflow_dispatch,Update the store listings,success,4.1
+51378512762,2026-12-23T16:12:55Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,4.1
 51379531166,2026-12-23T16:17:32Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-51379531166,2026-12-23T16:17:42Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51379531166,2026-12-23T16:17:42Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51379531166,2026-12-23T16:17:43Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 51379723951,2026-12-23T16:18:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-51379723951,2026-12-23T16:18:37Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51379723951,2026-12-23T16:18:37Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51379723951,2026-12-23T16:18:44Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 51379915997,2026-12-23T16:19:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 51379915997,2026-12-23T16:19:41Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
-51379915997,2026-12-23T16:19:42Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51379915997,2026-12-23T16:19:42Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51468745425,2026-12-24T00:00:17Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 51582394249,2026-12-24T12:12:12Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
 51582394249,2026-12-24T12:12:13Z,Quality & security,pull_request,Did iOS change,success,0.2
@@ -1532,7 +1532,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51582394249,2026-12-24T12:13:06Z,Quality & security,pull_request,Build release bundle,success,7.2
 51582394249,2026-12-24T12:13:08Z,Quality & security,pull_request,MobSF security scan,success,0.6
 51582394249,2026-12-24T12:22:49Z,Quality & security,pull_request,iOS simulator build,success,14.4
-51587454948,2026-12-24T12:43:19Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51587454948,2026-12-24T12:43:19Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51590066439,2026-12-24T12:59:48Z,Quality & security,pull_request,Did iOS change,success,0.2
 51590066439,2026-12-24T12:59:48Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 51590066439,2026-12-24T12:59:48Z,Quality & security,pull_request,zizmor workflow scan,success,0.4
@@ -1542,12 +1542,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51590066439,2026-12-24T13:00:21Z,Quality & security,pull_request,CodeQL (python),success,0.7
 51590066439,2026-12-24T13:00:22Z,Quality & security,pull_request,Build release bundle,success,4.8
 51590066439,2026-12-24T13:00:33Z,Quality & security,pull_request,Build debug APK,success,3.8
-51592655466,2026-12-24T13:15:25Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51592655466,2026-12-24T13:15:25Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51590066439,2026-12-24T13:15:36Z,Quality & security,pull_request,Quality & static analysis,failure,8.7
 51590066439,2026-12-24T13:20:36Z,Quality & security,pull_request,iOS simulator build,cancelled,21.5
 51596233701,2026-12-24T13:42:13Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 51596233701,2026-12-24T13:42:14Z,Quality & security,pull_request,zizmor workflow scan,success,0.4
-51597057653,2026-12-24T13:42:14Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51597057653,2026-12-24T13:42:14Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51596233701,2026-12-24T13:42:27Z,Quality & security,pull_request,Did iOS change,success,0.2
 51596233701,2026-12-24T13:42:46Z,Quality & security,pull_request,iOS simulator build,success,16.6
 51596233701,2026-12-24T13:42:49Z,Quality & security,pull_request,CodeQL (java-kotlin),success,5.2
@@ -1558,7 +1558,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51596233701,2026-12-24T13:42:51Z,Quality & security,pull_request,Build release bundle,success,4.6
 51596233701,2026-12-24T13:43:04Z,Quality & security,pull_request,CodeQL (actions),success,0.6
 51602205265,2026-12-24T14:13:25Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.6
-51602210317,2026-12-24T14:13:42Z,Update Play listing,workflow_dispatch,Update the store listings,success,6.5
+51602210317,2026-12-24T14:13:42Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,6.5
 51603444298,2026-12-24T14:20:40Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 51603444298,2026-12-24T14:20:49Z,Build and release,push,Were the checks already passed for this tree,success,0.1
 51603444298,2026-12-24T14:21:02Z,Build and release,push,Signed iOS build,success,21.1
@@ -1573,16 +1573,16 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51603444298,2026-12-24T14:27:37Z,Build and release,push,Publish the Android release,success,6.5
 51603444298,2026-12-24T14:32:46Z,Build and release,push,Record the passed checks for this tree,success,0.1
 51607098280,2026-12-24T14:42:30Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,4.3
-51607873901,2026-12-24T14:47:07Z,Update Play listing,workflow_dispatch,Update the store listings,success,4.3
+51607873901,2026-12-24T14:47:07Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,4.3
 51608639839,2026-12-24T14:51:58Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 51608639839,2026-12-24T14:52:09Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-51608639839,2026-12-24T14:52:10Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51608639839,2026-12-24T14:52:10Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51608787286,2026-12-24T14:52:38Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-51608787286,2026-12-24T14:52:48Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51608787286,2026-12-24T14:52:48Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51608787286,2026-12-24T14:52:59Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 51608935144,2026-12-24T14:53:31Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 51608935144,2026-12-24T14:53:54Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
-51608935144,2026-12-24T14:54:05Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51608935144,2026-12-24T14:54:05Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51690153496,2026-12-24T23:58:13Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.3
 51801634627,2026-12-25T14:44:00Z,Quality & security,pull_request,Did iOS change,success,0.2
 51801634627,2026-12-25T14:44:00Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.6
@@ -1594,10 +1594,10 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51801634627,2026-12-25T14:44:40Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.2
 51801634627,2026-12-25T14:44:43Z,Quality & security,pull_request,MobSF security scan,success,0.6
 51801634627,2026-12-25T14:44:53Z,Quality & security,pull_request,Build release bundle,success,5.4
-51807725942,2026-12-25T15:33:06Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51807725942,2026-12-25T15:33:06Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51801634627,2026-12-25T15:43:13Z,Quality & security,pull_request,iOS simulator build,success,22.8
 51812040695,2026-12-25T16:08:04Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.8
-51812054615,2026-12-25T16:08:13Z,Update Play listing,workflow_dispatch,Update the store listings,success,7.0
+51812054615,2026-12-25T16:08:13Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,7.0
 51813006291,2026-12-25T16:15:44Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
 51813006291,2026-12-25T16:15:54Z,Build and release,push,Were the checks already passed for this tree,success,0.1
 51813006291,2026-12-25T16:16:07Z,Build and release,push,Build the Android release,success,5.5
@@ -1612,16 +1612,16 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51813006291,2026-12-25T16:26:13Z,Build and release,push,Signed iOS build,success,22.2
 51813006291,2026-12-25T16:26:33Z,Build and release,push,Record the passed checks for this tree,success,0.1
 51817101394,2026-12-25T16:48:55Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,5.4
-51817792371,2026-12-25T16:54:40Z,Update Play listing,workflow_dispatch,Update the store listings,success,4.9
+51817792371,2026-12-25T16:54:40Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,4.9
 51818407430,2026-12-25T17:00:13Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-51818407430,2026-12-25T17:00:24Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51818407430,2026-12-25T17:00:24Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51818407430,2026-12-25T17:00:25Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
 51818585061,2026-12-25T17:01:15Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-51818585061,2026-12-25T17:01:24Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51818585061,2026-12-25T17:01:24Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51818585061,2026-12-25T17:01:25Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 51818693702,2026-12-25T17:02:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 51818693702,2026-12-25T17:02:32Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
-51818693702,2026-12-25T17:02:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.3
+51818693702,2026-12-25T17:02:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.3
 51866204809,2026-12-25T23:45:48Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.5
 51866654169,2026-12-25T23:49:58Z,Weekly updates,workflow_dispatch,GitHub rules still in place?,success,0.2
 51866654169,2026-12-25T23:49:58Z,Weekly updates,workflow_dispatch,Newer Flutter stable?,success,0.8
@@ -1655,7 +1655,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51914257545,2026-12-26T07:16:56Z,Quality & security,pull_request,CodeQL (python),success,0.8
 51914257545,2026-12-26T07:26:37Z,Quality & security,pull_request,iOS simulator build,success,10.9
 51914184252,2026-12-26T07:30:33Z,Build and release,workflow_dispatch,App Store listing / Update the App Store listings,failure,0.0
-51915799038,2026-12-26T07:30:43Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51915799038,2026-12-26T07:30:43Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51920801726,2026-12-26T08:18:43Z,Build and release,workflow_dispatch,Tag matches pubspec.yaml,success,0.1
 51920801726,2026-12-26T08:18:52Z,Build and release,workflow_dispatch,Were the checks already passed for this tree,success,0.1
 51920805314,2026-12-26T08:18:53Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
@@ -1689,7 +1689,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51927172656,2026-12-26T09:19:05Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.0
 51927172656,2026-12-26T09:19:11Z,Quality & security,pull_request,MobSF security scan,success,0.6
 51927172656,2026-12-26T09:19:16Z,Quality & security,pull_request,Quality & static analysis,success,10.6
-51932603628,2026-12-26T10:09:03Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+51932603628,2026-12-26T10:09:03Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 51927172656,2026-12-26T10:09:17Z,Quality & security,pull_request,iOS simulator build,success,17.1
 51935316648,2026-12-26T10:33:53Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.7
 51935341314,2026-12-26T10:34:07Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
@@ -1702,22 +1702,22 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 51935341314,2026-12-26T10:35:14Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,6.6
 51935341314,2026-12-26T10:35:14Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.7
 51935341314,2026-12-26T10:35:15Z,Build and release,push,Quality & security checks / Quality & static analysis,success,13.7
-51935386404,2026-12-26T10:35:17Z,Update Play listing,workflow_dispatch,Update the store listings,success,7.2
+51935386404,2026-12-26T10:35:17Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,7.2
 51935341314,2026-12-26T10:39:35Z,Build and release,push,Signed iOS build,success,21.8
 51935341314,2026-12-26T10:49:04Z,Build and release,push,Record the passed checks for this tree,success,0.2
 51935341314,2026-12-26T11:02:08Z,Build and release,push,Publish the Android release,success,0.5
 51939835534,2026-12-26T11:15:59Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,5.6
 51940547653,2026-12-26T11:22:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 51940547653,2026-12-26T11:23:36Z,Promote release,workflow_dispatch,Promote on the App Store,failure,0.5
-51940547653,2026-12-26T11:23:37Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51940547653,2026-12-26T11:23:37Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51940863236,2026-12-26T11:25:23Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 51940863236,2026-12-26T11:25:32Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.4
-51940863236,2026-12-26T11:25:33Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51940863236,2026-12-26T11:25:33Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51940941568,2026-12-26T11:26:08Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-51940941568,2026-12-26T11:26:19Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51940941568,2026-12-26T11:26:19Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 51940941568,2026-12-26T11:26:20Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 51941299838,2026-12-26T11:29:41Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-51941299838,2026-12-26T11:30:01Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+51941299838,2026-12-26T11:30:01Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52024797025,2026-12-26T23:27:03Z,PIA server list key check,schedule,Has PIA's key changed?,success,0.7
 52032914329,2026-12-27T00:40:49Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
 52032914329,2026-12-27T00:40:50Z,Quality & security,pull_request,zizmor workflow scan,success,0.3
@@ -1729,7 +1729,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52032914329,2026-12-27T00:41:27Z,Quality & security,pull_request,Build debug APK,success,5.7
 52032914329,2026-12-27T00:41:28Z,Quality & security,pull_request,Build release bundle,success,9.2
 52032914329,2026-12-27T00:41:31Z,Quality & security,pull_request,CodeQL (python),success,0.8
-52039503956,2026-12-27T01:41:34Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+52039503956,2026-12-27T01:41:34Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 52041954386,2026-12-27T02:05:10Z,Quality & security,workflow_dispatch,Did iOS change,success,0.3
 52041954386,2026-12-27T02:05:10Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.3
 52041954386,2026-12-27T02:05:26Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.5
@@ -1741,7 +1741,7 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52041954386,2026-12-27T02:06:04Z,Quality & security,workflow_dispatch,MobSF security scan,success,0.7
 52041954386,2026-12-27T02:06:05Z,Quality & security,workflow_dispatch,Quality & static analysis,success,13.7
 52041954386,2026-12-27T02:06:15Z,Quality & security,workflow_dispatch,CodeQL (actions),success,0.7
-52045376047,2026-12-27T02:37:07Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+52045376047,2026-12-27T02:37:07Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 52032914329,2026-12-27T02:37:09Z,Quality & security,pull_request,iOS simulator build,success,23.0
 52047804526,2026-12-27T03:01:04Z,OpenSSF Scorecard,push,Scorecard analysis,success,0.8
 52047804543,2026-12-27T03:01:05Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
@@ -1759,19 +1759,19 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52047848499,2026-12-27T03:10:31Z,Build and release,push,Publish the Android release,success,7.7
 52047848499,2026-12-27T03:17:18Z,Build and release,push,Record the passed checks for this tree,success,0.2
 52050315197,2026-12-27T03:24:55Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,7.2
-52051142964,2026-12-27T03:32:46Z,Update Play listing,workflow_dispatch,Update the store listings,cancelled,10.2
-52052282452,2026-12-27T03:43:57Z,Update Play listing,workflow_dispatch,Update the store listings,failure,6.2
-52052965595,2026-12-27T03:50:42Z,Update Play listing,workflow_dispatch,Update the store listings,cancelled,10.2
+52051142964,2026-12-27T03:32:46Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,cancelled,10.2
+52052282452,2026-12-27T03:43:57Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,failure,6.2
+52052965595,2026-12-27T03:50:42Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,cancelled,10.2
 52054044951,2026-12-27T04:01:32Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 52054044951,2026-12-27T04:01:41Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-52054044951,2026-12-27T04:01:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054044951,2026-12-27T04:01:45Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52054192628,2026-12-27T04:02:57Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-52054192628,2026-12-27T04:03:06Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054192628,2026-12-27T04:03:06Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52054192628,2026-12-27T04:03:18Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 52054342330,2026-12-27T04:04:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-52054342330,2026-12-27T04:04:49Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52054342330,2026-12-27T04:04:49Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52054342330,2026-12-27T04:04:49Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
-52054511953,2026-12-27T04:06:01Z,Update Play listing,workflow_dispatch,Update the store listings,success,9.3
+52054511953,2026-12-27T04:06:01Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,9.3
 52078699406,2026-12-27T08:02:57Z,Quality & security,workflow_dispatch,Did iOS change,success,0.3
 52078699406,2026-12-27T08:02:57Z,Quality & security,workflow_dispatch,OSV dependency scan / osv-scan,success,0.6
 52078699406,2026-12-27T08:03:01Z,Quality & security,workflow_dispatch,zizmor workflow scan,success,0.5
@@ -1818,15 +1818,15 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52164819695,2026-12-27T20:21:38Z,Build and release,push,Signed iOS build,success,21.5
 52164819695,2026-12-27T20:26:33Z,Build and release,push,Record the passed checks for this tree,success,0.3
 52168797688,2026-12-27T20:43:57Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,11.9
-52170255170,2026-12-27T20:56:17Z,Update Play listing,workflow_dispatch,Update the store listings,success,18.2
+52170255170,2026-12-27T20:56:17Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,18.2
 52172562417,2026-12-27T21:15:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-52172562417,2026-12-27T21:15:26Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52172562417,2026-12-27T21:15:26Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52172562417,2026-12-27T21:15:27Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 52172707971,2026-12-27T21:16:26Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
-52172707971,2026-12-27T21:16:35Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52172707971,2026-12-27T21:16:35Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52172707971,2026-12-27T21:16:37Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 52172881063,2026-12-27T21:18:02Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-52172881063,2026-12-27T21:18:19Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52172881063,2026-12-27T21:18:19Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52176937754,2026-12-27T21:52:17Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,15.2
 52172881063,2026-12-27T22:08:06Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
 52178938137,2026-12-27T22:09:15Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.3
@@ -1861,12 +1861,12 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52281524484,2026-12-28T11:21:23Z,Build and release,push,Record the passed checks for this tree,success,0.4
 52287688242,2026-12-28T11:42:36Z,Promote release,workflow_dispatch,Check the inputs,success,0.0
 52287688242,2026-12-28T11:42:46Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-52287688242,2026-12-28T11:42:47Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287688242,2026-12-28T11:42:47Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52287827747,2026-12-28T11:43:33Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-52287827747,2026-12-28T11:43:45Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287827747,2026-12-28T11:43:45Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52287827747,2026-12-28T11:43:45Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
 52287965289,2026-12-28T11:44:28Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
-52287965289,2026-12-28T11:44:52Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52287965289,2026-12-28T11:44:52Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52287965289,2026-12-28T11:44:53Z,Promote release,workflow_dispatch,Promote on the App Store,success,1.2
 52288432016,2026-12-28T11:47:27Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.3
 52367517071,2026-12-28T19:21:16Z,Weekly updates,schedule,"Gradle, Android Gradle plugin and Kotlin",success,2.0
@@ -1914,19 +1914,57 @@ run_id,started_utc,workflow,event,job,conclusion,minutes
 52538075778,2026-12-29T14:11:25Z,Build and release,push,Quality & security checks / Quality & static analysis,success,23.2
 52538075778,2026-12-29T14:18:30Z,Build and release,push,Publish the Android release,success,17.5
 52538075778,2026-12-29T14:34:43Z,Build and release,push,Record the passed checks for this tree,success,0.2
-52542866528,2026-12-29T14:36:11Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
-52545643932,2026-12-29T14:51:30Z,Re-run a job that never got a runner,workflow_run,Re-run jobs that were not acquired,success,0.1
+52542866528,2026-12-29T14:36:11Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
+52545643932,2026-12-29T14:51:30Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
 52538075778,2026-12-29T14:56:42Z,Build and release,push,Signed iOS build,success,26.1
 52551592006,2026-12-29T15:23:16Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,15.3
-52554604862,2026-12-29T15:39:15Z,Update Play listing,workflow_dispatch,Update the store listings,success,17.5
+52554604862,2026-12-29T15:39:15Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,17.5
 52557986407,2026-12-29T15:57:18Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 52557986407,2026-12-29T15:57:28Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
-52557986407,2026-12-29T15:57:29Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52557986407,2026-12-29T15:57:29Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52558159484,2026-12-29T15:58:16Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 52558159484,2026-12-29T15:58:27Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
-52558159484,2026-12-29T15:58:29Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52558159484,2026-12-29T15:58:29Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52558328678,2026-12-29T15:59:11Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
 52558328678,2026-12-29T15:59:35Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.6
-52558328678,2026-12-29T15:59:36Z,Promote release,workflow_dispatch,Promote Google Play Track,success,0.2
+52558328678,2026-12-29T15:59:36Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
 52558827922,2026-12-29T16:01:45Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.4
 52652763278,2026-12-30T01:14:24Z,PIA server list key check,schedule,Has PIA's key changed?,success,1.2
+52725473480,2026-12-30T09:54:36Z,Quality & security,pull_request,OSV dependency scan / osv-scan,success,0.5
+52725473480,2026-12-30T09:54:36Z,Quality & security,pull_request,zizmor workflow scan,success,0.4
+52725471254,2026-12-30T09:54:38Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,4.9
+52725473480,2026-12-30T09:55:14Z,Quality & security,pull_request,CodeQL (actions),success,0.7
+52725473480,2026-12-30T09:55:15Z,Quality & security,pull_request,CodeQL (java-kotlin),success,8.8
+52725473480,2026-12-30T09:55:15Z,Quality & security,pull_request,Quality & static analysis,success,17.1
+52725473480,2026-12-30T09:55:16Z,Quality & security,pull_request,Build debug APK,success,7.4
+52725473480,2026-12-30T09:55:16Z,Quality & security,pull_request,Build release bundle,success,8.0
+52725473480,2026-12-30T09:55:16Z,Quality & security,pull_request,CodeQL (python),success,0.9
+52725473480,2026-12-30T09:55:29Z,Quality & security,pull_request,MobSF security scan,success,0.7
+52728672410,2026-12-30T10:14:22Z,Delete dead caches,pull_request,Delete dead caches,success,0.1
+52728671973,2026-12-30T10:14:31Z,OpenSSF Scorecard,push,Scorecard analysis,success,1.1
+52728713520,2026-12-30T10:14:39Z,Build and release,push,Tag matches pubspec.yaml,success,0.1
+52728713520,2026-12-30T10:14:51Z,Build and release,push,Were the checks already passed for this tree,success,0.2
+52728713520,2026-12-30T10:15:11Z,Build and release,push,Quality & security checks / zizmor workflow scan,success,0.4
+52728713520,2026-12-30T10:15:13Z,Build and release,push,Quality & security checks / OSV dependency scan / osv-scan,success,0.5
+52728713520,2026-12-30T10:15:14Z,Build and release,push,Build the Android release,success,8.8
+52728713520,2026-12-30T10:15:50Z,Build and release,push,Quality & security checks / CodeQL (java-kotlin),success,7.2
+52728713520,2026-12-30T10:15:50Z,Build and release,push,Quality & security checks / CodeQL (python),success,0.8
+52728713520,2026-12-30T10:15:51Z,Build and release,push,Quality & security checks / Quality & static analysis,success,15.9
+52728713520,2026-12-30T10:15:52Z,Build and release,push,Quality & security checks / CodeQL (actions),success,0.9
+52728713520,2026-12-30T10:24:07Z,Build and release,push,Publish the Android release,success,9.2
+52728713520,2026-12-30T10:31:53Z,Build and release,push,Record the passed checks for this tree,success,0.2
+52731734194,2026-12-30T10:33:26Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
+52734820960,2026-12-30T10:52:52Z,Check for a job that got no machine,workflow_run,Re-run jobs that were not acquired,success,0.1
+52728713520,2026-12-30T11:00:07Z,Build and release,push,Signed iOS build,success,25.3
+52740100158,2026-12-30T11:25:48Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,3.7
+52740730380,2026-12-30T11:29:58Z,Update Google Play listing,workflow_dispatch,Update the Google Play listings,success,4.2
+52741455305,2026-12-30T11:34:28Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52741455305,2026-12-30T11:34:39Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.2
+52741455305,2026-12-30T11:34:42Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
+52741610027,2026-12-30T11:35:29Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52741610027,2026-12-30T11:35:39Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
+52741610027,2026-12-30T11:35:47Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.3
+52741765864,2026-12-30T11:36:25Z,Promote release,workflow_dispatch,Check the inputs,success,0.1
+52741765864,2026-12-30T11:36:48Z,Promote release,workflow_dispatch,Promote on the App Store,success,0.5
+52741765864,2026-12-30T11:36:49Z,Promote release,workflow_dispatch,Promote on Google Play,success,0.2
+52742922749,2026-12-30T11:43:56Z,Update App Store listing,workflow_dispatch,Update the App Store listings,success,0.4

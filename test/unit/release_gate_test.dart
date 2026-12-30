@@ -36,7 +36,7 @@ bool waitsBeforePublishing(String yml, String name, List<String> publishing) {
 
 /// Whether the release jobs no longer need the checks job, which would put the checks back in front of the builds.
 bool buildsBesideTheChecks(String yml) => [for (final job in ['android-build', 'ios-release']) jobBlock(yml, job)]
-    .every((j) => j.contains('needs: [version-check, find-verified]') && !j.contains('needs: quality-and-security'));
+    .every((j) => RegExp(r'needs: \[version-check, find-verified(, send-iphone)?\]').hasMatch(j) && !j.contains('needs: quality-and-security'));
 
 /// What leaves the Android job: the attestation that this project released the bundle (ID-921), the Play upload and the GitHub release.
 const List<String> androidPublishes = [
@@ -54,10 +54,23 @@ List<String> permissionsOf(String job) {
 /// What leaves the iOS job: the check of what Apple has, the upload, the notes and testers, the SBOM on the release.
 const List<String> iosPublishes = [
   'scripts/app_store_connect.py has-build',
-  '- name: Upload to App Store Connect for TestFlight',
+  '- name: Upload to TestFlight',
   '- name: TestFlight notes and testers',
   'gh release upload',
 ];
+
+/// Whether the check that GitHub requires fails when a share of the tests does. GitHub skips a job whose `needs` failed, and
+/// takes a skipped check for a passed one, so the job has to run and say so itself (ID-1338).
+bool requiredCheckSeesTheTests(String yml) {
+  final job = jobBlock(yml, 'quality');
+  final first = job.indexOf('      - name: ');
+  return job.contains('name: Quality & static analysis') &&
+      job.contains('needs: [osv-scan, tests]') &&
+      job.contains(r"if: ${{ !cancelled() && needs.osv-scan.result == 'success' }}") &&
+      job.startsWith('      - name: Every share of the tests passed', first) &&
+      job.contains(r'TESTS: ${{ needs.tests.result }}') &&
+      job.contains(r'[ "$TESTS" = "success" ] || {');
+}
 
 void main() {
   final release = File('.github/workflows/release.yml').readAsStringSync().replaceAll('\r\n', '\n');
@@ -75,10 +88,11 @@ void main() {
 
     test('the iOS job waits for the checks before anything goes to Apple or the release', () {
       expect(waitsBeforePublishing(release, 'ios-release', iosPublishes), isTrue);
+      expect(waitsBeforePublishing(release, 'send-iphone', iosPublishes), isTrue, reason: 'ID-1345: the job that sends an early build');
     });
 
     test('the wait is a step of its own, and gives the script a token that can read the run', () {
-      for (final name in ['release', 'ios-release']) {
+      for (final name in ['release', 'ios-release', 'send-iphone']) {
         final job = jobBlock(release, name);
         expect(job, contains('- name: Wait for the quality and security checks'), reason: name);
         expect(job, contains('actions: read'), reason: '$name needs it to read the run\'s jobs');
@@ -158,7 +172,38 @@ void main() {
           .replaceFirst('run: sh scripts/wait-for-checks.sh', 'run: true')
           .replaceFirst('- name: Trial build notice', '- name: Wait late\n        run: sh scripts/wait-for-checks.sh\n\n      - name: Trial build notice');
       expect(waitsBeforePublishing(moved, 'release', androidPublishes), isFalse);
-      expect(buildsBesideTheChecks(release.replaceAll('needs: [version-check, find-verified]\n    if: \${{ starts', 'needs: quality-and-security\n    if: \${{ starts')), isFalse);
+      for (final need in ['needs: [version-check, find-verified]\n    if: \${{ (starts', 'needs: [version-check, find-verified, send-iphone]\n    if: ']) {
+        expect(need.allMatches(release), hasLength(1), reason: need);
+        final old = release.replaceFirst(need, need.replaceFirst(RegExp(r'\[.*?\]'), 'quality-and-security'));
+        expect(buildsBesideTheChecks(old), isFalse, reason: need);
+      }
+    });
+  });
+
+  group('ID-1338: the check that GitHub requires fails when a share of the tests does', () {
+    test('it runs after them whatever became of them, and its first step fails unless they passed', () {
+      expect(requiredCheckSeesTheTests(checks.replaceAll('\r\n', '\n')), isTrue);
+    });
+
+    test('the check tells when any part of that is taken out', () {
+      final yml = checks.replaceAll('\r\n', '\n');
+      for (final (what, without) in [
+        (r"    if: ${{ !cancelled() && needs.osv-scan.result == 'success' }}", ''),
+        ('needs: [osv-scan, tests]', 'needs: osv-scan'),
+        (r'[ "$TESTS" = "success" ] || {', 'true || {'),
+      ]) {
+        expect(yml, contains(what));
+        expect(requiredCheckSeesTheTests(yml.replaceFirst(what, without)), isFalse, reason: what);
+      }
+    });
+
+    test('every share there is runs, and its coverage is joined', () {
+      final job = jobBlock(checks.replaceAll('\r\n', '\n'), 'tests');
+      final shares = RegExp(r'share: \[([\d, ]+)\]').firstMatch(job)!.group(1)!.split(', ');
+      expect(shares, [for (var i = 1; i <= shares.length; i++) '$i']);
+      expect(job, contains('files "\$SHARE" ${shares.length} >'));
+      expect(job, contains('of ${shares.length})'));
+      expect(checks, contains('coverage-share-[${shares.join()}]/lcov.info'));
     });
   });
 
@@ -167,7 +212,7 @@ void main() {
       final find = jobBlock(release, 'find-verified');
       expect(find, contains("IS_TAG: \${{ startsWith(github.ref, 'refs/tags/v') }}"));
       expect(find, contains('sh scripts/find-recorded-build.sh verified'));
-      expect(jobBlock(release, 'quality-and-security'), contains("if: \${{ needs.find-verified.outputs.verified != 'true' }}"));
+      expect(jobBlock(release, 'quality-and-security'), contains("if: \${{ needs.find-verified.outputs.verified != 'true' && inputs.iphone_only != true }}"));
     });
 
     test('a pass is recorded only after the checks passed, and only from dev, main or a tag', () {
@@ -211,7 +256,7 @@ void main() {
 
     test('the recorded .ipa is uploaded only after the wait, and only when it was accepted and Apple does not have the build', () {
       final job = jobBlock(release, 'ios-release');
-      final upload = job.substring(job.indexOf('- name: Upload the recorded .ipa to App Store Connect for TestFlight'));
+      final upload = job.substring(job.indexOf('- name: Upload the recorded build to TestFlight'));
       final head = upload.split('\n').take(3).join('\n');
       expect(head, contains("steps.reuse.outputs.ok == 'true'"));
       expect(head, contains("steps.asc.outputs.uploaded == 'false'"));

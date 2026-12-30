@@ -75,6 +75,13 @@ void main() {
       expect(out, isNot(contains('there is no iPhone app')));
     });
 
+    test("a pull request without the build's title fails it (ID-1339)", () async {
+      await commitRelease();
+      expect(await check(), contains("ok:   pull request 110 has the build's title"));
+      setState('pr_title', 'Merge dev\n');
+      expect(await check(), allOf(contains("FAIL: pull request 110 is titled 'Merge dev', and the build's title is 'v"), contains('exit=1')));
+    });
+
     // ID-988: SonarCloud answers "0 issues" for a pull request it has not read, so it is asked whether it has.
     test('a pull request SonarCloud has not analysed yet fails it, saying so', () async {
       await commitRelease();

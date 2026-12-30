@@ -11,6 +11,175 @@ Do not alter the structure of this file, it is used by GitHub Actions workflows:
 
 ## 1. Implemented - chronological change history
 
+2026-12-30 v0.8.268 build 638 - corrected store pictures, and quicker, clearer releases
+
+```play
+• ADD: pinch/spread on a log screen to change text size, or via SETTINGS
+• ADD: all logs can now be text searched with filters, downloaded, and moved to their beginning
+• Behind the scenes: quicker testing and more reliable releases.
+• Full changelog https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-ar
+• جديد: قرّب إصبعين أو باعد بينهما على شاشة السجل لتغيير حجم النص، أو من «الإعدادات»
+• جديد: يمكن الآن البحث عن نص في كل السجلات مع عوامل تصفية، وتنزيلها، والانتقال إلى بدايتها
+• خلف الكواليس: اختبارات أسرع وإصدارات أكثر موثوقية.
+• سجل التغييرات الكامل https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-de
+• NEU: Textgröße im Protokoll mit zwei Fingern ändern oder über EINSTELLUNGEN
+• NEU: in allen Protokollen Textsuche mit Filtern, Herunterladen und Sprung zum Anfang
+• Hinter den Kulissen: schnellere Tests und zuverlässigere Veröffentlichungen.
+• Änderungsprotokoll https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-es
+• NUEVO: pellizca o separa los dedos en un registro para cambiar el tamaño del texto, o hazlo en AJUSTES
+• NUEVO: en todos los registros ya puedes buscar texto con filtros, descargarlos e ir a su comienzo
+• Entre bastidores: pruebas más rápidas y publicaciones más fiables.
+• Registro de cambios https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-fr
+• NOUVEAU : pincez ou écartez les doigts sur un journal pour changer la taille du texte, ou passez par RÉGLAGES
+• NOUVEAU : dans tous les journaux, recherche de texte avec filtres, téléchargement et retour au début
+• En coulisses : des tests plus rapides et des publications plus fiables.
+• Journal des modifications https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-it
+• NOVITÀ: avvicina o allontana le dita su un registro per cambiare la dimensione del testo, o usa IMPOSTAZIONI
+• NOVITÀ: in tutti i registri ora puoi cercare testo con filtri, scaricarli e andare al loro inizio
+• Dietro le quinte: test più rapidi e rilasci più affidabili.
+• Elenco delle modifiche https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-ja
+• 追加: ログ画面で 2 本の指を閉じる・広げると文字の大きさを変更。設定でも変更できます
+• 追加: すべてのログで、フィルター付きの文字検索、ダウンロード、先頭への移動ができます
+• 舞台裏の改善: テストがより速く、リリースがより確実になりました。
+• すべての変更履歴 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-nl
+• NIEUW: knijp of spreid op een logboek om de tekstgrootte te wijzigen, of doe het via INSTELLINGEN
+• NIEUW: in alle logboeken tekst zoeken met filters, downloaden en naar het begin springen
+• Achter de schermen: snellere tests en betrouwbaardere releases.
+• Volledig wijzigingenlogboek https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-pt
+• NOVO: aproxime ou afaste os dedos num registro para mudar o tamanho do texto, ou use CONFIGURAÇÕES
+• NOVO: em todos os registros agora dá para buscar texto com filtros, baixar e ir ao início
+• Nos bastidores: testes mais rápidos e lançamentos mais confiáveis.
+• Histórico completo https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-ru
+• НОВОЕ: сведите или разведите пальцы на экране журнала, чтобы изменить размер текста, или в НАСТРОЙКАХ
+• НОВОЕ: во всех журналах теперь есть поиск текста с фильтрами, скачивание и переход к началу
+• За кулисами: более быстрое тестирование и более надёжный выпуск версий.
+• Все изменения https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-zh
+• 新增：在日志界面双指捏合或张开即可调整文字大小，也可在设置中调整
+• 新增：所有日志现在都可带筛选条件搜索文字、下载，并可转到开头
+• 幕后改进：测试更快，发布更可靠。
+• 完整更新日志 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+```play-zh_Hant
+• 新增：在記錄畫面以兩指捏合或張開即可調整文字大小，也可在設定中調整
+• 新增：所有記錄現在都可搭配篩選條件搜尋文字、下載，並可前往開頭
+• 幕後改進：測試更快，發布更可靠。
+• 完整更新記錄 https://github.com/ExponentiallyDigital/cfg-pia-wg/blob/main/CHANGELOG.md
+```
+
+- ID-1351 BLD: the first release that sends only the changed pictures is seen to do so, which continues ID-1350.
+  - Known: both uploads are tested against stand-ins for the stores (test_play_pictures.py and test_app_store_connect.py). Neither store's own hashes had been read on a real run when ID-1350 was built.
+  - DoD: each store's listing run prints how many pictures it kept and how many it sent, and the numbers are those of the pictures that changed. If a store's hashes never agree, that is recorded and its whole sets go on being sent.
+  - Plan: [plan_changed-pictures-only.md](.claude/plans/plan_changed-pictures-only.md)
+  - Closed 2026-12-30: on build 637's release Google Play kept 270 pictures and was sent 90 (run 52740730380), the changed one and the one after it in each set. Apple kept 196 and was sent 28, only the changed ones (run 52740100158).
+
+- ID-1346 BLD: redrawing the pictures takes less time, by building the drawing test once for all the languages or by using all 16 cores.
+  - Known: since ID-1350 only changed pictures are redrawn, so a whole redraw is rare. On 2026-12-30 the five changed screens took about 16 seconds a language, 2 of them drawing and the rest building the same test again.
+  - DoD: the time of each step is measured, and Andrew is told what each way would save before one is built. The pictures are the same, file by file, as those drawn one after another.
+  - Plan: [plan_redraw-all-cores.md](.claude/plans/done/plan_redraw-all-cores.md)
+  - Closed 2026-12-31: not needed, agreed with Andrew: only the pictures of changed screens are redrawn since ID-1350, so a whole redraw, about 8 to 9 minutes, is rare. The simplest way found would save about 2 and a half minutes on each redraw.
+
+- ID-1355 DOC: BACKLOG.md's Current Release opens with a release plan that Andrew and Claude both work from, and the rule says so.
+  - Known: the rule allowed only #### headings that mark a commit. On 2026-12-31 one hid every item under it from scripts/work_item.py, which ends a section at a heading.
+  - DoD: CHANGE-PROCESS.md section 1 asks for the plan and says what it holds, and that it has no headings. BACKLOG.md has one for build 638.
+  - Closed 2026-12-31: CHANGE-PROCESS.md section 1 has the rule, and BACKLOG.md's Current Release opens with build 638's plan in six steps. scripts/work_item.py still reads every item under it.
+
+- ID-1356 BLD: the release plan has whose turn each step is and one status word, and it can't be forgotten as a release goes on.
+  - Known: ID-1355 made the plan, as steps with no status. scripts/check-records-current.sh already shows the open items after a commit, a release step or an answer of Andrew's.
+  - DoD: CHANGE-PROCESS.md has the form, BACKLOG.md's plan for build 638 follows it, and a test fails when a plan doesn't. The reminder shows each step with its status.
+  - Closed 2026-12-31: release_plan_test.dart passes on build 638's plan and finds the seven faults put in on purpose: no plan, a wrong opening, no name, a wrong status, two statuses, a missing step, and a step done too early. records_current_hook_test.dart shows the steps and their statuses in the reminder.
+
+- ID-1357 BLD: the release plan starts with the decisions that building waits for, and ends in its release's block in CHANGELOG.md.
+  - Known: ID-1356 gave the plan its steps and statuses, and left an old one to git's history. A plan below a block's store notes and above its first item doesn't change the store notes (tool/release_notes.dart) or break the layout (changelog_structure_test.dart).
+  - DoD: CHANGE-PROCESS.md has both, and build 638's plan has its decisions. Tests fail when building starts with an answer open, and when a finished plan isn't moved.
+  - Closed 2026-12-31: release_plan_test.dart fails on a plan being built with an answer open, on a finished one left in BACKLOG.md, and on one in CHANGELOG.md that isn't finished, has no Finished line or is in another build's block. Build 638's plan opens with decisions A to H.
+
+- ID-1358 BLD: the release plan says what each release needs: which machines are on, and what Claude is allowed to touch.
+  - Known: the plan had decisions, and nothing fixed for the machines, the router or the approvals. Each was asked for as it came up, or noted in a reply.
+  - DoD: CHANGE-PROCESS.md names the nine needs, and build 638's plan has them, agreed. A test fails when one is missing, or when building starts with one open.
+  - Closed 2026-12-31: release_plan_test.dart fails when a need is missing, when building starts with one open, and when the step is Done with one open. CHANGE-PROCESS.md names the nine, and build 638's plan has them, agreed on 2026-12-31.
+
+- ID-1359 BLD: a release plan is never in the release notes that GitHub publishes and emails to people who watch the repository.
+  - Known: the notes hold everything in a release's block but the store notes. A plan moves to its block after its release, so none would be there as things are planned, and nothing made sure of it.
+  - DoD: tool/release_notes.dart leaves a plan out, and a test shows the notes are the same with one and without.
+  - Closed 2026-12-31: release_notes_test.dart puts a release plan in the tagged block, once finished and once with no last line, and the GitHub notes and the store note come out the same as without it. Every work item stays.
+
+- ID-1353 FIX: the six other store pictures whose captions are cut off are built again and sent: German 8, Dutch 4 and 8, Japanese 1 and 4, Russian 3.
+  - Known: the script that caused it is mended in ID-1352, and no screen needs drawing. Laid out again on 2026-12-31, only these six and Japanese 2 of the 96 captions come out differently, and Japanese 2 isn't cut off.
+  - DoD: each of the six is looked at on all five devices before it is sent, no other picture changes, and both stores have them. Google Play gets them once they are committed, and the App Store with the next app release.
+  - Plan: [plan_cut-off-captions.md](.claude/plans/plan_cut-off-captions.md)
+  - Partly done 2026-12-31: the 30 pictures are built, each was looked at with its caption whole, and no other picture changed. Remainder: ID-1361.
+
+- ID-1354 BLD: a release, or a pull request's checks, restarts itself when GitHub's machine loses its connection, instead of stopping.
+  - Known: on 2026-12-30 build 637's iPhone job failed on ENOTFOUND and NameResolutionError, and drive-release.sh stopped, since its list of causes worth a re-run has neither. watch-pr.sh has a copy of the same list.
+  - DoD: both scripts take the causes from one list with that day's two messages in it, and re-run the failed job once. Tests with that day's log lines show it, and that a fault of our own still stops them.
+  - Plan: [plan_connection-lost.md](.claude/plans/plan_connection-lost.md)
+  - Closed 2026-12-31: one list of causes in release-lib.sh serves drive-release.sh and watch-pr.sh, and is matched against the step that failed first in every failed job. With that day's log lines both re-run the job once, and with a fault of ours before the lost connection neither does.
+
+- ID-1338 BLD: the tests on GitHub finish well inside their time limit again, so that a slow one can't stop a release.
+  - Known: measured on 2026-12-31: no single test is the cause, as there are a third more tests than on 24 December and they take half as long again. The step took 14 minutes on build 637's pull request and 13 on its release, and its job stops at 30.
+  - DoD: the step is under 10 minutes on two runs in a row with every test still run and the coverage still counted. The check that GitHub requires before a merge keeps its name.
+  - Plan: [plan_tests-on-github.md](.claude/plans/plan_tests-on-github.md)
+  - Closed 2026-12-31: on two GitHub runs in a row the slowest test step took 6 min 14 s and 6 min 19 s, with the same 5,545 tests as the PC and build 637's coverage to the line. The check GitHub requires kept its name, and failed on an earlier run in which one share failed
+
+- ID-1339 BLD: every step on GitHub shows what it is doing as it does it, and the App Store and Google Play steps have matching names.
+  - Known: Andrew saw on 2026-12-30 that Publish the listing showed nothing for its whole 15 minutes, then everything at once. Build 637's took 4 minutes and did the same, since Python holds its output back when it isn't writing to a screen.
+  - DoD: each line of the App Store listing step appears as it happens on a real run, and both stores' workflows, jobs and steps have the names Andrew approved. A test fails if a workflow runs our Python without showing its output live.
+  - Plan: [plan_store-workflows.md](.claude/plans/plan_store-workflows.md)
+  - Partly done 2026-12-31: built, and workflow_names_test.dart fails a workflow that hides its Python's output or loses an approved name. Remainder: ID-1361.
+
+- ID-1340 ADD: one email at the end of a release says how long each step took, the total, and what was retried.
+  - Known: the release script prints its steps and keeps none of them, and GitHub keeps the times of each run and attempt. The weekly PIA key check already emails Andrew from GitHub.
+  - DoD: an email for build 637, made from what GitHub kept of it, reaches Andrew with each step's time, the total and the retries, and agrees with the table in the plan. A release still ends as done if the email fails.
+  - Plan: [plan_release-report.md](.claude/plans/plan_release-report.md)
+  - Partly done 2026-12-31: built, and the report made for build 637 agrees with the plan's table to the second. Remainder: ID-1361.
+
+- ID-1345 BLD: a release waits less for a Mac: the iPhone app is built beside the pull request's checks, and the release sends that build.
+  - Known: worked out on 2026-12-31 from two releases: starting the iPhone build early, in a run of its own, would have ended build 636's about 34 minutes sooner and build 637's about 23. Not running the checks again saves 11 and 3 minutes, and nothing when a Mac comes at once.
+  - DoD: a real release uses the early iPhone build, and one with none to use still builds its own. Nothing reaches TestFlight before the merge.
+  - Plan: [plan_mac-earlier.md](.claude/plans/plan_mac-earlier.md)
+  - Partly done 2026-12-31: built, and early_iphone_test.dart holds that nothing is sent before the merge and that a release with no early build makes its own. Remainder: ID-1361.
+
+- ID-1360 DOC: the time of a store's email to Andrew is recorded as the time that store approved the release, for every store and track.
+  - Known: ID-1312 keeps the times. Andrew settled on 2026-12-31 that the emails go on being the source, though they can differ a little from the real time.
+  - DoD: scripts/store_review_times.py says so where the times are put in.
+  - Closed 2026-12-31: the script's own help says it beside --available, read back.
+
+- ID-1362 DOC: BUILDING.md says how a version waiting for App Review is taken out to let the next one through.
+  - Known: It was done by hand on 26 December 2026 and no steps were kept. Our scripts can send a version to review and not withdraw it.
+  - DoD: the steps, what the version reads afterwards and what the next store note must then carry are in BUILDING.md 2.1.10.
+  - Closed 2026-12-31: written from the withdrawal of 0.8.267 that day, after which App Store Connect showed it as Removed and Developer Rejected
+
 2026-12-30 v0.8.267 build 637 - search, download and resize the app, router and watchdog logs searchable with filters
 
 ```play

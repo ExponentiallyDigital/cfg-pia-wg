@@ -8,7 +8,9 @@
 #
 # The checks are the jobs of this run named "Quality & security checks / ..." (release.yml's call of
 # quality_and_security.yml). A skipped job counts as passed: the release run skips the builds the signed
-# builds replace. No checks listed yet is not a pass, it is a look to repeat.
+# builds replace. No checks listed yet is not a pass, it is a look to repeat. GitHub lists a job only when those it needs have
+# ended, so the last one, "Quality & static analysis", has to be in the list too: until then the tests may have passed and
+# nothing have judged their coverage or read SonarCloud (ID-1338).
 #
 # When VERIFIED is "true" the checks were not run for this run because the same tree's checks had already passed on
 # dev (ID-685, scripts/find-recorded-build.sh): there is nothing to wait for and the script says so and exits 0.
@@ -49,9 +51,15 @@ while [ "$I" -le "$TRIES" ]; do
     exit 1
   fi
 
-  if [ -n "$JOBS" ] && ! printf '%s\n' "$JOBS" | grep -qE '^running '; then
+  if printf '%s\n' "$JOBS" | grep -q ' / Quality & static analysis$' && ! printf '%s\n' "$JOBS" | grep -qE '^running '; then
     echo "Every quality and security check has ended well: $(printf '%s\n' "$JOBS" | wc -l | tr -d ' ') jobs."
     exit 0
+  fi
+
+  # What it waits for, about once a minute: on build 636 this step was silent for 16 minutes (ID-1339).
+  if [ $((I * PAUSE % 60)) -lt "$PAUSE" ]; then
+    RUNNING="$(printf '%s\n' "$JOBS" | sed -n 's,^running .*Quality & security checks / ,,p' | paste -sd '|' - | sed 's/|/, /g')"
+    echo "$((I * PAUSE / 60)) min: still running: ${RUNNING:-the last check, which is not listed yet}"
   fi
 
   [ "$I" = "$TRIES" ] && break

@@ -36,3 +36,9 @@ The logs and SETTINGS change with ID-1342: `images/03.02-watchdog-log.png`, `05.
 - **`play_listing.yml` has a rehearsal** (`-f rehearse=true`): everything but publishing, then Google Play checks the edit and it is deleted.
 
 ## Seen on real runs
+
+Build 637's release, 2026-12-30, in which picture 7 changed in every language:
+
+- **Google Play, rehearsal from dev** (run 52725471254): 270 kept and 90 sent, 6 and 2 in each of 45 sets. Google accepted the edit, and it was deleted. So Google's hashes are those of the files we send.
+- **Google Play, published from main** (run 52740730380): the same 270 and 90.
+- **App Store, published from main** (run 52740100158): 7 kept and 1 sent in each of 28 sets, 196 and 28, and the purchase's picture kept. Apple finished with all 225, and the run took under 4 minutes. The production promotion after it was not refused over a picture.

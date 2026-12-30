@@ -97,7 +97,7 @@ void main() {
     // ID-631: the Xcode 27 runner, so the upload is built with the iOS 27 SDK (ITMS-90725).
     expect(job, contains('runs-on: xcode-27'));
     // ID-630: it builds beside the checks and waits for them before it publishes (release_gate_test.dart).
-    expect(job, contains('needs: [version-check, find-verified]'));
+    expect(job, contains('needs: [version-check, find-verified, send-iphone]'));
     expect(job, contains('sh scripts/wait-for-checks.sh'));
     for (final s in ['APP_STORE_CONNECT_KEY_ID', 'APP_STORE_CONNECT_ISSUER_ID', 'APP_STORE_CONNECT_API_KEY']) {
       expect(job, contains('secrets.$s'), reason: s);
@@ -108,13 +108,13 @@ void main() {
     expect(job, contains('if [ -z "\$REVENUECAT_IOS_KEY" ]; then'));
     // ID-431: a tag, or a manual run asking for it, uploads to App Store Connect; nothing else does.
     // ID-468: and only a build Apple hasn't got, since it refuses a build number twice.
-    final upload = job.substring(job.indexOf('- name: Upload to App Store Connect for TestFlight'));
+    final upload = job.substring(job.indexOf('- name: Upload to TestFlight'));
     expect(upload.split('\n')[1],
         contains("if: \${{ (startsWith(github.ref, 'refs/tags/v') || inputs.testflight == true) && steps.asc.outputs.uploaded == 'false' && steps.reuse.outputs.ok != 'true' }}"));
     final asked = job.substring(job.indexOf('- name: Is the build in App Store Connect already'));
     expect(asked.split('\n')[1], contains('id: asc'));
     expect(asked, contains('scripts/app_store_connect.py has-build --build "\$BUILD"'));
-    expect(job.indexOf('has-build'), lessThan(job.indexOf('- name: Upload to App Store Connect for TestFlight')));
+    expect(job.indexOf('has-build'), lessThan(job.indexOf('- name: Upload to TestFlight')));
     expect(upload, contains('Set :destination upload'));
     expect(job, contains('-exportOptionsPlist ios/ExportOptions.plist'));
     // The key never reaches the log, and never outlives the job.
@@ -345,7 +345,7 @@ void main() {
     expect(steps.every((i) => i > 0), isTrue, reason: '$steps');
     expect(steps, [...steps]..sort(), reason: 'opened, filled, a rehearsal ended there, then committed');
     // Checked, 2 to 8 a set, before anything is sent, and a check-only run sends nothing.
-    expect(yaml.indexOf('- name: Check the screenshots'), lessThan(yaml.indexOf('- name: Publish the store listing')));
+    expect(yaml.indexOf('- name: Check the listing text and screenshots'), lessThan(yaml.indexOf('- name: Publish the listing')));
     expect(yaml, contains(r'if [ "$n" -lt 2 ] || [ "$n" -gt 8 ]; then'));
   });
 }

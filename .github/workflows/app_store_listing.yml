@@ -3,11 +3,15 @@
 # Trigger manually via the Actions tab after editing anything in app-store/
 # ==========================================================================
 name: "Update App Store listing"
-run-name: "App Store listing - ${{ inputs.waiting_only && 'list what is waiting' || inputs.check_only && 'check only' || 'publish' }}"
+run-name: "App Store listing - ${{ inputs.build && format('build {0} - ', inputs.build) || '' }}${{ inputs.waiting_only && 'list what is waiting' || inputs.check_only && 'check only' || 'publish' }}"
 
 on:
   workflow_dispatch:
     inputs:
+      build:
+        description: "The build number it is for, for the run's title (e.g. 636)"
+        type: string
+        default: ""
       check_only:
         description: "Only check the files; send nothing to App Store Connect"
         type: boolean
@@ -27,6 +31,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
+
 concurrency:
   group: app-store-listing
   cancel-in-progress: false # a run in flight must finish; queue the second run
@@ -43,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install the API client's packages
+      - name: Install the store's API packages
         run: |
           # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
           python3 -m venv "$RUNNER_TEMP/asc"
@@ -52,9 +60,13 @@ jobs:
 
       # scripts/app_store_connect.py reads listing.md, description.md, review_notes.md and the
       # screenshots, and stops naming the file at the first one that is wrong, before anything is sent.
-      - name: Check the listing files
+      - name: Check the listing text and screenshots
         if: ${{ !inputs.waiting_only }}
         run: '"$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py listing --check'
+
+      - name: Check only - nothing sent
+        if: ${{ inputs.check_only }}
+        run: echo "::notice::Check only - every file reads, and nothing was sent to App Store Connect."
 
       # The same key as release.yml's iOS job (ID-463). Name, subtitle, privacy policy URL, categories,
       # age rating, copyright, description, keywords, promotional text, URLs, review notes and contact,

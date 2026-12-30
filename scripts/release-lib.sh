@@ -26,6 +26,32 @@ read_gh() {
   done
 }
 
+# What a re-run of failed jobs is worth: the causes that are the network's and not the code's, as curl, Node and Python each word
+# them (ID-1354: on 2026-12-30 GitHub's Mac lost its connection, and only curl's words were known here).
+# shellcheck disable=SC2034 # for the scripts that source this file
+RERUN_CAUSES='HTTP 429|Too Many Requests|Could not resolve host|ENOTFOUND|NameResolutionError|nodename nor servname|Name or service not known|Temporary failure in name resolution'
+
+# The last 40 lines of the step that failed first in each failed job of run $1. A clean-up that fails after it has the last
+# word in the log, and isn't the reason. gh's lines are the job, the step and the text, with tabs between.
+failed_log() {
+  read_gh run view "$1" --repo "$REPO" --log-failed 2>&1 | awk -F'\t' '
+    !/[^[:space:]]/ { next }
+    { job = NF > 1 ? $1 : ""; step = NF > 2 ? $2 : "" }
+    !(job in first) { first[job] = step; order[++jobs] = job }
+    first[job] == step { n[job]++; line[job, n[job]] = $0 }
+    END { for (j = 1; j <= jobs; j++) { job = order[j]; for (i = n[job] > 40 ? n[job] - 39 : 1; i <= n[job]; i++) print line[job, i] } }'
+}
+
+# Whether every failed job in the log $1, as failed_log gives it, has one of the causes $2: a fault of ours in one of them would
+# only fail again.
+worth_rerun() {
+  printf '%s\n' "$1" | awk -F'\t' -v causes="$2" '
+    BEGIN { causes = tolower(causes) }
+    !/[^[:space:]]/ { next }
+    { job = NF > 1 ? $1 : ""; seen[job] = 1; if (tolower($0) ~ causes) found[job] = 1 }
+    END { for (job in seen) { any = 1; if (!(job in found)) exit 1 } exit !any }'
+}
+
 # Whether run $1, read as ended, is running again: rerun_unacquired.yml, or a person, started a re-run between two looks. Every
 # later look then shows the new attempt, with no log and none of the old one's annotations, so this is asked before either is
 # judged (ID-1098: on 2026-12-24 watch-pr.sh stopped with an empty log while the re-run was starting).

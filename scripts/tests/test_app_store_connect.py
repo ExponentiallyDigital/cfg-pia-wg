@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app_store_connect as asc  # noqa: E402
@@ -431,7 +432,7 @@ class ReleaseWorkflowCertificates(unittest.TestCase):
         note = self.at('app_store_connect.py note-certificates --to')
         revoke = self.at('app_store_connect.py revoke-new-certificates --since')
         self.assertLess(note, self.at('- name: Archive, signed with the team'))
-        self.assertGreater(revoke, self.at('- name: Upload to App Store Connect for TestFlight'))
+        self.assertGreater(revoke, self.at('- name: Upload to TestFlight'))
         self.assertLess(revoke, self.at('- name: Remove the App Store Connect key'))
 
     def test_the_revoke_runs_whatever_happened_after_the_note(self):
@@ -549,15 +550,132 @@ class ScreenshotsForEachLanguage(Quiet):
                 'others': {'es-ES': {'screenshots': {'APP_IPHONE_67': ['es.png']}}}}
         sent = []
         real = asc.upload_screenshots
-        asc.upload_screenshots = lambda api, loc, slot, files, locale: sent.append((loc, slot, files))
+        asc.upload_screenshots = lambda api, loc, slot, files, locale, count: (sent.append((loc, slot, files, count)), asc.Pictures(api, f'{locale}, iPhone', '', '', ()))[1]
         try:
             asc.upload_all_screenshots(None, plan, {asc.LOCALE: 'en-loc', 'es-ES': 'es-loc'})
         finally:
             asc.upload_screenshots = real
-        self.assertEqual(sent, [('en-loc', 'APP_IPHONE_67', ['en.png']), ('es-loc', 'APP_IPHONE_67', ['es.png'])])
+        self.assertEqual(sent, [('en-loc', 'APP_IPHONE_67', ['en.png'], ' (1 of 2)'), ('es-loc', 'APP_IPHONE_67', ['es.png'], ' (2 of 2)')])
 
     def test_publishing_returns_every_languages_localization(self):
         self.assertEqual(sorted(asc.publish_listing(LiveAppApi(), 'app', LISTING_PLAN, '0.8.203')), [asc.LOCALE, 'es-ES'])
+
+
+class UploadBuild(Quiet):
+    """ID-1345: the signed app goes to Apple from any machine, in the parts Apple asks for. Its states are those of its reference,
+    read 2026-12-31; none had been seen on a real run when this was written."""
+
+    def upload(self, states, status=200):
+        test = self
+        test.made, test.sent, test.now = [], [], 0
+
+        class Apple:
+            def __init__(self):
+                self._http = self
+
+            def post(self, kind, attributes, relationships):
+                test.made.append((kind, attributes, {k: v['data'] for k, v in relationships.items()}))
+                return {'id': f'{kind}-1', 'attributes': {'uploadOperations': [
+                    {'method': 'PUT', 'url': 'u1', 'offset': 0, 'length': 4, 'requestHeaders': [{'name': 'a', 'value': 'b'}]},
+                    {'method': 'PUT', 'url': 'u2', 'offset': 4, 'length': 2}]}}
+
+            def request(self, method, url, data=None, headers=None, timeout=None):
+                test.sent.append((method, url, data, headers))
+                return mock.Mock(status_code=status, text='no')
+
+            def patch(self, kind, id_, attributes=None, relationships=None):
+                test.made.append((kind, id_, attributes))
+
+            def get(self, path, **_):
+                if path.endswith('/apps'):
+                    return {'data': [{'id': 'app'}]}
+                test.assertEqual(path, '/v1/buildUploads/buildUploads-1')
+                state = states.pop(0) if len(states) > 1 else states[0]
+                return {'data': {'attributes': {'state': state}}}
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(asc, 'pubspec_version', lambda: ('0.8.268', '638')), mock.patch.object(
+                asc, 'app_id', lambda api: 'app'):
+            ipa = os.path.join(folder, 'cfg.ipa')
+            with open(ipa, 'wb') as f:
+                f.write(b'abcdef')
+            asc.cmd_upload_build(mock.Mock(ipa=ipa), Apple(), lambda: test.now, lambda s: setattr(test, 'now', test.now + s))
+
+    def test_the_app_is_sent_whole_and_waited_for(self):
+        self.upload([{'state': 'AWAITING_UPLOAD'}, {'state': 'PROCESSING'}, {'state': 'COMPLETE'}])
+        self.assertEqual(self.made, [
+            ('buildUploads', {'cfBundleShortVersionString': '0.8.268', 'cfBundleVersion': '638', 'platform': 'IOS'}, {'app': {'type': 'apps', 'id': 'app'}}),
+            ('buildUploadFiles', {'assetType': 'ASSET', 'fileName': 'cfg.ipa', 'fileSize': 6, 'uti': 'com.apple.ipa'},
+             {'buildUpload': {'type': 'buildUploads', 'id': 'buildUploads-1'}}),
+            ('buildUploadFiles', 'buildUploadFiles-1', {'uploaded': True})])
+        self.assertEqual(self.sent, [('PUT', 'u1', b'abcd', {'a': 'b'}), ('PUT', 'u2', b'ef', {})])
+        self.assertIn('Apple has build 638, after 40 s', self.printed.getvalue())
+
+    def test_a_refusal_ends_it_with_apple_s_reason(self):
+        with self.assertRaises(SystemExit):
+            self.upload([{'state': 'FAILED', 'errors': [{'code': 'X', 'description': 'The build number is used.'}]}])
+        self.assertIn('::error::Apple refused build 638: The build number is used.', self.printed.getvalue())
+        with self.assertRaises(SystemExit):
+            self.upload([{'state': 'COMPLETE'}], status=500)
+
+    def test_one_apple_has_and_is_still_processing_counts_as_sent_and_one_it_never_took_does_not(self):
+        self.upload([{'state': 'PROCESSING'}])
+        self.assertIn('::warning::Apple has build 638 and was still processing it after 20 min 0 s', self.printed.getvalue())
+        with self.assertRaises(SystemExit):
+            self.upload([None])
+        self.assertIn('no state', self.printed.getvalue())
+
+
+class HowFarTheListingGot(Quiet):
+    """ID-1339: a run says how far it is, and one that stops says what it had changed, since Apple has no undo."""
+
+    PLAN = {'screenshots': {'APP_IPHONE_67': ['a.png'], 'APP_IPAD_PRO_3GEN_129': ['a.png']},
+            'others': {'fr-FR': {'screenshots': {'APP_IPHONE_67': ['a.png']}}}}
+
+    def run_listing(self, fail_at=None, text_fails=False):
+        def upload(api, loc, slot, files, locale, count):
+            if locale == fail_at:
+                raise ConnectionError('gone')
+            p = asc.Pictures(api, f'{locale}, {asc.DEVICES[slot]}', '', '', ())
+            p.sent, p.kept = [1, 2, 3], 2
+            print(count)
+            return p
+
+        def text(*_):
+            if text_fails:
+                raise ConnectionError('gone')
+            return {asc.LOCALE: 'en', 'fr-FR': 'fr'}
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.multiple(
+                asc, gather=lambda: self.PLAN, show=lambda p: None, Api=object, app_id=lambda a: 'app', upload_screenshots=upload,
+                publish_listing=text, wait_for_pictures=lambda g: None, upload_iap_screenshot=lambda *a: None):
+            page = os.path.join(folder, 'page.md')
+            with mock.patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': page}):
+                try:
+                    asc.cmd_listing(mock.Mock(check=False))
+                finally:
+                    self.page = ''
+                    if os.path.exists(page):
+                        with open(page, encoding='utf-8') as f:
+                            self.page = f.read()
+
+    def test_each_set_says_how_far_the_run_is_and_the_page_has_a_row_for_each_language(self):
+        self.run_listing()
+        said = self.printed.getvalue()
+        for text in ('(1 of 3)', '(2 of 3)', '(3 of 3)', "2 listings' text: 0 s", 'pictures: 6 kept and 3 sent, in 0 s'):
+            self.assertIn(text, said)
+        self.assertIn('| en-AU | iPhone 2 kept, 1 sent; iPad 2 kept, 1 sent | 0 s |', self.page)
+        self.assertIn('| fr-FR | iPhone 2 kept, 1 sent | 0 s |', self.page)
+        self.assertNotIn('Stopped', said)
+
+    def test_a_run_that_stops_says_what_is_at_apple_already(self):
+        for how, words in (({'fail_at': 'fr-FR'}, 'the text of 2 listings and the pictures of 2 of 3 sets'),
+                           ({'text_fails': True}, 'perhaps some of the text, and no pictures')):
+            with self.assertRaises(ConnectionError):
+                self.run_listing(**how)
+            self.assertIn(f'In App Store Connect already: {words}. Running this again', self.printed.getvalue())
+
+    def test_times_are_in_words(self):
+        self.assertEqual([asc.lasted(s) for s in (0.4, 41, 60, 185)], ['0 s', '41 s', '1 min 0 s', '3 min 5 s'])
 
 
 class PictureApi:
@@ -631,7 +749,7 @@ class ThePicturesAppleHasFinishedWith(Quiet):
         self.assertGreaterEqual(self.now, asc.PICTURE_STUCK)
         self.assertEqual(api.calls, [('DELETE', '/v1/appScreenshots/1.png#1', None),
                                      ('PATCH', '/v1/appScreenshotSets/set-it/relationships/appScreenshots', ['1.png#2', '2.png#1', '3.png#1'])])
-        self.assertIn('::warning::it APP_IPHONE_67 1.png stopped at UPLOAD_COMPLETE, so it is sent again', self.printed.getvalue())
+        self.assertIn('::warning::it, iPhone 1.png stopped at UPLOAD_COMPLETE, so it is sent again', self.printed.getvalue())
 
     def test_one_apple_failed_is_sent_again_at_once(self):
         api = self.wait({'3.png#1': ['FAILED']})
@@ -641,7 +759,7 @@ class ThePicturesAppleHasFinishedWith(Quiet):
     def test_one_that_never_finishes_fails_the_run_by_name(self):
         with self.assertRaises(SystemExit):
             self.wait({f'2.png#{n}': ['UPLOAD_COMPLETE'] for n in (1, 2, 3)})
-        self.assertIn('::error::it APP_IPHONE_67 2.png is UPLOAD_COMPLETE after being sent 3 times', self.printed.getvalue())
+        self.assertIn('::error::it, iPhone 2.png is UPLOAD_COMPLETE after being sent 3 times', self.printed.getvalue())
         self.assertLess(self.now, 45 * 60 - 15 * 60)
 
     def test_the_whole_wait_has_a_limit(self):
@@ -683,13 +801,13 @@ class OnlyThePicturesThatChanged(Quiet):
 
     def test_a_set_that_is_the_same_is_left_alone(self):
         self.assertEqual(self.send(self.THREE, self.THREE), ([], ['old-1.png', 'old-2.png', 'old-3.png']))
-        self.assertIn('it APP_IPHONE_67: 3 kept, 0 sent', self.printed.getvalue())
+        self.assertIn('it, iPhone: 3 kept, 0 sent', self.printed.getvalue())
 
     def test_one_that_changed_takes_the_place_of_the_old_one(self):
         calls, now = self.send(self.THREE, (('1.png', b'a'), ('2.png', b'B'), ('3.png', b'c')))
         self.assertEqual(now, ['old-1.png', '2.png#1', 'old-3.png'])
         self.assertEqual(calls, [('DELETE', '/v1/appScreenshots/old-2.png'), ('PATCH', '/v1/appScreenshotSets/set-it/relationships/appScreenshots')])
-        self.assertIn('it APP_IPHONE_67: 2 kept, 1 sent', self.printed.getvalue())
+        self.assertIn('it, iPhone: 2 kept, 1 sent', self.printed.getvalue())
 
     def test_the_last_one_needs_no_new_order(self):
         calls, now = self.send(self.THREE, (('1.png', b'a'), ('2.png', b'b'), ('3.png', b'C')))

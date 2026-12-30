@@ -1,5 +1,5 @@
 name: "Weekly updates"
-run-name: "Weekly updates - ${{ github.event_name }}"
+run-name: "Weekly updates - ${{ github.event_name == 'schedule' && 'scheduled' || github.event_name == 'workflow_dispatch' && 'by hand' || github.event_name }}"
 
 # Four pull requests into dev, each only when there is something to bring (and two jobs, sonar-rules and repo-gates, that open none):
 #  - flutter (ID-410): a newer Flutter stable than the one pinned in pubspec.yaml.
@@ -115,19 +115,19 @@ jobs:
           flutter --version
           flutter pub get
 
-      - name: Analyze
+      - name: Flutter analyze
         id: analyze
         if: steps.move.outcome == 'success'
         continue-on-error: true
         run: flutter analyze --fatal-infos
 
-      - name: Test
+      - name: Flutter tests
         id: test
         if: steps.move.outcome == 'success'
         continue-on-error: true
         run: flutter test
 
-      - name: Debug build
+      - name: Build debug APK
         id: build
         if: steps.move.outcome == 'success'
         continue-on-error: true
@@ -267,19 +267,19 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Analyze
+      - name: Flutter analyze
         id: analyze
         if: steps.diff.outputs.changed == 'true'
         continue-on-error: true
         run: flutter analyze --fatal-infos
 
-      - name: Test
+      - name: Flutter tests
         id: test
         if: steps.diff.outputs.changed == 'true'
         continue-on-error: true
         run: flutter test
 
-      - name: Debug build
+      - name: Build debug APK
         id: build
         if: steps.diff.outputs.changed == 'true'
         continue-on-error: true
@@ -430,19 +430,19 @@ jobs:
           flutter build apk --config-only
           ./android/gradlew -p android :dependencies :app:dependencies --write-locks -q
 
-      - name: Analyze
+      - name: Flutter analyze
         id: analyze
         if: steps.move.outcome == 'success'
         continue-on-error: true
         run: flutter analyze --fatal-infos
 
-      - name: Test
+      - name: Flutter tests
         id: test
         if: steps.move.outcome == 'success'
         continue-on-error: true
         run: flutter test
 
-      - name: Debug build
+      - name: Build debug APK
         id: build
         if: steps.move.outcome == 'success'
         continue-on-error: true
@@ -637,13 +637,13 @@ jobs:
           fi
           git diff --stat -- lib/binary_installer.dart
 
-      - name: Analyze
+      - name: Flutter analyze
         id: analyze
         if: steps.pin.outcome == 'success'
         continue-on-error: true
         run: flutter analyze --fatal-infos
 
-      - name: Test
+      - name: Flutter tests
         id: test
         if: steps.pin.outcome == 'success'
         continue-on-error: true

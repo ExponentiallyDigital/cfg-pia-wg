@@ -5,9 +5,10 @@
   python scripts/store_review_times.py add --store "App Store" --version 0.8.265 --build 635
          --submitted 2026-12-28T11:46Z --available "29 Dec 2026, 10:24 am AEDT" [--at-most] [--source "..."] [--replace]
 
---submitted is when the release went to the store: the promotion's "Sent ... to App Review" line for the App Store, its
-"Promoted ... to production" line for Google Play, and for TestFlight the end of the release run's "Upload to App Store
-Connect" step. --available is when the store approved it or offered it, as Andrew or the store gave it. A time carries its
+--submitted is when the release went to the store: the promotion's "sent to App Review" line for the App Store, its
+"promoted from beta to production" line for Google Play, and for TestFlight the end of the release run's "Upload to
+TestFlight" step. --available is the time of the email that Andrew got from the store, which counts as the time it was
+approved, for every store and track (Andrew, 2026-12-31). It can differ a little from the real one. A time carries its
 zone: AEDT, AEST, PST, PDT, GMT, UTC or Z, or the long Pacific names Apple writes. The file holds UTC, to the minute.
 
 --at-most is for a release known only to have been available by that time. It is kept and shown, and left out of the

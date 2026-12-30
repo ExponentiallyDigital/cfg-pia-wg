@@ -1,4 +1,5 @@
 name: "OpenSSF Scorecard"
+run-name: "OpenSSF Scorecard - ${{ github.event_name == 'push' && 'main changed' || github.event_name == 'branch_protection_rule' && 'branch rules changed' || github.event_name == 'schedule' && 'scheduled' || 'by hand' }}"
 
 # ID-1015: grades how the repository is set up and run. It reads the default branch only, so it starts working once this file
 # is on main. It publishes the score to OpenSSF's public API, which the README badge reads, so the badge follows it (ID-1038).

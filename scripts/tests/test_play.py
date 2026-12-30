@@ -24,6 +24,10 @@ class PlayTest(unittest.TestCase):
     def test_only_the_build_named_is_promoted(self):
         self.assertEqual([r['name'] for r in play_promote.moving(RELEASES, '632')], ['new'])
 
+    def test_a_build_is_called_as_the_app_store_s_side_calls_it(self):
+        self.assertEqual(play_promote.called({'name': '636 (v0.8.266)', 'versionCodes': ['636']}), 'build 636 (0.8.266)')
+        self.assertEqual(play_promote.called({'versionCodes': ['636']}), 'build 636')
+
     def test_production_is_promoted_only_from_beta(self):
         for source in ('internal', 'alpha'):
             self.assertIn('only from beta', play_promote.refusal(source, 'production'))

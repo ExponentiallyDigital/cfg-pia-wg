@@ -3,9 +3,9 @@
 # Triggers on git tag pushes matching "v*" (e.g. v0.7.06)
 # =================================================================
 name: "Build and release"
-# The tagged commit's message, which starts "vX build N", so the Actions list says which build was
-# pushed (ID-142). A tag on a merge commit shows GitHub's merge message with the PR title after it.
-run-name: "Release ${{ github.ref_name }} - ${{ github.event.head_commit.message || inputs.tag_name || github.event_name }}${{ inputs.dry_run && ' (trial build)' || '' }}"
+# The tagged commit's message, which starts "vX build N", so the Actions list says which build was pushed (ID-142). A tag is on a
+# merge, whose message is the pull request's title and nothing else, by the repository's own setting (ID-1339, BUILDING.md).
+run-name: "${{ github.event_name == 'push' && format('Release {0}', github.event.head_commit.message) || inputs.iphone_only && format('Early iPhone build - {0}', inputs.tag_name) || inputs.dry_run && format('Trial build - {0}', github.ref_name) || format('Release {0} - by hand', inputs.tag_name || github.ref_name) }}"
 
 on:
   push:
@@ -15,6 +15,11 @@ on:
     inputs:
       dry_run:
         description: "A trial build: build and sign both apps, and publish nothing"
+        type: boolean
+        required: false
+        default: false
+      iphone_only:
+        description: "Only the signed iPhone app, kept for the release of the same code, and nothing published (scripts/watch-pr.sh starts it, ID-1345)"
         type: boolean
         required: false
         default: false
@@ -44,6 +49,8 @@ on:
         default: false
 
 env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 # ID-1023: every job states what it needs; anything else only reads.
@@ -137,7 +144,8 @@ jobs:
     name: Quality & security checks
     needs: [version-check, find-verified]
     # Not when this tree's checks were already passed on dev (ID-685); the release jobs then say so in the wait.
-    if: ${{ needs.find-verified.outputs.verified != 'true' }}
+    # Nor for an early iPhone build, which publishes nothing and runs beside the pull request's own checks.
+    if: ${{ needs.find-verified.outputs.verified != 'true' && inputs.iphone_only != true }}
     uses: ./.github/workflows/quality_and_security.yml
     with:
       release_run: ${{ inputs.build_apk != 'release-apk' }}
@@ -187,7 +195,7 @@ jobs:
   android-build:
     name: Build the Android release
     needs: [version-check, find-verified]
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && inputs.iphone_only != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: store-upload
@@ -538,7 +546,7 @@ jobs:
   release:
     name: Publish the Android release
     needs: [find-verified, android-build]
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && inputs.iphone_only != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     environment: store-upload
@@ -617,7 +625,7 @@ jobs:
           PATH="$RUNNER_TEMP/onplay/bin:$PATH"
           python3 scripts/play_has_build.py "${RELEASE%% *}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload release to Google Play Store
+      - name: Upload to Google Play
         if: ${{ inputs.dry_run != true && steps.onplay.outputs.found != 'true' }}
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -678,6 +686,137 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit]
 
   # =================================================================
+  # Step 3a: The iPhone app that was built beside the pull request's checks, sent without a Mac (ID-1345)
+  # =================================================================
+  # scripts/watch-pr.sh starts this workflow with iphone_only on dev when a release's pull request opens, so the app is often signed
+  # and accepted by Apple's check before the tag. This job finds it, by the source tree (ID-685), waits for the checks as every job
+  # that publishes does, and sends it by Apple's own interface, which needs no Mac: GitHub had none free for 15 minutes or more
+  # in each of two releases running. When there is none, or Apple doesn't take it this way, `sent` stays false and the Mac job
+  # below does all of it, as before.
+  send-iphone:
+    name: Send the iPhone app built earlier
+    needs: [version-check, find-verified]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    environment: store-upload
+    # The early build may still be waiting for its Mac (70 minutes at most), and the TestFlight notes wait up to 40 for Apple.
+    timeout-minutes: 150
+    permissions:
+      # write only for attaching the iOS SBOM to the tag's release (ID-433)
+      contents: write
+      # read to find the early build, and to wait for the checks and the Android job
+      actions: read
+    outputs:
+      sent: ${{ steps.sent.outputs.sent }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every tag: the TestFlight notes cover each CHANGELOG block since the last release tag.
+          fetch-depth: 0
+
+      - name: Wait for the early iPhone build, if one is going
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_TAG: "true"
+        run: sh scripts/find-recorded-build.sh wait-early
+
+      - name: Find a signed build of this source tree
+        id: recorded
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_TAG: "true"
+        run: sh scripts/find-recorded-build.sh signed-ios "$RUNNER_TEMP/recorded"
+
+      # ID-630: nothing below goes to Apple or the release until every check has passed.
+      - name: Wait for the quality and security checks
+        if: ${{ steps.recorded.outputs.found == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFIED: ${{ needs.find-verified.outputs.verified }}
+        run: sh scripts/wait-for-checks.sh
+
+      - name: Install the store's API packages
+        if: ${{ steps.recorded.outputs.found == 'true' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc"
+          "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
+            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
+
+      - name: Is the build in App Store Connect already
+        id: asc
+        if: ${{ steps.recorded.outputs.found == 'true' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          BUILD=$(grep -m1 '^version:' pubspec.yaml | sed 's/.*+//')
+          "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py has-build --build "$BUILD"
+
+      # A failure here is not the release's: the Mac job then sends it.
+      - name: Upload to TestFlight
+        id: upload
+        if: ${{ steps.asc.outputs.uploaded == 'false' }}
+        continue-on-error: true
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: '"$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py upload-build --ipa "$(ls "$RUNNER_TEMP"/recorded/*.ipa)"'
+
+      - name: Say whether a Mac is still needed
+        id: sent
+        env:
+          FOUND: ${{ steps.recorded.outputs.found }}
+          THERE: ${{ steps.asc.outputs.uploaded }}
+          UPLOAD: ${{ steps.upload.outcome }}
+        run: |
+          if [ "$FOUND" = "true" ] && { [ "$THERE" = "true" ] || [ "$UPLOAD" = "success" ]; }; then
+            echo "sent=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::The iPhone app built beside the pull request's checks is at Apple, so no Mac is asked for."
+          else
+            echo "sent=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No early build was sent (found: ${FOUND:-no}, upload: ${UPLOAD:-none}), so a Mac builds or sends the app."
+          fi
+
+      - name: Set up Flutter
+        if: ${{ steps.sent.outputs.sent == 'true' }}
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          # For the TestFlight notes, which a Dart tool takes from CHANGELOG.md.
+          flutter-version-file: pubspec.yaml
+          cache: false
+
+      - name: TestFlight notes and testers
+        if: ${{ steps.sent.outputs.sent == 'true' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_REVIEW_FIRST_NAME: Andrew
+          APP_REVIEW_LAST_NAME: Newbury
+          TESTFLIGHT_TESTER_EMAIL: andrew@exponentiallydigital.com
+          TARGET_TAG: ${{ github.ref_name }}
+        run: |
+          flutter pub get --enforce-lockfile
+          dart run tool/release_notes.dart --tag "$TARGET_TAG"
+          "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py testers
+          BUILD=$(grep -m1 '^version:' pubspec.yaml | sed 's/.*+//')
+          "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py whats-new --build "$BUILD" --notes play-store/whatsnew-en-AU
+
+      - name: Attach the iOS SBOM to the release
+        if: ${{ steps.sent.outputs.sent == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp "$RUNNER_TEMP/recorded/cfg-pia-wg-ios-sbom.spdx.json" "$RUNNER_TEMP/cfg-pia-wg-${TAG}_ios-sbom.spdx.json"
+          sh scripts/wait-for-release.sh "$TAG"
+          gh release upload "$TAG" "$RUNNER_TEMP/cfg-pia-wg-${TAG}_ios-sbom.spdx.json" --clobber --repo "$GITHUB_REPOSITORY"
+
+  # =================================================================
   # Step 3: Signed iOS build (ID-418)
   # =================================================================
   # Builds beside the checks, like the Android job, and "Wait for the quality and security checks" holds back
@@ -690,8 +829,9 @@ jobs:
   # that build number already (ID-468); otherwise the .ipa is only kept as a short-lived artifact.
   ios-release:
     name: Signed iOS build
-    needs: [version-check, find-verified]
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+    # On a tag it starts once send-iphone says there is no early build to send, about a minute, and not at all when there was one.
+    needs: [version-check, find-verified, send-iphone]
+    if: ${{ !cancelled() && needs.version-check.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && needs.send-iphone.outputs.sent != 'true' }}
     # xcode-27 carries Xcode 27 and the iOS 27 SDK, which Apple requires from April 2027 (ID-631).
     runs-on: xcode-27
     environment: store-upload
@@ -893,7 +1033,8 @@ jobs:
       - name: Have Apple check the .ipa, and keep it for this source tree
         id: validate
         if: ${{ steps.reuse.outputs.ok != 'true' }}
-        continue-on-error: true
+        # An early build is made to be kept, so there it does fail.
+        continue-on-error: ${{ inputs.iphone_only != true }}
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -911,6 +1052,9 @@ jobs:
 
       - name: Keep the signed build for this source tree
         if: ${{ steps.reuse.outputs.ok != 'true' && steps.validate.outcome == 'success' }}
+        # Keeping a copy saves time later. On 2026-12-30 it failed for want of a connection, and a release's app that was built and
+        # accepted by Apple was thrown away with it (ID-1345).
+        continue-on-error: ${{ inputs.iphone_only != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cfg-pia-wg-ios-signed-${{ steps.recorded.outputs.tree }}
@@ -922,6 +1066,7 @@ jobs:
       # it have passed. A failed check ends the job here, and the key and the certificates are still tidied
       # by the steps that always run.
       - name: Wait for the quality and security checks
+        if: ${{ inputs.iphone_only != true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERIFIED: ${{ needs.find-verified.outputs.verified }}
@@ -940,7 +1085,7 @@ jobs:
           BUILD=$(grep -m1 '^version:' pubspec.yaml | sed 's/.*+//')
           "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py has-build --build "$BUILD"
 
-      - name: Upload to App Store Connect for TestFlight
+      - name: Upload to TestFlight
         if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.testflight == true) && steps.asc.outputs.uploaded == 'false' && steps.reuse.outputs.ok != 'true' }}
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -955,7 +1100,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
       # ID-685: the recorded .ipa Apple accepted above, sent to App Store Connect as it is.
-      - name: Upload the recorded .ipa to App Store Connect for TestFlight
+      - name: Upload the recorded build to TestFlight
         if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.testflight == true) && steps.asc.outputs.uploaded == 'false' && steps.reuse.outputs.ok == 'true' }}
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}

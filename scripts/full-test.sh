@@ -12,6 +12,9 @@
 #   sh scripts/full-test.sh [--coverage] [--concurrency=N]
 #
 # The whole output is in `.claude/testing/logs/full-test.log`; the failures and the last lines are printed.
+# shellcheck source=scripts/times-lib.sh
+. "$(dirname "$0")/times-lib.sh"
+full_began=$(date +%s)
 for a in "$@"; do
   case "$a" in
     --coverage | --concurrency=[0-9]*) ;;
@@ -162,6 +165,7 @@ if [ "$status" -eq 0 ] && grep -q 'All tests passed!' "$log" && ! grep -q ' \[E\
     if [ -z "$unchecked" ] && [ -n "$drawn" ] && [ "$drawn" = "$(drawn_digest)" ]; then printf '%s\n' "$drawn" > "$fits_passed"; fi
   fi
   mv "$stamp" "$marker"
+  note_time "Full tests" "$full_began" passed
   tail -3 "$log"
   echo "full-test.sh: passed, and recorded from when it started."
   exit 0

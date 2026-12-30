@@ -58,6 +58,8 @@ concurrency:
   cancel-in-progress: false # don't kill the in-flight one; queue the second
 
 env:
+  # Python holds back what it prints until it ends when it isn't writing to a screen, so a step showed nothing for 15 minutes (ID-1339).
+  PYTHONUNBUFFERED: "1"
   FROM_TRACK: ${{ inputs.source_track }}
   TO_TRACK: ${{ inputs.target_track == '** PRODUCTION **' && 'production' || inputs.target_track }}
   BUILD: ${{ inputs.build }}
@@ -89,7 +91,7 @@ jobs:
   # Production waits for a person (ID-919): store-production is a GitHub environment that lets a job start only on main and only
   # once Andrew has approved it in the run's page. A dry run and the testing tracks use store-upload, which asks for nothing.
   promote:
-    name: Promote Google Play Track
+    name: Promote on Google Play
     needs: check
     if: ${{ inputs.stores != 'App Store only' }}
     runs-on: ubuntu-latest
@@ -99,28 +101,31 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout the promote script
+      - name: Checkout the Google Play script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts/play_promote.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
+      # Apart from the promotion, so that each is timed: together they took from 6 to 69 seconds, and nothing showed which varied.
+      - name: Install the store's API packages
+        run: |
+          # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
+          python3 -m venv "$RUNNER_TEMP/promote"
+          "$RUNNER_TEMP/promote/bin/pip" install --quiet --disable-pip-version-check google-auth==2.63.7 requests==2.34.2
+
       # ------------------------------------------------------------
       # Moves the release on source_track to target_track on the Google Play Console, without
       # downloading or re-uploading anything. A script of our own rather than
       # kevin-david/promote-play-release, which runs on the retired Node 20 (ID-179).
       # ------------------------------------------------------------
-      - name: Promote track on Google Play
+      - name: Promote on Google Play
         env:
           PLAY_JSON: ${{ secrets.PLAY_CONSOLE_JSON_KEY }}
           PACKAGE_NAME: com.exponentiallydigital.pia_wireguard_cfga
           DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          # A virtual environment: the runner's system Python refuses pip installs (PEP 668).
-          python3 -m venv "$RUNNER_TEMP/promote"
-          "$RUNNER_TEMP/promote/bin/pip" install --quiet --disable-pip-version-check google-auth==2.63.7 requests==2.34.2
-          "$RUNNER_TEMP/promote/bin/python" scripts/play_promote.py
+        run: '"$RUNNER_TEMP/promote/bin/python" scripts/play_promote.py'
 
   # ------------------------------------------------------------
   # The same build on the App Store (ID-468): to the Family and friends group for alpha or beta, to App Review
@@ -137,12 +142,18 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout the App Store Connect script
+      - name: Checkout the App Store script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts/app_store_connect.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      - name: Install the store's API packages
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc"
+          "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
+            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
 
       - name: Promote on the App Store
         env:
@@ -151,9 +162,6 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/asc"
-          "$RUNNER_TEMP/asc/bin/pip" install --quiet --disable-pip-version-check \
-            PyJWT==2.15.1 cryptography==51.0.1 requests==2.34.2
           flag=""
           [ "$DRY_RUN" = "true" ] && flag="--dry-run"
           "$RUNNER_TEMP/asc/bin/python" scripts/app_store_connect.py promote --build "$BUILD" --to "$TO_TRACK" $flag

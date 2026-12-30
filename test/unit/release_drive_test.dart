@@ -9,6 +9,38 @@ import 'package:flutter_test/flutter_test.dart';
 import '../release_scripts_harness.dart';
 
 void main() {
+  releaseTests('the email of its times (ID-1340)', () {
+    test('is started once, for this build and tag, with what GitHub does not know', () async {
+      await mergeRelease();
+      expect(await drive(), allOf(contains('RELEASE DONE'), contains("the email of this release's times is on its way"), contains('exit=0')));
+      final sent = calls().split('\n').where((l) => l.contains('workflow run release_report.yml')).toList();
+      expect(sent, hasLength(1));
+      expect(sent.single, allOf(contains('-f build=2 -f tag=v0.8.2 -f local={"starts": 1'), contains('"finished": "'), isNot(contains('stopped'))));
+      expect(await drive(), contains('RELEASE DONE'), reason: 'started again after it had finished');
+      expect(calls().split('release_report.yml'), hasLength(2), reason: 'and no second email');
+    });
+
+    test('says why a release stopped', () async {
+      await mergeRelease();
+      setState('status_900', 'completed|failure\n');
+      setState('failedlog_900', 'Quality\tFlutter tests\tTest failed\n');
+      expect(await drive(), allOf(contains('STOP: '), contains('exit=1')));
+      expect(calls(), matches(RegExp(r'workflow run release_report\.yml .*"stopped": "the release run ended')));
+    });
+
+    test('that cannot be started changes nothing about the release', () async {
+      await mergeRelease();
+      setState('no_report', '1');
+      expect(await drive(), allOf(contains('RELEASE DONE'), contains('note: the email of this release'), contains('exit=0')));
+    });
+
+    test('is not made for a call that never reached a release', () async {
+      await mergeRelease();
+      expect(await drive('3 no'), contains('STOP: '));
+      expect(calls(), isNot(contains('release_report')));
+    });
+  });
+
   releaseTests('drive-release.sh', () {
     test('a step of the release run well past its recorded times is named once, and the release goes on (ID-1241)', () async {
       await mergeRelease();
@@ -39,8 +71,8 @@ void main() {
       expect(positions, everyElement(greaterThanOrEqualTo(0)), reason: calls());
       expect(positions, orderedEquals([...positions]..sort()), reason: 'in this order: ${calls()}');
       expect(count('approvals'), 1);
-      expect(out, contains('Google Play: Promoted 2 (v0.8.2)'));
-      expect(out, contains('App Store: Sent 0.8.2 (2) to App Review'));
+      expect(out, contains('Google Play: build 2 (0.8.2) promoted from beta to production'));
+      expect(out, contains('App Store: build 2 (0.8.2) sent to App Review'));
     });
 
     test('no call to gh sees GITHUB_TOKEN or GH_TOKEN', () async {
@@ -119,7 +151,7 @@ void main() {
       expect(out, contains('the Dart compiler exited unexpectedly'), reason: 'the log tail is printed');
       expect(out, contains('exit=1'));
       expect(count('reruns'), 0);
-      expect(calls(), isNot(contains('workflow run')));
+      expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
       expect(calls(), isNot(contains('--cancel')));
       expect(calls(), isNot(contains('run cancel')), reason: 'a release run is never cancelled');
     });

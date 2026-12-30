@@ -13,6 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'posix_shell.dart';
 import 'watchdog_harness.dart' show findShell;
 
+/// What `gh run view --log-failed` gave for build 637's iPhone job on 2026-12-30, shortened: GitHub's Mac lost its connection, and
+/// the clean-up after it failed too (ID-1354).
+const String kLostConnection = 'Signed iOS build\tKeep the signed build for this source tree\t2026-12-30T10:48:57Z   if-no-files-found: error\n'
+    'Signed iOS build\tKeep the signed build for this source tree\t2026-12-30T10:49:28Z ##[error]Failed to CreateArtifact: Unable to make request: ENOTFOUND\n'
+    "Signed iOS build\tRevoke the certificates this run made\t2026-12-30T10:49:59Z urllib3.exceptions.NameResolutionError: HTTPSConnection(host='api.appstoreconnect.apple.com', port=443): Failed to resolve ([Errno 8] nodename nor servname provided, or not known)\n"
+    'Signed iOS build\tRevoke the certificates this run made\t2026-12-30T10:49:59Z ##[error]Process completed with exit code 1.\n';
+
+/// A fault of ours, with a lost connection only in the clean-up after it.
+final String kOurFault = kLostConnection.replaceFirst('Failed to CreateArtifact: Unable to make request: ENOTFOUND', 'The signature is not ours');
+
 /// Answers from `$STATE`: sequences (one line for each look, the last repeating, a `~` in one for a line break) for a run's
 /// status, single files for the rest.
 const String _gh = r'''#!/bin/sh
@@ -38,6 +48,10 @@ if [ -f "$STATE/flaky" ]; then
   esac
 fi
 case "$args" in
+  "workflow run release_report.yml"*) [ ! -f "$STATE/no_report" ] || exit 1 ;;
+  "pr view"*"headRefName"*) cat "$STATE/pr_about" 2>/dev/null ;;
+  "run list"*"--workflow release.yml --commit"*) cat "$STATE/early" 2>/dev/null ;;
+  "pr view"*"--json title"*) cat "$STATE/pr_title" 2>/dev/null || git show dev:CHANGELOG.md | grep -m1 -E '^[0-9-]{10} v[0-9.]+ build ' | cut -d' ' -f2- ;;
   "pr view"*) echo 0123abc ;;
   # GitHub not reached for this many status reads, as the watch of pull request 119 met (ID-1140).
   "run view "*"--json status,conclusion"*)
@@ -170,8 +184,8 @@ void releaseTests(String name, void Function() body) {
       File('${root.path}/state/sonar_dup')
           .writeAsStringSync('{"component":{"measures":[{"metric":"new_duplicated_lines","periods":[{"index":1,"value":"0","bestValue":true}]}]}}');
       File('${root.path}/state/release_line').writeAsStringSync('900 v0.8.2\n');
-      File('${root.path}/state/log').writeAsStringSync('Promote on the App Store\t2026-12-20T16:38:44Z   Sent 0.8.2 (2) to App Review. It is released when approved.\n'
-          'Promote Google Play Track\t2026-12-20T16:38:50Z Promoted 2 (v0.8.2), version code 2 from beta to production.\n');
+      File('${root.path}/state/log').writeAsStringSync('Promote on the App Store\t2026-12-20T16:38:44Z   App Store: build 2 (0.8.2) sent to App Review. It is released when approved.\n'
+          'Promote on Google Play\t2026-12-20T16:38:50Z Google Play: build 2 (0.8.2) promoted from beta to production.\n');
       final made = await runSh(shell!, [
         '-c',
         '''
@@ -218,6 +232,7 @@ cd "$r/work" || exit 9
 PATH="$r/bin:\$PATH"; export PATH
 STATE="$r/state"; export STATE
 GITHUB_TOKEN=a-token-that-cannot-approve; GH_TOKEN=another; export GITHUB_TOKEN GH_TOKEN
+unset GITHUB_ACTIONS # these scripts run on a PC, also when GitHub runs this test: release_report.py keeps the tokens there
 GITHUB_REPOSITORY=owner/repo; export GITHUB_REPOSITORY
 SNYK_BIN="$r/bin/snyk"; SNYK_KNOWN="$r/state/snyk_known"; export SNYK_BIN SNYK_KNOWN
 WATCH_INTERVAL=0; export WATCH_INTERVAL

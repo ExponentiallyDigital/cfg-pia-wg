@@ -1,0 +1,2346 @@
+{
+ "build": "637",
+ "version": "v0.8.267",
+ "commit": "2026-12-30T09:53:16Z",
+ "pull": 129,
+ "runs": [
+  {
+   "kind": "checks",
+   "id": 52725473480,
+   "title": "Quality & security - pull_request - 129/merge",
+   "made": "2026-12-30T09:54:29Z",
+   "ended": "2026-12-30T10:12:22Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T09:54:29Z",
+     "jobs": [
+      {
+       "name": "zizmor workflow scan",
+       "result": "success",
+       "made": "2026-12-30T09:54:29Z",
+       "began": "2026-12-30T09:54:36Z",
+       "ended": "2026-12-30T09:55:01Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:54:37Z",
+         "2026-12-30T09:54:38Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:54:38Z",
+         "2026-12-30T09:54:48Z",
+         "success"
+        ],
+        [
+         "Run zizmor",
+         "2026-12-30T09:54:48Z",
+         "2026-12-30T09:54:59Z",
+         "success"
+        ],
+        [
+         "Post Run zizmor",
+         "2026-12-30T09:54:59Z",
+         "2026-12-30T09:54:59Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T09:54:59Z",
+         "2026-12-30T09:55:00Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T09:55:00Z",
+         "2026-12-30T09:55:00Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "osv-scan",
+       "result": "success",
+       "made": "2026-12-30T09:54:29Z",
+       "began": "2026-12-30T09:54:36Z",
+       "ended": "2026-12-30T09:55:08Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:54:37Z",
+         "2026-12-30T09:54:39Z",
+         "success"
+        ],
+        [
+         "Pull ghcr.io/google/osv-scanner-action:v2.8.1",
+         "2026-12-30T09:54:39Z",
+         "2026-12-30T09:54:45Z",
+         "success"
+        ],
+        [
+         "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+         "2026-12-30T09:54:45Z",
+         "2026-12-30T09:54:55Z",
+         "success"
+        ],
+        [
+         "Run scanner",
+         "2026-12-30T09:54:55Z",
+         "2026-12-30T09:54:57Z",
+         "success"
+        ],
+        [
+         "Run osv-scanner-reporter",
+         "2026-12-30T09:54:57Z",
+         "2026-12-30T09:54:57Z",
+         "success"
+        ],
+        [
+         "Upload artifact",
+         "2026-12-30T09:54:57Z",
+         "2026-12-30T09:54:59Z",
+         "success"
+        ],
+        [
+         "Upload to code-scanning",
+         "2026-12-30T09:54:59Z",
+         "2026-12-30T09:55:06Z",
+         "success"
+        ],
+        [
+         "Print Code Scanning URL",
+         "2026-12-30T09:55:06Z",
+         "2026-12-30T09:55:06Z",
+         "success"
+        ],
+        [
+         "Post Upload to code-scanning",
+         "2026-12-30T09:55:06Z",
+         "2026-12-30T09:55:06Z",
+         "success"
+        ],
+        [
+         "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+         "2026-12-30T09:55:06Z",
+         "2026-12-30T09:55:06Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T09:55:06Z",
+         "2026-12-30T09:55:06Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Quality & static analysis",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:15Z",
+       "ended": "2026-12-30T10:12:21Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:16Z",
+         "2026-12-30T09:55:19Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:19Z",
+         "2026-12-30T09:55:48Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T09:55:48Z",
+         "2026-12-30T09:55:54Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T09:55:54Z",
+         "2026-12-30T09:56:32Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T09:56:32Z",
+         "2026-12-30T09:56:42Z",
+         "success"
+        ],
+        [
+         "Flutter analyze",
+         "2026-12-30T09:56:42Z",
+         "2026-12-30T09:57:06Z",
+         "success"
+        ],
+        [
+         "Flutter tests with coverage",
+         "2026-12-30T09:57:06Z",
+         "2026-12-30T10:11:13Z",
+         "success"
+        ],
+        [
+         "The guard and watchdog files keep their branch coverage",
+         "2026-12-30T10:11:13Z",
+         "2026-12-30T10:11:13Z",
+         "success"
+        ],
+        [
+         "Coverage report, lines and branches",
+         "2026-12-30T10:11:13Z",
+         "2026-12-30T10:11:22Z",
+         "success"
+        ],
+        [
+         "Upload the coverage report",
+         "2026-12-30T10:11:22Z",
+         "2026-12-30T10:11:23Z",
+         "success"
+        ],
+        [
+         "Release script tests",
+         "2026-12-30T10:11:23Z",
+         "2026-12-30T10:11:28Z",
+         "success"
+        ],
+        [
+         "SonarQube scan",
+         "2026-12-30T10:11:28Z",
+         "2026-12-30T10:12:18Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:12:18Z",
+         "2026-12-30T10:12:19Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:12:19Z",
+         "2026-12-30T10:12:19Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:12:19Z",
+         "2026-12-30T10:12:19Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:12:19Z",
+         "2026-12-30T10:12:19Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Build debug APK",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:16Z",
+       "ended": "2026-12-30T10:02:42Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:17Z",
+         "2026-12-30T09:55:19Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:19Z",
+         "2026-12-30T09:55:32Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T09:55:32Z",
+         "2026-12-30T09:55:40Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T09:55:40Z",
+         "2026-12-30T09:56:23Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T09:56:23Z",
+         "2026-12-30T09:56:32Z",
+         "success"
+        ],
+        [
+         "Build debug APK",
+         "2026-12-30T09:56:32Z",
+         "2026-12-30T10:01:51Z",
+         "success"
+        ],
+        [
+         "Upload debug APK artifact",
+         "2026-12-30T10:01:51Z",
+         "2026-12-30T10:01:58Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:01:58Z",
+         "2026-12-30T10:02:06Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:02:06Z",
+         "2026-12-30T10:02:40Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:02:40Z",
+         "2026-12-30T10:02:40Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:02:40Z",
+         "2026-12-30T10:02:40Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (java-kotlin)",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:15Z",
+       "ended": "2026-12-30T10:04:02Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:16Z",
+         "2026-12-30T09:55:18Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:18Z",
+         "2026-12-30T09:55:25Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T09:55:25Z",
+         "2026-12-30T09:55:38Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T09:55:38Z",
+         "2026-12-30T09:55:43Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T09:55:43Z",
+         "2026-12-30T09:56:19Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T09:56:19Z",
+         "2026-12-30T09:56:30Z",
+         "success"
+        ],
+        [
+         "Build Android app to compile Java/Kotlin for CodeQL",
+         "2026-12-30T09:56:30Z",
+         "2026-12-30T10:02:45Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T10:02:45Z",
+         "2026-12-30T10:03:38Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T10:03:38Z",
+         "2026-12-30T10:03:38Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:03:38Z",
+         "2026-12-30T10:03:43Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:03:43Z",
+         "2026-12-30T10:04:00Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T10:04:00Z",
+         "2026-12-30T10:04:01Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:04:01Z",
+         "2026-12-30T10:04:01Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:04:01Z",
+         "2026-12-30T10:04:01Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Build release bundle",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:16Z",
+       "ended": "2026-12-30T10:03:18Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:16Z",
+         "2026-12-30T09:55:17Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:17Z",
+         "2026-12-30T09:55:24Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T09:55:24Z",
+         "2026-12-30T09:55:30Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T09:55:30Z",
+         "2026-12-30T09:56:02Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T09:56:02Z",
+         "2026-12-30T09:56:11Z",
+         "success"
+        ],
+        [
+         "Make a throwaway signing key",
+         "2026-12-30T09:56:11Z",
+         "2026-12-30T09:56:12Z",
+         "success"
+        ],
+        [
+         "Build release bundle",
+         "2026-12-30T09:56:12Z",
+         "2026-12-30T10:03:04Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:03:04Z",
+         "2026-12-30T10:03:05Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:03:05Z",
+         "2026-12-30T10:03:16Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:03:16Z",
+         "2026-12-30T10:03:16Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:03:16Z",
+         "2026-12-30T10:03:16Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (python)",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:16Z",
+       "ended": "2026-12-30T09:56:10Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:17Z",
+         "2026-12-30T09:55:19Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:19Z",
+         "2026-12-30T09:55:26Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T09:55:26Z",
+         "2026-12-30T09:55:36Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T09:55:36Z",
+         "2026-12-30T09:56:07Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T09:56:07Z",
+         "2026-12-30T09:56:07Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T09:56:07Z",
+         "2026-12-30T09:56:08Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T09:56:08Z",
+         "2026-12-30T09:56:08Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T09:56:08Z",
+         "2026-12-30T09:56:08Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (actions)",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:14Z",
+       "ended": "2026-12-30T09:55:55Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:14Z",
+         "2026-12-30T09:55:16Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:16Z",
+         "2026-12-30T09:55:25Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T09:55:25Z",
+         "2026-12-30T09:55:34Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T09:55:34Z",
+         "2026-12-30T09:55:52Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T09:55:52Z",
+         "2026-12-30T09:55:52Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T09:55:52Z",
+         "2026-12-30T09:55:53Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T09:55:53Z",
+         "2026-12-30T09:55:53Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T09:55:53Z",
+         "2026-12-30T09:55:53Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "MobSF security scan",
+       "result": "success",
+       "made": "2026-12-30T09:55:09Z",
+       "began": "2026-12-30T09:55:29Z",
+       "ended": "2026-12-30T09:56:13Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T09:55:30Z",
+         "2026-12-30T09:55:32Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T09:55:32Z",
+         "2026-12-30T09:55:45Z",
+         "success"
+        ],
+        [
+         "Run mobsfscan",
+         "2026-12-30T09:55:45Z",
+         "2026-12-30T09:56:02Z",
+         "success"
+        ],
+        [
+         "Upload MobSF results to Security tab",
+         "2026-12-30T09:56:02Z",
+         "2026-12-30T09:56:09Z",
+         "success"
+        ],
+        [
+         "Post Upload MobSF results to Security tab",
+         "2026-12-30T09:56:09Z",
+         "2026-12-30T09:56:09Z",
+         "success"
+        ],
+        [
+         "Post Run mobsfscan",
+         "2026-12-30T09:56:09Z",
+         "2026-12-30T09:56:09Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T09:56:09Z",
+         "2026-12-30T09:56:09Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T09:56:09Z",
+         "2026-12-30T09:56:09Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "release",
+   "id": 52728713520,
+   "title": "Release v0.8.267 - Merge pull request #129 from ExponentiallyDigital/dev\n\nv0.8.267 build 637 - search, download and resize the app, router and watchdog logs searchable with filters",
+   "made": "2026-12-30T10:14:31Z",
+   "ended": "2026-12-30T11:25:28Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T10:14:31Z",
+     "jobs": [
+      {
+       "name": "Tag matches pubspec.yaml",
+       "result": "success",
+       "made": "2026-12-30T10:14:32Z",
+       "began": "2026-12-30T10:14:39Z",
+       "ended": "2026-12-30T10:14:45Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:14:40Z",
+         "2026-12-30T10:14:40Z",
+         "success"
+        ],
+        [
+         "Checkout pubspec.yaml",
+         "2026-12-30T10:14:40Z",
+         "2026-12-30T10:14:42Z",
+         "success"
+        ],
+        [
+         "Compare the tag with pubspec.yaml",
+         "2026-12-30T10:14:42Z",
+         "2026-12-30T10:14:42Z",
+         "success"
+        ],
+        [
+         "Post Checkout pubspec.yaml",
+         "2026-12-30T10:14:42Z",
+         "2026-12-30T10:14:42Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:14:42Z",
+         "2026-12-30T10:14:42Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Were the checks already passed for this tree",
+       "result": "success",
+       "made": "2026-12-30T10:14:45Z",
+       "began": "2026-12-30T10:14:51Z",
+       "ended": "2026-12-30T10:15:06Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:14:52Z",
+         "2026-12-30T10:14:53Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:14:53Z",
+         "2026-12-30T10:15:04Z",
+         "success"
+        ],
+        [
+         "Look for a recorded pass for this tree",
+         "2026-12-30T10:15:04Z",
+         "2026-12-30T10:15:04Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:15:04Z",
+         "2026-12-30T10:15:04Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:15:04Z",
+         "2026-12-30T10:15:04Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Build the Android release",
+       "result": "success",
+       "made": "2026-12-30T10:15:06Z",
+       "began": "2026-12-30T10:15:14Z",
+       "ended": "2026-12-30T10:23:59Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:14Z",
+         "2026-12-30T10:15:16Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:16Z",
+         "2026-12-30T10:15:41Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T10:15:41Z",
+         "2026-12-30T10:15:46Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T10:15:46Z",
+         "2026-12-30T10:16:18Z",
+         "success"
+        ],
+        [
+         "Set target tag name",
+         "2026-12-30T10:16:18Z",
+         "2026-12-30T10:16:18Z",
+         "success"
+        ],
+        [
+         "Fetch Gradle",
+         "2026-12-30T10:16:18Z",
+         "2026-12-30T10:16:35Z",
+         "success"
+        ],
+        [
+         "Build release assets",
+         "2026-12-30T10:16:35Z",
+         "2026-12-30T10:23:24Z",
+         "success"
+        ],
+        [
+         "Sign the release",
+         "2026-12-30T10:23:24Z",
+         "2026-12-30T10:23:39Z",
+         "success"
+        ],
+        [
+         "Remove the signing files",
+         "2026-12-30T10:23:39Z",
+         "2026-12-30T10:23:39Z",
+         "success"
+        ],
+        [
+         "Extract AAB version details",
+         "2026-12-30T10:23:39Z",
+         "2026-12-30T10:23:39Z",
+         "success"
+        ],
+        [
+         "Read release notes from CHANGELOG.md",
+         "2026-12-30T10:23:39Z",
+         "2026-12-30T10:23:41Z",
+         "success"
+        ],
+        [
+         "Generate Dart license report",
+         "2026-12-30T10:23:41Z",
+         "2026-12-30T10:23:49Z",
+         "success"
+        ],
+        [
+         "Check THIRD-PARTY-NOTICES.md is current",
+         "2026-12-30T10:23:49Z",
+         "2026-12-30T10:23:49Z",
+         "success"
+        ],
+        [
+         "Generate SBOM",
+         "2026-12-30T10:23:49Z",
+         "2026-12-30T10:23:54Z",
+         "success"
+        ],
+        [
+         "Merge Dart licenses into SBOM",
+         "2026-12-30T10:23:54Z",
+         "2026-12-30T10:23:54Z",
+         "success"
+        ],
+        [
+         "Rename SBOM",
+         "2026-12-30T10:23:54Z",
+         "2026-12-30T10:23:54Z",
+         "success"
+        ],
+        [
+         "Gather the release",
+         "2026-12-30T10:23:54Z",
+         "2026-12-30T10:23:54Z",
+         "success"
+        ],
+        [
+         "Keep the release for the publishing job",
+         "2026-12-30T10:23:54Z",
+         "2026-12-30T10:23:58Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:23:58Z",
+         "2026-12-30T10:23:58Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:23:58Z",
+         "2026-12-30T10:23:58Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:23:58Z",
+         "2026-12-30T10:23:58Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:23:58Z",
+         "2026-12-30T10:23:58Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "zizmor workflow scan",
+       "result": "success",
+       "made": "2026-12-30T10:15:06Z",
+       "began": "2026-12-30T10:15:11Z",
+       "ended": "2026-12-30T10:15:37Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:12Z",
+         "2026-12-30T10:15:13Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:13Z",
+         "2026-12-30T10:15:23Z",
+         "success"
+        ],
+        [
+         "Run zizmor",
+         "2026-12-30T10:15:23Z",
+         "2026-12-30T10:15:35Z",
+         "success"
+        ],
+        [
+         "Post Run zizmor",
+         "2026-12-30T10:15:35Z",
+         "2026-12-30T10:15:35Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:15:35Z",
+         "2026-12-30T10:15:35Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:15:35Z",
+         "2026-12-30T10:15:35Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "osv-scan",
+       "result": "success",
+       "made": "2026-12-30T10:15:06Z",
+       "began": "2026-12-30T10:15:13Z",
+       "ended": "2026-12-30T10:15:44Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:14Z",
+         "2026-12-30T10:15:15Z",
+         "success"
+        ],
+        [
+         "Pull ghcr.io/google/osv-scanner-action:v2.8.1",
+         "2026-12-30T10:15:15Z",
+         "2026-12-30T10:15:20Z",
+         "success"
+        ],
+        [
+         "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+         "2026-12-30T10:15:20Z",
+         "2026-12-30T10:15:31Z",
+         "success"
+        ],
+        [
+         "Run scanner",
+         "2026-12-30T10:15:31Z",
+         "2026-12-30T10:15:34Z",
+         "success"
+        ],
+        [
+         "Run osv-scanner-reporter",
+         "2026-12-30T10:15:34Z",
+         "2026-12-30T10:15:34Z",
+         "success"
+        ],
+        [
+         "Upload artifact",
+         "2026-12-30T10:15:34Z",
+         "2026-12-30T10:15:35Z",
+         "success"
+        ],
+        [
+         "Upload to code-scanning",
+         "2026-12-30T10:15:35Z",
+         "2026-12-30T10:15:42Z",
+         "success"
+        ],
+        [
+         "Print Code Scanning URL",
+         "2026-12-30T10:15:42Z",
+         "2026-12-30T10:15:42Z",
+         "success"
+        ],
+        [
+         "Post Upload to code-scanning",
+         "2026-12-30T10:15:42Z",
+         "2026-12-30T10:15:42Z",
+         "success"
+        ],
+        [
+         "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+         "2026-12-30T10:15:42Z",
+         "2026-12-30T10:15:42Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:15:42Z",
+         "2026-12-30T10:15:42Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Signed iOS build",
+       "result": "cancelled",
+       "made": "2026-12-30T10:15:06Z",
+       "began": "2026-12-30T10:15:06Z",
+       "ended": "2026-12-30T10:30:08Z",
+       "says": [
+        "The job was not acquired by Runner of type hosted even after multiple attempts"
+       ],
+       "steps": []
+      },
+      {
+       "name": "Quality & static analysis",
+       "result": "success",
+       "made": "2026-12-30T10:15:45Z",
+       "began": "2026-12-30T10:15:51Z",
+       "ended": "2026-12-30T10:31:48Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:51Z",
+         "2026-12-30T10:15:55Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:55Z",
+         "2026-12-30T10:16:20Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T10:16:20Z",
+         "2026-12-30T10:16:25Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T10:16:25Z",
+         "2026-12-30T10:16:53Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T10:16:53Z",
+         "2026-12-30T10:17:00Z",
+         "success"
+        ],
+        [
+         "Flutter analyze",
+         "2026-12-30T10:17:00Z",
+         "2026-12-30T10:17:20Z",
+         "success"
+        ],
+        [
+         "Flutter tests with coverage",
+         "2026-12-30T10:17:20Z",
+         "2026-12-30T10:30:35Z",
+         "success"
+        ],
+        [
+         "The guard and watchdog files keep their branch coverage",
+         "2026-12-30T10:30:35Z",
+         "2026-12-30T10:30:35Z",
+         "success"
+        ],
+        [
+         "Coverage report, lines and branches",
+         "2026-12-30T10:30:35Z",
+         "2026-12-30T10:30:44Z",
+         "success"
+        ],
+        [
+         "Upload the coverage report",
+         "2026-12-30T10:30:44Z",
+         "2026-12-30T10:30:46Z",
+         "success"
+        ],
+        [
+         "Release script tests",
+         "2026-12-30T10:30:46Z",
+         "2026-12-30T10:30:51Z",
+         "success"
+        ],
+        [
+         "SonarQube scan",
+         "2026-12-30T10:30:51Z",
+         "2026-12-30T10:31:43Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:31:43Z",
+         "2026-12-30T10:31:45Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:31:45Z",
+         "2026-12-30T10:31:45Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:31:45Z",
+         "2026-12-30T10:31:45Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:31:45Z",
+         "2026-12-30T10:31:45Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (actions)",
+       "result": "success",
+       "made": "2026-12-30T10:15:45Z",
+       "began": "2026-12-30T10:15:52Z",
+       "ended": "2026-12-30T10:16:46Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:52Z",
+         "2026-12-30T10:15:56Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:56Z",
+         "2026-12-30T10:16:08Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T10:16:08Z",
+         "2026-12-30T10:16:20Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T10:16:20Z",
+         "2026-12-30T10:16:43Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T10:16:43Z",
+         "2026-12-30T10:16:43Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T10:16:43Z",
+         "2026-12-30T10:16:44Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:16:44Z",
+         "2026-12-30T10:16:44Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:16:44Z",
+         "2026-12-30T10:16:44Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (java-kotlin)",
+       "result": "success",
+       "made": "2026-12-30T10:15:45Z",
+       "began": "2026-12-30T10:15:50Z",
+       "ended": "2026-12-30T10:23:01Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:50Z",
+         "2026-12-30T10:15:52Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:52Z",
+         "2026-12-30T10:16:02Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T10:16:02Z",
+         "2026-12-30T10:16:14Z",
+         "success"
+        ],
+        [
+         "Set up Java",
+         "2026-12-30T10:16:14Z",
+         "2026-12-30T10:16:18Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T10:16:18Z",
+         "2026-12-30T10:16:46Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T10:16:46Z",
+         "2026-12-30T10:16:52Z",
+         "success"
+        ],
+        [
+         "Build Android app to compile Java/Kotlin for CodeQL",
+         "2026-12-30T10:16:52Z",
+         "2026-12-30T10:21:46Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T10:21:46Z",
+         "2026-12-30T10:22:26Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T10:22:26Z",
+         "2026-12-30T10:22:27Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:22:27Z",
+         "2026-12-30T10:22:32Z",
+         "success"
+        ],
+        [
+         "Post Set up Java",
+         "2026-12-30T10:22:32Z",
+         "2026-12-30T10:22:59Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T10:22:59Z",
+         "2026-12-30T10:23:00Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:23:00Z",
+         "2026-12-30T10:23:00Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:23:00Z",
+         "2026-12-30T10:23:00Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "CodeQL (python)",
+       "result": "success",
+       "made": "2026-12-30T10:15:45Z",
+       "began": "2026-12-30T10:15:50Z",
+       "ended": "2026-12-30T10:16:41Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:15:50Z",
+         "2026-12-30T10:15:52Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:15:52Z",
+         "2026-12-30T10:16:02Z",
+         "success"
+        ],
+        [
+         "Initialize CodeQL",
+         "2026-12-30T10:16:02Z",
+         "2026-12-30T10:16:12Z",
+         "success"
+        ],
+        [
+         "Perform CodeQL analysis",
+         "2026-12-30T10:16:12Z",
+         "2026-12-30T10:16:39Z",
+         "success"
+        ],
+        [
+         "Post Perform CodeQL analysis",
+         "2026-12-30T10:16:39Z",
+         "2026-12-30T10:16:39Z",
+         "success"
+        ],
+        [
+         "Post Initialize CodeQL",
+         "2026-12-30T10:16:39Z",
+         "2026-12-30T10:16:40Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:16:40Z",
+         "2026-12-30T10:16:40Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:16:40Z",
+         "2026-12-30T10:16:40Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Publish the Android release",
+       "result": "success",
+       "made": "2026-12-30T10:24:00Z",
+       "began": "2026-12-30T10:24:07Z",
+       "ended": "2026-12-30T10:33:16Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:24:08Z",
+         "2026-12-30T10:24:10Z",
+         "success"
+        ],
+        [
+         "Checkout the wait script",
+         "2026-12-30T10:24:10Z",
+         "2026-12-30T10:24:12Z",
+         "success"
+        ],
+        [
+         "Wait for the quality and security checks",
+         "2026-12-30T10:24:12Z",
+         "2026-12-30T10:31:55Z",
+         "success"
+        ],
+        [
+         "Fetch what was built",
+         "2026-12-30T10:31:55Z",
+         "2026-12-30T10:31:59Z",
+         "success"
+        ],
+        [
+         "Check it is the bundle that was built",
+         "2026-12-30T10:31:59Z",
+         "2026-12-30T10:31:59Z",
+         "success"
+        ],
+        [
+         "Attest the release's files",
+         "2026-12-30T10:31:59Z",
+         "2026-12-30T10:32:03Z",
+         "success"
+        ],
+        [
+         "Upload release to Google Play Store",
+         "2026-12-30T10:32:03Z",
+         "2026-12-30T10:33:07Z",
+         "success"
+        ],
+        [
+         "Name the provenance for the release",
+         "2026-12-30T10:33:07Z",
+         "2026-12-30T10:33:07Z",
+         "success"
+        ],
+        [
+         "Upload release assets to GitHub",
+         "2026-12-30T10:33:07Z",
+         "2026-12-30T10:33:14Z",
+         "success"
+        ],
+        [
+         "Post Checkout the wait script",
+         "2026-12-30T10:33:14Z",
+         "2026-12-30T10:33:14Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:33:14Z",
+         "2026-12-30T10:33:14Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Record the passed checks for this tree",
+       "result": "success",
+       "made": "2026-12-30T10:31:48Z",
+       "began": "2026-12-30T10:31:53Z",
+       "ended": "2026-12-30T10:32:08Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:31:54Z",
+         "2026-12-30T10:31:55Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:31:55Z",
+         "2026-12-30T10:32:05Z",
+         "success"
+        ],
+        [
+         "Write the record",
+         "2026-12-30T10:32:05Z",
+         "2026-12-30T10:32:05Z",
+         "success"
+        ],
+        [
+         "Keep the record",
+         "2026-12-30T10:32:05Z",
+         "2026-12-30T10:32:06Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:32:06Z",
+         "2026-12-30T10:32:06Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:32:06Z",
+         "2026-12-30T10:32:06Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "began": "2026-12-30T10:33:29Z",
+     "jobs": [
+      {
+       "name": "Signed iOS build",
+       "result": "failure",
+       "made": "2026-12-30T10:33:32Z",
+       "began": "2026-12-30T10:33:36Z",
+       "ended": "2026-12-30T10:52:42Z",
+       "says": [
+        "Failed to CreateArtifact: Unable to make request: ENOTFOUND If you are using self-hosted runners, please make sure your runner has access to all GitHub endpoints: https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners#communication-between-"
+       ],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T10:33:37Z",
+         "2026-12-30T10:33:40Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T10:33:40Z",
+         "2026-12-30T10:35:28Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T10:35:28Z",
+         "2026-12-30T10:36:51Z",
+         "success"
+        ],
+        [
+         "Toolchain versions",
+         "2026-12-30T10:36:51Z",
+         "2026-12-30T10:36:52Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T10:36:52Z",
+         "2026-12-30T10:37:07Z",
+         "success"
+        ],
+        [
+         "Find a signed build of this source tree",
+         "2026-12-30T10:37:07Z",
+         "2026-12-30T10:37:07Z",
+         "success"
+        ],
+        [
+         "Write the App Store Connect key",
+         "2026-12-30T10:37:07Z",
+         "2026-12-30T10:37:08Z",
+         "success"
+        ],
+        [
+         "Note the team's certificates",
+         "2026-12-30T10:37:08Z",
+         "2026-12-30T10:37:18Z",
+         "success"
+        ],
+        [
+         "Prepare the Xcode project",
+         "2026-12-30T10:37:18Z",
+         "2026-12-30T10:38:22Z",
+         "success"
+        ],
+        [
+         "Archive, signed with the team's own certificate",
+         "2026-12-30T10:38:22Z",
+         "2026-12-30T10:44:53Z",
+         "success"
+        ],
+        [
+         "Generate the iOS SBOM",
+         "2026-12-30T10:44:53Z",
+         "2026-12-30T10:44:58Z",
+         "success"
+        ],
+        [
+         "Check the iOS SBOM lists the native packages",
+         "2026-12-30T10:44:58Z",
+         "2026-12-30T10:44:59Z",
+         "success"
+        ],
+        [
+         "Export the .ipa for App Store Connect",
+         "2026-12-30T10:44:59Z",
+         "2026-12-30T10:47:16Z",
+         "success"
+        ],
+        [
+         "Check the .ipa is signed for the App Store by the team",
+         "2026-12-30T10:47:16Z",
+         "2026-12-30T10:47:18Z",
+         "success"
+        ],
+        [
+         "Have Apple check the .ipa, and keep it for this source tree",
+         "2026-12-30T10:47:18Z",
+         "2026-12-30T10:48:57Z",
+         "success"
+        ],
+        [
+         "Keep the signed build for this source tree",
+         "2026-12-30T10:48:57Z",
+         "2026-12-30T10:49:28Z",
+         "failure"
+        ],
+        [
+         "Revoke the certificates this run made",
+         "2026-12-30T10:49:28Z",
+         "2026-12-30T10:49:59Z",
+         "failure"
+        ],
+        [
+         "Remove the App Store Connect key",
+         "2026-12-30T10:49:59Z",
+         "2026-12-30T10:49:59Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T10:49:59Z",
+         "2026-12-30T10:49:59Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T10:49:59Z",
+         "2026-12-30T10:50:00Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T10:50:00Z",
+         "2026-12-30T10:50:05Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "began": "2026-12-30T10:59:53Z",
+     "jobs": [
+      {
+       "name": "Signed iOS build",
+       "result": "success",
+       "made": "2026-12-30T10:59:56Z",
+       "began": "2026-12-30T11:00:07Z",
+       "ended": "2026-12-30T11:25:27Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:00:08Z",
+         "2026-12-30T11:00:10Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T11:00:10Z",
+         "2026-12-30T11:01:25Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T11:01:25Z",
+         "2026-12-30T11:03:02Z",
+         "success"
+        ],
+        [
+         "Toolchain versions",
+         "2026-12-30T11:03:02Z",
+         "2026-12-30T11:03:07Z",
+         "success"
+        ],
+        [
+         "Fetch dependencies",
+         "2026-12-30T11:03:07Z",
+         "2026-12-30T11:03:24Z",
+         "success"
+        ],
+        [
+         "Find a signed build of this source tree",
+         "2026-12-30T11:03:24Z",
+         "2026-12-30T11:03:25Z",
+         "success"
+        ],
+        [
+         "Write the App Store Connect key",
+         "2026-12-30T11:03:25Z",
+         "2026-12-30T11:03:26Z",
+         "success"
+        ],
+        [
+         "Note the team's certificates",
+         "2026-12-30T11:03:26Z",
+         "2026-12-30T11:03:36Z",
+         "success"
+        ],
+        [
+         "Prepare the Xcode project",
+         "2026-12-30T11:03:36Z",
+         "2026-12-30T11:04:40Z",
+         "success"
+        ],
+        [
+         "Archive, signed with the team's own certificate",
+         "2026-12-30T11:04:40Z",
+         "2026-12-30T11:12:30Z",
+         "success"
+        ],
+        [
+         "Generate the iOS SBOM",
+         "2026-12-30T11:12:30Z",
+         "2026-12-30T11:12:35Z",
+         "success"
+        ],
+        [
+         "Check the iOS SBOM lists the native packages",
+         "2026-12-30T11:12:35Z",
+         "2026-12-30T11:12:35Z",
+         "success"
+        ],
+        [
+         "Export the .ipa for App Store Connect",
+         "2026-12-30T11:12:35Z",
+         "2026-12-30T11:15:08Z",
+         "success"
+        ],
+        [
+         "Check the .ipa is signed for the App Store by the team",
+         "2026-12-30T11:15:08Z",
+         "2026-12-30T11:15:09Z",
+         "success"
+        ],
+        [
+         "Have Apple check the .ipa, and keep it for this source tree",
+         "2026-12-30T11:15:09Z",
+         "2026-12-30T11:18:34Z",
+         "success"
+        ],
+        [
+         "Keep the signed build for this source tree",
+         "2026-12-30T11:18:34Z",
+         "2026-12-30T11:18:37Z",
+         "success"
+        ],
+        [
+         "Wait for the quality and security checks",
+         "2026-12-30T11:18:37Z",
+         "2026-12-30T11:18:39Z",
+         "success"
+        ],
+        [
+         "Is the build in App Store Connect already",
+         "2026-12-30T11:18:39Z",
+         "2026-12-30T11:18:40Z",
+         "success"
+        ],
+        [
+         "Upload to App Store Connect for TestFlight",
+         "2026-12-30T11:18:40Z",
+         "2026-12-30T11:21:37Z",
+         "success"
+        ],
+        [
+         "TestFlight notes and testers",
+         "2026-12-30T11:21:37Z",
+         "2026-12-30T11:25:11Z",
+         "success"
+        ],
+        [
+         "Keep the .ipa for a week",
+         "2026-12-30T11:25:11Z",
+         "2026-12-30T11:25:14Z",
+         "success"
+        ],
+        [
+         "Keep the iOS SBOM",
+         "2026-12-30T11:25:14Z",
+         "2026-12-30T11:25:15Z",
+         "success"
+        ],
+        [
+         "Attach the iOS SBOM to the release",
+         "2026-12-30T11:25:15Z",
+         "2026-12-30T11:25:17Z",
+         "success"
+        ],
+        [
+         "Revoke the certificates this run made",
+         "2026-12-30T11:25:17Z",
+         "2026-12-30T11:25:20Z",
+         "success"
+        ],
+        [
+         "Remove the App Store Connect key",
+         "2026-12-30T11:25:20Z",
+         "2026-12-30T11:25:20Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T11:25:20Z",
+         "2026-12-30T11:25:20Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T11:25:20Z",
+         "2026-12-30T11:25:21Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:25:21Z",
+         "2026-12-30T11:25:26Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "apple",
+   "id": 52740100158,
+   "title": "App Store listing - publish",
+   "made": "2026-12-30T11:25:39Z",
+   "ended": "2026-12-30T11:29:32Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T11:25:39Z",
+     "jobs": [
+      {
+       "name": "Update the App Store listings",
+       "result": "success",
+       "made": "2026-12-30T11:25:41Z",
+       "began": "2026-12-30T11:25:48Z",
+       "ended": "2026-12-30T11:29:31Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:25:48Z",
+         "2026-12-30T11:25:49Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T11:25:49Z",
+         "2026-12-30T11:26:00Z",
+         "success"
+        ],
+        [
+         "Install the API client's packages",
+         "2026-12-30T11:26:00Z",
+         "2026-12-30T11:26:03Z",
+         "success"
+        ],
+        [
+         "Check the listing files",
+         "2026-12-30T11:26:03Z",
+         "2026-12-30T11:26:03Z",
+         "success"
+        ],
+        [
+         "Publish the listing",
+         "2026-12-30T11:26:03Z",
+         "2026-12-30T11:29:19Z",
+         "success"
+        ],
+        [
+         "TestFlight testers",
+         "2026-12-30T11:29:19Z",
+         "2026-12-30T11:29:23Z",
+         "success"
+        ],
+        [
+         "What is waiting at Apple",
+         "2026-12-30T11:29:23Z",
+         "2026-12-30T11:29:29Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T11:29:29Z",
+         "2026-12-30T11:29:29Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:29:29Z",
+         "2026-12-30T11:29:29Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "pictures": [
+    196,
+    28
+   ]
+  },
+  {
+   "kind": "google",
+   "id": 52740730380,
+   "title": "Play listing - publish",
+   "made": "2026-12-30T11:29:50Z",
+   "ended": "2026-12-30T11:34:12Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T11:29:50Z",
+     "jobs": [
+      {
+       "name": "Update the store listings",
+       "result": "success",
+       "made": "2026-12-30T11:29:52Z",
+       "began": "2026-12-30T11:29:58Z",
+       "ended": "2026-12-30T11:34:11Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:29:59Z",
+         "2026-12-30T11:30:00Z",
+         "success"
+        ],
+        [
+         "Checkout code",
+         "2026-12-30T11:30:00Z",
+         "2026-12-30T11:30:09Z",
+         "success"
+        ],
+        [
+         "Set up Flutter",
+         "2026-12-30T11:30:09Z",
+         "2026-12-30T11:30:35Z",
+         "success"
+        ],
+        [
+         "Check the listing text",
+         "2026-12-30T11:30:35Z",
+         "2026-12-30T11:30:35Z",
+         "success"
+        ],
+        [
+         "Check the screenshots",
+         "2026-12-30T11:30:35Z",
+         "2026-12-30T11:30:35Z",
+         "success"
+        ],
+        [
+         "Install google-auth",
+         "2026-12-30T11:30:35Z",
+         "2026-12-30T11:30:39Z",
+         "success"
+        ],
+        [
+         "Publish the store listing",
+         "2026-12-30T11:30:39Z",
+         "2026-12-30T11:34:09Z",
+         "success"
+        ],
+        [
+         "Post Set up Flutter",
+         "2026-12-30T11:34:09Z",
+         "2026-12-30T11:34:09Z",
+         "success"
+        ],
+        [
+         "Post Checkout code",
+         "2026-12-30T11:34:09Z",
+         "2026-12-30T11:34:09Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:34:09Z",
+         "2026-12-30T11:34:09Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "pictures": [
+    270,
+    90
+   ]
+  },
+  {
+   "kind": "promotion",
+   "id": 52741455305,
+   "title": "Promote build 637 - internal to alpha",
+   "made": "2026-12-30T11:34:20Z",
+   "ended": "2026-12-30T11:34:55Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T11:34:20Z",
+     "jobs": [
+      {
+       "name": "Check the inputs",
+       "result": "success",
+       "made": "2026-12-30T11:34:22Z",
+       "began": "2026-12-30T11:34:28Z",
+       "ended": "2026-12-30T11:34:31Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:34:28Z",
+         "2026-12-30T11:34:29Z",
+         "success"
+        ],
+        [
+         "Validate inputs",
+         "2026-12-30T11:34:29Z",
+         "2026-12-30T11:34:29Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:34:29Z",
+         "2026-12-30T11:34:29Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote on the App Store",
+       "result": "success",
+       "made": "2026-12-30T11:34:31Z",
+       "began": "2026-12-30T11:34:39Z",
+       "ended": "2026-12-30T11:34:54Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:34:40Z",
+         "2026-12-30T11:34:40Z",
+         "success"
+        ],
+        [
+         "Checkout the App Store Connect script",
+         "2026-12-30T11:34:41Z",
+         "2026-12-30T11:34:42Z",
+         "success"
+        ],
+        [
+         "Promote on the App Store",
+         "2026-12-30T11:34:42Z",
+         "2026-12-30T11:34:52Z",
+         "success"
+        ],
+        [
+         "Post Checkout the App Store Connect script",
+         "2026-12-30T11:34:52Z",
+         "2026-12-30T11:34:52Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:34:52Z",
+         "2026-12-30T11:34:52Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote Google Play Track",
+       "result": "success",
+       "made": "2026-12-30T11:34:31Z",
+       "began": "2026-12-30T11:34:42Z",
+       "ended": "2026-12-30T11:34:52Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:34:42Z",
+         "2026-12-30T11:34:43Z",
+         "success"
+        ],
+        [
+         "Checkout the promote script",
+         "2026-12-30T11:34:43Z",
+         "2026-12-30T11:34:44Z",
+         "success"
+        ],
+        [
+         "Promote track on Google Play",
+         "2026-12-30T11:34:44Z",
+         "2026-12-30T11:34:51Z",
+         "success"
+        ],
+        [
+         "Post Checkout the promote script",
+         "2026-12-30T11:34:51Z",
+         "2026-12-30T11:34:51Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:34:51Z",
+         "2026-12-30T11:34:51Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "promotion",
+   "id": 52741610027,
+   "title": "Promote build 637 - alpha to beta",
+   "made": "2026-12-30T11:35:18Z",
+   "ended": "2026-12-30T11:36:07Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T11:35:18Z",
+     "jobs": [
+      {
+       "name": "Check the inputs",
+       "result": "success",
+       "made": "2026-12-30T11:35:20Z",
+       "began": "2026-12-30T11:35:29Z",
+       "ended": "2026-12-30T11:35:32Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:35:30Z",
+         "2026-12-30T11:35:30Z",
+         "success"
+        ],
+        [
+         "Validate inputs",
+         "2026-12-30T11:35:30Z",
+         "2026-12-30T11:35:31Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:35:31Z",
+         "2026-12-30T11:35:31Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote on the App Store",
+       "result": "success",
+       "made": "2026-12-30T11:35:32Z",
+       "began": "2026-12-30T11:35:47Z",
+       "ended": "2026-12-30T11:36:06Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:35:48Z",
+         "2026-12-30T11:35:50Z",
+         "success"
+        ],
+        [
+         "Checkout the App Store Connect script",
+         "2026-12-30T11:35:50Z",
+         "2026-12-30T11:35:51Z",
+         "success"
+        ],
+        [
+         "Promote on the App Store",
+         "2026-12-30T11:35:51Z",
+         "2026-12-30T11:36:03Z",
+         "success"
+        ],
+        [
+         "Post Checkout the App Store Connect script",
+         "2026-12-30T11:36:03Z",
+         "2026-12-30T11:36:04Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:36:04Z",
+         "2026-12-30T11:36:04Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote Google Play Track",
+       "result": "success",
+       "made": "2026-12-30T11:35:32Z",
+       "began": "2026-12-30T11:35:39Z",
+       "ended": "2026-12-30T11:35:53Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:35:40Z",
+         "2026-12-30T11:35:41Z",
+         "success"
+        ],
+        [
+         "Checkout the promote script",
+         "2026-12-30T11:35:41Z",
+         "2026-12-30T11:35:42Z",
+         "success"
+        ],
+        [
+         "Promote track on Google Play",
+         "2026-12-30T11:35:42Z",
+         "2026-12-30T11:35:51Z",
+         "success"
+        ],
+        [
+         "Post Checkout the promote script",
+         "2026-12-30T11:35:51Z",
+         "2026-12-30T11:35:51Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:35:51Z",
+         "2026-12-30T11:35:51Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "promotion",
+   "id": 52741765864,
+   "title": "Promote build 637 - beta to ** PRODUCTION **",
+   "made": "2026-12-30T11:36:16Z",
+   "ended": "2026-12-30T11:37:19Z",
+   "result": "success",
+   "attempts": [
+    {
+     "began": "2026-12-30T11:36:16Z",
+     "jobs": [
+      {
+       "name": "Check the inputs",
+       "result": "success",
+       "made": "2026-12-30T11:36:19Z",
+       "began": "2026-12-30T11:36:25Z",
+       "ended": "2026-12-30T11:36:28Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:36:26Z",
+         "2026-12-30T11:36:26Z",
+         "success"
+        ],
+        [
+         "Validate inputs",
+         "2026-12-30T11:36:26Z",
+         "2026-12-30T11:36:26Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:36:26Z",
+         "2026-12-30T11:36:26Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote Google Play Track",
+       "result": "success",
+       "made": "2026-12-30T11:36:29Z",
+       "began": "2026-12-30T11:36:49Z",
+       "ended": "2026-12-30T11:37:02Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:36:50Z",
+         "2026-12-30T11:36:50Z",
+         "success"
+        ],
+        [
+         "Checkout the promote script",
+         "2026-12-30T11:36:50Z",
+         "2026-12-30T11:36:51Z",
+         "success"
+        ],
+        [
+         "Promote track on Google Play",
+         "2026-12-30T11:36:51Z",
+         "2026-12-30T11:36:59Z",
+         "success"
+        ],
+        [
+         "Post Checkout the promote script",
+         "2026-12-30T11:37:00Z",
+         "2026-12-30T11:37:00Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:37:00Z",
+         "2026-12-30T11:37:00Z",
+         "success"
+        ]
+       ]
+      },
+      {
+       "name": "Promote on the App Store",
+       "result": "success",
+       "made": "2026-12-30T11:36:29Z",
+       "began": "2026-12-30T11:36:48Z",
+       "ended": "2026-12-30T11:37:19Z",
+       "says": [],
+       "steps": [
+        [
+         "Set up job",
+         "2026-12-30T11:36:48Z",
+         "2026-12-30T11:36:49Z",
+         "success"
+        ],
+        [
+         "Checkout the App Store Connect script",
+         "2026-12-30T11:36:49Z",
+         "2026-12-30T11:36:50Z",
+         "success"
+        ],
+        [
+         "Promote on the App Store",
+         "2026-12-30T11:36:50Z",
+         "2026-12-30T11:37:17Z",
+         "success"
+        ],
+        [
+         "Post Checkout the App Store Connect script",
+         "2026-12-30T11:37:17Z",
+         "2026-12-30T11:37:17Z",
+         "success"
+        ],
+        [
+         "Complete job",
+         "2026-12-30T11:37:17Z",
+         "2026-12-30T11:37:17Z",
+         "success"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

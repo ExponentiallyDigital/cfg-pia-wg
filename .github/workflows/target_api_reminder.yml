@@ -1,5 +1,5 @@
 name: "Target API reminder"
-run-name: "Target API reminder - ${{ github.event_name }}"
+run-name: "Target API reminder - ${{ github.event_name == 'schedule' && 'scheduled' || github.event_name == 'workflow_dispatch' && 'by hand' || github.event_name }}"
 
 # ID-413. Every 1 June, opens an issue to raise the app's target Android API level before Google Play's
 # yearly deadline, usually 31 August: after it, an update that targets too low a level can't be published,
@@ -48,7 +48,7 @@ jobs:
           cache: false
           pub-cache: true
 
-      - name: Debug build
+      - name: Build debug APK
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --debug

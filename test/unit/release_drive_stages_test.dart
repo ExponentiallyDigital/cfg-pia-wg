@@ -18,7 +18,7 @@ void main() {
         final out = await drive('2 auto tag');
         expect(out, allOf(contains('STAGE DONE: tag'), contains('2 auto listings'), contains('exit=0')), reason: out);
         expect(await originTags(), contains('v0.8.2'));
-        expect(calls(), isNot(contains('workflow run')));
+        expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
       });
 
       test('no later stage makes the tag', () async {
@@ -28,7 +28,7 @@ void main() {
           expect(out, allOf(contains('STOP: there is no tag v0.8.2'), contains('exit=1')), reason: stage);
         }
         expect(await originTags(), isNot(contains('v0.8.2')));
-        expect(calls(), isNot(contains('workflow run')));
+        expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
       });
 
       test('listings publishes both and stops there', () async {
@@ -48,7 +48,7 @@ void main() {
           setState('listed_at', '$at\n');
           expect(await drive('2 auto alpha'), contains('has not been published since the release run'), reason: at);
         }
-        expect(calls(), isNot(contains('workflow run')));
+        expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
         setState('listed_at', '2026-12-20T10:30:00Z\n');
         final out = await drive('2 auto alpha');
         expect(out, contains('STAGE DONE: alpha'), reason: out);
@@ -70,7 +70,7 @@ void main() {
           expect(await drive('2 auto beta'), contains('no successful promotion from internal to alpha'), reason: titles);
           expect(await drive('2 auto production'), contains('no successful promotion from alpha to beta'), reason: titles);
         }
-        expect(calls(), isNot(contains('workflow run')));
+        expect(calls(), isNot(contains(RegExp('workflow run (?!release_report)'))));
         expect(count('approvals'), 0);
       });
 

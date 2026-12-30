@@ -16,17 +16,44 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 1. Current Release - sequenced planned work
 
-- ID-1351 BLD: the first release that sends only the changed pictures is seen to do so, which continues ID-1350.
-  - Known: both uploads are tested against stand-ins for the stores (test_play_pictures.py and test_app_store_connect.py). Neither store's own hashes had been read on a real run when ID-1350 was built.
-  - DoD: each store's listing run prints how many pictures it kept and how many it sent, and the numbers are those of the pictures that changed. If a store's hashes never agree, that is recorded and its whole sets go on being sent.
-  - Plan: [plan_changed-pictures-only.md](.claude/plans/plan_changed-pictures-only.md)
-  - Now: waits for build 637's two listing runs, which send the router log's picture.
+Release plan for build 638. The app itself doesn't change: this build corrects six store pictures, and makes our testing and releases quicker and easier to follow.
 
-- ID-1353 FIX: the six other store pictures whose captions are cut off are built again and sent: German 8, Dutch 4 and 8, Japanese 1 and 4, Russian 3.
-  - Known: the script that caused it is mended in ID-1352, and the pictures need no drawing. Both stores show the cut-off ones until then.
-  - DoD: each of the six shows its whole caption on every device, and both stores have them.
-  - Plan: [plan_cut-off-captions.md](.claude/plans/plan_cut-off-captions.md)
-  - Now: waits for Andrew to say the pictures are to be made again.
+1. Andrew: decide, before building starts. Each answer is written here, and "all as recommended" is enough.
+   - A. ID-1345: what starts the early iPhone build? Recommended: our release script, so the weekly update pull requests don't use up Macs. Answer: as recommended
+   - B. ID-1345: if SonarCloud finds a problem the early build is thrown away, about 25 minutes of a Mac. Is that OK? Recommended: yes. Answer: as recommended
+   - C. ID-1340: may the approved email say "28 sent, 196 kept" instead of "225 pictures", with a line for time spent waiting for a person? Recommended: yes. Answer: as recommended
+   - D. May Claude push a throwaway branch to GitHub to test the workflow changes? Recommended: yes, deleted afterwards. Answer: as recommended
+   - E. The title? Recommended: "corrected store pictures, and quicker, clearer releases". Answer: as recommended
+   - F. The store note? Recommended: "Behind the scenes: quicker testing and more reliable releases. Nothing changes in the app." with the changelog link. Answer: as recommended
+   - G. Are the store note's translations approved in advance? Recommended: yes, as for build 637. Answer: as recommended
+   - H. What may Claude do alone if something fails? Recommended: mend our own faults and test again, and stop for anything users would see. Answer: as recommended
+   - Need, PC: on, awake and with VS Code open, for steps 2, 3 and 5 to 7. Answer: agreed
+   - Need, MacBook: on and awake for steps 2 and 3, in case the iPhone tests are needed. Answer: agreed
+   - Need, test devices: the simulator, emulator, phone and tablet are not needed. Answer: agreed
+   - Need, router: not needed, so no access over SSH. Answer: agreed
+   - Need, tunnels: not needed, so none is started or stopped. Answer: agreed
+   - Need, GitHub: push a throwaway branch for step 3 (D), and change the merge title setting for step 6, as approved on 2026-12-30. Answer: agreed
+   - Need, stores: the pictures to Google Play in step 5, after the commit Andrew asks for, and nothing else until Andrew asks for the release. Answer: agreed
+   - Need, Andrew: at step 4 to review, and before step 6 to ask for the release. Answer: agreed
+   - Need, Claude allowance: enough to finish. Andrew checked it on 2026-12-31: 86% of the week is used, with double usage on. Answer: agreed
+   - Done
+2. Claude: build, in this order: ID-1353 (the six pictures), ID-1354 (restart after a lost connection), ID-1338 (faster tests on GitHub), ID-1339 (live output and matching names), ID-1340 (the release email) and ID-1345 (the iPhone build starts earlier). Built already: ID-1355 to ID-1359, which are this plan, its rules and its checks.
+   - Done
+3. Claude: test with the full test on the PC, and try the changes to GitHub's workflows on a throwaway branch.
+   - Done
+4. Andrew: review the six pictures, how the release email looks, and the title and store note as they will be sent. If ID-1345 isn't solid by then, Andrew decides whether it stays in.
+   - Done
+5. Claude: commit, only when Andrew says so, then send the corrected pictures to Google Play, which needs no release.
+   - Waiting
+6. Claude: release build 638 to every track on Google Play and the App Store. It starts when Andrew asks for it. Build 637 was taken out of App Review on 2026-12-31 to make room, since the App Store takes one version at a time, so iPhone users go from 636 to 638. Claude watches until Google Play has it in production and Apple has it for review. The App Store gets the corrected pictures in this step.
+   - To do
+7. Claude: check what only a real release can show, which is the live output, the release email arriving and the early iPhone build. Then close the items that wait for it, and move this plan to CHANGELOG.md.
+   - To do
+
+- ID-1361 TST: the first release with build 638's changes shows what only a real release can: the email, the live output, the early iPhone build and the corrected pictures.
+  - Known: ID-1353, ID-1339, ID-1340 and ID-1345 are built and tested, and this continues all four. GitHub gives the store keys only to main, dev and a tag, and starts the email's workflow only once it is on main.
+  - DoD: Andrew has the email for build 637 and the one for 638, the listing run's lines appear as they happen, the release sends the iPhone app built early or a Mac does, and both stores have the six corrected pictures. The merge and the runs have the names Andrew approved.
+  - Now: waits for build 638's commit and release, steps 5 to 7 of the plan above.
 
 ## 2. Blocked - waiting on something
 
@@ -73,39 +100,10 @@ Always read and follow [CHANGE-PROCESS.md](CHANGE-PROCESS.md) before changing th
 
 ## 3. Next Release - sequenced planned work
 
-- ID-1339 BLD: every step on GitHub shows what it is doing as it does it, and the App Store and Google Play steps have matching names.
-  - Known: Andrew saw on 2026-12-30 that Publish the listing showed nothing for its whole 15 minutes, then everything at once. Python holds its output back when it isn't writing to a screen, and nothing in the workflows turns that off.
-  - DoD: each line of the App Store listing step appears as it happens on a real run, and both stores' workflows, jobs and steps have the names Andrew approves. A test fails if a workflow runs our Python without showing its output live.
-  - Plan: [plan_store-workflows.md](.claude/plans/plan_store-workflows.md)
-  - Now: Andrew approved all the names on 2026-12-30: the workflows, the pull requests and the GitHub setting. It waits for his go.
-
-- ID-1340 ADD: one email at the end of a release says how long each step took, the total, and what was retried.
-  - Known: the release script prints its steps and keeps none of them, and GitHub keeps the times of each run and attempt. The weekly PIA key check already emails Andrew from GitHub.
-  - DoD: an email for a real release arrives with the time of each major step and script, the total and the retries, and its times agree with GitHub. A release still ends as done if the email fails.
-  - Plan: [plan_release-report.md](.claude/plans/plan_release-report.md)
-  - Now: Andrew approved both emails on 2026-12-30, and they are in the plan. It waits for his go.
-
-- ID-1346 BLD: look into redrawing the pictures with all 16 cores, several languages at once.
-  - Known: the script draws one language after another, and the last whole redraw took about 8 to 9 minutes by the times on its files. Every language's run writes the same picture_builds.json, so two at once could lose each other's lines.
-  - DoD: the time of each step is measured, and Andrew is told what drawing several at once would save. If it is built, the pictures are the same, file by file, as those drawn one after another.
-  - Plan: [plan_redraw-all-cores.md](.claude/plans/plan_redraw-all-cores.md)
-  - Now: not started.
-
-- ID-1345 BLD: a release waits less for a Mac: the iPhone build starts beside the pull request's checks, and checks that have just passed aren't run again.
-  - Known: a tag run already reuses a signed build and checks recorded by an earlier release run (ID-685), but needs a Mac to do so. Build 636 waited through two attempts with no Mac, and ran the full tests twice within an hour.
-  - DoD: the saving is worked out from build 636's times before anything is built. Then a real release uses the early iPhone build, and one with none to use still builds its own.
-  - Plan: [plan_mac-earlier.md](.claude/plans/plan_mac-earlier.md)
-  - Now: the plan is written, with four things to work out first. Nothing is built.
-
 - ID-1325 ADD: a short video shows the app working, so people can see what they get before they buy the unlock.
   - Known: discussed on 2026-12-28 and no draft was made; the plan has the talk, the story and the limits. The recording for App Review (ID-456) shows a real home network and is never posted.
   - DoD: Andrew approves the captions and the finished video, it is where he chooses to show it, and the unlock screens and the quick start link to it if he wants that.
   - Plan: [plan_app-video.md](.claude/plans/plan_app-video.md)
-
-- ID-1338 BLD: the tests on GitHub finish well inside their time limit again, so that a slow one can't stop a release.
-  - Known: the step took about 5 minutes at first in scripts/ci-data/ci-step-times.csv, 11 to 13 lately, and 16 and 19 on 2026-12-30. Its job stops at 30 minutes, and the Android upload waits for it.
-  - DoD: the cause of the growth is measured, and the step is back under 10 minutes on two runs in a row with the same tests run.
-  - Now: not started; found during build 636's release.
 
 ### 3.1 Pending
 

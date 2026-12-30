@@ -50,6 +50,37 @@ MANY = 4  # fewer failures than this in RECENT are left alone
 FEWEST = 3  # with fewer recorded times than this, nothing is known about what is usual
 
 
+# What ID-1339 renamed, on 2026-12-31. The records are kept by name, so a run made under an old one is written under the new, and
+# a renamed step still has its history. The same for two jobs of an earlier rename.
+RENAMED_WORKFLOWS = {"Update Play listing": "Update Google Play listing", "Re-run a job that never got a runner": "Check for a job that got no machine"}
+RENAMED_JOBS = {"Update the store listings": "Update the Google Play listings", "Update the en-AU store listing": "Update the Google Play listings",
+                "Update the en-AU App Store listing": "Update the App Store listings", "Promote Google Play Track": "Promote on Google Play"}
+RENAMED_STEPS = {
+    "Install the API client's packages": "Install the store's API packages", "Install google-auth": "Install the store's API packages",
+    "Check the listing files": "Check the listing text and screenshots", "Check the listing text": "Check the listing text and screenshots",
+    "Publish the store listing": "Publish the listing",
+    "Checkout the App Store Connect script": "Checkout the App Store script", "Checkout the promote script": "Checkout the Google Play script",
+    "Promote track on Google Play": "Promote on Google Play", "Upload release to Google Play Store": "Upload to Google Play",
+    "Upload to App Store Connect for TestFlight": "Upload to TestFlight",
+    "Upload the recorded .ipa to App Store Connect for TestFlight": "Upload the recorded build to TestFlight",
+    "Analyze": "Flutter analyze", "Test": "Flutter tests", "Debug build": "Build debug APK",
+}
+
+
+def workflow_name(name):
+    return RENAMED_WORKFLOWS.get(name, name)
+
+
+def job_name(name):
+    """[name] as it is now; a called workflow's job is "the caller / the job"."""
+    caller, slash, own = name.rpartition(" / ")
+    return caller + slash + RENAMED_JOBS.get(own, own)
+
+
+def step_name(name):
+    return RENAMED_STEPS.get(name, name)
+
+
 def moment(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
@@ -78,9 +109,9 @@ def rows(runs):
             yield {
                 "run_id": str(run["databaseId"]),
                 "started_utc": job["startedAt"],
-                "workflow": run["workflowName"],
+                "workflow": workflow_name(run["workflowName"]),
                 "event": run["event"],
-                "job": job["name"],
+                "job": job_name(job["name"]),
                 "conclusion": job["conclusion"],
                 "minutes": f"{max(seconds, 0) / 60:.1f}",
             }
@@ -105,7 +136,7 @@ def step_times(runs, times):
         for step in job.get("steps", []):
             if step["conclusion"] == "success" and started(step):
                 seconds = (moment(step["completedAt"]) - moment(step["startedAt"])).total_seconds()
-                kept = times.setdefault((workflow, job["name"], step["name"]), [])
+                kept = times.setdefault((workflow_name(workflow), job_name(job["name"]), step_name(step["name"])), [])
                 kept.append(max(int(seconds), 0))
                 del kept[:-KEEP]
     return times
@@ -126,7 +157,7 @@ def slow(run, times, now):
     """A line for each running step that has taken half as long again as its longest time, and at least two minutes more."""
     for job in run["jobs"]:
         for step in job.get("steps", []):
-            seconds = times.get((run["workflowName"], job["name"], step["name"]), [])
+            seconds = times.get((workflow_name(run["workflowName"]), job_name(job["name"]), step_name(step["name"])), [])
             if step["status"] != "in_progress" or not started(step) or len(seconds) < FEWEST:
                 continue
             taken = (now - moment(step["startedAt"])).total_seconds()
@@ -163,8 +194,8 @@ def outcome_rows(run, attempt, jobs, messages):
                 "run_id": str(run["databaseId"]),
                 "attempt": str(attempt),
                 "started_utc": job["started_at"],
-                "workflow": run["workflowName"],
-                "job": job["name"].split(" / ")[-1],
+                "workflow": workflow_name(run["workflowName"]),
+                "job": job_name(job["name"].split(" / ")[-1]),
                 "machine": ",".join(job.get("labels", [])),
                 "outcome": outcome,
             }

@@ -43,6 +43,9 @@ CATEGORIES = {'Utilities': 'UTILITIES', 'Productivity': 'PRODUCTIVITY'}
 # Screenshot folders and the display slot each one fills (scripts/app-store-screenshots.py).
 SCREENSHOT_SETS = [('iphone', 'APP_IPHONE_67'), ('ipad', 'APP_IPAD_PRO_3GEN_129')]
 
+# What a person calls each slot, in the run's log (ID-1339).
+DEVICES = {'APP_IPHONE_67': 'iPhone', 'APP_IPAD_PRO_3GEN_129': 'iPad'}
+
 # Version states whose metadata can still be changed.
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 
@@ -85,6 +88,20 @@ def age_rating_lines(present):
 def die(message):
     print(f'::error::{message}')
     sys.exit(1)
+
+
+def lasted(seconds):
+    """[seconds] in words: '41 s', '3 min 5 s'."""
+    minutes, rest = divmod(round(seconds), 60)
+    return f'{minutes} min {rest} s' if minutes else f'{rest} s'
+
+
+def summarise(text):
+    """[text], Markdown, on the run's own page, when GitHub gives a file for it."""
+    path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if path:
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write(text + '\n')
 
 
 # ── The files ──────────────────────────────────────────────────────────────────────────────
@@ -284,6 +301,7 @@ class Pictures:
     def __init__(self, api, label, path, kind, parent):
         self.api, self.label, self.path, self.kind, self.parent = api, label, path, kind, parent
         self.sent = []  # [its id, its file, when it was sent, how often it was sent again]
+        self.kept = 0  # how many of them Apple had already
 
     def send(self, file, clock=time.monotonic):
         self.sent.append([upload(self.api, file, self.kind, *self.parent), file, clock(), 0])
@@ -330,6 +348,7 @@ def wait_for_pictures(groups, clock=time.monotonic, sleep=time.sleep):
     """Returns only when Apple reports every picture COMPLETE, since a version with one that isn't is refused (ID-1267): on
     2026-12-27 one had stopped at UPLOAD_COMPLETE and held up the release. One that failed or stopped is sent again, by name."""
     start, waiting = clock(), [g for g in groups if g.sent]
+    said = start
     total = sum(len(g.sent) for g in waiting)
     print(f'  waiting for Apple to finish with {total} pictures')
     while waiting:
@@ -338,6 +357,9 @@ def wait_for_pictures(groups, clock=time.monotonic, sleep=time.sleep):
         named = [f'{g.label} {os.path.basename(g.sent[i][1])}: {state}' for g, pictures in left for i, state in pictures]
         if waiting and clock() - start > PICTURE_LIMIT:
             die(f'Apple has not finished with {len(named)} of {total} pictures after {PICTURE_LIMIT // 60} minutes: {"; ".join(named[:10])}')
+        if waiting and clock() - said >= 30:
+            said = clock()
+            print(f'  {len(named)} of {total} pictures still to come, after {lasted(said - start)}')
         for g, pictures in left:
             for i, state in pictures:
                 _, file, at, times = g.sent[i]
@@ -350,12 +372,12 @@ def wait_for_pictures(groups, clock=time.monotonic, sleep=time.sleep):
                 g.send_again(i, state, clock)
         if waiting:
             sleep(20)
-    print(f'  Apple has finished with all {total} pictures')
+    print(f'  Apple has finished with all {total} pictures, after {lasted(clock() - start)}')
 
 
-def upload_screenshots(api, version_loc, slot, files, locale=LOCALE):
+def upload_screenshots(api, version_loc, slot, files, locale=LOCALE, count=''):
     """[files] as the version's pictures for [slot]: the Pictures to wait for. Those Apple has already are kept, and only the
-    others are sent (ID-1350). One whose checksum isn't given back counts as changed."""
+    others are sent (ID-1350). One whose checksum isn't given back counts as changed. [count] says how far the run is."""
     sets = api.get(f'/v1/appStoreVersionLocalizations/{version_loc}/appScreenshotSets')['data']
     found = [s for s in sets if s['attributes'].get('screenshotDisplayType') == slot]
     if found:
@@ -365,7 +387,7 @@ def upload_screenshots(api, version_loc, slot, files, locale=LOCALE):
         there = []
         set_id = api.post('appScreenshotSets', {'screenshotDisplayType': slot},
                           {'appStoreVersionLocalization': rel('appStoreVersionLocalizations', version_loc)})['id']
-    pictures = Pictures(api, f'{locale} {slot}', f'/v1/appScreenshotSets/{set_id}/appScreenshots', 'appScreenshots',
+    pictures = Pictures(api, f'{locale}, {DEVICES.get(slot, slot)}', f'/v1/appScreenshotSets/{set_id}/appScreenshots', 'appScreenshots',
                         ('appScreenshotSet', 'appScreenshotSets', set_id))
     kept = {}
     for path in files:
@@ -384,7 +406,8 @@ def upload_screenshots(api, version_loc, slot, files, locale=LOCALE):
     wanted, left = [s[0] for s in pictures.sent], [p['id'] for p in there if p['id'] in kept.values()]
     if wanted[:len(left)] != left:
         pictures.put_in_order()
-    print(f'  {locale} {slot}: {len(kept)} kept, {len(files) - len(kept)} sent')
+    pictures.kept = len(kept)
+    print(f'  {pictures.label}: {len(kept)} kept, {len(files) - len(kept)} sent{count}')
     return pictures
 
 
@@ -397,18 +420,40 @@ def cmd_listing(args):
     api = Api()
     app = app_id(api)
     version_string, _ = pubspec_version()
-    sent = upload_all_screenshots(api, plan, publish_listing(api, app, plan, version_string))
-    wait_for_pictures(sent + [upload_iap_screenshot(api, app)])
+    began, done = time.monotonic(), []
+    try:
+        localizations = publish_listing(api, app, plan, version_string)
+        done.append(f'the text of {len(localizations)} listings')
+        print(f"  {len(localizations)} listings' text: {lasted(time.monotonic() - began)}")
+        sent = upload_all_screenshots(api, plan, localizations, done)
+        wait_for_pictures(sent + [upload_iap_screenshot(api, app)])
+    except BaseException:
+        # Apple has no undo, unlike Google Play, so a run that stops says what it had changed (ID-1339).
+        print(f'::error::Stopped part way, after {lasted(time.monotonic() - began)}. In App Store Connect already: '
+              f'{" and ".join(done) or "perhaps some of the text, and no pictures"}. Running this again sends what is left.')
+        raise
+    summarise(f'Text, pictures and Apple\'s own work on them took {lasted(time.monotonic() - began)}.')
     print('::notice::The listing is in App Store Connect. Left by hand: App Privacy, and the demo video.')
 
 
-def upload_all_screenshots(api, plan, localizations):
-    """Each language's screenshots under its own localization of the version (ID-1080): the Pictures to wait for."""
-    sent = []
+def upload_all_screenshots(api, plan, localizations, done=None):
+    """Each language's screenshots under its own localization of the version (ID-1080): the Pictures to wait for. [done] has the
+    number of sets that are sent as its last entry, for a run that stops part way."""
+    began, sent, rows = time.monotonic(), [], []
+    sets = {locale: plan['screenshots'] if locale == LOCALE else plan['others'][locale]['screenshots'] for locale in localizations}
+    total, before = sum(map(len, sets.values())), list(done or [])
     for locale, version_loc in localizations.items():
-        sets = plan['screenshots'] if locale == LOCALE else plan['others'][locale]['screenshots']
-        for slot, files in sets.items():
-            sent.append(upload_screenshots(api, version_loc, slot, files, locale))
+        since, own = time.monotonic(), []
+        for slot, files in sets[locale].items():
+            own.append(upload_screenshots(api, version_loc, slot, files, locale, f' ({len(sent) + len(own) + 1} of {total})'))
+            if done is not None:
+                done[:] = [*before, f'the pictures of {len(sent) + len(own)} of {total} sets']
+        sent += own
+        rows.append(f'| {locale} | {"; ".join(f"{p.label.split(", ")[1]} {p.kept} kept, {len(p.sent) - p.kept} sent" for p in own)} '
+                    f'| {lasted(time.monotonic() - since)} |')
+    kept = sum(p.kept for p in sent)
+    print(f'  pictures: {kept} kept and {sum(len(p.sent) for p in sent) - kept} sent, in {lasted(time.monotonic() - began)}')
+    summarise('### App Store listing\n\n| Language | Pictures | Took |\n| --- | --- | --- |\n' + '\n'.join(rows) + '\n')
     return sent
 
 
@@ -501,14 +546,19 @@ def upload(api, path, kind, relationship, rel_kind, parent_id):
         data = f.read()
     item = api.post(kind, {'fileName': os.path.basename(path), 'fileSize': len(data)},
                     {relationship: rel(rel_kind, parent_id)})
+    send_parts(api, item, data, path)
+    api.patch(kind, item['id'], {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()})
+    return item['id']
+
+
+def send_parts(api, item, data, path):
+    """[data], in the parts and to the addresses that Apple asked for in [item]."""
     for op in item['attributes']['uploadOperations']:
         chunk = data[op['offset']:op['offset'] + op['length']]
         headers = {h['name']: h['value'] for h in op.get('requestHeaders', [])}
         r = api._http.request(op['method'], op['url'], data=chunk, headers=headers, timeout=120)
         if r.status_code >= 400:
             die(f'uploading {path}: HTTP {r.status_code} {r.text[:500]}')
-    api.patch(kind, item['id'], {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()})
-    return item['id']
 
 
 def upload_iap_screenshot(api, app):
@@ -719,6 +769,42 @@ def processed_build(api, app, number):
     return build, api.get(f'/v1/builds/{build["id"]}/preReleaseVersion')['data']['attributes']['version']
 
 
+# How long Apple may take over an app after it has all of it, before this stops asking: the notes' step goes on waiting.
+UPLOAD_LIMIT = 20 * 60
+
+
+def cmd_upload_build(args, api=None, clock=time.monotonic, sleep=time.sleep):
+    """Sends a signed .ipa to App Store Connect without a Mac (ID-1345), by the interface's own Build uploads (4.1, read 2026-12-31):
+    an upload for the version and the build, the file in the parts Apple asks for, and its word that it has it."""
+    api = api or Api()
+    version, build = pubspec_version()
+    with open(args.ipa, 'rb') as f:
+        data = f.read()
+    made = api.post('buildUploads', {'cfBundleShortVersionString': version, 'cfBundleVersion': build, 'platform': 'IOS'},
+                    {'app': rel('apps', app_id(api))})
+    item = api.post('buildUploadFiles', {'assetType': 'ASSET', 'fileName': os.path.basename(args.ipa), 'fileSize': len(data), 'uti': 'com.apple.ipa'},
+                    {'buildUpload': rel('buildUploads', made['id'])})
+    send_parts(api, item, data, args.ipa)
+    api.patch('buildUploadFiles', item['id'], {'uploaded': True})
+    print(f'  build {build} ({version}): {len(data) / 1e6:.0f} MB sent, waiting for Apple to take it')
+    start = clock()
+    while True:
+        said = api.get(f'/v1/buildUploads/{made["id"]}')['data']['attributes'].get('state') or {}
+        state = said.get('state')
+        if state == 'COMPLETE':
+            print(f'  Apple has build {build}, after {lasted(clock() - start)}')
+            return
+        if state == 'FAILED':
+            die(f'Apple refused build {build}: ' + ('; '.join(e.get('description') or e.get('code', '') for e in said.get('errors') or []) or 'it gave no reason'))
+        if clock() - start > UPLOAD_LIMIT:
+            # It has the file, so another upload of this build would be refused.
+            if state == 'PROCESSING':
+                print(f'::warning::Apple has build {build} and was still processing it after {lasted(UPLOAD_LIMIT)}')
+                return
+            die(f'Apple has not taken build {build} after {lasted(UPLOAD_LIMIT)}: {state or "no state"}')
+        sleep(20)
+
+
 def cmd_has_build(args):
     """Whether Apple already has build [args.build], for release.yml (ID-468). Apple refuses a build number
     twice, and a build can go up from a manual run, as 534 did for the first submission, before its tag."""
@@ -899,11 +985,11 @@ def promote_production(api, app, build, number, build_version, dry_run):
         lines.append(f'Attached build {number}.')
     if step in ('attach', 'submit'):
         submit_for_review(api, app, version)
-        lines.append(f'Sent {build_version} ({number}) to App Review. It is released when approved, or by '
+        lines.append(f'App Store: build {number} ({build_version}) sent to App Review. It is released when approved, or by '
                      'running this again, as the version\'s release option says.')
     if step == 'release':
         api.post('appStoreVersionReleaseRequests', None, {'appStoreVersion': rel('appStoreVersions', version)})
-        lines.append(f'Released {build_version} ({number}) on the App Store.')
+        lines.append(f'App Store: build {number} ({build_version}) released.')
     return lines
 
 
@@ -915,12 +1001,9 @@ def cmd_promote(args):
         lines = promote_production(api, app, build, args.build, build_version, args.dry_run)
     else:
         lines = promote_testflight(api, app, build, args.build, args.dry_run)
-    summary = os.environ.get('GITHUB_STEP_SUMMARY')
     for line in lines:
         print(f'  {line}')
-    if summary:
-        with open(summary, 'a', encoding='utf-8') as f:
-            f.write(f'**App Store, build {args.build} ({build_version}) to {args.to}:** ' + ' '.join(lines) + '\n')
+    summarise(f'**App Store, build {args.build} ({build_version}) to {args.to}:** ' + ' '.join(lines))
     # Last, so that the version has gone to App Review whatever this finds (ID-1139).
     if args.to == 'production':
         unsent = unsent_iap_languages(api, app)
@@ -1036,6 +1119,8 @@ def main():
     a.add_argument('--build', required=True)
     h = sub.add_parser('has-build')
     h.add_argument('--build', required=True)
+    ub = sub.add_parser('upload-build')
+    ub.add_argument('--ipa', required=True)
     pr = sub.add_parser('promote')
     pr.add_argument('--build', required=True)
     pr.add_argument('--to', required=True, choices=['alpha', 'beta', 'production'])
@@ -1046,7 +1131,7 @@ def main():
     rc.add_argument('--since', required=True)
     args = p.parse_args()
     {'listing': cmd_listing, 'age-rating': cmd_age_rating, 'testers': cmd_testers, 'waiting': cmd_waiting, 'whats-new': cmd_whats_new,
-     'attach-build': cmd_attach_build, 'has-build': cmd_has_build, 'promote': cmd_promote,
+     'attach-build': cmd_attach_build, 'has-build': cmd_has_build, 'upload-build': cmd_upload_build, 'promote': cmd_promote,
      'note-certificates': cmd_note_certificates, 'revoke-new-certificates': cmd_revoke_new_certificates}[args.cmd](args)
 
 

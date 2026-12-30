@@ -21,7 +21,6 @@ set -u
 PR="${1:-}"
 INTERVAL="${WATCH_INTERVAL:-20}"
 STALL_MIN="${STALL_MINUTES:-75}"
-CAUSES='HTTP 429|Too Many Requests|Could not resolve host'
 
 stop() { say "STOP: $*"; exit 1; }
 [ -n "$PR" ] || { echo "usage: sh scripts/watch-pr.sh PR_NUMBER" >&2; exit 2; }
@@ -35,6 +34,24 @@ while [ "$n" -lt 15 ] && [ -z "$rid" ]; do
 done
 [ -n "$rid" ] || stop "no quality_and_security.yml run appeared for the head of pull request $PR ($oid)"
 say "pull request $PR: watching run $rid"
+
+# A release's pull request has its iPhone app built now, beside the checks, by a run of its own that can be started again the moment
+# GitHub has no Mac (ID-1345; Andrew, 2026-12-31: this script starts it, so that the weekly updates' pull requests use no Mac).
+# The release of the same code sends that build. Without it the release builds its own, so nothing here stops the watch.
+early_iphone() {
+  about=$(read_gh pr view "$PR" --repo "$REPO" --json title,headRefName,baseRefName --jq '"\(.headRefName)>\(.baseRefName) \(.title)"' 2>/dev/null)
+  tag=$(printf '%s\n' "$about" | sed -nE 's/^dev>main (v[0-9]+\.[0-9]+\.[0-9]+) build [0-9]+ - .*/\1/p')
+  [ -n "$tag" ] || return 0
+  made=$(read_gh run list --repo "$REPO" --workflow release.yml --commit "$oid" --limit 20 --json databaseId,displayTitle --jq '[.[] | select(.displayTitle | startswith("Early iPhone build"))][0].databaseId // empty' 2>/dev/null) || return 0
+  if [ -n "$made" ]; then
+    say "the early iPhone build of $tag is run $made"
+  elif login_gh workflow run release.yml --repo "$REPO" --ref dev -f iphone_only=true -f dry_run=true -f tag_name="$tag" >/dev/null 2>&1; then
+    say "the iPhone app of $tag is being built early, beside these checks (release.yml, iphone_only)"
+  else
+    say "note: the early iPhone build could not be started; the release builds the app itself"
+  fi
+}
+early_iphone
 failing_more
 
 status_of() { read_gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"'; }
@@ -80,16 +97,16 @@ while :; do
       ;;
     completed\|*)
       if rerun_started "$rid"; then sleep "$INTERVAL"; continue; fi
-      log=$(read_gh run view "$rid" --repo "$REPO" --log-failed 2>&1 | tail -n 40)
+      log=$(failed_log "$rid")
       if [ -z "$log" ] && { { no_runner "$rid" && rerun_for_runner "$rid"; } || rerun_started "$rid"; }; then sleep "$INTERVAL"; continue; fi
-      if [ "$rerun_done" -eq 0 ] && printf '%s\n' "$log" | grep -Eqi "$CAUSES"; then
+      if [ "$rerun_done" -eq 0 ] && worth_rerun "$log" "$RERUN_CAUSES"; then
         say "run $rid failed on a cause worth one re-run: re-running its failed jobs once"
         login_gh run rerun "$rid" --repo "$REPO" --failed || stop "the re-run of run $rid could not be started"
         rerun_done=1
         sleep "$INTERVAL"
         continue
       fi
-      say "the last 40 lines of the failed jobs' log:"
+      say "the last lines of the step that failed first, in each failed job:"
       printf '%s\n' "$log"
       stop "run $rid ended '${st#completed|}'$([ "$rerun_done" -eq 1 ] && echo ' after its one re-run'), or on a cause the policy does not re-run. Nothing further was done."
       ;;

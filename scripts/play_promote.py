@@ -16,6 +16,7 @@ Environment:
 """
 import json
 import os
+import re
 import sys
 
 from google.auth.transport.requests import AuthorizedSession
@@ -28,6 +29,12 @@ def moving(releases: list, wanted: str) -> list:
     """The releases to promote: the one carrying the build named, or all of them when none does (ID-1181)."""
     named = [r for r in releases if wanted in r.get('versionCodes', [])]
     return named if wanted and named else releases
+
+
+def called(release: dict) -> str:
+    """'build 636 (0.8.266)' for the release that Play names '636 (v0.8.266)', in the words the App Store's side uses (ID-1339)."""
+    version = re.search(r'\(v?([^)]+)\)', release.get('name', ''))
+    return f"build {', '.join(release.get('versionCodes', []))}" + (f' ({version[1]})' if version else '')
 
 
 def refusal(source: str, target: str) -> str:
@@ -82,7 +89,7 @@ def main() -> None:
     else:
         call('PUT', f'/edits/{edit}/tracks/{target}', {'track': target, 'releases': releases})
         call('POST', f'/edits/{edit}:commit')
-        line = f'Promoted {listing} from {source} to {target}.'
+        line = f"Google Play: {'; '.join(map(called, releases))} promoted from {source} to {target}."
     print(line)
     if summary:
         with open(summary, 'a', encoding='utf-8') as f:
